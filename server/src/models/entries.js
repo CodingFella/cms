@@ -19,11 +19,12 @@ import { getType } from "../types/registry.js";
  * @typedef {Object} Entry
  * @property {string} id - Unique entry ID (e.g., "ent_a1b2c3d4e5f6")
  * @property {string} content_type_id - Stable content type ID (e.g., "ct_x7y8z9")
- * @property {string} slug - URL-safe identifier, unique within the content type
+ * @property {string} entry_type - Entry kind: 'page' | 'block' | 'layout' | 'container'
+ * @property {string|null} slug - URL segment for pages/layouts; NULL for blocks/containers
  * @property {string} status - Lifecycle status: 'pending' | 'approved' | 'inactive'
  * @property {EntryFields} fields - Parsed field values as an object
  * @property {string|null} path - Materialized URL path (pages only)
- * @property {string|null} parent_id - Parent entry ID
+ * @property {string|null} parent_id - Parent page in tree (pages) or owning page (blocks)
  * @property {string|null} layout_id - Layout entry ID (pages only)
  * @property {Object|null} overrides - Per-page field overrides on inherited layout blocks
  * @property {string} created_at - ISO timestamp
@@ -36,7 +37,8 @@ import { getType } from "../types/registry.js";
  * @typedef {Object} EntryRow
  * @property {string} id
  * @property {string} content_type_id
- * @property {string} slug
+ * @property {string} entry_type
+ * @property {string|null} slug - NULL for blocks/containers
  * @property {string} status
  * @property {string} fields - JSON string (not yet parsed)
  * @property {string|null} path
@@ -51,15 +53,16 @@ import { getType } from "../types/registry.js";
 
 /**
  * @typedef {Object} CreateEntryInput
- * @property {string} contentType - Content type name (e.g., "product")
+ * @property {string} contentType - Content type name (e.g., "hero")
  * @property {EntryFields} fields - Field values to store
- * @property {string} [slug] - Optional slug override; auto-generated from schema.slug.source if omitted
+ * @property {string} [slug] - Optional slug override for pages/layouts only;
+ *   auto-generated from schema.slug.source if omitted. Ignored for blocks/containers.
  */
 
 /**
  * @typedef {Object} UpdateEntryInput
  * @property {EntryFields} [fields] - Updated field values
- * @property {string} [slug] - Updated slug
+ * @property {string} [slug] - Updated slug (pages/layouts only; ignored for blocks/containers)
  */
 
 /**
@@ -96,10 +99,11 @@ function parseEntry(row) {
  * @returns {Entry} The created entry with parsed fields
  * @throws {Error} If the content type is unknown or the slug source field is missing
  */
-export function createEntry({ contentType, fields }) {
+export function createEntry({ contentType, fields, slug: explicitSlug }) {
     const type = getType(contentType);
-    const entryType = type.schema.entryType || 'block';
     if (!type) throw new Error(`Unknown content type: ${contentType}`);
+
+    const entryType = type.schema.entryType || 'block';
 
     const isBlock = entryType === 'block';
     let slug = null;
@@ -118,9 +122,9 @@ export function createEntry({ contentType, fields }) {
     const fieldsJson = JSON.stringify(fields);
 
     run(
-        `INSERT INTO entries (id, content_type_id, slug, status, fields, created_at, updated_at)
-     VALUES (?, ?, ?, 'pending', ?, ?, ?)`,
-        [id, type.id, slug, fieldsJson, now, now],
+        `INSERT INTO entries (id, content_type_id, entry_type, slug, status, fields, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`,
+        [id, type.id, entryType, slug, fieldsJson, now, now],
     );
 
     run(
@@ -132,6 +136,7 @@ export function createEntry({ contentType, fields }) {
     return {
         id,
         content_type_id: type.id,
+        entry_type: entryType,
         slug,
         status: "pending",
         fields,
