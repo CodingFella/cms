@@ -1,0 +1,33 @@
+{
+  "name": "hero",
+  "label": "Hero Banner",
+  "entryType": "block",
+  "description": "A prominent banner with headline, subhead, and optional call-to-action.",
+  "slug": { "source": "headline", "editable": false },
+  "display": {
+    "title": "headline",
+    "list": ["headline", "subhead"]
+  },
+  "fields": {
+    "headline": {
+      "type": "text",
+      "label": "Headline",
+      "required": true,
+      "maxLength": 80
+    },
+    "subhead": {
+      "type": "text",
+      "label": "Subhead",
+      "maxLength": 200
+    },
+    "buttonText": {
+      "type": "text",
+      "label": "Button text",
+      "maxLength": 40
+    },
+    "buttonUrl": {
+      "type": "text",
+      "label": "Button URL"
+    }
+  }
+}

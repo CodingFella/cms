@@ -1,0 +1,52 @@
+{
+  "name": "accordion",
+  "label": "Accordion",
+  "entryType": "block",
+  "description": "A collapsible list of titled sections. Used as a block inside pages.",
+  "slug": { "source": "title", "editable": false },
+  "display": {
+    "title": "title",
+    "list": ["title"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "required": true,
+      "maxLength": 120,
+      "description": "Internal label for the editor. Not displayed on the page."
+    },
+    "items": {
+      "type": "list",
+      "label": "Accordion items",
+      "minItems": 1,
+      "maxItems": 20,
+      "of": {
+        "type": "object",
+        "fields": {
+          "heading": {
+            "type": "text",
+            "label": "Heading",
+            "required": true,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "richText",
+            "label": "Body",
+            "allowedTags": ["p", "strong", "em", "a", "ul", "ol", "li"]
+          },
+          "openByDefault": {
+            "type": "boolean",
+            "label": "Open by default",
+            "default": false
+          }
+        }
+      }
+    },
+    "allowMultipleOpen": {
+      "type": "boolean",
+      "label": "Allow multiple sections open at once",
+      "default": false
+    }
+  }
+}

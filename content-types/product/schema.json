@@ -1,0 +1,30 @@
+{
+  "name": "product",
+  "label": "Product",
+  "entryType": "block",
+  "description": "A purchasable item with name, description, and price.",
+  "slug": { "source": "title", "editable": true },
+  "display": {
+    "title": "title",
+    "list": ["title", "price"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "required": true,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "richText",
+      "label": "Description",
+      "allowedTags": ["p", "strong", "em", "a", "ul", "ol", "li"]
+    },
+    "price": {
+      "type": "number",
+      "label": "Price (USD)",
+      "min": 0,
+      "required": true
+    }
+  }
+}

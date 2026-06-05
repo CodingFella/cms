@@ -1,0 +1,111 @@
+// src/api/editor.js
+
+import { Router } from 'express';
+import { hasType } from '../types/registry.js';
+import {
+  createEntry,
+  getEntry,
+  listEntries,
+  updateEntry,
+  approveEntry,
+  deleteEntry
+} from '../models/entries.js';
+
+const router = Router();
+
+// GET /editor/entries/:contentType — list all entries of a content type
+router.get('/entries/:contentType', (req, res) => {
+  if (!hasType(req.params.contentType)) {
+    return res.status(404).json({ error: `Unknown content type: ${req.params.contentType}` });
+  }
+
+  const entries = listEntries(req.params.contentType);
+  res.json({ data: entries });
+});
+
+// GET /editor/entries/:contentType/:id — get one entry by ID
+router.get('/entries/:contentType/:id', (req, res) => {
+  const entry = getEntry(req.params.id);
+
+  if (!entry) {
+    return res.status(404).json({ error: `Entry not found: ${req.params.id}` });
+  }
+
+  res.json({ data: entry });
+});
+
+// POST /editor/entries/:type — create entry
+// slug is optional — ignored for blocks (they get NULL), used for pages in Phase 2
+router.post('/entries/:contentType', (req, res) => {
+  const { fields, slug } = req.body;
+
+  if (!hasType(req.params.contentType)) {
+    return res.status(404).json({ error: `Unknown content type: ${req.params.contentType}` });
+  }
+
+  if (!fields || typeof fields !== 'object') {
+    return res.status(400).json({ error: 'fields must be an object' });
+  }
+
+  try {
+    const entry = createEntry({
+      contentType: req.params.contentType,
+      fields,
+      slug: slug || undefined
+    });
+
+    res.status(201).json({ data: entry });
+  } catch (err) {
+    if (err.message.includes('UNIQUE constraint failed')) {
+      return res.status(409).json({ error: 'An entry with that slug already exists' });
+    }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT /editor/entries/:contentType/:id — update entry. contentType is the NAME of the content type
+// slug is optional — only meaningful for pages, ignored for blocks
+router.put('/entries/:contentType/:id', (req, res) => {
+  const { fields, slug } = req.body;
+
+  if (!fields && !slug) {
+    return res.status(400).json({ error: 'Provide fields, slug, or both' });
+  }
+
+  try {
+    const updated = updateEntry(req.params.id, { fields, slug });
+    res.json({ data: updated });
+  } catch (err) {
+    if (err.message.includes('Entry not found')) {
+      return res.status(404).json({ error: err.message });
+    }
+    if (err.message.includes('UNIQUE constraint failed')) {
+      return res.status(409).json({ error: 'An entry with that slug already exists' });
+    }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /editor/entries/:contentType/:id/approve — approve entry
+router.post('/entries/:contentType/:id/approve', (req, res) => {
+  const entry = approveEntry(req.params.id);
+
+  if (!entry) {
+    return res.status(404).json({ error: `Entry not found: ${req.params.id}` });
+  }
+
+  res.json({ data: entry });
+});
+
+// DELETE /editor/entries/:contentType/:id — soft delete
+router.delete('/entries/:contentType/:id', (req, res) => {
+  const deleted = deleteEntry(req.params.id);
+
+  if (!deleted) {
+    return res.status(404).json({ error: `Entry not found: ${req.params.id}` });
+  }
+
+  res.sendStatus(204);
+});
+
+export default router;

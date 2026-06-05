@@ -1,0 +1,292 @@
+// server/src/models/entries.js
+// Data access layer for accessing database
+
+import slugify from "slugify";
+import { get, all, run, generateId } from "../db/index.js";
+import { getType } from "../types/registry.js";
+
+// =============================================================================
+// Type Definitions
+// =============================================================================
+
+/**
+ * @typedef {Object} EntryFields
+ * @property {string} [title]
+ * @property {*} [key: string] - Dynamic fields defined by the content type schema
+ */
+
+/**
+ * @typedef {Object} Entry
+ * @property {string} id - Unique entry ID (e.g., "ent_a1b2c3d4e5f6")
+ * @property {string} content_type_id - Stable content type ID (e.g., "ct_x7y8z9")
+ * @property {string} slug - URL-safe identifier, unique within the content type
+ * @property {string} status - Lifecycle status: 'pending' | 'approved' | 'inactive'
+ * @property {EntryFields} fields - Parsed field values as an object
+ * @property {string|null} path - Materialized URL path (pages only)
+ * @property {string|null} parent_id - Parent entry ID
+ * @property {string|null} layout_id - Layout entry ID (pages only)
+ * @property {Object|null} overrides - Per-page field overrides on inherited layout blocks
+ * @property {string} created_at - ISO timestamp
+ * @property {string} updated_at - ISO timestamp
+ * @property {string|null} approved_at - ISO timestamp of last approval
+ * @property {string|null} deleted_at - ISO timestamp if soft-deleted
+ */
+
+/**
+ * @typedef {Object} EntryRow
+ * @property {string} id
+ * @property {string} content_type_id
+ * @property {string} slug
+ * @property {string} status
+ * @property {string} fields - JSON string (not yet parsed)
+ * @property {string|null} path
+ * @property {string|null} parent_id
+ * @property {string|null} layout_id
+ * @property {string|null} overrides - JSON string or null
+ * @property {string} created_at
+ * @property {string} updated_at
+ * @property {string|null} approved_at
+ * @property {string|null} deleted_at
+ */
+
+/**
+ * @typedef {Object} CreateEntryInput
+ * @property {string} contentType - Content type name (e.g., "product")
+ * @property {EntryFields} fields - Field values to store
+ * @property {string} [slug] - Optional slug override; auto-generated from schema.slug.source if omitted
+ */
+
+/**
+ * @typedef {Object} UpdateEntryInput
+ * @property {EntryFields} [fields] - Updated field values
+ * @property {string} [slug] - Updated slug
+ */
+
+/**
+ * @typedef {Object} ListEntriesOptions
+ * @property {string} [status] - Filter by status: 'pending' | 'approved' | 'inactive'
+ * @property {number} [limit=50] - Max entries to return
+ * @property {number} [offset=0] - Number of entries to skip
+ */
+
+// =============================================================================
+// Internal Helpers
+// =============================================================================
+
+/**
+ * Parse JSON columns from a raw database row into JavaScript objects.
+ * @param {EntryRow} row - Raw row from better-sqlite3
+ * @returns {Entry} Entry with parsed fields and overrides
+ */
+function parseEntry(row) {
+    return {
+        ...row,
+        fields: JSON.parse(row.fields),
+        overrides: row.overrides ? JSON.parse(row.overrides) : null,
+    };
+}
+
+// =============================================================================
+// Public API
+// =============================================================================
+
+/**
+ * Create a new entry and its first revision.
+ * @param {CreateEntryInput} input
+ * @returns {Entry} The created entry with parsed fields
+ * @throws {Error} If the content type is unknown or the slug source field is missing
+ */
+export function createEntry({ contentType, fields }) {
+    const type = getType(contentType);
+    const entryType = type.schema.entryType || 'block';
+    if (!type) throw new Error(`Unknown content type: ${contentType}`);
+
+    const isBlock = entryType === 'block';
+    let slug = null;
+
+    // TODO: make sure slug is only generated for pages
+    if (!isBlock) {
+        const sourceField = type.schema.slug?.source;
+        const sourceValue = fields[sourceField];
+        slug = explicitSlug
+            ? slugify(explicitSlug, { lower: true, strict: true })
+            : slugify(sourceValue, { lower: true, strict: true });
+    }
+
+    const id = generateId("ent");
+    const now = new Date().toISOString();
+    const fieldsJson = JSON.stringify(fields);
+
+    run(
+        `INSERT INTO entries (id, content_type_id, slug, status, fields, created_at, updated_at)
+     VALUES (?, ?, ?, 'pending', ?, ?, ?)`,
+        [id, type.id, slug, fieldsJson, now, now],
+    );
+
+    run(
+        `INSERT INTO revisions (id, entry_id, fields, created_at)
+     VALUES (?, ?, ?, ?)`,
+        [generateId("rev"), id, fieldsJson, now],
+    );
+
+    return {
+        id,
+        content_type_id: type.id,
+        slug,
+        status: "pending",
+        fields,
+        path: null,
+        parent_id: null,
+        layout_id: null,
+        overrides: null,
+        created_at: now,
+        updated_at: now,
+        approved_at: null,
+        deleted_at: null,
+    };
+}
+
+/**
+ * Get a single entry by its ID.
+ * @param {string} id - Entry ID (e.g., "ent_a1b2c3d4e5f6")
+ * @returns {Entry|null} The entry, or null if not found / soft-deleted
+ */
+export function getEntry(id) {
+    const row = get("SELECT * FROM entries WHERE id = ? AND deleted_at IS NULL", [
+        id,
+    ]);
+
+    if (!row) return null;
+
+    return parseEntry(row);
+}
+
+/**
+ * Get a single entry by content type name and slug.
+ * @param {string} contentType - Content type name (e.g., "product")
+ * @param {string} slug - Entry slug (e.g., "hiking-pack")
+ * @returns {Entry|null} The entry, or null if not found / soft-deleted
+ */
+export function getEntryBySlug(contentType, slug) {
+    const type = getType(contentType);
+    if (!type) return null;
+
+    const row = get(
+        `SELECT * FROM entries
+     WHERE content_type_id = ? AND slug = ? AND deleted_at IS NULL`,
+        [type.id, slug],
+    );
+
+    if (!row) return null;
+
+    return parseEntry(row);
+}
+
+/**
+ * List entries for a content type, with optional status filter and pagination.
+ * @param {string} contentType - Content type name (e.g., "product")
+ * @param {ListEntriesOptions} [options={}]
+ * @returns {Entry[]} Array of entries with parsed fields
+ */
+export function listEntries(
+    contentType,
+    { status, limit = 50, offset = 0 } = {},
+) {
+    const type = getType(contentType);
+    if (!type) return [];
+
+    let sql =
+        "SELECT * FROM entries WHERE content_type_id = ? AND deleted_at IS NULL";
+    /** @type {any[]} */
+    const params = [type.id];
+
+    if (status) {
+        sql += " AND status = ?";
+        params.push(status);
+    }
+
+    sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?";
+    params.push(limit, offset);
+
+    const rows = all(sql, params);
+    return rows.map(parseEntry);
+}
+
+/**
+ * Update an entry's fields and/or slug. Creates a new revision.
+ * @param {string} id - Entry ID to update
+ * @param {UpdateEntryInput} updates - Fields and/or slug to update
+ * @returns {Entry|null} The updated entry, or null if not found
+ * @throws {Error} If the entry does not exist
+ */
+export function updateEntry(id, { fields, slug }) {
+    const existing = getEntry(id);
+    if (!existing) throw new Error(`Entry not found: ${id}`);
+
+    const updatedFields = fields ?? existing.fields;
+    const now = new Date().toISOString();
+    const fieldsJson = JSON.stringify(updatedFields);
+
+    let updatedSlug = existing.slug;
+
+
+    // TODO: blocks can't update their slug, but make sure pages can
+    if (existing.entry_type !== 'block') {
+        if (slug) {
+            updatedSlug = slugify(slug, { lower: true, strict: true });
+        } else if (fields) {
+            const type = getType(existing.content_type_id);
+            const sourceField = type?.schema.slug?.source;
+            if (sourceField && fields[sourceField]) {
+                updatedSlug = slugify(fields[sourceField], { lower: true, strict: true });
+            }
+        }
+    }
+
+    run(`UPDATE entries SET fields = ?, slug = ?, updated_at = ? WHERE id = ?`, [
+        fieldsJson,
+        updatedSlug,
+        now,
+        id,
+    ]);
+
+    run(
+        `INSERT INTO revisions (id, entry_id, fields, created_at)
+     VALUES (?, ?, ?, ?)`,
+        [generateId("rev"), id, fieldsJson, now],
+    );
+
+    return getEntry(id);
+}
+
+/**
+ * Soft-delete an entry by setting deleted_at.
+ * @param {string} id - Entry ID to delete
+ * @returns {boolean} True if the entry was found and deleted
+ */
+export function deleteEntry(id) {
+    const now = new Date().toISOString();
+    const result = run(
+        "UPDATE entries SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL",
+        [now, id],
+    );
+
+    return result.changes > 0;
+}
+
+/**
+ * Approve an entry (set status to 'approved').
+ * @param {string} id - Entry ID to approve
+ * @returns {Entry|null} The updated entry, or null if not found
+ */
+export function approveEntry(id) {
+    const now = new Date().toISOString();
+    const result = run(
+        `UPDATE entries SET status = 'approved', approved_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`,
+        [now, now, id],
+    );
+
+    if (result.changes === 0) return null;
+
+    return getEntry(id);
+}
