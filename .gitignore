@@ -34,3 +34,7 @@ npm-debug.log*
 
 # Prettier
 .prettier-cache
+
+cookies.txt
+data/cms.db-shm
+data/cms.db-wal

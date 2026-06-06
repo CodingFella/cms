@@ -8,11 +8,14 @@
 import { describe, it, beforeAll, afterAll, expect } from 'vitest';
 
 import fs from 'node:fs';
+import { createUser } from '../../models/users.js';
+import { createSession } from '../../models/sessions.js';
 
 const TEST_DB = '../data/test-api.db';
 const PORT = 0; // Let OS pick a free port
 let server;
 let baseUrl;
+let sessionId;
 
 beforeAll(async () => {
   if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
@@ -43,6 +46,16 @@ beforeAll(async () => {
       resolve();
     });
   });
+
+  const user = createUser({
+    email: 'test-api@test.com',
+    password: 'password123',
+    name: 'API Tester',
+    role: 'admin',
+  });
+
+  const session = createSession(user.id);
+  sessionId = session.id;
 });
 
 afterAll(() => {
@@ -52,12 +65,14 @@ afterAll(() => {
 
 // Helper
 async function api(method, path, body) {
-  const opts = {
+  const res = await fetch(`${baseUrl}${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json' },
-  };
-  if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(`${baseUrl}${path}`, opts);
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: `session=${sessionId}`,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
   const json = res.headers.get('content-type')?.includes('json')
     ? await res.json()
     : null;
@@ -244,14 +259,11 @@ describe('GET /preview/:type/:id', () => {
   });
 
   it('POST /editor/entries returns 422 for invalid fields', async () => {
-    const res = await fetch(`${baseUrl}/editor/entries/hero`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: {} }),
+    const { status, json } = await api('POST', '/editor/entries/hero', {
+      fields: {},
     });
 
-    expect(res.status).toBe(422);
-    const json = await res.json();
+    expect(status).toBe(422);
     expect(json.fields.headline).toBeDefined();
   });
 });
