@@ -19,7 +19,10 @@ export function runDriver(contentType, rawEntry, siteConfig) {
   try {
     return type.driver(rawEntry.fields, context);
   } catch (err) {
-    console.error(`Driver error for ${contentType}/${rawEntry.slug}:`, err.message);
+    console.error(
+      `Driver error for ${contentType}/${rawEntry.slug}:`,
+      err.message,
+    );
     return rawEntry.fields;
   }
 }

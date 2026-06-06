@@ -1,9 +1,11 @@
 // server/src/models/entries.js
 // Data access layer for accessing database
 
-import slugify from "slugify";
-import { get, all, run, generateId } from "../db/index.js";
-import { getType } from "../types/registry.js";
+import slugify from 'slugify';
+import { get, all, run, generateId } from '../db/index.js';
+import { getType, getTypeById } from '../types/registry.js';
+import { computePath } from './pages.js';
+import { validateFields, ValidationError } from '../validation.js';
 
 // =============================================================================
 // Type Definitions
@@ -82,11 +84,11 @@ import { getType } from "../types/registry.js";
  * @returns {Entry} Entry with parsed fields and overrides
  */
 function parseEntry(row) {
-    return {
-        ...row,
-        fields: JSON.parse(row.fields),
-        overrides: row.overrides ? JSON.parse(row.overrides) : null,
-    };
+  return {
+    ...row,
+    fields: JSON.parse(row.fields),
+    overrides: row.overrides ? JSON.parse(row.overrides) : null,
+  };
 }
 
 // =============================================================================
@@ -100,55 +102,80 @@ function parseEntry(row) {
  * @throws {Error} If the content type is unknown or the slug source field is missing
  */
 export function createEntry({ contentType, fields, slug: explicitSlug }) {
-    const type = getType(contentType);
-    if (!type) throw new Error(`Unknown content type: ${contentType}`);
+  const type = getType(contentType);
+  if (!type) throw new Error(`Unknown content type: ${contentType}`);
 
-    const entryType = type.schema.entryType || 'block';
+  const { valid, errors } = validateFields(type.schema, fields);
+  if (!valid) throw new ValidationError(errors);
 
-    const isBlock = entryType === 'block';
-    let slug = null;
+  const entryType = type.schema.entryType || 'block';
 
-    // TODO: make sure slug is only generated for pages
-    if (!isBlock) {
-        const sourceField = type.schema.slug?.source;
-        const sourceValue = fields[sourceField];
-        slug = explicitSlug
-            ? slugify(explicitSlug, { lower: true, strict: true })
-            : slugify(sourceValue, { lower: true, strict: true });
-    }
+  // pages and layouts need a unique human readable identifier
+  const needsSlug = entryType === 'page' || entryType === 'layout';
 
-    const id = generateId("ent");
-    const now = new Date().toISOString();
-    const fieldsJson = JSON.stringify(fields);
+  const isPage = entryType === 'page';
+  let slug = null;
 
-    run(
-        `INSERT INTO entries (id, content_type_id, entry_type, slug, status, fields, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`,
-        [id, type.id, entryType, slug, fieldsJson, now, now],
-    );
+  if (needsSlug) {
+    const sourceField = type.schema.slug?.source;
+    const sourceValue = fields[sourceField];
+    slug = explicitSlug
+      ? slugify(explicitSlug, { lower: true, strict: true })
+      : slugify(sourceValue, { lower: true, strict: true });
+  }
 
-    run(
-        `INSERT INTO revisions (id, entry_id, fields, created_at)
+  let parentId = null;
+  let computedPath = null;
+  let layoutId = null;
+  if (isPage) {
+    parentId = fields.parent || null;
+    layoutId = fields.layout || null;
+    computedPath = computePath({ slug, parent_id: parentId });
+  }
+
+  const id = generateId('ent');
+  const now = new Date().toISOString();
+  const fieldsJson = JSON.stringify(fields);
+
+  run(
+    `INSERT INTO entries (id, content_type_id, entry_type, slug, path, parent_id, layout_id, status, fields, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+    [
+      id,
+      type.id,
+      entryType,
+      slug,
+      computedPath,
+      parentId,
+      layoutId,
+      fieldsJson,
+      now,
+      now,
+    ],
+  );
+
+  run(
+    `INSERT INTO revisions (id, entry_id, fields, created_at)
      VALUES (?, ?, ?, ?)`,
-        [generateId("rev"), id, fieldsJson, now],
-    );
+    [generateId('rev'), id, fieldsJson, now],
+  );
 
-    return {
-        id,
-        content_type_id: type.id,
-        entry_type: entryType,
-        slug,
-        status: "pending",
-        fields,
-        path: null,
-        parent_id: null,
-        layout_id: null,
-        overrides: null,
-        created_at: now,
-        updated_at: now,
-        approved_at: null,
-        deleted_at: null,
-    };
+  return {
+    id,
+    content_type_id: type.id,
+    entry_type: entryType,
+    slug,
+    status: 'pending',
+    fields,
+    path: computedPath,
+    parent_id: parentId,
+    layout_id: layoutId,
+    overrides: null,
+    created_at: now,
+    updated_at: now,
+    approved_at: null,
+    deleted_at: null,
+  };
 }
 
 /**
@@ -157,13 +184,13 @@ export function createEntry({ contentType, fields, slug: explicitSlug }) {
  * @returns {Entry|null} The entry, or null if not found / soft-deleted
  */
 export function getEntry(id) {
-    const row = get("SELECT * FROM entries WHERE id = ? AND deleted_at IS NULL", [
-        id,
-    ]);
+  const row = get('SELECT * FROM entries WHERE id = ? AND deleted_at IS NULL', [
+    id,
+  ]);
 
-    if (!row) return null;
+  if (!row) return null;
 
-    return parseEntry(row);
+  return parseEntry(row);
 }
 
 /**
@@ -173,18 +200,18 @@ export function getEntry(id) {
  * @returns {Entry|null} The entry, or null if not found / soft-deleted
  */
 export function getEntryBySlug(contentType, slug) {
-    const type = getType(contentType);
-    if (!type) return null;
+  const type = getType(contentType);
+  if (!type) return null;
 
-    const row = get(
-        `SELECT * FROM entries
+  const row = get(
+    `SELECT * FROM entries
      WHERE content_type_id = ? AND slug = ? AND deleted_at IS NULL`,
-        [type.id, slug],
-    );
+    [type.id, slug],
+  );
 
-    if (!row) return null;
+  if (!row) return null;
 
-    return parseEntry(row);
+  return parseEntry(row);
 }
 
 /**
@@ -194,27 +221,27 @@ export function getEntryBySlug(contentType, slug) {
  * @returns {Entry[]} Array of entries with parsed fields
  */
 export function listEntries(
-    contentType,
-    { status, limit = 50, offset = 0 } = {},
+  contentType,
+  { status, limit = 50, offset = 0 } = {},
 ) {
-    const type = getType(contentType);
-    if (!type) return [];
+  const type = getType(contentType);
+  if (!type) return [];
 
-    let sql =
-        "SELECT * FROM entries WHERE content_type_id = ? AND deleted_at IS NULL";
-    /** @type {any[]} */
-    const params = [type.id];
+  let sql =
+    'SELECT * FROM entries WHERE content_type_id = ? AND deleted_at IS NULL';
+  /** @type {any[]} */
+  const params = [type.id];
 
-    if (status) {
-        sql += " AND status = ?";
-        params.push(status);
-    }
+  if (status) {
+    sql += ' AND status = ?';
+    params.push(status);
+  }
 
-    sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?";
-    params.push(limit, offset);
+  sql += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
+  params.push(limit, offset);
 
-    const rows = all(sql, params);
-    return rows.map(parseEntry);
+  const rows = all(sql, params);
+  return rows.map(parseEntry);
 }
 
 /**
@@ -225,43 +252,63 @@ export function listEntries(
  * @throws {Error} If the entry does not exist
  */
 export function updateEntry(id, { fields, slug }) {
-    const existing = getEntry(id);
-    if (!existing) throw new Error(`Entry not found: ${id}`);
+  const existing = getEntry(id);
+  if (!existing) throw new Error(`Entry not found: ${id}`);
 
-    const updatedFields = fields ?? existing.fields;
-    const now = new Date().toISOString();
-    const fieldsJson = JSON.stringify(updatedFields);
+  const type = getTypeById(existing.content_type_id);
+  if (!type)
+    throw new Error(`Unknown content type ID: ${existing.content_type_id}`);
 
-    let updatedSlug = existing.slug;
+  const { valid, errors } = validateFields(type.schema, fields);
+  if (!valid) throw new ValidationError(errors);
 
+  const updatedFields = fields ?? existing.fields;
+  const now = new Date().toISOString();
+  const fieldsJson = JSON.stringify(updatedFields);
 
-    // TODO: blocks can't update their slug, but make sure pages can
-    if (existing.entry_type !== 'block') {
-        if (slug) {
-            updatedSlug = slugify(slug, { lower: true, strict: true });
-        } else if (fields) {
-            const type = getType(existing.content_type_id);
-            const sourceField = type?.schema.slug?.source;
-            if (sourceField && fields[sourceField]) {
-                updatedSlug = slugify(fields[sourceField], { lower: true, strict: true });
-            }
-        }
+  let updatedSlug = existing.slug;
+
+  // TODO: blocks can't update their slug, but make sure pages can
+  if (existing.entry_type !== 'block') {
+    if (slug) {
+      updatedSlug = slugify(slug, { lower: true, strict: true });
+    } else if (fields) {
+      const sourceField = type?.schema.slug?.source;
+      if (sourceField && fields[sourceField]) {
+        updatedSlug = slugify(fields[sourceField], {
+          lower: true,
+          strict: true,
+        });
+      }
     }
+  }
 
-    run(`UPDATE entries SET fields = ?, slug = ?, updated_at = ? WHERE id = ?`, [
-        fieldsJson,
-        updatedSlug,
-        now,
-        id,
-    ]);
+  // Update parent_id if this is a page and parent changed
+  let parentId = existing.parent_id;
+  if (existing.entry_type === 'page' && fields?.parent !== undefined) {
+    parentId = fields.parent || null;
+  }
 
-    run(
-        `INSERT INTO revisions (id, entry_id, fields, created_at)
+  run(
+    `UPDATE entries SET fields = ?, slug = ?, parent_id = ?, updated_at = ? WHERE id = ?`,
+    [fieldsJson, updatedSlug, parentId, now, id],
+  );
+
+  // Now recompute this entry's path and cascade to descendants
+  if (existing.entry_type === 'page') {
+    const updated = getEntry(id);
+    const newPath = computePath(updated);
+    run('UPDATE entries SET path = ? WHERE id = ?', [newPath, id]);
+    recomputeDescendantPaths(id);
+  }
+
+  run(
+    `INSERT INTO revisions (id, entry_id, fields, created_at)
      VALUES (?, ?, ?, ?)`,
-        [generateId("rev"), id, fieldsJson, now],
-    );
+    [generateId('rev'), id, fieldsJson, now],
+  );
 
-    return getEntry(id);
+  return getEntry(id);
 }
 
 /**
@@ -270,28 +317,58 @@ export function updateEntry(id, { fields, slug }) {
  * @returns {boolean} True if the entry was found and deleted
  */
 export function deleteEntry(id) {
-    const now = new Date().toISOString();
-    const result = run(
-        "UPDATE entries SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL",
-        [now, id],
-    );
+  const now = new Date().toISOString();
+  const result = run(
+    'UPDATE entries SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL',
+    [now, id],
+  );
 
-    return result.changes > 0;
+  return result.changes > 0;
 }
 
 /**
  * Approve an entry (set status to 'approved').
- * @param {string} id - Entry ID to approve
+ * @param {string} entryOrId - Entry or ID to approve
  * @returns {Entry|null} The updated entry, or null if not found
  */
-export function approveEntry(id) {
-    const now = new Date().toISOString();
-    const result = run(
-        `UPDATE entries SET status = 'approved', approved_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`,
-        [now, now, id],
-    );
+export function approveEntry(entryOrId) {
+  const id = typeof entryOrId === 'string' ? entryOrId : entryOrId.id;
+  const now = new Date().toISOString();
+  const result = run(
+    `UPDATE entries SET status = 'approved', approved_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`,
+    [now, now, id],
+  );
 
-    if (result.changes === 0) return null;
+  if (result.changes === 0) return null;
+  return getEntry(id);
+}
 
-    return getEntry(id);
+/**
+ * Recomputes all child paths when parent is modified
+ * @param {string} pageId
+ */
+export function recomputeDescendantPaths(pageId) {
+  const children = all(
+    "SELECT * FROM entries WHERE parent_id = ? AND entry_type = 'page' AND deleted_at IS NULL",
+    [pageId],
+  );
+  for (const child of children) {
+    const parsed = getEntry(child.id);
+    const newPath = computePath(parsed);
+    run('UPDATE entries SET path = ? WHERE id = ?', [newPath, child.id]);
+    recomputeDescendantPaths(child.id); // recurse
+  }
+}
+
+/**
+ * Returns entry based on path
+ * @param {string} path
+ * @return {Entry}
+ */
+export function getEntryByPath(path) {
+  const row = get(
+    "SELECT * FROM entries WHERE path = ? AND entry_type = 'page' AND status = 'approved' AND deleted_at IS NULL",
+    [path],
+  );
+  return row ? getEntry(row.id) : null;
 }

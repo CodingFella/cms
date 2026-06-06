@@ -24,11 +24,16 @@ beforeAll(async () => {
   const { createApp } = await import('../../server.js');
 
   const siteConfig = JSON.parse(
-    fs.readFileSync(new URL('../../../../site.config.json', import.meta.url), 'utf-8')
+    fs.readFileSync(
+      new URL('../../../../site.config.json', import.meta.url),
+      'utf-8',
+    ),
   );
 
   initDatabase(TEST_DB);
-  await loadAllTypes(new URL('../../../../content-types/', import.meta.url).pathname);
+  await loadAllTypes(
+    new URL('../../../../content-types/', import.meta.url).pathname,
+  );
 
   const app = createApp(siteConfig);
 
@@ -64,12 +69,11 @@ async function api(method, path, body) {
 // ===========================================================================
 
 describe('POST /editor/entries/:type', () => {
-
   // 06-api.md: "POST /editor/entries/<type> — create a new entry"
   // "Response: the created entry with id, status: pending, revisionId"
   it('creates a hero block and returns it with id and pending status', async () => {
     const { status, json } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'API Test Hero', subhead: 'Created via test' }
+      fields: { headline: 'API Test Hero', subhead: 'Created via test' },
     });
 
     expect(status).toBe(201);
@@ -81,7 +85,7 @@ describe('POST /editor/entries/:type', () => {
   // 08-storage.md: blocks have NULL slug
   it('block entry has null slug in response', async () => {
     const { json } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'Slug Null Test' }
+      fields: { headline: 'Slug Null Test' },
     });
 
     expect(json.data.slug).toBe(null);
@@ -90,7 +94,7 @@ describe('POST /editor/entries/:type', () => {
   // Unknown content type
   it('returns 400 or 404 for unknown content type', async () => {
     const { status } = await api('POST', '/editor/entries/nonexistent', {
-      fields: { title: 'Nope' }
+      fields: { title: 'Nope' },
     });
 
     expect(status >= 400).toBeTruthy();
@@ -102,11 +106,10 @@ describe('POST /editor/entries/:type', () => {
 // ===========================================================================
 
 describe('GET /editor/entries/:type/:id', () => {
-
   // 06-api.md: "GET /editor/entries/<type>/<id> — get an entry by ID (including drafts)"
   it('returns the entry by id', async () => {
     const { json: created } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'Read Test' }
+      fields: { headline: 'Read Test' },
     });
     const id = created.data.id;
 
@@ -127,7 +130,6 @@ describe('GET /editor/entries/:type/:id', () => {
 // ===========================================================================
 
 describe('GET /editor/entries/:type', () => {
-
   // 06-api.md: "GET /editor/entries/<type> — list entries including pending and inactive"
   it('returns an array of entries', async () => {
     const { status, json } = await api('GET', '/editor/entries/hero');
@@ -142,17 +144,16 @@ describe('GET /editor/entries/:type', () => {
 // ===========================================================================
 
 describe('PUT /editor/entries/:type/:id', () => {
-
   // 06-api.md: "PUT /editor/entries/<type>/<id> — update an entry.
   //   Creates a new revision."
   it('updates fields and creates a new revision', async () => {
     const { json: created } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'Before Update' }
+      fields: { headline: 'Before Update' },
     });
     const id = created.data.id;
 
     const { status, json } = await api('PUT', `/editor/entries/hero/${id}`, {
-      fields: { headline: 'After Update' }
+      fields: { headline: 'After Update' },
     });
 
     expect(status).toBe(200);
@@ -165,15 +166,17 @@ describe('PUT /editor/entries/:type/:id', () => {
 // ===========================================================================
 
 describe('POST /editor/entries/:type/:id/approve', () => {
-
   // 06-api.md: "POST .../approve — approve a pending entry. Sets status to approved."
   it('sets status to approved', async () => {
     const { json: created } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'Approve Test' }
+      fields: { headline: 'Approve Test' },
     });
     const id = created.data.id;
 
-    const { status, json } = await api('POST', `/editor/entries/hero/${id}/approve`);
+    const { status, json } = await api(
+      'POST',
+      `/editor/entries/hero/${id}/approve`,
+    );
     expect(status).toBe(200);
     expect(json.data.status).toBe('approved');
     expect(json.data.approved_at).toBeTruthy();
@@ -185,11 +188,10 @@ describe('POST /editor/entries/:type/:id/approve', () => {
 // ===========================================================================
 
 describe('DELETE /editor/entries/:type/:id', () => {
-
   // 06-api.md: "DELETE /editor/entries/<type>/<id> — soft-delete"
   it('soft deletes the entry', async () => {
     const { json: created } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'Delete Test' }
+      fields: { headline: 'Delete Test' },
     });
     const id = created.data.id;
 
@@ -198,7 +200,7 @@ describe('DELETE /editor/entries/:type/:id', () => {
 
     // Entry should be gone from listing
     const { json: list } = await api('GET', '/editor/entries/hero');
-    const found = list.data.find(e => e.id === id);
+    const found = list.data.find((e) => e.id === id);
     expect(found).toBe(undefined);
   });
 });
@@ -208,12 +210,11 @@ describe('DELETE /editor/entries/:type/:id', () => {
 // ===========================================================================
 
 describe('GET /preview/:type/:id', () => {
-
   // 06-api.md: "GET /preview/<type>/<id> — dev-only route.
   //   Renders a single block entry as an HTML fragment wrapped in a minimal HTML shell."
   it('returns HTML containing the block content', async () => {
     const { json: created } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'Preview Hero', subhead: 'Should render' }
+      fields: { headline: 'Preview Hero', subhead: 'Should render' },
     });
     const id = created.data.id;
 
@@ -222,13 +223,15 @@ describe('GET /preview/:type/:id', () => {
 
     const html = await res.text();
     expect(html.includes('Preview Hero')).toBeTruthy();
-    expect(html.includes('<!DOCTYPE html') || html.includes('<!doctype html')).toBeTruthy();
+    expect(
+      html.includes('<!DOCTYPE html') || html.includes('<!doctype html'),
+    ).toBeTruthy();
   });
 
   // 06-api.md: "Works for any status including pending"
   it('renders pending entries (not just approved)', async () => {
     const { json: created } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'Pending Preview' }
+      fields: { headline: 'Pending Preview' },
     });
     const id = created.data.id;
     // Entry is pending (not approved) — preview should still work
@@ -238,5 +241,17 @@ describe('GET /preview/:type/:id', () => {
 
     const html = await res.text();
     expect(html.includes('Pending Preview')).toBeTruthy();
+  });
+
+  it('POST /editor/entries returns 422 for invalid fields', async () => {
+    const res = await fetch(`${baseUrl}/editor/entries/hero`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: {} }),
+    });
+
+    expect(res.status).toBe(422);
+    const json = await res.json();
+    expect(json.fields.headline).toBeDefined();
   });
 });

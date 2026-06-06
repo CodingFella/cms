@@ -7,13 +7,21 @@ import { getType } from '../types/registry.js';
  * Render a block entry into an HTML fragment.
  * @param {string} contentType - Content type name (e.g., "hero")
  * @param {object} enrichedData - Output from runDriver()
+ * @param {import('./context.js').Context} context - additional info for Handlebars/driverr to use
  * @returns {string} HTML fragment
  */
-export function renderBlock(contentType, enrichedData) {
+export function renderBlock(contentType, enrichedData, context) {
   const type = getType(contentType);
   if (!type) throw new Error(`Unknown content type: ${contentType}`);
 
-  return type.template(enrichedData);
+  return type.template(enrichedData, {
+    data: {
+      root: {
+        ...enrichedData,
+        _context: context,
+      },
+    },
+  });
 }
 
 // TODO: Page composition

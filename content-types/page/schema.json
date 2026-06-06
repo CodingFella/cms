@@ -1,0 +1,33 @@
+{
+  "name": "page",
+  "label": "Page",
+  "entryType": "page",
+  "description": "A URL-bearing page on the site.",
+  "slug": { "source": "title", "editable": true },
+  "display": {
+    "title": "title",
+    "list": ["title", "path", "status"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "required": true
+    },
+    "parent": {
+      "type": "reference",
+      "to": "page",
+      "label": "Parent page"
+    },
+    "layout": {
+      "type": "reference",
+      "to": "layout",
+      "label": "Layout"
+    },
+    "body": {
+      "type": "composition",
+      "label": "Page body",
+      "allowedTypes": ["hero", "rich-text-section", "accordion", "container"]
+    }
+  }
+}

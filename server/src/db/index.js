@@ -19,8 +19,9 @@ export function initDatabase(filePath) {
 
   // Run migration files in order
   const migrationsDir = new URL('./migrations', import.meta.url).pathname;
-  const files = fs.readdirSync(migrationsDir)
-    .filter(f => f.endsWith('.sql'))
+  const files = fs
+    .readdirSync(migrationsDir)
+    .filter((f) => f.endsWith('.sql'))
     .sort();
 
   for (const file of files) {

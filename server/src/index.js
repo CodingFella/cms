@@ -10,6 +10,8 @@ import Handlebars from 'handlebars';
 import { initDatabase } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
 import { createApp } from './server.js';
+import { renderCompositionGrid } from './pipeline/composition.js';
+import { registerHelpers } from './pipeline/helpers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
@@ -29,7 +31,7 @@ async function boot() {
   }
 
   const siteConfig = JSON.parse(
-    fs.readFileSync(fromRoot('site.config.json'), 'utf-8')
+    fs.readFileSync(fromRoot('site.config.json'), 'utf-8'),
   );
   console.log(`Starting "${siteConfig.site.name}"...`);
 
@@ -58,15 +60,7 @@ async function boot() {
 // ---------------------------------------------------------------------------
 
 function registerHandlebarsHelpers() {
-  Handlebars.registerHelper('formatDate', (dateStr) => {
-    if (!dateStr) return '';
-    return String(dateStr);
-  });
-
-  Handlebars.registerHelper('json', (value) => {
-    return new Handlebars.SafeString(JSON.stringify(value));
-  });
-
+  registerHelpers();
   console.log('Registered Handlebars helpers.');
 }
 
@@ -76,7 +70,7 @@ function registerHandlebarsPartials(partialsDir) {
     return;
   }
 
-  const files = fs.readdirSync(partialsDir).filter(f => f.endsWith('.hbs'));
+  const files = fs.readdirSync(partialsDir).filter((f) => f.endsWith('.hbs'));
 
   for (const file of files) {
     const name = `shared/${path.basename(file, '.hbs')}`;
@@ -90,7 +84,7 @@ function registerHandlebarsPartials(partialsDir) {
 // ---------------------------------------------------------------------------
 // Run
 // ---------------------------------------------------------------------------
-boot().catch(err => {
+boot().catch((err) => {
   console.error('Fatal error during boot:', err);
   process.exit(1);
 });

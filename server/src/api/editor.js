@@ -8,7 +8,7 @@ import {
   listEntries,
   updateEntry,
   approveEntry,
-  deleteEntry
+  deleteEntry,
 } from '../models/entries.js';
 
 const router = Router();
@@ -16,7 +16,9 @@ const router = Router();
 // GET /editor/entries/:contentType — list all entries of a content type
 router.get('/entries/:contentType', (req, res) => {
   if (!hasType(req.params.contentType)) {
-    return res.status(404).json({ error: `Unknown content type: ${req.params.contentType}` });
+    return res
+      .status(404)
+      .json({ error: `Unknown content type: ${req.params.contentType}` });
   }
 
   const entries = listEntries(req.params.contentType);
@@ -40,7 +42,9 @@ router.post('/entries/:contentType', (req, res) => {
   const { fields, slug } = req.body;
 
   if (!hasType(req.params.contentType)) {
-    return res.status(404).json({ error: `Unknown content type: ${req.params.contentType}` });
+    return res
+      .status(404)
+      .json({ error: `Unknown content type: ${req.params.contentType}` });
   }
 
   if (!fields || typeof fields !== 'object') {
@@ -51,13 +55,20 @@ router.post('/entries/:contentType', (req, res) => {
     const entry = createEntry({
       contentType: req.params.contentType,
       fields,
-      slug: slug || undefined
+      slug: slug || undefined,
     });
 
     res.status(201).json({ data: entry });
   } catch (err) {
+    if (err.name === 'ValidationError') {
+      return res
+        .status(422)
+        .json({ error: 'Validation failed', fields: err.fieldErrors });
+    }
     if (err.message.includes('UNIQUE constraint failed')) {
-      return res.status(409).json({ error: 'An entry with that slug already exists' });
+      return res
+        .status(409)
+        .json({ error: 'An entry with that slug already exists' });
     }
     res.status(500).json({ error: err.message });
   }
@@ -76,11 +87,18 @@ router.put('/entries/:contentType/:id', (req, res) => {
     const updated = updateEntry(req.params.id, { fields, slug });
     res.json({ data: updated });
   } catch (err) {
+    if (err.name === 'ValidationError') {
+      return res
+        .status(422)
+        .json({ error: 'Validation failed', fields: err.fieldErrors });
+    }
     if (err.message.includes('Entry not found')) {
       return res.status(404).json({ error: err.message });
     }
     if (err.message.includes('UNIQUE constraint failed')) {
-      return res.status(409).json({ error: 'An entry with that slug already exists' });
+      return res
+        .status(409)
+        .json({ error: 'An entry with that slug already exists' });
     }
     res.status(500).json({ error: err.message });
   }

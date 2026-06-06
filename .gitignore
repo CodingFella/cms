@@ -1,4 +1,36 @@
-*/node_modules/*
+# Dependencies
+node_modules/
+
+# Database
 *.db
 *.db-shm
 *.db-wal
+data/
+
+# Environment
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Test
+coverage/
+
+# Build output
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Prettier
+.prettier-cache

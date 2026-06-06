@@ -1,0 +1,35 @@
+{
+  "name": "container",
+  "label": "Container",
+  "entryType": "container",
+  "description": "A styling wrapper that groups blocks with consistent padding, background, and width.",
+  "display": {
+    "title": "maxWidth",
+    "list": ["padding", "background", "maxWidth"]
+  },
+  "fields": {
+    "padding": {
+      "type": "enum",
+      "label": "Padding",
+      "values": ["none", "small", "medium", "large"],
+      "default": "medium"
+    },
+    "background": {
+      "type": "enum",
+      "label": "Background",
+      "values": ["none", "light", "dark", "brand"],
+      "default": "none"
+    },
+    "maxWidth": {
+      "type": "enum",
+      "label": "Max width",
+      "values": ["full", "wide", "narrow"],
+      "default": "full"
+    },
+    "grid": {
+      "type": "composition",
+      "label": "Container content",
+      "allowedTypes": ["hero", "rich-text-section", "accordion", "container"]
+    }
+  }
+}

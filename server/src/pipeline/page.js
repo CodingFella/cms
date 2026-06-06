@@ -1,0 +1,77 @@
+// src/pipeline/page.js
+
+import { resolveLayout } from '../models/pages.js';
+import { renderCompositionGrid } from './composition.js';
+import { buildContext } from './context.js';
+import { getEntry } from '../models/entries.js';
+import { getType, getTypeById } from '../types/registry.js';
+import { runDriver } from './driver.js';
+
+/**
+ * @param {import("../models/entries").Entry} pageEntry
+ * @param {object} siteConfig
+ * @returns {string} Full HTML document
+ */
+export function renderPage(pageEntry, siteConfig) {
+  const context = buildContext(pageEntry, siteConfig);
+  const layout = resolveLayout(pageEntry);
+  const bodyHtml = renderCompositionGrid(pageEntry.fields.body || [], context);
+
+  if (!layout) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${pageEntry.fields.title}</title>
+  <link rel="stylesheet" href="/assets/css/main.css">
+</head>
+<body>
+  ${bodyHtml}
+</body>
+</html>`;
+  }
+
+  // Get the layout's schema to find slotPosition (where the body is)
+  const layoutType = getTypeById(layout.content_type_id);
+  const slotPosition = layoutType.schema.fields.composition?.slotPosition ?? 1;
+
+  // Split layout composition around the slot
+  const layoutComposition = layout.fields.composition || [];
+  const beforeSlot = layoutComposition.slice(0, slotPosition);
+  const afterSlot = layoutComposition.slice(slotPosition);
+
+  // Render layout blocks before and after the slot
+  const beforeHtml = renderCompositionGrid(beforeSlot, context);
+  const afterHtml = renderCompositionGrid(afterSlot, context);
+
+  // Assemble: before-slot blocks + page body + after-slot blocks
+  const assembledHtml = beforeHtml + bodyHtml + afterHtml;
+
+  // Run the layout through its driver
+  const layoutContext = buildContext(layout, siteConfig);
+  const enrichedLayout = runDriver(layoutType.name, layout, siteConfig);
+
+  // Render through the layout's template
+  const html = layoutType.template(
+    {
+      ...enrichedLayout,
+      body: assembledHtml,
+      componentScripts: '',
+      _context: layoutContext,
+    },
+    {
+      data: {
+        page: {
+          title: pageEntry.fields.title,
+          slug: pageEntry.slug,
+          path: pageEntry.path,
+          locale: context.locale,
+        },
+        site: siteConfig,
+      },
+    },
+  );
+
+  return html;
+}

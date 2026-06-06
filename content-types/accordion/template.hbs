@@ -1,3 +1,8 @@
-<div>
-    <p>{{title}}</p>
+<div class="accordion">
+  {{#each items}}
+    <details class="accordion-item"{{#if openByDefault}} open{{/if}}>
+      <summary class="accordion-heading">{{heading}}</summary>
+      <div class="accordion-body">{{{body}}}</div>
+    </details>
+  {{/each}}
 </div>

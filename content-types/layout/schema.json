@@ -1,0 +1,29 @@
+{
+  "name": "layout",
+  "label": "Layout",
+  "entryType": "layout",
+  "description": "Page shell with header, footer, and a slot for page content.",
+  "slug": { "source": "name", "editable": true },
+  "display": {
+    "title": "name",
+    "list": ["name", "isDefault"]
+  },
+  "fields": {
+    "name": {
+      "type": "text",
+      "label": "Layout name",
+      "required": true
+    },
+    "isDefault": {
+      "type": "boolean",
+      "label": "Default layout",
+      "default": false
+    },
+    "composition": {
+      "type": "composition",
+      "label": "Layout sections",
+      "allowedTypes": ["hero", "rich-text-section", "accordion"],
+      "slotPosition": 1
+    }
+  }
+}

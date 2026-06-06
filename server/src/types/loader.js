@@ -10,35 +10,44 @@ import { register } from './registry.js';
 import { get, run, generateId } from '../db/index.js';
 
 // The four files every content type must have.
-const REQUIRED_FILES = ['schema.json', 'driver.js', 'template.hbs', 'AGENTS.md'];
+const REQUIRED_FILES = [
+  'schema.json',
+  'driver.js',
+  'template.hbs',
+  'AGENTS.md',
+];
 
 /**
  * Scan the content-types directory and load each valid type.
  * @param {string} contentTypesDir - absolute path to the content-types/ folder
  */
 export async function loadAllTypes(contentTypesDir) {
-    if (!fs.existsSync(contentTypesDir)) {
-        console.error(`Content types directory not found: ${contentTypesDir}`);
-        return;
-    }
+  if (!fs.existsSync(contentTypesDir)) {
+    console.error(`Content types directory not found: ${contentTypesDir}`);
+    return;
+  }
 
-    // Get all subdirectories (each one is a potential content type)
-    const folders = fs.readdirSync(contentTypesDir, { withFileTypes: true })
-        .filter(entry => entry.isDirectory())
-        .map(entry => entry.name);
+  // Get all subdirectories (each one is a potential content type)
+  const folders = fs
+    .readdirSync(contentTypesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
 
-    if (folders.length === 0) {
-        console.warn('No content type folders found.');
-        return;
-    }
+  if (folders.length === 0) {
+    console.warn('No content type folders found.');
+    return;
+  }
 
-    for (const folderName of folders) {
-        try {
-            await loadType(contentTypesDir, folderName);
-        } catch (err) {
-            console.error(`Failed to load content type "${folderName}":`, err.message);
-        }
+  for (const folderName of folders) {
+    try {
+      await loadType(contentTypesDir, folderName);
+    } catch (err) {
+      console.error(
+        `Failed to load content type "${folderName}":`,
+        err.message,
+      );
     }
+  }
 }
 
 /**
@@ -47,66 +56,71 @@ export async function loadAllTypes(contentTypesDir) {
  * @param {string} folderName - the subfolder name (e.g., "product")
  */
 async function loadType(baseDir, folderName) {
-    const typeDir = path.join(baseDir, folderName);
+  const typeDir = path.join(baseDir, folderName);
 
-    // 1. Check all required files exist
-    const missing = REQUIRED_FILES.filter(
-        file => !fs.existsSync(path.join(typeDir, file))
+  // 1. Check all required files exist
+  const missing = REQUIRED_FILES.filter(
+    (file) => !fs.existsSync(path.join(typeDir, file)),
+  );
+
+  if (missing.length > 0) {
+    console.error(`Skipping "${folderName}": missing ${missing.join(', ')}`);
+    return;
+  }
+
+  // 2. Read and validate schema.json
+  const schemaRaw = fs.readFileSync(path.join(typeDir, 'schema.json'), 'utf-8');
+  const schema = JSON.parse(schemaRaw);
+
+  if (!schema.name || !schema.fields) {
+    throw new Error('schema.json must have "name" and "fields"');
+  }
+
+  if (schema.name !== folderName) {
+    throw new Error(
+      `schema.name "${schema.name}" does not match folder name "${folderName}"`,
     );
+  }
 
-    if (missing.length > 0) {
-        console.error(`Skipping "${folderName}": missing ${missing.join(', ')}`);
-        return;
-    }
+  // 3. Dynamically import driver.js
+  const driverPath = path.join(typeDir, 'driver.js');
+  const driverModule = await import(pathToFileURL(driverPath).href);
+  const driver = driverModule.default;
 
-    // 2. Read and validate schema.json
-    const schemaRaw = fs.readFileSync(path.join(typeDir, 'schema.json'), 'utf-8');
-    const schema = JSON.parse(schemaRaw);
+  if (typeof driver !== 'function') {
+    throw new Error('driver.js must export a default function');
+  }
 
-    if (!schema.name || !schema.fields) {
-        throw new Error('schema.json must have "name" and "fields"');
-    }
+  // 4. Read and compile template.hbs
+  const templateSource = fs.readFileSync(
+    path.join(typeDir, 'template.hbs'),
+    'utf-8',
+  );
+  const template = Handlebars.compile(templateSource);
 
-    if (schema.name !== folderName) {
-        throw new Error(
-            `schema.name "${schema.name}" does not match folder name "${folderName}"`
-        );
-    }
+  // 5. Read AGENTS.md
+  const agentsMd = fs.readFileSync(path.join(typeDir, 'AGENTS.md'), 'utf-8');
 
-    // 3. Dynamically import driver.js
-    const driverPath = path.join(typeDir, 'driver.js');
-    const driverModule = await import(pathToFileURL(driverPath).href);
-    const driver = driverModule.default;
+  // 6. Check if component.js exists
+  const hasComponent = fs.existsSync(path.join(typeDir, 'component.js'));
 
-    if (typeof driver !== 'function') {
-        throw new Error('driver.js must export a default function');
-    }
+  // 7. Ensure a row exists in the content_types DB table
+  const entryType = schema.entryType || 'block';
+  const contentTypeId = ensureContentTypeRow(folderName, entryType);
 
-    // 4. Read and compile template.hbs
-    const templateSource = fs.readFileSync(path.join(typeDir, 'template.hbs'), 'utf-8');
-    const template = Handlebars.compile(templateSource);
+  // 8. Register in the in-memory registry
+  register(folderName, {
+    id: contentTypeId,
+    name: folderName,
+    entryType,
+    schema,
+    driver,
+    template,
+    agentsMd,
+    hasComponent,
+  });
 
-    // 5. Read AGENTS.md
-    const agentsMd = fs.readFileSync(path.join(typeDir, 'AGENTS.md'), 'utf-8');
-
-    // 6. Check if component.js exists
-    const hasComponent = fs.existsSync(path.join(typeDir, 'component.js'));
-
-    // 7. Ensure a row exists in the content_types DB table
-    const contentTypeId = ensureContentTypeRow(folderName);
-
-    // 8. Register in the in-memory registry
-    register(folderName, {
-        id: contentTypeId,
-        name: folderName,
-        schema,
-        driver,
-        template,
-        agentsMd,
-        hasComponent
-    });
-
-    console.log(`Loaded content type: ${folderName}`);
+  console.log(`Loaded content type: ${folderName}`);
 }
 
 /**
@@ -115,16 +129,21 @@ async function loadType(baseDir, folderName) {
  * If it's new, insert a row and return the generated ID.
  *
  * @param {string} name - the content type's folder name
+ * @param {string} entryType - the type of content type, e.g. 'block', 'layout', 'page'
  * @returns {string} the stable content_type_id
  */
-function ensureContentTypeRow(name) {
-    const existing = get('SELECT id FROM content_types WHERE name = ?', [name]);
+function ensureContentTypeRow(name, entryType) {
+  const existing = get('SELECT id FROM content_types WHERE name = ?', [name]);
 
-    if (existing) {
-        return existing.id;
-    }
+  if (existing) {
+    return existing.id;
+  }
 
-    const id = generateId('ct');
-    run('INSERT INTO content_types (id, name) VALUES (?, ?)', [id, name]);
-    return id;
+  const id = generateId('ct');
+  run('INSERT INTO content_types (id, name, entry_type) VALUES (?, ?, ?)', [
+    id,
+    name,
+    entryType,
+  ]);
+  return id;
 }
