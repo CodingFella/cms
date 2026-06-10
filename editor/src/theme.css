@@ -1,0 +1,96 @@
+/* editor/src/theme.css
+ * Brand design tokens from Figma, organized for Tailwind v4.
+ * Import this in index.css before @import "tailwindcss".
+ *
+ * Usage: class="bg-brand-red" or class="text-gray-700"
+ * Tailwind v4 automatically picks up --color-* variables as utilities.
+ */
+
+@theme {
+  /* =================================================================
+     TEXT
+     ================================================================= */
+  --color-text-body: #212529;
+  --color-text-muted: #495057;
+
+  /* =================================================================
+     PRIMARY
+     ================================================================= */
+  --color-brand-red: #A32035;
+  --color-bronco-red: #862633;
+  --color-stone: #758592;
+
+  /* =================================================================
+     SECONDARY — Warm
+     ================================================================= */
+  --color-terracotta: #D15C3B;
+  --color-terracotta-light: #F76D59;
+  --color-terracotta-dark: #B13E13;
+
+  --color-sunrise: #FFB600;
+  --color-sunrise-light: #FFD220;
+  --color-sunrise-dark: #C97900;
+
+  --color-rose: #B32551;
+  --color-rose-light: #FF4D72;
+  --color-rose-dark: #810039;
+
+  /* =================================================================
+     SECONDARY — Cool
+     ================================================================= */
+  --color-palm: #55712E;
+  --color-palm-light: #C6D944;
+  --color-palm-dark: #27540C;
+
+  --color-agave: #4D8798;
+  --color-agave-light: #89D6B0;
+  --color-agave-dark: #115D6F;
+
+  --color-sky: #4974BB;
+  --color-sky-light: #7BC2F9;
+  --color-sky-dark: #2B438F;
+
+  --color-wisteria: #7F5E9C;
+  --color-wisteria-light: #CF87CD;
+  --color-wisteria-dark: #633573;
+
+  /* =================================================================
+     NEUTRAL
+     ================================================================= */
+  --color-fog: #E0DAD3;
+  --color-fog-light: #EFECE9;
+  --color-fog-dark: #B5B1AC;
+
+  --color-adobe: #F1E7CC;
+  --color-adobe-light: #F8F3E5;
+  --color-adobe-dark: #CEC3AE;
+
+  --color-clay: #C2A98B;
+  --color-clay-light: #F0E9E2;
+  --color-clay-dark: #8E7B66;
+
+  --color-slate: #425766;
+  --color-slate-light: #D0D5D9;
+  --color-slate-dark: #2A373F;
+
+  /* =================================================================
+     GRAYSCALE
+     ================================================================= */
+  --color-gray-100: #F8F9FA;
+  --color-gray-200: #E9ECEF;
+  --color-gray-300: #DEE2E6;
+  --color-gray-400: #CED4DA;
+  --color-gray-500: #ADB5BD;
+  --color-gray-600: #868E96;
+  --color-gray-700: #495057;
+  --color-gray-800: #343A40;
+  --color-gray-900: #212529;
+
+  /* =================================================================
+     SEMANTIC — Editor UI status colors
+     ================================================================= */
+  --color-status-approved: #55712E;   /* Palm */
+  --color-status-pending: #FFB600;    /* Sunrise */
+  --color-status-inactive: #868E96;   /* Gray 600 */
+  --color-status-error: #A32035;      /* Brand Red */
+}

@@ -1,0 +1,27 @@
+{
+  "name": "column",
+  "label": "Column",
+  "entryType": "container",
+  "fields": {
+    "verticalAlign": {
+      "type": "enum",
+      "values": ["top", "center", "bottom"],
+      "default": "top"
+    },
+    "padding": {
+      "type": "enum",
+      "values": ["none", "small", "medium", "large"],
+      "default": "none"
+    },
+    "background": {
+      "type": "enum",
+      "values": ["none", "light", "dark"],
+      "default": "none"
+    },
+    "body": {
+      "type": "composition",
+      "label": "Column content",
+      "allowedTypes": ["hero", "rich-text-section", "accordion", "profile"]
+    }
+  }
+}
