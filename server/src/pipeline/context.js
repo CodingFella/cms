@@ -38,7 +38,7 @@ const PROJECT_ROOT = path.resolve(__dirname, '../..');
  * @param {Object} siteConfig - Parsed site.config.json
  * @returns {Context}
  */
-export function buildContext(entry, siteConfig) {
+export function buildContext(entry, siteConfig, mode) {
   return {
     meta: {
       id: entry.id,
@@ -51,7 +51,7 @@ export function buildContext(entry, siteConfig) {
     },
     siteConfig,
     locale: 'en',
-    mode: 'live',
+    mode,
 
     // TODO: refine loadEntry and loadEntries as more content types come along
     loadEntry(type, idOrSlug) {

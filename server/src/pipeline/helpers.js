@@ -12,12 +12,12 @@ export function registerHelpers() {
     return new Handlebars.SafeString(JSON.stringify(value));
   });
 
-  // 'this' is the object returned by each content type's driver.js
-  Handlebars.registerHelper('renderComposition', function (fieldName, options) {
+  Handlebars.registerHelper('renderComposition', function (fieldName) {
     const compositionData = this[fieldName];
-    if (!compositionData || !Array.isArray(compositionData)) return '';
+    if (!compositionData) return '';
+    // this._context is the block's context (carries mode) — must be merged in by renderBlock
     return new Handlebars.SafeString(
-      renderCompositionGrid(compositionData, options.data.root._context),
+        renderCompositionGrid(compositionData, this._context)
     );
   });
 }

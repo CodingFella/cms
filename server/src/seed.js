@@ -157,6 +157,67 @@ async function seed() {
   console.log('→ Visit http://localhost:3000/about/team');
   console.log('→ Visit http://localhost:3000/api/pages');
 
+  // =========================================================================
+  // Step 11: Seed page tree for Miller columns
+  // =========================================================================
+  const servicesPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Services' },
+  });
+  const portfolioPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Portfolio' },
+  });
+  const shopPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Shop' },
+  });
+
+  // About children (Team already exists above)
+  const contactPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Contact', parent: aboutPage.id },
+  });
+  const companyPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Company', parent: aboutPage.id },
+  });
+
+  // Company grandchildren (tests 3rd level / breadcrumb collapse)
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Leadership', parent: companyPage.id },
+  });
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Careers', parent: companyPage.id },
+  });
+
+  // Services children
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Web Design', parent: servicesPage.id },
+  });
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Consulting', parent: servicesPage.id },
+  });
+
+  // Portfolio children
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Case Studies', parent: portfolioPage.id },
+  });
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Gallery', parent: portfolioPage.id },
+  });
+
+  approveEntry(servicesPage.id);
+  approveEntry(contactPage.id);
+
+  console.log('✓ Step 11: Page tree seeded for Miller columns');
+  
   console.log('\n--- Seed complete ---');
 }
 

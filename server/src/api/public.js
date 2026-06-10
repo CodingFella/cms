@@ -28,7 +28,7 @@ export default function createPublicRouter(siteConfig) {
     const page = getEntryByPath(path);
     if (!page) return res.status(404).send('Page not found');
 
-    const html = renderPage(page, siteConfig);
+    const html = renderPage(page, siteConfig, 'live');
     res.type('html').send(html);
   });
 

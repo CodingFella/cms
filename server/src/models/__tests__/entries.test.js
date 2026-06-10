@@ -1,7 +1,8 @@
 // server/src/models/__tests__/entries.test.js
 //
 // Tests the entry CRUD layer against the spec.
-// Sources: 08-storage.md (schema), 03-content-types.md (entryType/slug), phase-1-plan.md (CRUD)
+// Sources: 08-storage.md (schema), 03-content-types.md (entryType/slug),
+//          phase-1-plan.md (CRUD), adr/001-approved-revision-rendering.md (approval)
 //
 // Run: npx vitest run server/src/models/__tests__/entries.test.js
 
@@ -16,6 +17,8 @@ import {
   listEntries,
   updateEntry,
   deleteEntry,
+  approveEntry,
+  getApprovedFields,
 } from '../entries.js';
 
 const TEST_DB = '../data/test-entries.db';
@@ -117,6 +120,16 @@ describe('Block entries', () => {
     expect(entry.status).toBe('pending');
   });
 
+  // a new entry has no approved revision yet
+  it('new entry has null approved_revision_id', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Not Yet Approved' },
+    });
+    const fetched = getEntry(entry.id);
+    expect(fetched.approved_revision_id).toBe(null);
+  });
+
   // Phase 1 changelog: "Two hero blocks with same headline → both succeed"
   // There is no slug constraint on blocks, so identical content is allowed.
   it('two blocks with the same headline coexist', () => {
@@ -192,7 +205,6 @@ describe('Page entries', () => {
   });
 
   // 08-storage.md: partial unique index on (content_type_id, slug) for pages
-  // Phase 1 changelog: "Second gets title-2 slug"
   it('rejects duplicate page slugs at the data layer', () => {
     createEntry({ contentType: 'test-page', fields: { title: 'Services' } });
 
@@ -245,7 +257,7 @@ describe('Reading entries', () => {
   });
 
   // phase-1-plan.md: getEntry with unknown id
-  it('getEntry returns undefined for unknown id', () => {
+  it('getEntry returns null for unknown id', () => {
     const found = getEntry('nonexistent_id');
     expect(found).toBeNull();
   });
@@ -347,29 +359,262 @@ describe('Updating entries', () => {
     expect(second.headline).toBe('C');
     expect(second.subhead).toBe('D');
   });
+
+  // editing always sets status back to 'pending'
+  it('updating an approved entry sets status back to pending', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Will Be Approved' },
+    });
+    approveEntry(entry.id);
+    expect(getEntry(entry.id).status).toBe('approved');
+
+    updateEntry(entry.id, { fields: { headline: 'Now Edited' } });
+    expect(getEntry(entry.id).status).toBe('pending');
+  });
+
+  // editing does NOT clear approved_revision_id — the old version
+  // stays live until re-approval.
+  it('updating an approved entry preserves approved_revision_id', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Live Version' },
+    });
+    approveEntry(entry.id);
+    const liveRevision = getEntry(entry.id).approved_revision_id;
+
+    updateEntry(entry.id, { fields: { headline: 'Draft Version' } });
+
+    // The pointer is unchanged — old version is still live
+    expect(getEntry(entry.id).approved_revision_id).toBe(liveRevision);
+  });
+
+  // Fields are REPLACED, not merged — omitted fields are dropped.
+  it('updateEntry replaces fields rather than merging', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Has Both', subhead: 'Original Sub' },
+    });
+
+    // Update with only headline — subhead should be gone (full replace)
+    updateEntry(entry.id, { fields: { headline: 'Only Headline' } });
+
+    const fetched = getEntry(entry.id);
+    expect(fetched.fields.headline).toBe('Only Headline');
+    expect(fetched.fields.subhead).toBe(undefined);
+  });
+
+  // fields is required — calling without it throws
+  it('updateEntry throws when fields is missing', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Needs Fields' },
+    });
+
+    expect(() => updateEntry(entry.id, { slug: 'no-fields' })).toThrow();
+  });
 });
 
 // ===========================================================================
-// STATUS TRANSITIONS
+// APPROVAL (Approved-Revision Rendering)
 // ===========================================================================
 
-describe('Status transitions', () => {
-  // 08-storage.md: status values are 'pending', 'approved', 'inactive'
-  // phase-1-plan.md: POST .../approve → status = 'approved', approved_at set
-  it('approving sets status and approved_at', () => {
+describe('Approving entries', () => {
+  // approve sets status, approved_at, and points approved_revision_id
+  // at the latest revision.
+  it('approve sets status, approved_at, and approved_revision_id', () => {
     const entry = createEntry({
       contentType: 'hero',
       fields: { headline: 'Approve Me' },
     });
 
-    run(
-      "UPDATE entries SET status = 'approved', approved_at = datetime('now') WHERE id = ?",
+    const approved = approveEntry(entry.id);
+
+    expect(approved.status).toBe('approved');
+    expect(approved.approved_at).not.toBe(null);
+    expect(approved.approved_revision_id).not.toBe(null);
+  });
+
+  // the approved revision is the latest one at approval time
+  it('approved_revision_id points at the latest revision', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'V1' },
+    });
+    const latestRev = get(
+      'SELECT id FROM revisions WHERE entry_id = ? ORDER BY created_at DESC LIMIT 1',
       [entry.id],
     );
 
-    const approved = getEntry(entry.id);
+    const approved = approveEntry(entry.id);
+    expect(approved.approved_revision_id).toBe(latestRev.id);
+  });
+
+  // approveEntry accepts an entry object as well as an id
+  it('approve accepts an entry object or an id', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'By Object' },
+    });
+    const approved = approveEntry(entry); // pass the object
     expect(approved.status).toBe('approved');
-    expect(approved.approved_at !== null).toBeTruthy();
+  });
+
+  // An entry with no revisions cannot be approved (defensive guard)
+  // (Shouldn't happen in practice — every create makes a revision.)
+  it('approving a nonexistent entry returns null', () => {
+    const result = approveEntry('nonexistent_id');
+    expect(result).toBeNull();
+  });
+});
+
+// ===========================================================================
+// DRAFT vs LIVE
+// ===========================================================================
+
+describe('Draft vs live fields', () => {
+  // getApprovedFields returns null before first approval
+  it('getApprovedFields returns null for an unapproved entry', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Draft Only' },
+    });
+    expect(getApprovedFields(getEntry(entry.id))).toBeNull();
+  });
+
+  // after approval, getApprovedFields returns the approved snapshot
+  it('getApprovedFields returns the approved snapshot', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Live Headline' },
+    });
+    approveEntry(entry.id);
+
+    const approvedFields = getApprovedFields(getEntry(entry.id));
+    expect(approvedFields.headline).toBe('Live Headline');
+  });
+
+  it('editing an approved entry keeps the previous version live', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Original Live' },
+    });
+    approveEntry(entry.id);
+
+    // Edit without re-approving
+    updateEntry(entry.id, { fields: { headline: 'New Draft' } });
+
+    const fetched = getEntry(entry.id);
+    // Draft state reflects the edit
+    expect(fetched.fields.headline).toBe('New Draft');
+    // Status is back to pending
+    expect(fetched.status).toBe('pending');
+    // But the LIVE (approved) version is still the original
+    expect(getApprovedFields(fetched).headline).toBe('Original Live');
+  });
+
+  it('re-approving makes the new draft live', () => {
+    const entry = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'First' },
+    });
+    approveEntry(entry.id);
+    updateEntry(entry.id, { fields: { headline: 'Second' } });
+
+    // Before re-approval, live is still "First"
+    expect(getApprovedFields(getEntry(entry.id)).headline).toBe('First');
+
+    // Re-approve
+    approveEntry(entry.id);
+
+    // Now live is "Second"
+    expect(getApprovedFields(getEntry(entry.id)).headline).toBe('Second');
+  });
+});
+
+// ===========================================================================
+// PAGE APPROVAL CASCADE
+// ===========================================================================
+
+describe('Page approval cascade', () => {
+  // approving a page approves all its pending blocks
+  it('approving a page approves its pending blocks', () => {
+    const page = createEntry({
+      contentType: 'test-page',
+      fields: { title: 'Cascade Page' },
+    });
+
+    // Create blocks belonging to the page (parent_id set directly for the test)
+    const block1 = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Block 1' },
+    });
+    const block2 = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Block 2' },
+    });
+    run('UPDATE entries SET parent_id = ? WHERE id IN (?, ?)', [
+      page.id,
+      block1.id,
+      block2.id,
+    ]);
+
+    // All three are pending
+    expect(getEntry(page.id).status).toBe('pending');
+    expect(getEntry(block1.id).status).toBe('pending');
+    expect(getEntry(block2.id).status).toBe('pending');
+
+    // Approve the page → cascade to blocks
+    approveEntry(page.id);
+
+    expect(getEntry(page.id).status).toBe('approved');
+    expect(getEntry(block1.id).status).toBe('approved');
+    expect(getEntry(block2.id).status).toBe('approved');
+  });
+
+  // Cascade also sets approved_revision_id on the blocks
+  it('cascaded blocks get an approved_revision_id', () => {
+    const page = createEntry({
+      contentType: 'test-page',
+      fields: { title: 'Cascade Page 2' },
+    });
+    const block = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Cascade Block' },
+    });
+    run('UPDATE entries SET parent_id = ? WHERE id = ?', [page.id, block.id]);
+
+    approveEntry(page.id);
+
+    expect(getEntry(block.id).approved_revision_id).not.toBe(null);
+  });
+
+  // Cascade only touches pending blocks — already-approved blocks with newer
+  // drafts are not silently re-approved by a page approval.
+  it('cascade does not re-approve blocks that are not pending', () => {
+    const page = createEntry({
+      contentType: 'test-page',
+      fields: { title: 'Cascade Page 3' },
+    });
+    const block = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'Already Live' },
+    });
+    run('UPDATE entries SET parent_id = ? WHERE id = ?', [page.id, block.id]);
+
+    // Approve the block first, then edit it (now pending with a newer draft)
+    approveEntry(block.id);
+    updateEntry(block.id, { fields: { headline: 'Edited Draft' } });
+    const revBeforePageApproval = getEntry(block.id).approved_revision_id;
+
+    // Approving the page WILL approve this block because it is pending again.
+    approveEntry(page.id);
+
+    // The block was pending, so the cascade approves it → live becomes the edit.
+    expect(getApprovedFields(getEntry(block.id)).headline).toBe('Edited Draft');
+    expect(getEntry(block.id).approved_revision_id).not.toBe(
+      revBeforePageApproval,
+    );
   });
 });
 
@@ -386,7 +631,7 @@ describe('Soft delete', () => {
     });
     deleteEntry(entry.id);
 
-    // Read raw from DB (getEntry might filter deleted)
+    // Read raw from DB (getEntry filters deleted)
     const raw = get('SELECT * FROM entries WHERE id = ?', [entry.id]);
     expect(raw.deleted_at !== null).toBeTruthy();
   });

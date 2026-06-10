@@ -1,12 +1,14 @@
 // src/pipeline/composition.js
 
-import { getEntry } from '../models/entries.js';
+import { getEntry, getApprovedFields } from '../models/entries.js';
 import { getTypeById } from '../types/registry.js';
 import { runDriver } from './driver.js';
 import { renderBlock } from './renderer.js';
+import { buildContext } from './context.js';
 
 /**
- * Takes a page's specifications and places content in the grid. Used by Handlebars helper
+ * Takes a page's specifications and places content in the grid. Used by Handlebars helper.
+ * From context, knows if this is Live or Preview
  * @param {object} compositionData - json data that details rows
  * @param {import("./context").Context} context
  * @return {string} wrapped html content in 12-col grid
@@ -14,6 +16,7 @@ import { renderBlock } from './renderer.js';
 export function renderCompositionGrid(compositionData, context) {
   if (!compositionData || compositionData.length === 0) return '';
 
+  const isLive = context.mode === 'live';
   let html = '';
 
   for (const row of compositionData) {
@@ -23,21 +26,36 @@ export function renderCompositionGrid(compositionData, context) {
       const entry = getEntry(cell.blockId);
       if (!entry) continue;
 
-      // Skip unapproved blocks on the live site
-      if (context.mode === 'live' && entry.status !== 'approved') continue;
+      // Determine which fields to render: approved (live) or draft (preview)
+      let renderFields;
+      // composition.js, inside the isLive branch
+      if (isLive) {
+        if (entry.status === 'inactive') continue;
+        renderFields = getApprovedFields(entry);
+        console.log(
+          'LIVE render',
+          entry.id,
+          'approved fields:',
+          renderFields?.headline,
+        );
+        if (!renderFields) continue;
+      } else {
+        // Preview shows the current draft
+        renderFields = entry.fields;
+      }
 
       const type = getTypeById(entry.content_type_id);
-      const enriched = runDriver(type.name, entry, context.siteConfig);
-      const blockHtml = renderBlock(type.name, enriched, context);
+      const blockEntry = { ...entry, fields: renderFields };
 
-      /*
-                TODO: optimize with this for full rows
-                if (row.row.length === 1 && row.row[0].span === 12) {
-                    html += blockHtml;  // no grid wrapper needed
-                } else {
-                    html += `<div class="grid grid-cols-12 gap-6">${rowHtml}</div>`;
-                }
-            */
+      // Build context for THIS block, inheriting mode from the parent context
+      const blockContext = buildContext(
+        blockEntry,
+        context.siteConfig,
+        context.mode,
+      );
+
+      const enriched = runDriver(type.name, blockEntry, blockContext);
+      const blockHtml = renderBlock(type.name, enriched, blockContext);
 
       rowHtml += `<div class="col-span-${cell.span}">${blockHtml}</div>`;
     }

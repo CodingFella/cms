@@ -2,7 +2,7 @@
 // Data access layer for accessing database
 
 import slugify from 'slugify';
-import { get, all, run, generateId } from '../db/index.js';
+import { get, all, run, generateId, transaction } from '../db/index.js';
 import { getType, getTypeById } from '../types/registry.js';
 import { computePath } from './pages.js';
 import { validateFields, ValidationError } from '../validation.js';
@@ -247,7 +247,9 @@ export function listEntries(
 /**
  * Update an entry's fields and/or slug. Creates a new revision.
  * @param {string} id - Entry ID to update
- * @param {UpdateEntryInput} updates - Fields and/or slug to update
+ * @typedef {Object} UpdateEntryInput
+ * @property {EntryFields} fields - Full field values (pass current values even if unchanged)
+ * @property {string} [slug] - Updated slug (pages/layouts only; ignored for blocks/containers)
  * @returns {Entry|null} The updated entry, or null if not found
  * @throws {Error} If the entry does not exist
  */
@@ -290,7 +292,7 @@ export function updateEntry(id, { fields, slug }) {
   }
 
   run(
-    `UPDATE entries SET fields = ?, slug = ?, parent_id = ?, updated_at = ? WHERE id = ?`,
+    `UPDATE entries SET fields = ?, slug = ?, parent_id = ?, status = 'pending', updated_at = ? WHERE id = ?`,
     [fieldsJson, updatedSlug, parentId, now, id],
   );
 
@@ -312,36 +314,91 @@ export function updateEntry(id, { fields, slug }) {
 }
 
 /**
- * Soft-delete an entry by setting deleted_at.
+ * Soft-delete an entry and cascading down any child pages it may have.
  * @param {string} id - Entry ID to delete
  * @returns {boolean} True if the entry was found and deleted
  */
-export function deleteEntry(id) {
+export const deleteEntry = transaction((id) => {
+  const existing = getEntry(id);
+  if (!existing) return false;
+
+  // Layouts: block deletion while pages still reference them
+  if (existing.entry_type === 'layout') {
+    const referencing = all(
+      `SELECT id, slug FROM entries
+       WHERE layout_id = ? AND deleted_at IS NULL`,
+      [id],
+    );
+    if (referencing.length > 0) {
+      const slugs = referencing.map((p) => p.slug).join(', ');
+      throw new Error(
+        `Cannot delete layout: still used by ${referencing.length} page(s): ${slugs}`,
+      );
+    }
+  }
+
   const now = new Date().toISOString();
+
   const result = run(
     'UPDATE entries SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL',
     [now, id],
   );
+  if (result.changes === 0) return false;
 
-  return result.changes > 0;
-}
+  // Pages: cascade soft-delete to all blocks belonging to this page
+  if (existing.entry_type === 'page') {
+    run(
+      `UPDATE entries SET deleted_at = ?
+       WHERE parent_id = ? AND entry_type IN ('block', 'container') AND deleted_at IS NULL`,
+      [now, id],
+    );
+  }
+
+  return true;
+});
 
 /**
  * Approve an entry (set status to 'approved').
  * @param {string} entryOrId - Entry or ID to approve
  * @returns {Entry|null} The updated entry, or null if not found
  */
-export function approveEntry(entryOrId) {
+export const approveEntry = transaction((entryOrId) => {
   const id = typeof entryOrId === 'string' ? entryOrId : entryOrId.id;
   const now = new Date().toISOString();
-  const result = run(
-    `UPDATE entries SET status = 'approved', approved_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`,
-    [now, now, id],
-  );
 
+  // Find the latest revision for this entry — this becomes the live version
+  const latestRevision = get(
+    `SELECT id FROM revisions WHERE entry_id = ? ORDER BY created_at DESC LIMIT 1`,
+    [id],
+  );
+  if (!latestRevision) return null; // no revision = nothing to approve
+
+  const result = run(
+    `UPDATE entries
+     SET status = 'approved',
+         approved_revision_id = ?,
+         approved_at = ?,
+         updated_at = ?
+     WHERE id = ? AND deleted_at IS NULL`,
+    [latestRevision.id, now, now, id],
+  );
   if (result.changes === 0) return null;
+
+  // Page approval cascades to its pending blocks
+  const entry = getEntry(id);
+  if (entry.entry_type === 'page') {
+    const pendingBlocks = all(
+      `SELECT id FROM entries
+       WHERE parent_id = ? AND status = 'pending' AND deleted_at IS NULL`,
+      [id],
+    );
+    for (const block of pendingBlocks) {
+      approveEntry(block.id); // recurse — nested transactions are safe in better-sqlite3
+    }
+  }
+
   return getEntry(id);
-}
+});
 
 /**
  * Recomputes all child paths when parent is modified
@@ -371,4 +428,21 @@ export function getEntryByPath(path) {
     [path],
   );
   return row ? getEntry(row.id) : null;
+}
+
+/**
+ * Get the fields that are LIVE for an entry — the snapshot from its approved
+ * revision, not the current draft fields. Returns null if never approved. (ADR 001)
+ * @param {Entry} entry - A parsed entry (must have approved_revision_id)
+ * @returns {object|null} Parsed approved fields, or null if no approved revision
+ */
+export function getApprovedFields(entry) {
+  if (!entry.approved_revision_id) return null;
+
+  const revision = get(`SELECT fields FROM revisions WHERE id = ?`, [
+    entry.approved_revision_id,
+  ]);
+  if (!revision) return null;
+
+  return JSON.parse(revision.fields);
 }

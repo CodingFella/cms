@@ -12,8 +12,8 @@ import { runDriver } from './driver.js';
  * @param {object} siteConfig
  * @returns {string} Full HTML document
  */
-export function renderPage(pageEntry, siteConfig) {
-  const context = buildContext(pageEntry, siteConfig);
+export function renderPage(pageEntry, siteConfig, mode) {
+  const context = buildContext(pageEntry, siteConfig, mode);
   const layout = resolveLayout(pageEntry);
   const bodyHtml = renderCompositionGrid(pageEntry.fields.body || [], context);
 

@@ -10,18 +10,10 @@ import { getType } from '../types/registry.js';
  * @param {import('./context.js').Context} context - additional info for Handlebars/driverr to use
  * @returns {string} HTML fragment
  */
+// renderer.js
 export function renderBlock(contentType, enrichedData, context) {
   const type = getType(contentType);
-  if (!type) throw new Error(`Unknown content type: ${contentType}`);
-
-  return type.template(enrichedData, {
-    data: {
-      root: {
-        ...enrichedData,
-        _context: context,
-      },
-    },
-  });
+  return type.template({ ...enrichedData, _context: context });
 }
 
 // TODO: Page composition

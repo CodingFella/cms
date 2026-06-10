@@ -10,11 +10,9 @@ import { buildContext } from './context.js';
  * @param {object} siteConfig - Parsed site.config.json
  * @returns {object} Enriched data from the driver, or raw fields if the driver fails
  */
-export function runDriver(contentType, rawEntry, siteConfig) {
+export function runDriver(contentType, rawEntry, context) {
   const type = getType(contentType);
   if (!type) throw new Error(`Unknown content type: ${contentType}`);
-
-  const context = buildContext(rawEntry, siteConfig);
 
   try {
     return type.driver(rawEntry.fields, context);

@@ -84,6 +84,8 @@ CREATE TABLE IF NOT EXISTS entries (
   updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
   approved_at   TEXT,
 
+  approved_revision_id TEXT REFERENCES revisions(id),
+
   -- Soft delete
   deleted_at    TEXT
 );
@@ -139,3 +141,8 @@ CREATE INDEX IF NOT EXISTS idx_entries_parent
 -- Find all revisions for an entry, newest first
 CREATE INDEX IF NOT EXISTS idx_revisions_entry
   ON revisions(entry_id, created_at);
+
+-- Find all approved revisions
+CREATE INDEX IF NOT EXISTS idx_entries_approved_revision
+  ON entries(approved_revision_id)
+  WHERE approved_revision_id IS NOT NULL;

@@ -70,3 +70,13 @@ export function all(sql, params = []) {
 export function generateId(prefix = 'ent') {
   return `${prefix}_${nanoid()}`;
 }
+
+/**
+ * better-sqlite function, allows for multiple queries to become atomic
+ * bind lazily so db is guaranteed initialized
+ * @param {object} fn 
+ * @returns output of the transaction
+ */
+export function transaction(fn) {
+  return (...args) => db.transaction(fn)(...args);
+}
