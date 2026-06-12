@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 import { initDatabase } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
 import { registerHelpers } from './pipeline/helpers.js';
-import { createEntry, approveEntry } from './models/entries.js';
+import { createEntry, updateEntry, approveEntry } from './models/entries.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
@@ -19,50 +19,55 @@ async function seed() {
   await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));
 
   // =========================================================================
-  // Step 1: Create header and footer blocks
+  // Step 1: Create layout (header + footer parented to it)
   // =========================================================================
+  // Create the layout first so its blocks can reference it as parent.
+  const layout = createEntry({
+    contentType: 'layout',
+    fields: { name: 'Main', isDefault: true, composition: [] },
+  });
+
   const header = createEntry({
     contentType: 'hero',
     fields: { headline: 'My CMS', subhead: 'Built from scratch' },
+    parentId: layout.id,
   });
   const footer = createEntry({
     contentType: 'hero',
     fields: { headline: '© 2026 My CMS' },
+    parentId: layout.id,
   });
-  console.log('✓ Step 1: Header and footer blocks created');
 
-  // =========================================================================
-  // Step 2: Create layout
-  // =========================================================================
-  const layout = createEntry({
-    contentType: 'layout',
+  // Now fill in the layout composition referencing those blocks
+  updateEntry(layout.id, {
     fields: {
       name: 'Main',
       isDefault: true,
       composition: [
-        {
-          row: [
-            { blockId: header.id, span: 6 },
-            { blockId: footer.id, span: 6 },
-          ],
-        },
+        { row: [{ blockId: header.id, span: 12 }] },
         { row: [{ blockId: footer.id, span: 12 }] },
       ],
     },
   });
-  console.log('✓ Step 2: Layout created:', layout.id);
+  console.log('✓ Step 1: Layout created:', layout.id);
 
   // =========================================================================
-  // Step 3: Approve layout and its blocks
+  // Step 2: Approve layout and its blocks
   // =========================================================================
   approveEntry(header.id);
   approveEntry(footer.id);
   approveEntry(layout.id);
-  console.log('✓ Step 3: Layout and blocks approved');
+  console.log('✓ Step 2: Layout and blocks approved');
 
   // =========================================================================
-  // Step 4: Create hero and accordion blocks
+  // Step 3: Create the About page, then its blocks, then wire the body
   // =========================================================================
+  // Page first so blocks can be parented to it.
+  const aboutPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'About', layout: layout.id },
+  });
+
   const hero = createEntry({
     contentType: 'hero',
     fields: {
@@ -71,6 +76,7 @@ async function seed() {
       buttonText: 'Get Started',
       buttonUrl: '/contact',
     },
+    parentId: aboutPage.id,
   });
   const accordion = createEntry({
     contentType: 'accordion',
@@ -78,146 +84,83 @@ async function seed() {
       title: 'FAQ',
       allowMultipleOpen: false,
       items: [
-        {
-          heading: 'What is this CMS?',
-          body: '<p>A headless CMS built from scratch.</p>',
-          openByDefault: true,
-        },
-        {
-          heading: 'What stack does it use?',
-          body: '<p>Node, Express, SQLite, Handlebars, and Lit Web Components.</p>',
-          openByDefault: false,
-        },
-        {
-          heading: 'Is it open source?',
-          body: '<p>Not yet, but maybe someday.</p>',
-          openByDefault: true,
-        },
+        { heading: 'What is this CMS?', body: '<p>A headless CMS built from scratch.</p>', openByDefault: true },
+        { heading: 'What stack does it use?', body: '<p>Node, Express, SQLite, Handlebars, and Lit Web Components.</p>', openByDefault: false },
+        { heading: 'Is it open source?', body: '<p>Not yet, but maybe someday.</p>', openByDefault: true },
       ],
     },
+    parentId: aboutPage.id,
   });
-  console.log('✓ Step 4: Hero and accordion blocks created');
 
-  // =========================================================================
-  // Step 5: Create the About page
-  // =========================================================================
-  const aboutPage = createEntry({
-    contentType: 'page',
+  updateEntry(aboutPage.id, {
     fields: {
       title: 'About',
+      layout: layout.id,
       body: [
         { row: [{ blockId: hero.id, span: 12 }] },
         { row: [{ blockId: accordion.id, span: 12 }] },
       ],
     },
   });
-  console.log('✓ Step 5: About page created, path:', aboutPage.path);
+  console.log('✓ Step 3: About page created, path:', aboutPage.path);
 
   // =========================================================================
-  // Step 6: Approve page and its blocks
+  // Step 4: Approve page — cascades to its pending blocks (hero, accordion)
   // =========================================================================
-  approveEntry(hero.id);
-  approveEntry(accordion.id);
   approveEntry(aboutPage.id);
-  console.log('✓ Step 6: About page and blocks approved');
+  console.log('✓ Step 4: About page approved (cascaded to blocks)');
 
   // =========================================================================
-  // Step 7: Visit GET /about → full HTML
+  // Step 5: Team child page — same pattern
   // =========================================================================
-  console.log('→ Visit http://localhost:3000/about');
+  const teamPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Team', parent: aboutPage.id, layout: layout.id },
+  });
 
-  // =========================================================================
-  // Step 8: Create child page
-  // =========================================================================
   const teamHero = createEntry({
     contentType: 'hero',
     fields: { headline: 'Our Team', subhead: 'The people behind the project' },
+    parentId: teamPage.id,
   });
-  const teamPage = createEntry({
-    contentType: 'page',
+
+  updateEntry(teamPage.id, {
     fields: {
       title: 'Team',
       parent: aboutPage.id,
+      layout: layout.id,
       body: [{ row: [{ blockId: teamHero.id, span: 12 }] }],
     },
   });
-  console.log('✓ Step 8: Team page created, path:', teamPage.path);
-
-  // =========================================================================
-  // Step 9: Approve child page
-  // =========================================================================
-  approveEntry(teamHero.id);
   approveEntry(teamPage.id);
-  console.log('✓ Step 9: Team page approved');
+  console.log('✓ Step 5: Team page created + approved, path:', teamPage.path);
 
-  // =========================================================================
-  // Step 10: Visit all URLs
-  // =========================================================================
   console.log('→ Visit http://localhost:3000/about');
   console.log('→ Visit http://localhost:3000/about/team');
-  console.log('→ Visit http://localhost:3000/api/pages');
 
   // =========================================================================
-  // Step 11: Seed page tree for Miller columns
+  // Step 6: Seed page tree for Miller columns
   // =========================================================================
-  const servicesPage = createEntry({
-    contentType: 'page',
-    fields: { title: 'Services' },
-  });
-  const portfolioPage = createEntry({
-    contentType: 'page',
-    fields: { title: 'Portfolio' },
-  });
-  const shopPage = createEntry({
-    contentType: 'page',
-    fields: { title: 'Shop' },
-  });
+  const servicesPage = createEntry({ contentType: 'page', fields: { title: 'Services' } });
+  const portfolioPage = createEntry({ contentType: 'page', fields: { title: 'Portfolio' } });
+  const shopPage = createEntry({ contentType: 'page', fields: { title: 'Shop' } });
 
-  // About children (Team already exists above)
-  const contactPage = createEntry({
-    contentType: 'page',
-    fields: { title: 'Contact', parent: aboutPage.id },
-  });
-  const companyPage = createEntry({
-    contentType: 'page',
-    fields: { title: 'Company', parent: aboutPage.id },
-  });
+  const contactPage = createEntry({ contentType: 'page', fields: { title: 'Contact', parent: aboutPage.id } });
+  const companyPage = createEntry({ contentType: 'page', fields: { title: 'Company', parent: aboutPage.id } });
 
-  // Company grandchildren (tests 3rd level / breadcrumb collapse)
-  createEntry({
-    contentType: 'page',
-    fields: { title: 'Leadership', parent: companyPage.id },
-  });
-  createEntry({
-    contentType: 'page',
-    fields: { title: 'Careers', parent: companyPage.id },
-  });
+  createEntry({ contentType: 'page', fields: { title: 'Leadership', parent: companyPage.id } });
+  createEntry({ contentType: 'page', fields: { title: 'Careers', parent: companyPage.id } });
 
-  // Services children
-  createEntry({
-    contentType: 'page',
-    fields: { title: 'Web Design', parent: servicesPage.id },
-  });
-  createEntry({
-    contentType: 'page',
-    fields: { title: 'Consulting', parent: servicesPage.id },
-  });
+  createEntry({ contentType: 'page', fields: { title: 'Web Design', parent: servicesPage.id } });
+  createEntry({ contentType: 'page', fields: { title: 'Consulting', parent: servicesPage.id } });
 
-  // Portfolio children
-  createEntry({
-    contentType: 'page',
-    fields: { title: 'Case Studies', parent: portfolioPage.id },
-  });
-  createEntry({
-    contentType: 'page',
-    fields: { title: 'Gallery', parent: portfolioPage.id },
-  });
+  createEntry({ contentType: 'page', fields: { title: 'Case Studies', parent: portfolioPage.id } });
+  createEntry({ contentType: 'page', fields: { title: 'Gallery', parent: portfolioPage.id } });
 
   approveEntry(servicesPage.id);
   approveEntry(contactPage.id);
 
-  console.log('✓ Step 11: Page tree seeded for Miller columns');
-  
+  console.log('✓ Step 6: Page tree seeded for Miller columns');
   console.log('\n--- Seed complete ---');
 }
 

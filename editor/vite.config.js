@@ -1,8 +1,8 @@
 // vite.config.js
 
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -14,16 +14,14 @@ export default defineConfig({
       '@': path.resolve(__dirname, 'src'),
     },
   },
-  plugins: [
-    react(),
-    tailwindcss(),
-  ],
+  plugins: [react(), tailwindcss()],
   server: {
     proxy: {
       '/auth': 'http://localhost:3000',
       '/editor': 'http://localhost:3000',
       '/preview': 'http://localhost:3000',
       '/api': 'http://localhost:3000',
-    }
-  }
-})
+      '/assets': 'http://localhost:3000',
+    },
+  },
+});

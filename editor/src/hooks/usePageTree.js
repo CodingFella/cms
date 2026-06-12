@@ -1,7 +1,8 @@
 // editor/src/hooks/usePageTree.js
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useApi } from '@/hooks/useApi';
 
 function buildTree(pages) {
@@ -26,6 +27,7 @@ function buildTree(pages) {
 export function usePageTree() {
   const api = useApi();
   const navigate = useNavigate();
+  const { id } = useParams();
 
   const [roots, setRoots] = useState([]);
   const [pageMap, setPageMap] = useState({});
@@ -33,6 +35,8 @@ export function usePageTree() {
   const [rightItems, setRightItems] = useState([]);
   const [selectedLeft, setSelectedLeft] = useState(null);
   const [selectedRight, setSelectedRight] = useState(null);
+
+  const didRestore = useRef(false);
 
   useEffect(() => {
     async function load() {
@@ -42,7 +46,7 @@ export function usePageTree() {
           const { roots, map } = buildTree(data.data);
           setRoots(roots);
           setPageMap(map);
-          setLeftItems(roots);
+          // Don't set leftItems here — let the restore effect or default handle it
         }
       } catch (err) {
         console.error('Failed to load pages:', err);
@@ -50,6 +54,33 @@ export function usePageTree() {
     }
     load();
   }, []);
+
+  // Restore column view from the URL — ONCE, after the tree loads.
+  // Subsequent navigation is driven by clicks, which manage columns themselves.
+  useEffect(() => {
+    if (didRestore.current) return;
+    if (Object.keys(pageMap).length === 0) return;
+
+    // No page in URL → show roots
+    if (!id) {
+      setLeftItems(roots);
+      didRestore.current = true;
+      return;
+    }
+
+    const page = pageMap[id];
+    if (!page) return;
+
+    const parent = page.parent_id ? pageMap[page.parent_id] : null;
+    const siblings = parent ? parent.children : roots;
+
+    setLeftItems(siblings);
+    setSelectedLeft(page);
+    setSelectedRight(null);
+    setRightItems(page.children?.length > 0 ? page.children : []);
+
+    didRestore.current = true;
+  }, [id, pageMap, roots]);
 
   const handleLeftClick = useCallback(
     (page) => {

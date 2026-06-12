@@ -1,37 +1,28 @@
 // editor/src/pages/PageEditor.jsx
 
-import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { useApi } from '@/hooks/useApi';
+import { usePageEntry } from '@/hooks/usePageEntry';
+import { usePageBlocks } from '@/hooks/usePageBlocks';
+import { useApprove } from '@/hooks/useApprove';
+import { needsApproval } from '@/utils/status';
+import PageHeader from '@/components/PageHeader';
+import CompositionCanvas from '@/components/CompositionCanvas';
+import ApprovalBar from '@/components/ApprovalBar';
 
 export default function PageEditor() {
   const { id } = useParams();
-  const api = useApi();
-  const [page, setPage] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { page, setPage, loading, error } = usePageEntry(id);
+  const { blocks, updateBlock, loading: blocksLoading } = usePageBlocks(page);
+  const { approve, approving } = useApprove(page, handleApproved);
 
-  useEffect(() => {
-    if (!id) {
-      setPage(null);
-      setLoading(false);
-      return;
-    }
+  // temp
+  const onDelete = () => console.log('Delete function');
 
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await api(`/editor/entries/page/${id}`);
-        setPage(data.data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, [id]);
+  // After approve, the page + its blocks are all approved. Refresh page state;
+  // the block refetch follows from the page object changing.
+  function handleApproved(updatedPage) {
+    setPage(updatedPage);
+  }
 
   if (!id) {
     return (
@@ -59,35 +50,32 @@ export default function PageEditor() {
 
   if (!page) return null;
 
-  const statusMap = {
-    approved: { label: 'A', color: 'text-palm' },
-    pending: { label: 'P', color: 'text-sunrise-dark' },
-    inactive: { label: 'I', color: 'text-gray-600' },
-  };
-
-  const status = statusMap[page.status] || statusMap.pending;
+  // The page needs approval if the page itself or ANY of its blocks is not Published.
+  const canApprove =
+    needsApproval(page) || blocks.some((b) => needsApproval(b.entry));
 
   return (
-    <div className="flex-1 flex flex-col overflow-y-auto">
-      <div className="px-8 py-6">
-        {/* Title + status */}
-        <div className="flex items-baseline gap-3 mb-2">
-          <h1 className="font-medium leading-[1.1]" style={{ fontSize: 36 }}>
-            {page.fields?.title}
-          </h1>
-          <span className={`text-base font-medium ${status.color}`}>
-            {status.label}
-          </span>
+    <div className="flex-1 flex flex-col overflow-hidden">
+      {/* Scrollable content */}
+      <div className="flex-1 overflow-y-auto">
+        <PageHeader entry={page} onDelete={onDelete} />
+        <div className="px-8 pb-8">
+          <CompositionCanvas
+            page={page}
+            blocks={blocks}
+            blocksLoading={blocksLoading}
+            onPageSaved={setPage}
+            onBlockSaved={updateBlock}
+          />
         </div>
-
-        {/* Path */}
-        <p className="text-sm text-gray-500">{page.path}</p>
       </div>
 
-      {/* Composition canvas placeholder */}
-      <div className="flex-1 px-8 pb-8">
-        <p className="text-gray-400">Composition canvas goes here</p>
-      </div>
+      {/* Sticky approval bar */}
+      <ApprovalBar
+        canApprove={canApprove}
+        onApprove={approve}
+        approving={approving}
+      />
     </div>
   );
 }
