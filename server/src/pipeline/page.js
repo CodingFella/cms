@@ -49,8 +49,8 @@ export function renderPage(pageEntry, siteConfig, mode) {
   const assembledHtml = beforeHtml + bodyHtml + afterHtml;
 
   // Run the layout through its driver
-  const layoutContext = buildContext(layout, siteConfig);
-  const enrichedLayout = runDriver(layoutType.name, layout, siteConfig);
+  const layoutContext = buildContext(layout, siteConfig, mode);
+  const enrichedLayout = runDriver(layoutType.name, layout, layoutContext);
 
   // Render through the layout's template
   const html = layoutType.template(

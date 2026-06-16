@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useApi } from '@/hooks/useApi';
+import { resolveBlocks } from '@/utils/resolveBlocks';
 
 /**
  * Resolve a page's body composition into full block entries.
@@ -26,24 +27,11 @@ export function usePageBlocks(page) {
       return;
     }
 
-    const cells = [];
-    for (const row of body) {
-      for (const cell of row.row || []) {
-        cells.push({ blockId: cell.blockId, span: cell.span });
-      }
-    }
-
     async function resolve() {
       setLoading(true);
       setError(null);
       try {
-        const resolved = await Promise.all(
-          cells.map(async (cell) => {
-            const data = await api(`/editor/entries/block/${cell.blockId}`);
-            return { id: cell.blockId, span: cell.span, entry: data.data };
-          }),
-        );
-        setBlocks(resolved);
+        setBlocks(await resolveBlocks(api, body));
       } catch (err) {
         setError(err.message);
       } finally {

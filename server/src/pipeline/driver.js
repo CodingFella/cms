@@ -7,7 +7,7 @@ import { buildContext } from './context.js';
 /**
  * @param {string} contentType - Content type name (e.g., "hero")
  * @param {import('../models/entries.js').Entry} rawEntry - Entry from the database
- * @param {object} siteConfig - Parsed site.config.json
+ * @param {import('./context.js').Context} [context] - Render context (mode, locale, loaders)
  * @returns {object} Enriched data from the driver, or raw fields if the driver fails
  */
 export function runDriver(contentType, rawEntry, context) {

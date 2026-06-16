@@ -28,16 +28,9 @@ export function renderCompositionGrid(compositionData, context) {
 
       // Determine which fields to render: approved (live) or draft (preview)
       let renderFields;
-      // composition.js, inside the isLive branch
       if (isLive) {
         if (entry.status === 'inactive') continue;
         renderFields = getApprovedFields(entry);
-        console.log(
-          'LIVE render',
-          entry.id,
-          'approved fields:',
-          renderFields?.headline,
-        );
         if (!renderFields) continue;
       } else {
         // Preview shows the current draft

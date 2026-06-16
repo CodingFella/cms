@@ -15,7 +15,7 @@ import { useApi } from '@/hooks/useApi';
  * @param {Function} onChange  - (entryId) => void
  * @param {string}   error     - Validation error message
  */
-export default function ReferenceField({ name, schema, value = '', onChange, error }) {
+export function ReferenceField({ name, schema, value = '', onChange, error }) {
   const api = useApi();
   const { label, description, required, to } = schema;
   const fieldId = `field-${name}`;

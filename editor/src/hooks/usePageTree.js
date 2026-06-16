@@ -84,12 +84,23 @@ export function usePageTree() {
 
   const handleLeftClick = useCallback(
     (page) => {
-      setSelectedLeft(page);
-      setSelectedRight(null);
-      setRightItems(page.children?.length > 0 ? page.children : []);
+      const hasChildren = page.children?.length > 0;
+      const alreadySelected = selectedLeft?.id === page.id;
+
+      if (alreadySelected && hasChildren) {
+        // Re-clicking a selected parent toggles its right column:
+        // first re-click reveals the children, the next hides them again.
+        setRightItems((cur) => (cur.length > 0 ? [] : page.children));
+        setSelectedRight(null);
+      } else {
+        // First click just selects; the right column stays hidden until re-click.
+        setSelectedLeft(page);
+        setSelectedRight(null);
+        setRightItems([]);
+      }
       navigate(`/pages/${page.id}`);
     },
-    [navigate],
+    [navigate, selectedLeft],
   );
 
   const handleRightClick = useCallback(

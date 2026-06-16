@@ -1,6 +1,6 @@
 // editor/src/components/fields/ArrayField.jsx
 
-import FieldRenderer from './FieldRenderer';
+import { FieldRenderer } from './FieldRenderer';
 import { TrashIcon } from '@/components/icons';
 
 /**

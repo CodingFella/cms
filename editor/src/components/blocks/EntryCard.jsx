@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useApi } from '@/hooks/useApi';
 import BlockCard from '@/components/blocks/BlockCard';
-import FieldRenderer from '@/components/fields/FieldRenderer';
+import { FieldRenderer } from '@/components/fields/FieldRenderer';
 
 /**
  * EntryCard — renders any entry's fields (page or block) as an editable card

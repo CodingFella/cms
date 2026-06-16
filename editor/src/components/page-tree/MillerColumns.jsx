@@ -14,7 +14,7 @@ export default function MillerColumns({
 
   return (
     <div
-      className="flex shrink-0 border-r border-gray-200 h-full"
+      className="flex shrink-0 border-r border-gray-200 h-full bg-gray-100"
       style={{ width: showRight ? 400 : 200 }}
     >
       <div
@@ -34,7 +34,7 @@ export default function MillerColumns({
 
       {showRight && (
         <div
-          className="overflow-y-auto"
+          className="overflow-y-aut"
           style={{ width: 200, minWidth: 200 }}
         >
           {rightItems.map((page) => (

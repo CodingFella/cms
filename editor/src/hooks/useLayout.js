@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useApi } from '@/hooks/useApi';
+import { resolveBlocks } from '@/utils/resolveBlocks';
 
 /**
  * Resolve a page's layout: fetch the layout entry, resolve its composition
@@ -50,30 +51,10 @@ export function useLayout(page, byId) {
         const beforeRows = composition.slice(0, slotPosition);
         const afterRows = composition.slice(slotPosition);
 
-        // Flatten rows → cells
-        function flatten(rows) {
-          const cells = [];
-          for (const row of rows) {
-            for (const cell of row.row || []) {
-              cells.push({ blockId: cell.blockId, span: cell.span });
-            }
-          }
-          return cells;
-        }
-
         // 4. Resolve each block entry
-        async function resolveBlocks(cells) {
-          return Promise.all(
-            cells.map(async (cell) => {
-              const data = await api(`/editor/entries/block/${cell.blockId}`);
-              return { id: cell.blockId, span: cell.span, entry: data.data };
-            }),
-          );
-        }
-
         const [resolvedBefore, resolvedAfter] = await Promise.all([
-          resolveBlocks(flatten(beforeRows)),
-          resolveBlocks(flatten(afterRows)),
+          resolveBlocks(api, beforeRows),
+          resolveBlocks(api, afterRows),
         ]);
 
         setBeforeSlot(resolvedBefore);

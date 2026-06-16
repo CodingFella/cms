@@ -9,7 +9,7 @@
  * @param {Function} onChange  - (newValue) => void
  * @param {string}   error     - Validation error message (shown after save attempt)
  */
-export default function TextField({ name, schema, value = '', onChange, error }) {
+export function TextField({ name, schema, value = '', onChange, error }) {
   const { label, description, required, maxLength } = schema;
   const fieldId = `field-${name}`;
 

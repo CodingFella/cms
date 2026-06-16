@@ -1,0 +1,39 @@
+{
+  "name": "cta-band",
+  "label": "Call to Action",
+  "entryType": "block",
+  "description": "A full-width banner that drives one action — headline, optional supporting line, and a button.",
+  "slug": { "source": "headline", "editable": false },
+  "display": {
+    "title": "headline",
+    "list": ["headline"]
+  },
+  "fields": {
+    "headline": {
+      "type": "text",
+      "label": "Headline",
+      "required": true,
+      "maxLength": 80
+    },
+    "subhead": {
+      "type": "text",
+      "label": "Supporting line",
+      "maxLength": 160
+    },
+    "buttonText": {
+      "type": "text",
+      "label": "Button text",
+      "maxLength": 40
+    },
+    "buttonUrl": {
+      "type": "text",
+      "label": "Button URL"
+    },
+    "background": {
+      "type": "enum",
+      "label": "Background",
+      "values": ["light", "dark", "brand"],
+      "default": "brand"
+    }
+  }
+}

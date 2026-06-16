@@ -1,6 +1,7 @@
 // editor/src/pages/PageEditor.jsx
 
 import { useParams } from 'react-router-dom';
+import { useApi } from '@/hooks/useApi';
 import { usePageEntry } from '@/hooks/usePageEntry';
 import { usePageBlocks } from '@/hooks/usePageBlocks';
 import { useApprove } from '@/hooks/useApprove';
@@ -11,17 +12,25 @@ import ApprovalBar from '@/components/ApprovalBar';
 
 export default function PageEditor() {
   const { id } = useParams();
+  const api = useApi();
   const { page, setPage, loading, error } = usePageEntry(id);
   const { blocks, updateBlock, loading: blocksLoading } = usePageBlocks(page);
-  const { approve, approving } = useApprove(page, handleApproved);
+  const { approve, approving } = useApprove(page, setPage);
 
   // temp
   const onDelete = () => console.log('Delete function');
 
-  // After approve, the page + its blocks are all approved. Refresh page state;
-  // the block refetch follows from the page object changing.
-  function handleApproved(updatedPage) {
-    setPage(updatedPage);
+  // Save a partial set of page fields (title, layout, ...) merged onto the rest.
+  async function handleSaveFields(partial) {
+    try {
+      const data = await api(`/editor/entries/page/${id}`, {
+        method: 'PUT',
+        body: { fields: { ...page.fields, ...partial } },
+      });
+      setPage(data.data);
+    } catch (err) {
+      console.error('Save page fields failed:', err);
+    }
   }
 
   if (!id) {
@@ -50,15 +59,27 @@ export default function PageEditor() {
 
   if (!page) return null;
 
-  // The page needs approval if the page itself or ANY of its blocks is not Published.
   const canApprove =
     needsApproval(page) || blocks.some((b) => needsApproval(b.entry));
 
+  // Most recent save across the page and its blocks. ISO strings sort
+  // chronologically, so the max string is the latest timestamp.
+  const lastSavedAt = [
+    page.updated_at,
+    ...blocks.map((b) => b.entry?.updated_at),
+  ]
+    .filter(Boolean)
+    .sort()
+    .at(-1);
+
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto">
-        <PageHeader entry={page} onDelete={onDelete} />
+        <PageHeader
+          entry={page}
+          onSaveFields={handleSaveFields}
+          onDelete={onDelete}
+        />
         <div className="px-8 pb-8">
           <CompositionCanvas
             page={page}
@@ -70,11 +91,11 @@ export default function PageEditor() {
         </div>
       </div>
 
-      {/* Sticky approval bar */}
       <ApprovalBar
         canApprove={canApprove}
         onApprove={approve}
         approving={approving}
+        lastSavedAt={lastSavedAt}
       />
     </div>
   );

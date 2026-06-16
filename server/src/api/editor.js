@@ -1,7 +1,7 @@
 // src/api/editor.js
 
 import { Router } from 'express';
-import { hasType } from '../types/registry.js';
+import { hasType, getAllTypes } from '../types/registry.js';
 import {
   createEntry,
   getEntry,
@@ -12,6 +12,29 @@ import {
 } from '../models/entries.js';
 
 const router = Router();
+
+/**
+ * Translate a model-layer error into the appropriate HTTP response.
+ * Shared by the create and update routes, which surface the same failures.
+ * @param {import('express').Response} res
+ * @param {Error} err
+ */
+function sendModelError(res, err) {
+  if (err.name === 'ValidationError') {
+    return res
+      .status(422)
+      .json({ error: 'Validation failed', fields: err.fieldErrors });
+  }
+  if (err.message.includes('Entry not found')) {
+    return res.status(404).json({ error: err.message });
+  }
+  if (err.message.includes('UNIQUE constraint failed')) {
+    return res
+      .status(409)
+      .json({ error: 'An entry with that slug already exists' });
+  }
+  return res.status(500).json({ error: err.message });
+}
 
 // GET /editor/entries/:contentType — list all entries of a content type
 router.get('/entries/:contentType', (req, res) => {
@@ -39,7 +62,7 @@ router.get('/entries/:contentType/:id', (req, res) => {
 // POST /editor/entries/:type — create entry
 // slug is optional — ignored for blocks (they get NULL), used for pages in Phase 2
 router.post('/entries/:contentType', (req, res) => {
-  const { fields, slug } = req.body;
+  const { fields, slug, parentId } = req.body;
 
   if (!hasType(req.params.contentType)) {
     return res
@@ -56,21 +79,13 @@ router.post('/entries/:contentType', (req, res) => {
       contentType: req.params.contentType,
       fields,
       slug: slug || undefined,
+      validate: false,
+      parentId: parentId || null,
     });
 
     res.status(201).json({ data: entry });
   } catch (err) {
-    if (err.name === 'ValidationError') {
-      return res
-        .status(422)
-        .json({ error: 'Validation failed', fields: err.fieldErrors });
-    }
-    if (err.message.includes('UNIQUE constraint failed')) {
-      return res
-        .status(409)
-        .json({ error: 'An entry with that slug already exists' });
-    }
-    res.status(500).json({ error: err.message });
+    return sendModelError(res, err);
   }
 });
 
@@ -87,20 +102,7 @@ router.put('/entries/:contentType/:id', (req, res) => {
     const updated = updateEntry(req.params.id, { fields, slug });
     res.json({ data: updated });
   } catch (err) {
-    if (err.name === 'ValidationError') {
-      return res
-        .status(422)
-        .json({ error: 'Validation failed', fields: err.fieldErrors });
-    }
-    if (err.message.includes('Entry not found')) {
-      return res.status(404).json({ error: err.message });
-    }
-    if (err.message.includes('UNIQUE constraint failed')) {
-      return res
-        .status(409)
-        .json({ error: 'An entry with that slug already exists' });
-    }
-    res.status(500).json({ error: err.message });
+    return sendModelError(res, err);
   }
 });
 
@@ -124,6 +126,17 @@ router.delete('/entries/:contentType/:id', (req, res) => {
   }
 
   res.sendStatus(204);
+});
+
+// GET /editor/types — list all content types with schemas
+router.get('/types', (req, res) => {
+  const types = getAllTypes().map((t) => ({
+    id: t.id,
+    name: t.name,
+    entryType: t.entryType,
+    schema: t.schema,
+  }));
+  res.json({ data: types });
 });
 
 export default router;

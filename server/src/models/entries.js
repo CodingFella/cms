@@ -204,27 +204,6 @@ export function getEntry(id) {
 }
 
 /**
- * Get a single entry by content type name and slug.
- * @param {string} contentType - Content type name (e.g., "product")
- * @param {string} slug - Entry slug (e.g., "hiking-pack")
- * @returns {Entry|null} The entry, or null if not found / soft-deleted
- */
-export function getEntryBySlug(contentType, slug) {
-  const type = getType(contentType);
-  if (!type) return null;
-
-  const row = get(
-    `SELECT * FROM entries
-     WHERE content_type_id = ? AND slug = ? AND deleted_at IS NULL`,
-    [type.id, slug],
-  );
-
-  if (!row) return null;
-
-  return parseEntry(row);
-}
-
-/**
  * List entries for a content type, with optional status filter and pagination.
  * @param {string} contentType - Content type name (e.g., "product")
  * @param {ListEntriesOptions} [options={}]

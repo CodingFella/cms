@@ -1,7 +1,7 @@
 // editor/src/components/fields/FieldRenderer.jsx
 
-import TextField from './TextField';
-import ReferenceField from './ReferenceField';
+import { TextField } from './TextField';
+import { ReferenceField } from './ReferenceField';
 import { TextArea } from './TextArea';
 import { NumberField } from './NumberField';
 import { BooleanField } from './BooleanField';
@@ -18,7 +18,7 @@ import { ArrayField } from './ArrayField';
  * @param {Function} onChange  - (newValue) => void
  * @param {string}   error     - Validation error message
  */
-export default function FieldRenderer({ name, schema, value, onChange, error }) {
+export function FieldRenderer({ name, schema, value, onChange, error }) {
   const commonProps = { name, schema, value, onChange, error };
 
   switch (schema.type) {

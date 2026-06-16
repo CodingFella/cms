@@ -91,3 +91,60 @@ details[open] .accordion-heading::before {
 .accordion-body {
   padding: 0 1.5rem 1rem;
 }
+
+/* Rich text section */
+.rich-text-section {
+  margin: 0 auto;
+  padding: 1.5rem 0;
+}
+
+.rich-text-section h2 {
+  margin: 1.5rem 0 0.5rem;
+}
+
+.rich-text-section h3 {
+  margin: 1.25rem 0 0.5rem;
+}
+
+.rich-text-section p {
+  margin: 0 0 1rem;
+  line-height: 1.6;
+}
+
+.rich-text-section blockquote {
+  margin: 1.5rem 0;
+  padding-left: 1rem;
+  border-left: 3px solid #d0d0d0;
+  color: #555;
+}
+
+/* Call to action band */
+.cta-band {
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.cta-band-inner {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.cta-band-headline {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+}
+
+.cta-band-subhead {
+  margin: 0 0 1.5rem;
+  opacity: 0.85;
+}
+
+.cta-band-button {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #1a1a1a;
+  font-weight: 600;
+  text-decoration: none;
+}

@@ -61,18 +61,6 @@ export default function CompositionCanvas({
 
   return (
     <div className="flex flex-col gap-4 w-full">
-      {/* Page's own fields */}
-      {pageSchema && (
-        <EntryCard
-          entry={page}
-          schema={pageSchema}
-          name="Page"
-          saveType="page"
-          excludeFields={['body', 'parent']}
-          onSaved={(id, updated) => onPageSaved?.(updated)}
-        />
-      )}
-
       {/* Layout blocks before the slot (e.g. Header) */}
       {beforeSlot.map(renderLayoutBlock)}
 

@@ -28,7 +28,6 @@ export default function BlockCard({
   isContainer = false,
   defaultExpanded = false,
   isPartOfLayout = false,
-  dirty = false,
   children,
   onDelete,
 }) {
@@ -76,7 +75,7 @@ export default function BlockCard({
               </span>
             )}
 
-            {entry && <StatusBadge entry={entry} dirty={dirty} />}
+            {entry && <StatusBadge entry={entry} />}
           </button>
         </div>
 

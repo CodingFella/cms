@@ -67,12 +67,14 @@ export function buildContext(entry, siteConfig, mode) {
         if (entry) entry = getEntry(entry.id);
       }
       if (!entry) return null;
-      return runDriver(type, entry);
+      return runDriver(type, entry, buildContext(entry, siteConfig, mode));
     },
 
     loadEntries(type, { status = 'approved', limit = 50, offset = 0 } = {}) {
       const entries = listEntries(type, { status, limit, offset });
-      return entries.map((e) => runDriver(type, e));
+      return entries.map((e) =>
+        runDriver(type, e, buildContext(e, siteConfig, mode)),
+      );
     },
   };
 }
