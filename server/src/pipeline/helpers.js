@@ -12,6 +12,15 @@ export function registerHelpers() {
     return new Handlebars.SafeString(JSON.stringify(value));
   });
 
+  const HEADING_LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+  Handlebars.registerHelper('renderHeading', (val) => {
+    if (!val) return '';
+    const text = typeof val === 'string' ? val : val.text; // back-compat
+    const level = HEADING_LEVELS.includes(val?.level) ? val.level : 'h2';
+    const esc = Handlebars.escapeExpression(text || '');
+    return new Handlebars.SafeString(`<${level}>${esc}</${level}>`);
+  });
+
   Handlebars.registerHelper('renderComposition', function (fieldName) {
     const compositionData = this[fieldName];
     if (!compositionData) return '';

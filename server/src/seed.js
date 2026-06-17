@@ -29,12 +29,15 @@ async function seed() {
 
   const header = createEntry({
     contentType: 'hero',
-    fields: { headline: 'My CMS', subhead: 'Built from scratch' },
+    fields: {
+      headline: { text: 'My CMS', level: 'h1' },
+      subhead: 'Built from scratch',
+    },
     parentId: layout.id,
   });
   const footer = createEntry({
     contentType: 'hero',
-    fields: { headline: '© 2026 My CMS' },
+    fields: { headline: { text: '© 2026 My CMS', level: 'h2' } },
     parentId: layout.id,
   });
 
@@ -71,7 +74,7 @@ async function seed() {
   const hero = createEntry({
     contentType: 'hero',
     fields: {
-      headline: 'About Us',
+      headline: { text: 'About Us', level: 'h1' },
       subhead: 'Learn more about our mission',
       buttonText: 'Get Started',
       buttonUrl: '/contact',
@@ -84,9 +87,9 @@ async function seed() {
       title: 'FAQ',
       allowMultipleOpen: false,
       items: [
-        { heading: 'What is this CMS?', body: '<p>A headless CMS built from scratch.</p>', openByDefault: true },
-        { heading: 'What stack does it use?', body: '<p>Node, Express, SQLite, Handlebars, and Lit Web Components.</p>', openByDefault: false },
-        { heading: 'Is it open source?', body: '<p>Not yet, but maybe someday.</p>', openByDefault: true },
+        { heading: { text: 'What is this CMS?', level: 'h2' }, body: '<p>A headless CMS built from scratch.</p>', openByDefault: true },
+        { heading: { text: 'What stack does it use?', level: 'h2' }, body: '<p>Node, Express, SQLite, Handlebars, and Lit Web Components.</p>', openByDefault: false },
+        { heading: { text: 'Is it open source?', level: 'h2' }, body: '<p>Not yet, but maybe someday.</p>', openByDefault: true },
       ],
     },
     parentId: aboutPage.id,
@@ -120,7 +123,10 @@ async function seed() {
 
   const teamHero = createEntry({
     contentType: 'hero',
-    fields: { headline: 'Our Team', subhead: 'The people behind the project' },
+    fields: {
+      headline: { text: 'Our Team', level: 'h1' },
+      subhead: 'The people behind the project',
+    },
     parentId: teamPage.id,
   });
 

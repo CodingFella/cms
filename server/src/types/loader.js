@@ -7,6 +7,7 @@ import path from 'path';
 import { pathToFileURL } from 'node:url';
 import Handlebars from 'handlebars';
 import { register } from './registry.js';
+import { registerHelpers } from '../pipeline/helpers.js';
 import { get, run, generateId } from '../db/index.js';
 
 // The four files every content type must have.
@@ -26,6 +27,10 @@ export async function loadAllTypes(contentTypesDir) {
     console.error(`Content types directory not found: ${contentTypesDir}`);
     return;
   }
+
+  // Templates depend on these helpers — register them wherever types load,
+  // so any render path (server, seed, tests) has them. Idempotent.
+  registerHelpers();
 
   // Get all subdirectories (each one is a potential content type)
   const folders = fs

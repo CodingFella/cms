@@ -6,6 +6,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import LoginPage from '@/pages/LoginPage';
 import EditorLayout from '@/pages/EditorLayout';
 import PagesSection from '@/pages/PagesSection';
+import LayoutsSection from '@/pages/LayoutsSection';
 
 function App() {
   return (
@@ -24,8 +25,8 @@ function App() {
             <Route index element={<Navigate to="pages" replace />} />
             <Route path="pages" element={<PagesSection />} />
             <Route path="pages/:id" element={<PagesSection />} />
-            <Route path="layouts" element={<p>Layouts section</p>} />
-            <Route path="layouts/:id" element={<p>Layout editor</p>} />
+            <Route path="layouts" element={<LayoutsSection />} />
+            <Route path="layouts/:id" element={<LayoutsSection />} />
             <Route path="settings" element={<p>Settings</p>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

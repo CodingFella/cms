@@ -60,6 +60,30 @@ export function validateFields(schema, fields) {
         break;
       }
 
+      case 'heading': {
+        // Value is { text, level }; a bare string is accepted for back-compat.
+        const text = typeof value === 'string' ? value : value.text;
+        const level = typeof value === 'string' ? undefined : value.level;
+        if (typeof text !== 'string') {
+          errors[fieldName] = 'Heading text must be a string';
+          break;
+        }
+        if (fieldDef.required && text === '') {
+          errors[fieldName] = 'Required field is missing';
+          break;
+        }
+        if (fieldDef.minLength && text.length < fieldDef.minLength) {
+          errors[fieldName] = `Must be at least ${fieldDef.minLength} characters`;
+        }
+        if (fieldDef.maxLength && text.length > fieldDef.maxLength) {
+          errors[fieldName] = `Must be at most ${fieldDef.maxLength} characters`;
+        }
+        if (typeof value !== 'string' && !fieldDef.levels.includes(level)) {
+          errors[fieldName] = `Level must be one of: ${fieldDef.levels.join(', ')}`;
+        }
+        break;
+      }
+
       case 'number': {
         if (typeof value !== 'number') {
           errors[fieldName] = 'Must be a number';

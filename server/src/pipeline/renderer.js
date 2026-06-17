@@ -26,7 +26,8 @@ export function renderBlock(contentType, enrichedData, context) {
  * @returns {string} Full HTML document
  */
 export function wrapPreview(entry, enriched, fragmentHtml, siteConfig) {
-  const title = enriched.headline || enriched.title || entry.id;
+  const title =
+    enriched.headline?.text || enriched.headline || enriched.title || entry.id;
 
   return `<!DOCTYPE html>
 <html>

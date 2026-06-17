@@ -25,10 +25,11 @@
         "type": "object",
         "fields": {
           "heading": {
-            "type": "text",
+            "type": "heading",
             "label": "Heading",
             "required": true,
-            "maxLength": 200
+            "maxLength": 200,
+            "levels": ["h2", "h3"]
           },
           "body": {
             "type": "richText",

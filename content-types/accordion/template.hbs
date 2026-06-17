@@ -1,7 +1,7 @@
 <div class="accordion">
   {{#each items}}
     <details class="accordion-item"{{#if openByDefault}} open{{/if}}>
-      <summary class="accordion-heading">{{heading}}</summary>
+      <summary class="accordion-heading">{{{renderHeading heading}}}</summary>
       <div class="accordion-body">{{{body}}}</div>
     </details>
   {{/each}}

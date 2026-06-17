@@ -116,6 +116,35 @@ describe('validateFields', () => {
 
     expect(valid).toBe(true);
   });
+
+  it('passes a valid heading object', () => {
+    const schema = getType('hero').schema;
+    const { valid } = validateFields(schema, {
+      headline: { text: 'Hi', level: 'h2' },
+    });
+
+    expect(valid).toBe(true);
+  });
+
+  it('fails when heading level is not allowed', () => {
+    const schema = getType('hero').schema;
+    const { valid, errors } = validateFields(schema, {
+      headline: { text: 'Hi', level: 'h6' },
+    });
+
+    expect(valid).toBe(false);
+    expect(errors.headline).toBeDefined();
+  });
+
+  it('fails when required heading has empty text', () => {
+    const schema = getType('hero').schema;
+    const { valid, errors } = validateFields(schema, {
+      headline: { text: '', level: 'h1' },
+    });
+
+    expect(valid).toBe(false);
+    expect(errors.headline).toBeDefined();
+  });
 });
 
 describe('createEntry validation', () => {

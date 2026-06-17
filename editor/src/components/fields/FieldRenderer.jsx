@@ -1,6 +1,7 @@
 // editor/src/components/fields/FieldRenderer.jsx
 
 import { TextField } from './TextField';
+import { HeadingField } from './HeadingField';
 import { ReferenceField } from './ReferenceField';
 import { TextArea } from './TextArea';
 import { NumberField } from './NumberField';
@@ -24,6 +25,9 @@ export function FieldRenderer({ name, schema, value, onChange, error }) {
   switch (schema.type) {
     case 'text':
       return <TextField {...commonProps} />;
+
+    case 'heading':
+      return <HeadingField {...commonProps} />;
 
     case 'longText':
       return <TextArea {...commonProps} />;
