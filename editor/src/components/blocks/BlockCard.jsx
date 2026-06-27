@@ -36,14 +36,14 @@ export default function BlockCard({
 
   const borderClass = isContainer
     ? 'border border-dashed border-gray-500'
-    : 'bg-gray-100';
+    : 'border border-gray-300';
 
   return (
     <div className={`rounded w-full ${borderClass}`}>
       {/* Header row */}
       <div className="flex items-center gap-4 px-4 py-2 text-gray-600">
         {/* Left group: drag + chevron + name + status */}
-        <div className="flex items-center gap-4 flex-1 min-w-0 py-[3px] h-8">
+        <div className="flex items-center gap-4 flex-1 min-w-0 py-0.75 h-8">
           <button className="shrink-0 cursor-grab">
             <DragHandle className="w-2 h-3" />
           </button>

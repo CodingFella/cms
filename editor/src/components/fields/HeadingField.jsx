@@ -1,7 +1,18 @@
 // editor/src/components/fields/HeadingField.jsx
 
+// Heading text scales to match the selected level, Notion-style.
+const LEVEL_STYLE = {
+  h1: 'text-3xl font-bold',
+  h2: 'text-2xl font-bold',
+  h3: 'text-xl font-semibold',
+  h4: 'text-lg font-semibold',
+  h5: 'text-base font-semibold',
+  h6: 'text-sm font-semibold',
+};
+
 /**
- * HeadingField — text input plus a heading-level dropdown.
+ * HeadingField — borderless heading input whose text + ghost placeholder scale
+ * to the selected level, with a compact segmented level picker.
  *
  * Value shape: { text, level }. A bare string is tolerated (legacy data) and
  * normalized to { text, level: levels[0] }.
@@ -24,7 +35,7 @@ export function HeadingField({ name, schema, value = '', onChange, error }) {
   const update = (patch) => onChange({ ...v, ...patch });
 
   return (
-    <div className="flex flex-col gap-1 w-full">
+    <div className="flex flex-col gap-1.5 w-full">
       <label htmlFor={fieldId} className="text-sm font-medium leading-[1.4]">
         {label || name}
         {required && <span className="text-brand-red"> *</span>}
@@ -32,30 +43,38 @@ export function HeadingField({ name, schema, value = '', onChange, error }) {
 
       {description && <p className="text-xs text-gray-500">{description}</p>}
 
-      <div className="flex gap-2">
-        <select
-          value={v.level}
-          onChange={(e) => update({ level: e.target.value })}
-          className={`px-2 h-8 border rounded bg-white text-sm focus:outline-none focus:ring-1 focus:ring-gray-400
-            ${error ? 'border-brand-red' : 'border-gray-500'}`}
-        >
-          {levels.map((lvl) => (
-            <option key={lvl} value={lvl}>
-              {lvl.toUpperCase()}
-            </option>
-          ))}
-        </select>
-
-        <input
-          id={fieldId}
-          type="text"
-          value={v.text}
-          maxLength={maxLength}
-          onChange={(e) => update({ text: e.target.value })}
-          className={`flex-1 px-2 h-8 border rounded bg-white text-sm focus:outline-none focus:ring-1 focus:ring-gray-400
-            ${error ? 'border-brand-red' : 'border-gray-500'}`}
-        />
+      {/* Segmented level picker */}
+      <div className="flex gap-0.5">
+        {levels.map((lvl) => (
+          <button
+            key={lvl}
+            type="button"
+            onClick={() => update({ level: lvl })}
+            className={`text-xs px-2 py-0.5 rounded cursor-pointer ${
+              v.level === lvl
+                ? 'bg-gray-200 text-gray-900'
+                : 'text-gray-400 hover:bg-gray-100'
+            }`}
+          >
+            {lvl.toUpperCase()}
+          </button>
+        ))}
       </div>
+
+      {/* Borderless heading input — font size follows the level */}
+      <input
+        id={fieldId}
+        type="text"
+        value={v.text}
+        maxLength={maxLength}
+        placeholder={label || 'Heading'}
+        onChange={(e) => update({ text: e.target.value })}
+        // ponytail: single-line input — heading text scrolls rather than wrapping;
+        // swap to an auto-grow <textarea> only if multi-line headings are needed.
+        className={`w-full bg-transparent border-0 p-0 focus:outline-none leading-tight placeholder:text-gray-300 ${
+          LEVEL_STYLE[v.level] || LEVEL_STYLE.h2
+        }`}
+      />
 
       {maxLength && (
         <p className="text-xs text-gray-400 text-right">

@@ -1,0 +1,148 @@
+# CLAUDE.md
+
+Guidance for AI agents working in this repo. Read this first. For the full
+rationale behind decisions, see `DECISIONS.md`; this file is the operational
+summary plus the sharp edges.
+
+## What this is
+
+**Biscuit** — an AI-first headless CMS. Editors log in, navigate a page tree,
+build pages from reusable blocks in a grid, and approve them for publishing.
+Content is rendered server-side to HTML; the editor is a separate React SPA.
+
+The distinguishing idea: every content type has an `AGENTS.md` describing how AI
+should generate its content.
+
+## Repo layout
+
+```
+server/          Express backend, rendering pipeline, SQLite (better-sqlite3)
+  src/
+    db/          connection, migrations
+    models/      entries, users, sessions, pages (data access)
+    pipeline/    composition, page, driver, renderer, context, helpers
+    types/       content type registry + loader
+    api/         editor, auth, public, preview routes
+    middleware/  auth
+    cli/         create-admin
+    seed.js
+content-types/   one folder per type: schema.json, driver.js, template.hbs, AGENTS.md
+                 (some also have component.js for client-side Lit behavior)
+assets/css/      public-site CSS (served statically; NOT the editor's styles)
+editor/          React + Vite editor SPA
+  src/
+    contexts/    AuthContext
+    hooks/       all stateful logic lives here
+    pages/       route-level components (PageEditor, LayoutEditor, *Section)
+    components/  presentational: page-tree/, blocks/, fields/, etc.
+    utils/       status.js
+adr/             architecture decision records
+```
+
+## Running it
+
+Two terminals — backend and editor run separately in dev:
+
+```bash
+# Backend (Express on :3000)
+cd server && npm run dev
+
+# Editor (Vite on :5173, proxies /auth /editor /preview /api /assets → :3000)
+cd editor && npm run dev
+```
+
+First-run / after a reset:
+
+```bash
+node server/src/seed.js               # resets DB, seeds sample content
+node server/src/cli/create-admin.js   # creates the first admin (prompts)
+```
+
+Public pages render at `http://localhost:3000{path}` (Express, not Vite).
+Draft preview is `http://localhost:3000/preview/page/:id`.
+
+## Conventions
+
+- **JavaScript, not TypeScript.** JSDoc for types. Don't convert to TS.
+- **Hooks own logic; components are presentational.** State and side effects live
+  in `hooks/`; components take props and render. Follow this when adding features.
+- **One field-control interface:** every field control takes
+  `{ name, schema, value, onChange, error }`. `FieldRenderer` dispatches on
+  `schema.type`. Add a new field type by writing a control with this interface
+  and adding one `case`.
+- **Pages and blocks share `EntryCard`** for editing. Don't fork it.
+- **Resolve a known entry's schema by `content_type_id`** (`byId[…]`); find types
+  by role via `entryType`; use `byName` only for user-picked types (block picker).
+  Don't hardcode type-name strings in logic.
+- **References store entry IDs**, never names/slugs/paths. URLs use IDs too.
+- **`@/…` import alias** maps to `editor/src/…` and needs BOTH `jsconfig.json`
+  and the `resolve.alias` in `vite.config.js`.
+
+## Gotchas (these have bitten us)
+
+- **Tailwind class names must be complete strings in source.** Never build them
+  dynamically (`` `bg-${x}` `` or `.replace('text-','bg-')`). `utils/status.js`
+  returns full `text-…` and `bg-…` strings on purpose.
+- **Memoize derived maps in hooks.** `useContentTypes` wraps `byId`/`byName` in
+  `useMemo`. An unmemoized object identity each render makes dependent effects
+  loop (the "flickering" bug).
+- **URL-restore effects run once, gated by a `useRef`.** Effects that sync state
+  from the URL on load (e.g. restoring Miller-column selection) must not re-fire
+  on click-driven navigation, or they fight the click handlers.
+- **`api` from `useApi` is a new reference each render.** Don't put it in effect
+  deps directly; use the `apiRef` pattern (see `useLayoutList`) or empty deps.
+- **Blocks need `parent_id` for cascades.** A block in a page/layout composition
+  must also have `parent_id` set to its owner. Approve- and delete-cascades find
+  children by `parent_id`, NOT by walking the composition. Set it at creation
+  (the editor passes `parentId` to the create route).
+- **`createEntry` validates by default; pass `validate: false` for editor drafts.**
+  Empty blocks are created unvalidated and filled in later; validation gates at
+  submit/approve.
+- **The layout slot is `slotPosition` on the schema's `composition` field**, not a
+  marker row in the data. Composition rows are uniformly `{ row: [...] }`. Both
+  the renderer (`pipeline/page.js`) and the editor (`usePageLayout`) slice the
+  composition by this index.
+- **`bcrypt.hashSync` is synchronous on purpose** (better-sqlite3 is sync). Don't
+  "fix" it to async.
+- **Native module ABI:** if the server throws `NODE_MODULE_VERSION` mismatch,
+  Node was switched after install. Run `npm rebuild better-sqlite3` (or reinstall).
+- **Public-site CSS lives in `assets/css/`** and is served by Express; the
+  editor's Tailwind styles are separate under `editor/`. Don't conflate them.
+  In dev, `/assets` must be in the Vite proxy for preview CSS to load.
+
+## Status model
+
+`getDisplayStatus(entry)` → one of:
+- **P** Published — approved AND `approved_revision_id === latest_revision_id`
+- **M** Modified — a live approved revision exists but newer edits are pending
+  (keys off `approved_revision_id`, since saving sets status back to `pending`)
+- **U** Unpublished — never approved
+- **D** Deleted — `deleted_at` set
+
+Approval is **page-wide**: `approveEntry(pageId)` cascades to pending child
+blocks. (It does NOT yet cascade for layouts — extend it if needed; layout blocks
+are already parented to the layout.)
+
+## Editing model
+
+- Editing a block's fields saves just that block (`PUT /editor/entries/block/:id`).
+- Changing composition or a page's own fields saves the page.
+- The live site renders **approved** revisions (`getApprovedFields`); preview
+  renders drafts. This is ADR 001 (approved-revision rendering) — don't gate
+  rendering on `status` alone.
+
+## Don't "fix" these (intentional)
+
+- Synchronous bcrypt (above).
+- Plain table names (`users`, `sessions`) — parameterized queries are the
+  defense, not obscurity.
+- `slotPosition` in schema rather than a `{ slot: true }` data row (we tried the
+  marker row; it forced special-casing everywhere — see DECISIONS.md).
+- JSON composition as the serialization format (no XML/DSL intermediary).
+
+## Deferred (not bugs, out of scope for now)
+
+Rich text editor (Tiptap — `richText` uses a textarea), drag-and-drop reorder
+(using up/down), real-time multi-user sync (manual refresh for now), tree-scoped
+permissions, API tokens, password reset, media upload UI, revision-history UI,
+user-management UI (CLI for now), AI generation (Phase 4).

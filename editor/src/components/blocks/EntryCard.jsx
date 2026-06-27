@@ -73,7 +73,7 @@ export default function EntryCard({
       isPartOfLayout={isPartOfLayout}
       onDelete={onDelete}
     >
-      <div className="flex flex-col gap-6 w-full max-w-[650px] px-10 py-4">
+      <div className="flex flex-col gap-6 w-full max-w-162.5 mx-auto py-4">
         {schema ? (
           editableFields.map(([fieldName, fieldSchema]) => (
             <FieldRenderer
