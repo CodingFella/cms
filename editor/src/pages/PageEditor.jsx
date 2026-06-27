@@ -9,8 +9,14 @@ import { needsApproval } from '@/utils/status';
 import PageHeader from '@/components/PageHeader';
 import CompositionCanvas from '@/components/CompositionCanvas';
 import ApprovalBar from '@/components/ApprovalBar';
+import Breadcrumb from '@/components/page-tree/Breadcrumb';
 
-export default function PageEditor() {
+export default function PageEditor({
+  selectedPage,
+  pageMap,
+  onNavigate,
+  onRootClick,
+}) {
   const { id } = useParams();
   const api = useApi();
   const { page, setPage, loading, error } = usePageEntry(id);
@@ -74,6 +80,12 @@ export default function PageEditor() {
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
+      <Breadcrumb
+        selectedPage={selectedPage}
+        pageMap={pageMap}
+        onNavigate={onNavigate}
+        onRootClick={onRootClick}
+      />
       <div className="flex-1 overflow-y-auto">
         <PageHeader
           entry={page}

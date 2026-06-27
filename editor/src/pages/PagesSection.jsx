@@ -2,8 +2,7 @@
 
 import { useOutletContext } from 'react-router-dom';
 import { usePageTree } from '@/hooks/usePageTree';
-import MillerColumns from '@/components/page-tree/MillerColumns';
-import Breadcrumb from '@/components/page-tree/Breadcrumb';
+import MillerColumn from '@/components/page-tree/MillerColumn';
 import PageEditor from '@/pages/PageEditor';
 
 export default function PagesSection() {
@@ -12,37 +11,32 @@ export default function PagesSection() {
   const {
     pageMap,
     selectedPage,
-    leftItems,
-    rightItems,
-    selectedLeft,
-    selectedRight,
-    handleLeftClick,
-    handleRightClick,
+    items,
+    headerPage,
     navigateToPage,
     navigateToRoot,
+    goUp,
   } = usePageTree();
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
-      <Breadcrumb
-        selectedPage={selectedPage}
-        pageMap={pageMap}
-        onNavigate={navigateToPage}
-        onRootClick={navigateToRoot}
-      />
 
       <div className="flex flex-1 overflow-hidden">
         {!pagesCollapsed && (
-          <MillerColumns
-            leftItems={leftItems}
-            rightItems={rightItems}
-            selectedLeft={selectedLeft}
-            selectedRight={selectedRight}
-            onLeftClick={handleLeftClick}
-            onRightClick={handleRightClick}
+          <MillerColumn
+            items={items}
+            header={headerPage}
+            selectedId={selectedPage?.id}
+            onItemClick={navigateToPage}
+            onBack={goUp}
           />
         )}
-        <PageEditor />
+        <PageEditor
+          selectedPage={selectedPage}
+          pageMap={pageMap}
+          onNavigate={navigateToPage}
+          onRootClick={navigateToRoot}
+        />
       </div>
     </div>
   );

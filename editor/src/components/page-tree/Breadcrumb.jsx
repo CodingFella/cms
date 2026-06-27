@@ -58,7 +58,7 @@ export default function Breadcrumb({
               ) : (
                 <button
                   onClick={() => onNavigate(page)}
-                  className="font-medium text-bronco-red hover:underline whitespace-nowrap"
+                  className="font-medium text-bronco-red cursor-pointer hover:underline whitespace-nowrap"
                 >
                   {page.fields?.title}
                 </button>

@@ -2,7 +2,7 @@
 
 import { ChevronRight } from '@/components/icons';
 
-export default function MillerItem({ page, isSelected, isExpanded, onClick }) {
+export default function MillerItem({ page, isSelected, isExpanded = false, onClick }) {
   const hasChildren = page.children?.length > 0;
   const isHighlighted = isSelected || isExpanded;
 
