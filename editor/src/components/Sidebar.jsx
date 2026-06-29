@@ -1,7 +1,7 @@
 // editor/src/components/Sidebar.jsx
 
 import { NavLink } from 'react-router-dom';
-import { FolderIcon } from '@/components/icons';
+import { FolderIcon, LayoutIcon } from '@/components/icons';
 
 export default function Sidebar({ onPagesToggle, isPagesActive }) {
   return (
@@ -9,11 +9,22 @@ export default function Sidebar({ onPagesToggle, isPagesActive }) {
       <button
         onClick={onPagesToggle}
         title="Pages"
-        className={`w-10 h-10 flex items-center justify-center rounded
+        className={`w-10 h-10 flex items-center justify-center rounded cursor-pointer
           ${isPagesActive ? 'bg-gray-200' : 'hover:bg-gray-100'}`}
       >
         <FolderIcon className="w-5 h-5 text-gray-700" />
       </button>
+
+      <NavLink
+        to="/layouts"
+        title="Layouts"
+        className={({ isActive }) =>
+          `w-10 h-10 flex items-center justify-center rounded
+          ${isActive ? 'bg-gray-200' : 'hover:bg-gray-100'}`
+        }
+      >
+        <LayoutIcon className="w-5 h-5 text-gray-700" />
+      </NavLink>
     </nav>
   );
 }

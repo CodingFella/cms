@@ -6,6 +6,7 @@ import MillerItem from './MillerItem';
 export default function MillerColumn({
   items,
   header,
+  parent,
   selectedId,
   onItemClick,
   onBack,
@@ -15,26 +16,26 @@ export default function MillerColumn({
       className="flex flex-col shrink-0 border-r border-gray-200 h-full bg-gray-100"
       style={{ width: 200 }}
     >
-      {/* Header: current level + back arrow (root level has neither button) */}
+      {/* Header: parent link on top, current section title in bold below */}
       <div
-        className="flex items-center gap-2 px-4 border-b border-gray-200 shrink-0"
+        className="flex flex-col justify-center px-4 border-b border-gray-200 shrink-0"
         style={{ height: 64 }}
       >
         {header ? (
           <>
             <button
               onClick={onBack}
-              className="shrink-0 p-1 -ml-1 rounded hover:bg-gray-200 cursor-pointer"
-              aria-label="Back"
+              className="flex items-center gap-1 text-bronco-red hover:underline cursor-pointer self-start"
             >
-              <ChevronRight className="w-1.5 h-2.5 text-gray-700 rotate-180" />
+              <ChevronRight className="w-1.5 h-2.5 rotate-180" />
+              <span className="truncate">{parent?.title || 'Home'}</span>
             </button>
-            <span className="truncate font-semibold text-gray-900">
-              {header.fields?.title || header.title}
+            <span className="truncate font-bold text-gray-900">
+              {header.title}
             </span>
           </>
         ) : (
-          <span className="font-semibold text-gray-900">Pages</span>
+          <span className="truncate font-bold text-gray-900">Home</span>
         )}
       </div>
 

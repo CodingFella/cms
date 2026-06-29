@@ -13,6 +13,7 @@ export default function PagesSection() {
     selectedPage,
     items,
     headerPage,
+    headerParent,
     navigateToPage,
     navigateToRoot,
     goUp,
@@ -26,6 +27,7 @@ export default function PagesSection() {
           <MillerColumn
             items={items}
             header={headerPage}
+            parent={headerParent}
             selectedId={selectedPage?.id}
             onItemClick={navigateToPage}
             onBack={goUp}

@@ -67,6 +67,10 @@ export function usePageTree() {
         : null
     : null;
   const items = columnParent ? columnParent.children : roots;
+  // One level up from the current section (null at root → "Pages").
+  const headerParent = columnParent?.parent_id
+    ? pageMap[columnParent.parent_id]
+    : null;
 
   // Back arrow: up one level from the current column.
   const goUp = useCallback(() => {
@@ -82,6 +86,7 @@ export function usePageTree() {
     selectedPage: openPage,
     items,
     headerPage: columnParent,
+    headerParent,
     navigateToPage,
     navigateToRoot,
     goUp,
