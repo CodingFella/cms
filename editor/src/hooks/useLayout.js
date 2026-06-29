@@ -41,11 +41,13 @@ export function useLayout(page, byId) {
         const layoutEntry = layoutRes.data;
         setLayout(layoutEntry);
 
-        // 2. Read slotPosition from the layout's schema; default to end
+        // 2. Read slotPosition: per-layout field first, then schema, then end.
         const schema = byId?.[layoutEntry.content_type_id]?.schema;
         const composition = layoutEntry.fields?.composition || [];
         const slotPosition =
-          schema?.fields?.composition?.slotPosition ?? composition.length;
+          layoutEntry.fields?.slotPosition ??
+          schema?.fields?.composition?.slotPosition ??
+          composition.length;
 
         // 3. Split composition rows around the slot index
         const beforeRows = composition.slice(0, slotPosition);

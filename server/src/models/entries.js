@@ -374,9 +374,10 @@ export const approveEntry = transaction((entryOrId) => {
   );
   if (result.changes === 0) return null;
 
-  // Page approval cascades to its pending blocks
+  // Page/layout approval cascades to their pending child blocks (both own
+  // blocks via parent_id).
   const entry = getEntry(id);
-  if (entry.entry_type === 'page') {
+  if (entry.entry_type === 'page' || entry.entry_type === 'layout') {
     const pendingBlocks = all(
       `SELECT id FROM entries
        WHERE parent_id = ? AND status = 'pending' AND deleted_at IS NULL`,

@@ -21,6 +21,9 @@ import StatusBadge from '@/components/StatusBadge';
  * @param {boolean}  defaultExpanded  - Start expanded
  * @param {ReactNode} children        - Field controls / nested blocks
  * @param {Function} onDelete         - Delete handler (omit to hide trash icon)
+ * @param {Object}   [drag]           - Opt-in drag-to-reorder (dnd-kit useSortable
+ *   output): { setNodeRef, setActivatorNodeRef, style, attributes, listeners,
+ *   isDragging }. The handle is the drag activator.
  */
 export default function BlockCard({
   entry,
@@ -30,8 +33,13 @@ export default function BlockCard({
   isPartOfLayout = false,
   children,
   onDelete,
+  drag,
+  collapsed = false,
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  // `collapsed` forces a temporary collapse (e.g. during drag) without losing the
+  // user's expanded state — it restores when `collapsed` clears.
+  const open = expanded && !collapsed;
   const hasContent = !!children;
 
   const borderClass = isContainer
@@ -39,12 +47,22 @@ export default function BlockCard({
     : 'border border-gray-300';
 
   return (
-    <div className={`rounded w-full ${borderClass}`}>
+    <div
+      ref={drag?.setNodeRef}
+      style={drag?.style}
+      className={`rounded w-full ${borderClass} ${drag?.isDragging ? 'opacity-50' : ''}`}
+    >
       {/* Header row */}
       <div className="flex items-center gap-4 px-4 py-2 text-gray-600">
         {/* Left group: drag + chevron + name + status */}
         <div className="flex items-center gap-4 flex-1 min-w-0 py-0.75 h-8">
-          <button className="shrink-0 cursor-grab">
+          <button
+            type="button"
+            className="shrink-0 cursor-grab touch-none"
+            ref={drag?.setActivatorNodeRef}
+            {...drag?.attributes}
+            {...drag?.listeners}
+          >
             <DragHandle className="w-2 h-3" />
           </button>
 
@@ -55,7 +73,7 @@ export default function BlockCard({
             className="flex items-center gap-4 flex-1 cursor-pointer"
           >
             <div className="w-3">
-              {expanded ? (
+              {open ? (
                 <ChevronDown className="w-3 h-2 mx-auto" />
               ) : (
                 <ChevronRight className="w-2 h-3 mx-auto" />
@@ -96,7 +114,7 @@ export default function BlockCard({
       </div>
 
       {/* Expanded content */}
-      {expanded && hasContent && (
+      {open && hasContent && (
         <div className="flex flex-col items-start px-10 pt-4 pb-8">{children}</div>
       )}
     </div>

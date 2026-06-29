@@ -26,12 +26,20 @@ export function computePath(pageEntry) {
  * already set, or falls back to default
  * @param {import("./entries.js").Entry} pageEntry
  */
-export function resolveLayout(pageEntry) {
+export function resolveLayout(pageEntry, mode) {
+  // Preview/draft modes may use an unapproved (pending) layout so editors can
+  // preview layout edits before approving; otherwise only approved layouts go
+  // live. (Live still renders the row's current fields — using the approved
+  // *revision's* fields is a deeper TODO for phase 3/4.)
+  const allowDraft = mode === 'preview' || mode === 'draft';
+  const usable = (layout) =>
+    layout &&
+    (allowDraft ? layout.status !== 'inactive' : layout.status === 'approved');
+
   // 1. Explicit layout on the page
   if (pageEntry.layout_id) {
     const layout = getEntry(pageEntry.layout_id);
-    // TODO: make this use the latest approved version instead of checking if it currently is approved. maybe in phase 3/4
-    if (layout && layout.status === 'approved') return layout;
+    if (usable(layout)) return layout;
   }
 
   // 2. Walk up the parent chain
@@ -40,18 +48,16 @@ export function resolveLayout(pageEntry) {
     current = getEntry(current.parent_id);
     if (current.layout_id) {
       const layout = getEntry(current.layout_id);
-      // TODO: same as previous
-      if (layout && layout.status === 'approved') return layout;
+      if (usable(layout)) return layout;
     }
   }
 
   // 3. Fall back to the default layout
-  // TODO: same as previous
   const defaultLayout = get(
-    `SELECT * FROM entries 
-         WHERE entry_type = 'layout' 
-         AND status = 'approved' 
-         AND deleted_at IS NULL 
+    `SELECT * FROM entries
+         WHERE entry_type = 'layout'
+         AND status ${allowDraft ? "!= 'inactive'" : "= 'approved'"}
+         AND deleted_at IS NULL
          AND json_extract(fields, '$.isDefault') = true`,
   );
   if (defaultLayout) {

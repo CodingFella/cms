@@ -18,6 +18,7 @@ import { FieldRenderer } from '@/components/fields/FieldRenderer';
  * @param {boolean}  isPartOfLayout - Marks the card with the layout icon
  * @param {Function} onSaved        - (id, updatedEntry) => void
  * @param {Function} onDelete
+ * @param {Object}   drag           - Opt-in drag-to-reorder props (see BlockCard)
  */
 export default function EntryCard({
   entry,
@@ -29,6 +30,8 @@ export default function EntryCard({
   isPartOfLayout = false,
   onSaved,
   onDelete,
+  drag,
+  collapsed,
 }) {
   const api = useApi();
   const [fields, setFields] = useState(entry.fields || {});
@@ -72,6 +75,8 @@ export default function EntryCard({
       defaultExpanded={defaultExpanded}
       isPartOfLayout={isPartOfLayout}
       onDelete={onDelete}
+      drag={drag}
+      collapsed={collapsed}
     >
       <div className="flex flex-col gap-6 w-full max-w-162.5 mx-auto py-4">
         {schema ? (

@@ -14,7 +14,7 @@ import { runDriver } from './driver.js';
  */
 export function renderPage(pageEntry, siteConfig, mode) {
   const context = buildContext(pageEntry, siteConfig, mode);
-  const layout = resolveLayout(pageEntry);
+  const layout = resolveLayout(pageEntry, mode);
   const bodyHtml = renderCompositionGrid(pageEntry.fields.body || [], context);
 
   if (!layout) {
@@ -32,9 +32,12 @@ export function renderPage(pageEntry, siteConfig, mode) {
 </html>`;
   }
 
-  // Get the layout's schema to find slotPosition (where the body is)
+  // Find slotPosition (where the body is): per-layout field first, then schema.
   const layoutType = getTypeById(layout.content_type_id);
-  const slotPosition = layoutType.schema.fields.composition?.slotPosition ?? 1;
+  const slotPosition =
+    layout.fields.slotPosition ??
+    layoutType.schema.fields.composition?.slotPosition ??
+    1;
 
   // Split layout composition around the slot
   const layoutComposition = layout.fields.composition || [];

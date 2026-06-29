@@ -214,6 +214,9 @@ export default function CompositionEditor({
                 setEntry(updated);
                 onChanged?.();
               }}
+              onReorder={({ composition, slotPosition }) =>
+                handleSaveFields({ composition, slotPosition })
+              }
             />
           )}
         </div>
