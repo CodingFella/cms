@@ -28,11 +28,8 @@ export default function MillerColumn({
               className="flex items-center gap-1 text-bronco-red hover:underline cursor-pointer self-start"
             >
               <ChevronRight className="w-1.5 h-2.5 rotate-180" />
-              <span className="truncate">{parent?.title || 'Home'}</span>
+              <span className="truncate">{parent?.fields.title || 'Home'}</span>
             </button>
-            <span className="truncate font-bold text-gray-900">
-              {header.title}
-            </span>
           </>
         ) : (
           <span className="truncate font-bold text-gray-900">Home</span>
@@ -40,6 +37,11 @@ export default function MillerColumn({
       </div>
 
       <div className="flex-1 overflow-y-auto">
+
+
+        {header && <div className="flex items-center text-left font-bold mx-4 my-4 pb-2.5 pt-8 border-b border-fog-dark">
+            {header?.fields.title}
+        </div>}
         {items.map((page) => (
           <MillerItem
             key={page.id}

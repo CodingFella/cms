@@ -3,7 +3,7 @@
 import { useOutletContext } from 'react-router-dom';
 import { usePageTree } from '@/hooks/usePageTree';
 import MillerColumn from '@/components/page-tree/MillerColumn';
-import PageEditor from '@/pages/PageEditor';
+import CompositionEditor from '@/pages/CompositionEditor';
 
 export default function PagesSection() {
   const { pagesCollapsed } = useOutletContext();
@@ -33,7 +33,8 @@ export default function PagesSection() {
             onBack={goUp}
           />
         )}
-        <PageEditor
+        <CompositionEditor
+          kind="page"
           selectedPage={selectedPage}
           pageMap={pageMap}
           onNavigate={navigateToPage}

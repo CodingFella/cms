@@ -19,7 +19,7 @@ export function flattenCells(rows) {
 
 /**
  * Resolve composition rows into full block entries by fetching each block.
- * Shared by usePageBlocks (page body) and useLayout (layout composition).
+ * Shared by useCompositionBlocks (page/layout composition) and useLayout.
  *
  * @param {Function} api - The useApi() fetcher
  * @param {Array} rows - Composition rows

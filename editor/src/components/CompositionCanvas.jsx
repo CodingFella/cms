@@ -10,7 +10,7 @@ import BlockPicker from '@/components/blocks/BlockPicker';
 /**
  * CompositionCanvas — renders a page's full composition.
  *
- * Blocks are owned by the parent (PageEditor) so the approval bar can read
+ * Blocks are owned by the parent (CompositionEditor) so the approval bar can read
  * their status; this component receives them as props.
  *
  * @param {Object}   page         - The page entry
@@ -28,7 +28,11 @@ export default function CompositionCanvas({
 }) {
   const { byId, byName, loading: typesLoading } = useContentTypes();
   const { beforeSlot, afterSlot, loading: layoutLoading } = useLayout(page, byId);
-  const { addBlock, adding } = useAddBlock(page, onPageSaved);
+  const { addBlock, adding } = useAddBlock(page, {
+    type: 'page',
+    field: 'body',
+    onSaved: onPageSaved,
+  });
 
   const [pickerOpen, setPickerOpen] = useState(false);
 

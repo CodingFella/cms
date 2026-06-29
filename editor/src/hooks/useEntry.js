@@ -5,7 +5,7 @@ import { useApi } from '@/hooks/useApi';
 
 /**
  * Fetch a single entry of any type by ID, with loading/error state.
- * Generic version of usePageEntry — works for pages, layouts, blocks.
+ * Works for pages, layouts, blocks.
  *
  * @param {string} type - Content type segment for the URL (e.g. 'layout', 'page')
  * @param {string} id   - Entry ID. Null/undefined → no fetch.

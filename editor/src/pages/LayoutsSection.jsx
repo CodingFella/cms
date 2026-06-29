@@ -5,7 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useApi } from '@/hooks/useApi';
 import { useLayoutList } from '@/hooks/useLayoutList';
 import LayoutList from '@/components/layouts/LayoutList';
-import LayoutEditor from '@/pages/LayoutEditor';
+import CompositionEditor from '@/pages/CompositionEditor';
 
 export default function LayoutsSection() {
   const { id } = useParams();
@@ -43,13 +43,7 @@ export default function LayoutsSection() {
         />
       )}
 
-      {id ? (
-        <LayoutEditor onChanged={refresh} />
-      ) : (
-        <div className="flex-1 flex items-center justify-center text-gray-500">
-          Select a layout, or create one
-        </div>
-      )}
+      <CompositionEditor kind="layout" onChanged={refresh} />
     </div>
   );
 }
