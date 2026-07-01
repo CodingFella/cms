@@ -131,6 +131,36 @@ are already parented to the layout.)
   renders drafts. This is ADR 001 (approved-revision rendering) — don't gate
   rendering on `status` alone.
 
+## Layout editor drag-and-drop (dnd-kit v0.5)
+
+`LayoutCanvas` reorders blocks with the **experimental `@dnd-kit` v0.5** packages
+(`@dnd-kit/react`, `/dom`, `/collision`, `/react/sortable`) — a different API from
+the classic v6 most docs describe. Sharp edges we hit:
+
+- **An empty `<DragOverlay>` still registers as the feedback element**, so you drag
+  an invisible box while the source just reflows in place. Populate it with a ghost.
+  When the overlay has content, dnd-kit sizes it to the source's measured
+  dimensions via `--dnd-width`/`--dnd-height` — override with inline `height:'auto'`
+  for a compact ghost regardless of how tall the source is.
+- **With an overlay set, dnd-kit makes NO placeholder and leaves the source element
+  in the list** (Feedback plugin: `placeholder = feedback !== 'move' && !overlay ? …
+  : null`). Style the source yourself off `isDragging`.
+- **We deliberately disable `OptimisticSortingPlugin`** (filtered per-sortable via the
+  `plugins: (defaults) => …` fn). That turns off the sliding reshuffle: the picked-up
+  block stays pinned as an "original spot" marker and a blue drop line (driven by
+  `onDragOver` → `overIndex` state) shows the target. The drop order is computed by
+  us — `arrayMove(items, fromIndex, overIndex)`, then rebuild `composition` +
+  `slotPosition` — NOT read back from the plugin's mutated index.
+- **Set `dropAnimation={null}`** on the overlay; with the source pinned at origin the
+  default drop animation flies the ghost back to the origin, not the landing spot.
+- **"Rearrange mode" collapses every block to its header** via the grid-rows
+  `[1fr]→[0fr]` trick (animates without measuring height). `dragActive` (any drag in
+  progress) is threaded through the `drag` prop object alongside `isDragging`.
+- The sortable list is blocks **plus a slot sentinel** (`__slot__`); reorders rebuild
+  both `composition` and `slotPosition` from the moved array.
+- **No browser automation in this env** — drag *feel* can't be verified here, so the
+  reorder/edge math carries a DEV `console.assert` self-check in `LayoutCanvas`.
+
 ## Don't "fix" these (intentional)
 
 - Synchronous bcrypt (above).
@@ -142,7 +172,8 @@ are already parented to the layout.)
 
 ## Deferred (not bugs, out of scope for now)
 
-Rich text editor (Tiptap — `richText` uses a textarea), drag-and-drop reorder
-(using up/down), real-time multi-user sync (manual refresh for now), tree-scoped
+Rich text editor (Tiptap — `richText` uses a textarea), drag-and-drop reorder for
+**pages** (layouts have it now — see the dnd-kit section; `CompositionCanvas` still
+lacks reorder), real-time multi-user sync (manual refresh for now), tree-scoped
 permissions, API tokens, password reset, media upload UI, revision-history UI,
 user-management UI (CLI for now), AI generation (Phase 4).

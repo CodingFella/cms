@@ -1,3 +1,23 @@
 /* src/index.css */
 @import "./theme.css";
 @import "tailwindcss";
+
+/* Settle flash: applied imperatively to a block after it's dropped into a new
+   spot. A subtle blue mask + ring that fades out to draw the eye to where the
+   content landed. Uses the `sky` brand blue (#4974BB). */
+@keyframes drop-flash {
+  from {
+    box-shadow:
+      inset 0 0 0 1000px rgba(73, 116, 187, 0.14),
+      0 0 0 2px rgba(73, 116, 187, 0.55);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 1000px rgba(73, 116, 187, 0),
+      0 0 0 2px rgba(73, 116, 187, 0);
+  }
+}
+
+.drop-flash {
+  animation: drop-flash 1.4s ease-out;
+}

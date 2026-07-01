@@ -8,7 +8,6 @@ import {
   TrashIcon,
   MoreIcon,
   LayoutIcon,
-  GridIcon,
 } from '@/components/icons';
 import StatusBadge from '@/components/StatusBadge';
 
@@ -23,7 +22,9 @@ import StatusBadge from '@/components/StatusBadge';
  * @param {Function} onDelete         - Delete handler (omit to hide trash icon)
  * @param {Object}   [drag]           - Opt-in drag-to-reorder (dnd-kit useSortable
  *   output): { setNodeRef, setActivatorNodeRef, style, attributes, listeners,
- *   isDragging }. The handle is the drag activator.
+ *   isDragging, dragActive }. The handle is the drag activator. `isDragging` is
+ *   this card; `dragActive` is true while ANY card in the list is being dragged
+ *   (drives "rearrange mode": collapse expanded content so blocks shrink).
  */
 export default function BlockCard({
   entry,
@@ -34,31 +35,55 @@ export default function BlockCard({
   children,
   onDelete,
   drag,
-  collapsed = false,
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
-  // `collapsed` forces a temporary collapse (e.g. during drag) without losing the
-  // user's expanded state — it restores when `collapsed` clears.
-  const open = expanded && !collapsed;
   const hasContent = !!children;
 
-  const borderClass = isContainer
-    ? 'border border-dashed border-gray-500'
-    : 'border border-gray-300';
+  const isDragging = !!drag?.isDragging; // this card is the "original spot" being dragged
+  const rearranging = !!drag?.dragActive; // some card in the list is being dragged
+  const dropEdge = drag?.dropEdge; // 'top' | 'bottom' | null — where the drop line goes
+  // Collapse expanded content while rearranging so tall blocks shrink to their
+  // headers (the dragged "original spot" collapses too), then restore the
+  // user's expanded state when the drag ends.
+  const showContent = hasContent && expanded && !rearranging;
+
+  const borderClass = isDragging
+    ? 'border-2 border-dashed border-sky/60'
+    : isContainer
+      ? 'border border-dashed border-gray-500'
+      : 'border border-gray-300';
 
   return (
     <div
       ref={drag?.setNodeRef}
       style={drag?.style}
-      className={`rounded w-full ${borderClass} ${drag?.isDragging ? 'opacity-50' : ''}`}
+      className={`relative rounded w-full transition-[opacity,box-shadow] duration-200 ${borderClass} ${
+        isDragging
+          ? 'opacity-60 bg-sky/5'
+          : rearranging
+            ? 'bg-white shadow-sm'
+            : ''
+      }`}
     >
+      {/* Drop line: marks where the dragged block will land (see LayoutCanvas). */}
+      {dropEdge && (
+        <div
+          className={`pointer-events-none absolute left-0 right-0 flex items-center ${
+            dropEdge === 'bottom' ? '-bottom-2' : '-top-2'
+          }`}
+        >
+          <div className="h-2 w-2 -ml-0.5 rounded-full bg-sky" />
+          <div className="h-0.5 flex-1 rounded-full bg-sky" />
+        </div>
+      )}
+
       {/* Header row */}
       <div className="flex items-center gap-4 px-4 py-2 text-gray-600">
         {/* Left group: drag + chevron + name + status */}
         <div className="flex items-center gap-4 flex-1 min-w-0 py-0.75 h-8">
           <button
             type="button"
-            className="shrink-0 cursor-grab touch-none"
+            className={`shrink-0 touch-none ${isDragging ? 'cursor-grabbing text-sky' : 'cursor-grab'}`}
             ref={drag?.setActivatorNodeRef}
             {...drag?.attributes}
             {...drag?.listeners}
@@ -67,13 +92,13 @@ export default function BlockCard({
           </button>
 
           <button
-            onClick={() => setExpanded(!expanded)}
+            onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             aria-controls={`block-content-${entry?.id}`}
             className="flex items-center gap-4 flex-1 cursor-pointer"
           >
             <div className="w-3">
-              {open ? (
+              {expanded ? (
                 <ChevronDown className="w-3 h-2 mx-auto" />
               ) : (
                 <ChevronRight className="w-2 h-3 mx-auto" />
@@ -94,6 +119,12 @@ export default function BlockCard({
             )}
 
             {entry && <StatusBadge entry={entry} />}
+
+            {isDragging && (
+              <span className="shrink-0 rounded bg-sky/10 px-1.5 py-0.5 text-xs font-medium text-sky">
+                original spot
+              </span>
+            )}
           </button>
         </div>
 
@@ -113,9 +144,18 @@ export default function BlockCard({
         </div>
       </div>
 
-      {/* Expanded content */}
-      {open && hasContent && (
-        <div className="flex flex-col items-start px-10 pt-4 pb-8">{children}</div>
+      {/* Expanded content — grid-rows trick animates the collapse when a drag
+          starts (rearrange mode) without measuring the content height. */}
+      {hasContent && expanded && (
+        <div
+          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+            showContent ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="flex flex-col items-start px-10 pt-4 pb-8">{children}</div>
+          </div>
+        </div>
       )}
     </div>
   );

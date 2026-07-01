@@ -1,11 +1,16 @@
 // editor/src/hooks/useCompositionBlocks.js
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useApi } from '@/hooks/useApi';
 
 /**
  * Resolve composition rows ([{ row: [{ blockId, span }] }]) into full block
  * entries. Generic over pages (fields.body) and layouts (fields.composition).
+ *
+ * Resolved entries are cached by blockId, so a reorder (same ids, new order)
+ * rebuilds the list synchronously without refetching. That matters because a
+ * refetch flips `loading`, which unmounts the list and loses each card's local
+ * UI state (e.g. expanded/collapsed).
  *
  * @param {Array} rows - Composition rows. Pass entry.fields.body or
  *                       entry.fields.composition. A stable reference is assumed
@@ -18,6 +23,8 @@ export function useCompositionBlocks(rows) {
   const [blocks, setBlocks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  // blockId -> resolved entry. Lets reorders reuse already-fetched entries.
+  const cache = useRef(new Map());
 
   useEffect(() => {
     if (!rows || rows.length === 0) {
@@ -32,27 +39,46 @@ export function useCompositionBlocks(rows) {
       }
     }
 
+    const build = () =>
+      cells.map((cell) => ({
+        id: cell.blockId,
+        span: cell.span,
+        entry: cache.current.get(cell.blockId),
+      }));
+
+    // Only fetch ids we haven't resolved yet. A pure reorder fetches nothing.
+    const missing = cells.filter((c) => !cache.current.has(c.blockId));
+    if (missing.length === 0) {
+      setBlocks(build());
+      return;
+    }
+
+    let cancelled = false;
     async function resolve() {
       setLoading(true);
       setError(null);
       try {
-        const resolved = await Promise.all(
-          cells.map(async (cell) => {
+        await Promise.all(
+          missing.map(async (cell) => {
             const data = await api(`/editor/entries/block/${cell.blockId}`);
-            return { id: cell.blockId, span: cell.span, entry: data.data };
+            cache.current.set(cell.blockId, data.data);
           }),
         );
-        setBlocks(resolved);
+        if (!cancelled) setBlocks(build());
       } catch (err) {
-        setError(err.message);
+        if (!cancelled) setError(err.message);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     resolve();
+    return () => {
+      cancelled = true;
+    };
   }, [rows]);
 
   const updateBlock = useCallback((id, entry) => {
+    cache.current.set(id, entry);
     setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, entry } : b)));
   }, []);
 
