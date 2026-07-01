@@ -25,14 +25,14 @@ export function useLayout(page, byId) {
 
   useEffect(() => {
     const layoutId = page?.fields?.layout;
-    if (!layoutId) {
-      setBeforeSlot([]);
-      setAfterSlot([]);
-      setLayout(null);
-      return;
-    }
 
     async function resolve() {
+      if (!layoutId) {
+        setBeforeSlot([]);
+        setAfterSlot([]);
+        setLayout(null);
+        return;
+      }
       setLoading(true);
       setError(null);
       try {
@@ -68,7 +68,11 @@ export function useLayout(page, byId) {
       }
     }
     resolve();
-  }, [page, byId]);
+    // Depend on the layout ID, not the whole `page`. Editing/reordering the
+    // page body produces a new `page` object but the same layout — re-running
+    // here would flip `loading`, unmount CompositionCanvas (losing in-flight UI
+    // like the drag's scroll-into-view/flash) and refetch the layout for nothing.
+  }, [page?.fields?.layout, byId]);
 
   return { beforeSlot, afterSlot, layout, loading, error };
 }

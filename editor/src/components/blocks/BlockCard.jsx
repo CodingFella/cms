@@ -81,15 +81,22 @@ export default function BlockCard({
       <div className="flex items-center gap-4 px-4 py-2 text-gray-600">
         {/* Left group: drag + chevron + name + status */}
         <div className="flex items-center gap-4 flex-1 min-w-0 py-0.75 h-8">
-          <button
-            type="button"
-            className={`shrink-0 touch-none ${isDragging ? 'cursor-grabbing text-sky' : 'cursor-grab'}`}
-            ref={drag?.setActivatorNodeRef}
-            {...drag?.attributes}
-            {...drag?.listeners}
-          >
-            <DragHandle className="w-2 h-3" />
-          </button>
+          {/* Drag handle only when the block is draggable. Layout blocks in the
+              page editor pass no `drag`, so they get a spacer (keeps the chevron
+              aligned) and no grip — they can't be reordered from here. */}
+          {drag ? (
+            <button
+              type="button"
+              className={`shrink-0 touch-none ${isDragging ? 'cursor-grabbing text-sky' : 'cursor-grab'}`}
+              ref={drag?.setActivatorNodeRef}
+              {...drag?.attributes}
+              {...drag?.listeners}
+            >
+              <DragHandle className="w-2 h-3" />
+            </button>
+          ) : (
+            <span className="w-2 shrink-0" aria-hidden="true" />
+          )}
 
           <button
             onClick={() => setExpanded((v) => !v)}

@@ -5,6 +5,7 @@ import { useLayout } from '@/hooks/useLayout';
 import { useContentTypes } from '@/hooks/useContentTypes';
 import { useAddBlock } from '@/hooks/useAddBlock';
 import EntryCard from '@/components/blocks/EntryCard';
+import SortableComposition from '@/components/SortableComposition';
 import BlockPicker from '@/components/blocks/BlockPicker';
 
 /**
@@ -18,6 +19,7 @@ import BlockPicker from '@/components/blocks/BlockPicker';
  * @param {boolean}  blocksLoading
  * @param {Function} onPageSaved  - (updatedPage) => void
  * @param {Function} onBlockSaved - (blockId, updatedEntry) => void
+ * @param {Function} onReorder    - ({ body }) => void; saves the page body order
  */
 export default function CompositionCanvas({
   page,
@@ -25,6 +27,7 @@ export default function CompositionCanvas({
   blocksLoading,
   onPageSaved,
   onBlockSaved,
+  onReorder,
 }) {
   const { byId, byName, loading: typesLoading } = useContentTypes();
   const { beforeSlot, afterSlot, loading: layoutLoading } = useLayout(page, byId);
@@ -44,11 +47,27 @@ export default function CompositionCanvas({
     await addBlock(typeName);
   }
 
+  // Sortable items are the page's own body blocks only — dragging is confined to
+  // the page-content area; the layout's before/after blocks aren't draggable.
+  // Each block carries its body row so a reorder rebuilds fields.body.
+  // ponytail: one block per row (current model), mirroring LayoutCanvas.
+  const body = page.fields?.body || [];
+  const items = blocks.map((block, i) => ({
+    kind: 'block',
+    id: block.id,
+    block,
+    row: body[i],
+  }));
+
+  function handleReorder(moved) {
+    onReorder?.({ body: moved.map((it) => it.row) });
+  }
+
   if (blocksLoading || typesLoading || layoutLoading) {
     return <p className="text-gray-400">Loading blocks...</p>;
   }
 
-  // Layout block card (read-marked with the layout icon)
+  // Layout block card (read-marked with the layout icon; not draggable)
   function renderLayoutBlock(block) {
     const schema = byId[block.entry.content_type_id]?.schema;
     return (
@@ -68,18 +87,17 @@ export default function CompositionCanvas({
       {/* Layout blocks before the slot (e.g. Header) */}
       {beforeSlot.map(renderLayoutBlock)}
 
-      {/* Page's own body blocks */}
-      {blocks.map((block) => (
-        <EntryCard
-          key={block.id}
-          entry={block.entry}
-          schema={byId[block.entry.content_type_id]?.schema}
-          name={byId[block.entry.content_type_id]?.schema?.label || 'Block'}
-          saveType="block"
-          defaultExpanded
-          onSaved={(blockId, updated) => onBlockSaved?.(blockId, updated)}
+      {/* Page's own body blocks — the draggable page-content area. Skipped when
+          empty so the empty sortable container doesn't add a stray flex gap. */}
+      {items.length > 0 && (
+        <SortableComposition
+          items={items}
+          byId={byId}
+          orderSignal={page.fields?.body}
+          onReorder={handleReorder}
+          onBlockSaved={onBlockSaved}
         />
-      ))}
+      )}
 
       {/* Add block (page body only) */}
       <button

@@ -200,6 +200,7 @@ export default function CompositionEditor({
               blocksLoading={blocksLoading}
               onPageSaved={setEntry}
               onBlockSaved={updateBlock}
+              onReorder={({ body }) => handleSaveFields({ body })}
             />
           ) : (
             <LayoutCanvas
