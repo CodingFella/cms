@@ -2,7 +2,17 @@
   "name": "column",
   "label": "Column",
   "entryType": "container",
+  "display": {
+    "title": "title",
+    "list": ["title"]
+  },
   "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "maxLength": 120,
+      "description": "Internal label for the editor. Not displayed on the page."
+    },
     "verticalAlign": {
       "type": "enum",
       "values": ["top", "center", "bottom"],

@@ -5,10 +5,16 @@
   "description": "A full-width banner that drives one action — headline, optional supporting line, and a button.",
   "slug": { "source": "headline", "editable": false },
   "display": {
-    "title": "headline",
+    "title": "title",
     "list": ["headline"]
   },
   "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "maxLength": 120,
+      "description": "Internal label for the editor. Not displayed on the page."
+    },
     "headline": {
       "type": "text",
       "label": "Headline",

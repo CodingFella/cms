@@ -15,7 +15,12 @@ import StatusBadge from '@/components/StatusBadge';
  * BlockCard — a collapsible card representing a block, container, or the page itself.
  *
  * @param {Object}   entry            - The entry (for status badge + name)
- * @param {string}   name             - Display name (e.g. "Hero", "Container", "Page")
+ * @param {string}   name             - Content-type label (e.g. "Hero"). Shown as
+ *   a small tag beside the title when the card is title-editable; used as the
+ *   plain heading otherwise (e.g. array-field items).
+ * @param {string}   [title]          - The entry's editable title (header heading)
+ * @param {Function} [onTitleChange]  - (value) => void; enables the editable title
+ * @param {Function} [onTitleCommit]  - () => void; called on blur/Enter to persist
  * @param {boolean}  isContainer      - Renders dashed border + grid icon
  * @param {boolean}  defaultExpanded  - Start expanded
  * @param {ReactNode} children        - Field controls / nested blocks
@@ -29,6 +34,9 @@ import StatusBadge from '@/components/StatusBadge';
 export default function BlockCard({
   entry,
   name,
+  title,
+  onTitleChange,
+  onTitleCommit,
   isContainer = false,
   defaultExpanded = false,
   isPartOfLayout = false,
@@ -80,10 +88,9 @@ export default function BlockCard({
       {/* Header row */}
       <div className="flex items-center gap-4 px-4 py-2 text-gray-600">
         {/* Left group: drag + chevron + name + status */}
-        <div className="flex items-center gap-4 flex-1 min-w-0 py-0.75 h-8">
-          {/* Drag handle only when the block is draggable. Layout blocks in the
-              page editor pass no `drag`, so they get a spacer (keeps the chevron
-              aligned) and no grip — they can't be reordered from here. */}
+        <div className="flex items-center gap-3 flex-1 min-w-0 py-0.75 h-8">
+          {/* Drag handle only when draggable; otherwise a spacer keeps the
+              chevron/title aligned (layout blocks + array items pass no drag). */}
           {drag ? (
             <button
               type="button"
@@ -98,41 +105,66 @@ export default function BlockCard({
             <span className="w-2 shrink-0" aria-hidden="true" />
           )}
 
+          {/* Chevron is the only collapse toggle — editing the title must not
+              collapse the card. */}
           <button
+            type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             aria-controls={`block-content-${entry?.id}`}
-            className="flex items-center gap-4 flex-1 cursor-pointer"
+            aria-label={expanded ? 'Collapse' : 'Expand'}
+            className="shrink-0 w-3 cursor-pointer"
           >
-            <div className="w-3">
-              {expanded ? (
-                <ChevronDown className="w-3 h-2 mx-auto" />
-              ) : (
-                <ChevronRight className="w-2 h-3 mx-auto" />
-              )}
-            </div>
-
-            <span className="text-xl font-medium leading-[1.1] text-black">
-              {name}
-            </span>
-            {isPartOfLayout && (
-              <span
-                className="shrink-0"
-                title="This block is part of the layout"
-                aria-label="Part of layout"
-              >
-                <LayoutIcon className="w-4 h-4" />
-              </span>
-            )}
-
-            {entry && <StatusBadge entry={entry} />}
-
-            {isDragging && (
-              <span className="shrink-0 rounded bg-sky/10 px-1.5 py-0.5 text-xs font-medium text-sky">
-                original spot
-              </span>
+            {expanded ? (
+              <ChevronDown className="w-3 h-2 mx-auto" />
+            ) : (
+              <ChevronRight className="w-2 h-3 mx-auto" />
             )}
           </button>
+
+          {/* Title: inline-editable heading when title-editable, else static name */}
+          {onTitleChange ? (
+            <input
+              value={title ?? ''}
+              onChange={(e) => onTitleChange(e.target.value)}
+              onBlur={() => onTitleCommit?.()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
+              placeholder="Untitled"
+              aria-label="Title"
+              className="min-w-0 flex-1 border-b border-transparent bg-transparent text-xl font-medium leading-[1.1] text-black outline-none focus:border-gray-300 placeholder:text-gray-400"
+            />
+          ) : (
+            <span className="min-w-0 flex-1 truncate text-xl font-medium leading-[1.1] text-black">
+              {name}
+            </span>
+          )}
+
+          {/* Content-type tag (title-editable mode only; in static mode the name is the title) */}
+          {onTitleChange && name && (
+            <span className="shrink-0 rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+              {name}
+            </span>
+          )}
+          {isPartOfLayout && (
+            <span
+              className="shrink-0"
+              title="This block is part of the layout"
+              aria-label="Part of layout"
+            >
+              <LayoutIcon className="w-4 h-4" />
+            </span>
+          )}
+          {entry && <StatusBadge entry={entry} />}
+          {isDragging && (
+            <span className="shrink-0 rounded bg-sky/10 px-1.5 py-0.5 text-xs font-medium text-sky">
+              original spot
+            </span>
+          )}
         </div>
 
         {/* Right group: action icons */}
