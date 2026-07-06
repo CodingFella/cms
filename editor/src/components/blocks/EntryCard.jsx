@@ -1,6 +1,6 @@
 // editor/src/components/blocks/EntryCard.jsx
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useApi } from '@/hooks/useApi';
 import BlockCard from '@/components/blocks/BlockCard';
 import { FieldRenderer } from '@/components/fields/FieldRenderer';
@@ -37,18 +37,35 @@ export default function EntryCard({
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
 
-  useEffect(() => {
+  // Reset the editable draft when a different entry is shown (after save or
+  // navigation). React's "adjust state during render" pattern — no effect needed.
+  const [shownEntry, setShownEntry] = useState(entry);
+  if (entry !== shownEntry) {
+    setShownEntry(entry);
     setFields(entry.fields || {});
     setDirty(false);
-  }, [entry]);
+  }
 
+  // The entry's title (schema.display.title, e.g. "title") is rendered as the
+  // editable heading in the card header, not as a body field — so hide it here.
+  const titleField = schema?.display?.title || 'title';
   const editableFields = schema
-    ? Object.entries(schema.fields).filter(([n]) => !excludeFields.includes(n))
+    ? Object.entries(schema.fields).filter(
+        ([n]) => !excludeFields.includes(n) && n !== titleField,
+      )
     : [];
 
   function handleChange(fieldName, value) {
     setFields((prev) => ({ ...prev, [fieldName]: value }));
     setDirty(true);
+  }
+
+  // Commit the header title on blur (persists the whole card, like hitting Save).
+  // Mirrors EntryHeader's save-on-blur so a rename sticks without a Save click.
+  function handleTitleCommit() {
+    const cur = (fields[titleField] ?? '').trim();
+    const saved = (entry.fields?.[titleField] ?? '').trim();
+    if (cur !== saved) handleSave();
   }
 
   async function handleSave() {
@@ -71,6 +88,9 @@ export default function EntryCard({
     <BlockCard
       entry={entry}
       name={name}
+      title={fields[titleField] ?? ''}
+      onTitleChange={(v) => handleChange(titleField, v)}
+      onTitleCommit={handleTitleCommit}
       defaultExpanded={defaultExpanded}
       isPartOfLayout={isPartOfLayout}
       onDelete={onDelete}

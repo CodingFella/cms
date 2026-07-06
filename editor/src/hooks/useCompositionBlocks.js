@@ -15,7 +15,7 @@ import { useApi } from '@/hooks/useApi';
  * @param {Array} rows - Composition rows. Pass entry.fields.body or
  *                       entry.fields.composition. A stable reference is assumed
  *                       (comes from a useState-held entry), so the effect doesn't loop.
- * @returns {{ blocks, updateBlock, loading, error }}
+ * @returns {{ blocks, updateBlock, refreshBlocks, loading, error }}
  *          blocks: [{ id, span, entry }]
  */
 export function useCompositionBlocks(rows) {
@@ -82,5 +82,22 @@ export function useCompositionBlocks(rows) {
     setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, entry } : b)));
   }, []);
 
-  return { blocks, updateBlock, loading, error };
+  // Refetch all resolved blocks in place — used after a page/layout-wide
+  // approve, which changes child statuses server-side. Doesn't flip `loading`,
+  // so the list stays mounted and card UI state survives.
+  const refreshBlocks = useCallback(async () => {
+    const ids = [...cache.current.keys()];
+    if (ids.length === 0) return;
+    await Promise.all(
+      ids.map(async (id) => {
+        const data = await api(`/editor/entries/block/${id}`);
+        cache.current.set(id, data.data);
+      }),
+    );
+    setBlocks((prev) =>
+      prev.map((b) => ({ ...b, entry: cache.current.get(b.id) })),
+    );
+  }, [api]);
+
+  return { blocks, updateBlock, refreshBlocks, loading, error };
 }

@@ -9,25 +9,22 @@ import { useApi } from '@/hooks/useApi';
  * Fetches all entries of the schema's `to` type and renders them as options.
  * Stores the selected entry's ID as the value (references hold IDs, not names).
  *
- * @param {string}   name      - Field key
- * @param {Object}   schema    - Field schema: { label, description, required, to }
- * @param {string}   value     - Currently selected entry ID
- * @param {Function} onChange  - (entryId) => void
- * @param {string}   error     - Validation error message
+ * @param {{ name: string, schema: Object, value?: string, onChange: Function, error?: string }} props
+ *   schema: { label, description, required, to, placeholder } — placeholder
+ *   overrides the empty option's "Select {to}..." text.
  */
 export function ReferenceField({ name, schema, value = '', onChange, error }) {
   const api = useApi();
-  const { label, description, required, to } = schema;
+  const { label, description, required, to, placeholder } = schema;
   const fieldId = `field-${name}`;
 
   const [options, setOptions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Start loading only when there's a type to fetch; avoids a setState-in-effect
+  // just to flip it back off.
+  const [loading, setLoading] = useState(!!to);
 
   useEffect(() => {
-    if (!to) {
-      setLoading(false);
-      return;
-    }
+    if (!to) return;
     async function load() {
       setLoading(true);
       try {
@@ -71,7 +68,7 @@ export function ReferenceField({ name, schema, value = '', onChange, error }) {
           ${error ? 'border-brand-red' : 'border-gray-500'}`}
       >
         <option value="">
-          {loading ? 'Loading...' : `Select ${to}...`}
+          {loading ? 'Loading...' : placeholder || `Select ${to}...`}
         </option>
         {options.map((entry) => (
           <option key={entry.id} value={entry.id}>

@@ -57,11 +57,15 @@ export default function CompositionEditor({
   const api = useApi();
   const { entry, setEntry, loading, error } = useEntry(cfg.type, id);
   const { byId, byName, loading: typesLoading } = useContentTypes();
-  const { blocks, updateBlock, loading: blocksLoading } = useCompositionBlocks(
-    entry?.fields?.[cfg.compositionField],
-  );
+  const {
+    blocks,
+    updateBlock,
+    refreshBlocks,
+    loading: blocksLoading,
+  } = useCompositionBlocks(entry?.fields?.[cfg.compositionField]);
   const { approve, approving } = useApprove(entry, (updated) => {
     setEntry(updated);
+    refreshBlocks(); // approve cascades to child blocks server-side; sync their badges
     onChanged?.();
   });
 
@@ -131,7 +135,12 @@ export default function CompositionEditor({
     menu = (
       <ReferenceField
         name="layout"
-        schema={{ type: 'reference', to: 'layout', label: 'Layout' }}
+        schema={{
+          type: 'reference',
+          to: 'layout',
+          label: 'Layout',
+          placeholder: 'Default layout',
+        }}
         value={entry.fields?.layout || ''}
         onChange={(layoutId) => handleSaveFields({ layout: layoutId })}
       />

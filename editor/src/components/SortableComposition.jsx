@@ -78,7 +78,7 @@ function DragGhost({ item, byId }) {
   }
   const schema = byId[item.block.entry.content_type_id]?.schema;
   return (
-    <div className="flex items-center gap-4 rounded border border-gray-300 bg-white px-4 py-2 shadow-lg ring-1 ring-gray-200">
+    <div className="flex items-center gap-4 rounded bg-white px-4 py-2 shadow-lg ring-1 ring-gray-200">
       <DragHandle className="w-2 h-3 text-gray-500" />
       <span className="text-xl font-medium leading-[1.1] text-black">
         {schema?.label || 'Block'}

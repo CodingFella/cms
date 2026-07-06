@@ -27,19 +27,28 @@ export function useLayout(page, byId) {
     const layoutId = page?.fields?.layout;
 
     async function resolve() {
-      if (!layoutId) {
-        setBeforeSlot([]);
-        setAfterSlot([]);
-        setLayout(null);
-        return;
-      }
       setLoading(true);
       setError(null);
       try {
-        // 1. Fetch the layout entry
-        const layoutRes = await api(`/editor/entries/layout/${layoutId}`);
-        const layoutEntry = layoutRes.data;
+        // 1. Fetch the layout entry — the page's explicit layout, or the
+        // default layout when none is set (mirrors the server's resolveLayout).
+        // ponytail: no parent-chain inheritance here yet; add when the editor
+        // needs to match resolveLayout step 2.
+        let layoutEntry = null;
+        if (layoutId) {
+          const layoutRes = await api(`/editor/entries/layout/${layoutId}`);
+          layoutEntry = layoutRes.data;
+        } else {
+          const listRes = await api('/editor/entries/layout');
+          layoutEntry =
+            (listRes.data || []).find((l) => l.fields?.isDefault) || null;
+        }
         setLayout(layoutEntry);
+        if (!layoutEntry) {
+          setBeforeSlot([]);
+          setAfterSlot([]);
+          return;
+        }
 
         // 2. Read slotPosition: per-layout field first, then schema, then end.
         const schema = byId?.[layoutEntry.content_type_id]?.schema;
