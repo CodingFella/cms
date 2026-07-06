@@ -131,7 +131,12 @@ export default function CompositionEditor({
     menu = (
       <ReferenceField
         name="layout"
-        schema={{ type: 'reference', to: 'layout', label: 'Layout' }}
+        schema={{
+          type: 'reference',
+          to: 'layout',
+          label: 'Layout',
+          placeholder: 'Default layout',
+        }}
         value={entry.fields?.layout || ''}
         onChange={(layoutId) => handleSaveFields({ layout: layoutId })}
       />
