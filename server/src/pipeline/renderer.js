@@ -1,6 +1,7 @@
 // src/pipeline/renderer.js
 // Render a block's enriched data into an HTML fragment.
 
+import Handlebars from 'handlebars';
 import { getType } from '../types/registry.js';
 
 /**
@@ -26,8 +27,10 @@ export function renderBlock(contentType, enrichedData, context) {
  * @returns {string} Full HTML document
  */
 export function wrapPreview(entry, enriched, fragmentHtml, siteConfig) {
-  const title =
-    enriched.headline?.text || enriched.headline || enriched.title || entry.id;
+  const esc = Handlebars.escapeExpression;
+  const title = esc(
+    enriched.headline?.text || enriched.headline || enriched.title || entry.id,
+  );
 
   return `<!DOCTYPE html>
 <html>
@@ -66,10 +69,10 @@ export function wrapPreview(entry, enriched, fragmentHtml, siteConfig) {
     </div>
 
     <h3>Fields (raw from DB)</h3>
-    <pre>${JSON.stringify(entry.fields, null, 2)}</pre>
+    <pre>${esc(JSON.stringify(entry.fields, null, 2))}</pre>
 
     <h3>Enriched (after driver)</h3>
-    <pre>${JSON.stringify(enriched, null, 2)}</pre>
+    <pre>${esc(JSON.stringify(enriched, null, 2))}</pre>
   </div>
 </body>
 </html>`;

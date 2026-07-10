@@ -11,11 +11,14 @@ let db;
  * @param {string} filePath - path to the SQLite file
  */
 export function initDatabase(filePath) {
-  db = new Database(filePath, { verbose: console.log });
+  db = new Database(filePath);
 
   // allows readers and writers to operate at the same time without locking each other out
   // more info: https://sqlite.org/wal.html
   db.pragma('journal_mode = WAL');
+
+  // REFERENCES clauses are not enforced by SQLite unless this is on
+  db.pragma('foreign_keys = ON');
 
   // Run migration files in order
   const migrationsDir = new URL('./migrations', import.meta.url).pathname;

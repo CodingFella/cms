@@ -10,10 +10,7 @@ import Handlebars from 'handlebars';
 import { initDatabase } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
 import { createApp } from './server.js';
-import { renderCompositionGrid } from './pipeline/composition.js';
 import { registerHelpers } from './pipeline/helpers.js';
-
-import { get, all, run, generateId } from './db/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
@@ -51,8 +48,6 @@ async function boot() {
   // 5. Create and start the Express server
   const app = createApp(siteConfig);
   const port = siteConfig.server?.port || 3000;
-
-  console.log(all("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;"));
 
   app.listen(port, () => {
     console.log(`Server running at http://localhost:${port}`);

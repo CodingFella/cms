@@ -6,6 +6,7 @@ import { get, all, run, generateId, transaction } from '../db/index.js';
 import { getType, getTypeById } from '../types/registry.js';
 import { computePath } from './pages.js';
 import { validateFields, ValidationError } from '../validation.js';
+import { sanitizeFields } from '../sanitize.js';
 
 // =============================================================================
 // Type Definitions
@@ -111,6 +112,8 @@ export const createEntry = transaction(
   ({ contentType, fields, slug: explicitSlug, validate = true, parentId: explicitParentId }) => {
     const type = getType(contentType);
     if (!type) throw new Error(`Unknown content type: ${contentType}`);
+
+    fields = sanitizeFields(type.schema, fields);
 
     if (validate) {
       const { valid, errors } = validateFields(type.schema, fields);
@@ -251,6 +254,8 @@ export const updateEntry = transaction((id, { fields, slug }) => {
     throw new Error(`Unknown content type ID: ${existing.content_type_id}`);
 
   if (!fields) throw new Error('updateEntry requires fields');
+
+  fields = sanitizeFields(type.schema, fields);
 
   const { valid, errors } = validateFields(type.schema, fields);
   if (!valid) throw new ValidationError(errors);

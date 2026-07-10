@@ -15,8 +15,10 @@ import { formatTimeAgo } from '@/utils/time';
  * @param {boolean}  approving   - True while the request is in flight
  * @param {string}   [lastSavedAt] - ISO timestamp of the most recent save
  *   (page or any block); drives the "Last edit saved …" indicator.
+ * @param {boolean}  [showApprove=true] - False for roles that can't approve
+ *   (contributor/viewer); hides the button but keeps the status text.
  */
-export default function ApprovalBar({ canApprove, onApprove, approving, lastSavedAt }) {
+export default function ApprovalBar({ canApprove, onApprove, approving, lastSavedAt, showApprove = true }) {
   // Tick so the relative "… min ago" label stays current between saves.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -37,7 +39,7 @@ export default function ApprovalBar({ canApprove, onApprove, approving, lastSave
         {canApprove ? `Pending changes.${savedLabel}` : 'All changes published'}
       </span>
 
-      <button
+      {showApprove && <button
         onClick={onApprove}
         disabled={!canApprove || approving}
         className={`px-5 py-2 rounded-full text-sm font-medium
@@ -46,7 +48,7 @@ export default function ApprovalBar({ canApprove, onApprove, approving, lastSave
             : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
       >
         {approving ? 'Approving...' : 'Approve'}
-      </button>
+      </button>}
     </div>
   );
 }

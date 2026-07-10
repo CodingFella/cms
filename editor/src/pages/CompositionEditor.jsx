@@ -1,7 +1,9 @@
 // editor/src/pages/CompositionEditor.jsx
 
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 import { useApi } from '@/hooks/useApi';
+import { useDeleteEntry } from '@/hooks/useDeleteEntry';
 import { useEntry } from '@/hooks/useEntry';
 import { useCompositionBlocks } from '@/hooks/useCompositionBlocks';
 import { useContentTypes } from '@/hooks/useContentTypes';
@@ -17,6 +19,9 @@ import { BooleanField } from '@/components/fields/BooleanField';
 
 // Public site origin. Empty in production (same origin); set via VITE_PUBLIC_URL in dev.
 const PUBLIC_BASE = import.meta.env.VITE_PUBLIC_URL || '';
+
+// Mirrors the server-side requireRole gate on the approve and delete routes.
+const APPROVER_ROLES = ['admin', 'developer', 'editor'];
 
 // Everything that differs between editing a page and editing a layout.
 const EDITOR_CONFIG = {
@@ -54,6 +59,8 @@ export default function CompositionEditor({
 }) {
   const cfg = EDITOR_CONFIG[kind];
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const api = useApi();
   const { entry, setEntry, loading, error } = useEntry(cfg.type, id);
   const { byId, byName, loading: typesLoading } = useContentTypes();
@@ -69,8 +76,16 @@ export default function CompositionEditor({
     onChanged?.();
   });
 
-  // temp
-  const onDelete = () => console.log('Delete function');
+  const isApprover = APPROVER_ROLES.includes(user?.role);
+
+  const { deleteEntry } = useDeleteEntry(cfg.type, id, () => {
+    onChanged?.();
+    navigate(`/${kind}s`); // back to the pages tree / layouts list
+  });
+  // EntryHeader hides the trash button when onDelete is undefined
+  const onDelete = isApprover
+    ? () => deleteEntry(entry?.fields?.[cfg.titleField] || cfg.placeholder)
+    : undefined;
 
   // Save a partial set of fields merged onto the rest.
   async function handleSaveFields(partial) {
@@ -237,6 +252,7 @@ export default function CompositionEditor({
         onApprove={approve}
         approving={approving}
         lastSavedAt={lastSavedAt}
+        showApprove={isApprover}
       />
     </div>
   );
