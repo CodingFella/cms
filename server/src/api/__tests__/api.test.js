@@ -311,7 +311,7 @@ describe('role enforcement on /editor', () => {
     ).toBe(403);
   });
 
-  it('contributor can create but not approve or delete', async () => {
+  it('contributor can create and delete blocks, but not approve or delete pages', async () => {
     expect(
       await apiAs('contributor', 'POST', '/editor/entries/hero', {
         fields: { headline: 'contributor draft' },
@@ -326,8 +326,20 @@ describe('role enforcement on /editor', () => {
     expect(
       await apiAs('contributor', 'POST', `/editor/entries/hero/${id}/approve`),
     ).toBe(403);
+    // Removing a block is part of draft editing — allowed for contributors
     expect(
       await apiAs('contributor', 'DELETE', `/editor/entries/hero/${id}`),
+    ).toBe(204);
+
+    // Pages change site structure — still editor+ only
+    const { json: page } = await api('POST', '/editor/entries/page', {
+      fields: { title: 'Contributor Delete Target' },
+    });
+    expect(
+      await apiAs('contributor', 'DELETE', `/editor/entries/page/${page.data.id}`),
+    ).toBe(403);
+    expect(
+      await apiAs('viewer', 'DELETE', `/editor/entries/hero/${id}`),
     ).toBe(403);
   });
 

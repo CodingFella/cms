@@ -1,9 +1,11 @@
 // editor/src/components/CompositionCanvas.jsx
 
 import { useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { useLayout } from '@/hooks/useLayout';
 import { useContentTypes } from '@/hooks/useContentTypes';
 import { useAddBlock } from '@/hooks/useAddBlock';
+import { useRemoveBlock } from '@/hooks/useRemoveBlock';
 import EntryCard from '@/components/blocks/EntryCard';
 import SortableComposition from '@/components/SortableComposition';
 import BlockPicker from '@/components/blocks/BlockPicker';
@@ -29,6 +31,7 @@ export default function CompositionCanvas({
   onBlockSaved,
   onReorder,
 }) {
+  const { user } = useAuth();
   const { byId, byName, loading: typesLoading } = useContentTypes();
   const { beforeSlot, afterSlot, loading: layoutLoading } = useLayout(page, byId);
   const { addBlock, adding } = useAddBlock(page, {
@@ -36,6 +39,13 @@ export default function CompositionCanvas({
     field: 'body',
     onSaved: onPageSaved,
   });
+  const { removeBlock } = useRemoveBlock(page, {
+    type: 'page',
+    field: 'body',
+    onSaved: onPageSaved,
+  });
+  // Mirrors the server's canEdit gate: every role but viewer can remove blocks
+  const canRemove = user?.role !== 'viewer';
 
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -96,6 +106,7 @@ export default function CompositionCanvas({
           orderSignal={page.fields?.body}
           onReorder={handleReorder}
           onBlockSaved={onBlockSaved}
+          onRemoveBlock={canRemove ? removeBlock : undefined}
         />
       )}
 
