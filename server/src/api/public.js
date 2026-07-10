@@ -22,15 +22,21 @@ export default function createPublicRouter(siteConfig) {
     res.json({ data: page });
   });
 
-  // GET /* — returns rendered HTML (for visitors in a browser), catch-all
-  router.get('/*path', (req, res) => {
-    const path = '/' + req.params.path.join('/');
+  function sendPage(path, res) {
     const page = getEntryByPath(path);
     if (!page) return res.status(404).send('Page not found');
 
     const html = renderPage(page, siteConfig, 'live');
     res.type('html').send(html);
-  });
+  }
+
+  // GET / — the site root renders the page slugged "home" (CMS convention)
+  router.get('/', (req, res) => sendPage('/home', res));
+
+  // GET /* — returns rendered HTML (for visitors in a browser), catch-all
+  router.get('/*path', (req, res) =>
+    sendPage('/' + req.params.path.join('/'), res),
+  );
 
   return router;
 }

@@ -373,3 +373,21 @@ describe('DELETE /editor/entries/:type/:id', () => {
     ).toBe(204);
   });
 });
+
+// ===========================================================================
+// SITE ROOT
+// ===========================================================================
+
+describe('GET /', () => {
+  it('renders the approved page slugged "home" at the site root', async () => {
+    const { json: created } = await api('POST', '/editor/entries/page', {
+      fields: { title: 'Home' },
+    });
+    await api('POST', `/editor/entries/page/${created.data.id}/approve`);
+
+    const res = await fetch(`${baseUrl}/`);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('<title>Home</title>');
+  });
+});
