@@ -10,6 +10,7 @@ const router = Router();
 const SESSION_COOKIE_OPTIONS = {
   httpOnly: true,
   sameSite: 'strict',
+  secure: process.env.NODE_ENV === 'production',
   path: '/',
   maxAge: SESSION_DURATION_MS,
 };
@@ -22,9 +23,16 @@ const SESSION_COOKIE_OPTIONS = {
  */
 router.post('/login', (req, res) => {
   const { email, password } = req.body;
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return res.status(401).json({ error: 'Invalid email or password' });
+  }
 
   const user = getUserByEmail(email);
-  if (!user || !verifyPassword(password, user.password_hash)) {
+  if (
+    !user ||
+    user.deactivated_at ||
+    !verifyPassword(password, user.password_hash)
+  ) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 

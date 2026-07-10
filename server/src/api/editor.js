@@ -1,6 +1,7 @@
 // src/api/editor.js
 
 import { Router } from 'express';
+import { requireRole } from '../middleware/auth.js';
 import { hasType, getAllTypes } from '../types/registry.js';
 import {
   createEntry,
@@ -12,6 +13,11 @@ import {
 } from '../models/entries.js';
 
 const router = Router();
+
+// Reads are open to any authenticated user (viewer+); mutations are gated.
+// requireAuth is applied to the whole /editor group in server.js.
+const canEdit = requireRole('admin', 'developer', 'editor', 'contributor');
+const canApprove = requireRole('admin', 'developer', 'editor');
 
 /**
  * Translate a model-layer error into the appropriate HTTP response.
@@ -61,7 +67,7 @@ router.get('/entries/:contentType/:id', (req, res) => {
 
 // POST /editor/entries/:type — create entry
 // slug is optional — ignored for blocks (they get NULL), used for pages in Phase 2
-router.post('/entries/:contentType', (req, res) => {
+router.post('/entries/:contentType', canEdit, (req, res) => {
   const { fields, slug, parentId } = req.body;
 
   if (!hasType(req.params.contentType)) {
@@ -91,7 +97,7 @@ router.post('/entries/:contentType', (req, res) => {
 
 // PUT /editor/entries/:contentType/:id — update entry. contentType is the NAME of the content type
 // slug is optional — only meaningful for pages, ignored for blocks
-router.put('/entries/:contentType/:id', (req, res) => {
+router.put('/entries/:contentType/:id', canEdit, (req, res) => {
   const { fields, slug } = req.body;
 
   if (!fields && !slug) {
@@ -107,7 +113,7 @@ router.put('/entries/:contentType/:id', (req, res) => {
 });
 
 // POST /editor/entries/:contentType/:id/approve — approve entry
-router.post('/entries/:contentType/:id/approve', (req, res) => {
+router.post('/entries/:contentType/:id/approve', canApprove, (req, res) => {
   const entry = approveEntry(req.params.id);
 
   if (!entry) {
@@ -118,14 +124,23 @@ router.post('/entries/:contentType/:id/approve', (req, res) => {
 });
 
 // DELETE /editor/entries/:contentType/:id — soft delete
-router.delete('/entries/:contentType/:id', (req, res) => {
-  const deleted = deleteEntry(req.params.id);
+router.delete('/entries/:contentType/:id', canApprove, (req, res) => {
+  try {
+    const deleted = deleteEntry(req.params.id);
 
-  if (!deleted) {
-    return res.status(404).json({ error: `Entry not found: ${req.params.id}` });
+    if (!deleted) {
+      return res
+        .status(404)
+        .json({ error: `Entry not found: ${req.params.id}` });
+    }
+
+    res.sendStatus(204);
+  } catch (err) {
+    if (err.message.startsWith('Cannot delete layout')) {
+      return res.status(409).json({ error: err.message });
+    }
+    return sendModelError(res, err);
   }
-
-  res.sendStatus(204);
 });
 
 // GET /editor/types — list all content types with schemas

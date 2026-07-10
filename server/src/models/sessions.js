@@ -41,7 +41,8 @@ export function getSession(sessionId) {
     `SELECT s.*, u.id AS uid, u.email, u.name, u.role
      FROM sessions s
      JOIN users u ON s.user_id = u.id
-     WHERE s.id = ? AND s.expires_at > datetime('now')`,
+     WHERE s.id = ? AND s.expires_at > datetime('now')
+       AND u.deactivated_at IS NULL`,
     [sessionId],
   );
 

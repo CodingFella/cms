@@ -278,3 +278,25 @@ describe('cleanExpiredSessions', () => {
     expect(validRow).toBeDefined();
   });
 });
+describe('deactivated users', () => {
+  it('deactivateUser revokes sessions and getSession rejects them', async () => {
+    const { deactivateUser } = await import('../users.js');
+    const user = createUser({
+      email: 'deactivate-test@test.com',
+      password: 'password123',
+      name: 'Deactivate Tester',
+      role: 'editor',
+    });
+
+    const session = createSession(user.id);
+    expect(getSession(session.id)).not.toBeNull();
+
+    deactivateUser(user.id);
+
+    // Sessions are revoked, and even a session that somehow survived
+    // (created post-deactivation) is rejected by the join filter.
+    expect(getSession(session.id)).toBeNull();
+    const stale = createSession(user.id);
+    expect(getSession(stale.id)).toBeNull();
+  });
+});

@@ -1,6 +1,7 @@
 // src/models/users.js
 
 import { get, run, all, generateId } from '../db/index.js';
+import { destroyUserSessions } from './sessions.js';
 import bcrypt from 'bcrypt';
 
 // =============================================================================
@@ -151,7 +152,7 @@ export function updateUser(id, { name, email, role }) {
 }
 
 /**
- * Deactivate a user by setting deactivated_at.
+ * Deactivate a user by setting deactivated_at and revoking all their sessions.
  * @param {string} id
  * @returns {User|null} The deactivated user.
  */
@@ -162,6 +163,7 @@ export function deactivateUser(id) {
     now,
     id,
   ]);
+  destroyUserSessions(id);
 
   return getUserById(id);
 }

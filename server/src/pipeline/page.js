@@ -1,10 +1,10 @@
 // src/pipeline/page.js
 
+import Handlebars from 'handlebars';
 import { resolveLayout } from '../models/pages.js';
 import { renderCompositionGrid } from './composition.js';
 import { buildContext } from './context.js';
-import { getEntry } from '../models/entries.js';
-import { getType, getTypeById } from '../types/registry.js';
+import { getTypeById } from '../types/registry.js';
 import { runDriver } from './driver.js';
 
 /**
@@ -23,7 +23,7 @@ export function renderPage(pageEntry, siteConfig, mode) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${pageEntry.fields.title}</title>
+  <title>${Handlebars.escapeExpression(pageEntry.fields.title)}</title>
   <link rel="stylesheet" href="/assets/css/main.css">
 </head>
 <body>

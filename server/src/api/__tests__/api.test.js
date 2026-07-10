@@ -258,12 +258,118 @@ describe('GET /preview/:type/:id', () => {
     expect(html.includes('Pending Preview')).toBeTruthy();
   });
 
-  it('POST /editor/entries returns 422 for invalid fields', async () => {
+  // Editor drafts are created unvalidated (validate: false) so empty blocks
+  // can be filled in later; validation gates at update/approve.
+  it('POST /editor/entries accepts invalid fields as a pending draft', async () => {
     const { status, json } = await api('POST', '/editor/entries/hero', {
       fields: {},
     });
 
-    expect(status).toBe(422);
-    expect(json.fields.headline).toBeDefined();
+    expect(status).toBe(201);
+    expect(json.data.status).toBe('pending');
+  });
+});
+
+// ===========================================================================
+// ROLES
+// ===========================================================================
+
+describe('role enforcement on /editor', () => {
+  const roleSessions = {};
+  async function sessionFor(role) {
+    if (roleSessions[role]) return roleSessions[role];
+    const { createUser } = await import('../../models/users.js');
+    const { createSession } = await import('../../models/sessions.js');
+    const user = createUser({
+      email: `test-${role}@test.com`,
+      password: 'password123',
+      name: `Test ${role}`,
+      role,
+    });
+    roleSessions[role] = createSession(user.id).id;
+    return roleSessions[role];
+  }
+
+  async function apiAs(role, method, path, body) {
+    const res = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: `session=${await sessionFor(role)}`,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return res.status;
+  }
+
+  it('viewer can read but not create', async () => {
+    expect(await apiAs('viewer', 'GET', '/editor/entries/hero')).toBe(200);
+    expect(
+      await apiAs('viewer', 'POST', '/editor/entries/hero', {
+        fields: { headline: 'nope' },
+      }),
+    ).toBe(403);
+  });
+
+  it('contributor can create but not approve or delete', async () => {
+    expect(
+      await apiAs('contributor', 'POST', '/editor/entries/hero', {
+        fields: { headline: 'contributor draft' },
+      }),
+    ).toBe(201);
+
+    const { json: created } = await api('POST', '/editor/entries/hero', {
+      fields: { headline: 'role target' },
+    });
+    const id = created.data.id;
+
+    expect(
+      await apiAs('contributor', 'POST', `/editor/entries/hero/${id}/approve`),
+    ).toBe(403);
+    expect(
+      await apiAs('contributor', 'DELETE', `/editor/entries/hero/${id}`),
+    ).toBe(403);
+  });
+
+  it('editor can approve', async () => {
+    const { json: created } = await api('POST', '/editor/entries/hero', {
+      fields: { headline: 'editor approves' },
+    });
+    expect(
+      await apiAs(
+        'editor',
+        'POST',
+        `/editor/entries/hero/${created.data.id}/approve`,
+      ),
+    ).toBe(200);
+  });
+});
+
+// ===========================================================================
+// DELETE
+// ===========================================================================
+
+describe('DELETE /editor/entries/:type/:id', () => {
+  it('refuses to delete a layout still referenced by a page (409)', async () => {
+    const { json: layout } = await api('POST', '/editor/entries/layout', {
+      fields: { name: 'Delete Test Layout' },
+    });
+    const layoutId = layout.data.id;
+
+    const { json: page } = await api('POST', '/editor/entries/page', {
+      fields: { title: 'Delete Test Page', layout: layoutId },
+    });
+
+    const blocked = await api('DELETE', `/editor/entries/layout/${layoutId}`);
+    expect(blocked.status).toBe(409);
+    expect(blocked.json.error).toContain('still used by');
+
+    // Once the referencing page is gone, the layout can be deleted.
+    expect(
+      (await api('DELETE', `/editor/entries/page/${page.data.id}`)).status,
+    ).toBe(204);
+    expect(
+      (await api('DELETE', `/editor/entries/layout/${layoutId}`)).status,
+    ).toBe(204);
   });
 });
