@@ -12,8 +12,11 @@ const PROJECT_ROOT = path.resolve(__dirname, '../..');
 const DB_PATH = path.join(PROJECT_ROOT, 'data', 'cms.db');
 
 async function seed() {
-  // Reset DB every run
-  if (fs.existsSync(DB_PATH)) fs.unlinkSync(DB_PATH);
+  // Reset DB every run — including WAL sidecars, or the fresh DB
+  // fails with SQLITE_IOERR_SHORT_READ against the stale WAL
+  for (const f of [DB_PATH, `${DB_PATH}-wal`, `${DB_PATH}-shm`]) {
+    if (fs.existsSync(f)) fs.unlinkSync(f);
+  }
   initDatabase(DB_PATH);
   registerHelpers();
   await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));
@@ -63,7 +66,61 @@ async function seed() {
   console.log('✓ Step 2: Layout and blocks approved');
 
   // =========================================================================
-  // Step 3: Create the About page, then its blocks, then wire the body
+  // Step 3: Home page — served at / (the page slugged "home" is the site root)
+  // =========================================================================
+  const homePage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Home', layout: layout.id },
+  });
+
+  const homeHero = createEntry({
+    contentType: 'hero',
+    fields: {
+      headline: { text: 'Welcome to My CMS', level: 'h1' },
+      subhead: 'Build pages from blocks, approve them, and publish',
+      buttonText: 'About Us',
+      buttonUrl: '/about',
+    },
+    parentId: homePage.id,
+  });
+  const homeIntro = createEntry({
+    contentType: 'rich-text-section',
+    fields: {
+      title: 'Home intro',
+      body: '<p>This site is powered by a homegrown, AI-first headless CMS. Pages are composed from reusable blocks in a 12-column grid, drafts go through an approval workflow, and only approved revisions are rendered here.</p>',
+      maxWidth: 'narrow',
+    },
+    parentId: homePage.id,
+  });
+  const homeCta = createEntry({
+    contentType: 'cta-band',
+    fields: {
+      title: 'Home CTA',
+      headline: 'Want to know who builds this?',
+      subhead: 'The people behind the project.',
+      buttonText: 'Meet the team',
+      buttonUrl: '/about/team',
+      background: 'brand',
+    },
+    parentId: homePage.id,
+  });
+
+  updateEntry(homePage.id, {
+    fields: {
+      title: 'Home',
+      layout: layout.id,
+      body: [
+        { row: [{ blockId: homeHero.id, span: 12 }] },
+        { row: [{ blockId: homeIntro.id, span: 12 }] },
+        { row: [{ blockId: homeCta.id, span: 12 }] },
+      ],
+    },
+  });
+  approveEntry(homePage.id);
+  console.log('✓ Step 3: Home page created + approved, served at /');
+
+  // =========================================================================
+  // Step 4: Create the About page, then its blocks, then wire the body
   // =========================================================================
   // Page first so blocks can be parented to it.
   const aboutPage = createEntry({
@@ -105,16 +162,16 @@ async function seed() {
       ],
     },
   });
-  console.log('✓ Step 3: About page created, path:', aboutPage.path);
+  console.log('✓ Step 4: About page created, path:', aboutPage.path);
 
   // =========================================================================
-  // Step 4: Approve page — cascades to its pending blocks (hero, accordion)
+  // Step 5: Approve page — cascades to its pending blocks (hero, accordion)
   // =========================================================================
   approveEntry(aboutPage.id);
-  console.log('✓ Step 4: About page approved (cascaded to blocks)');
+  console.log('✓ Step 5: About page approved (cascaded to blocks)');
 
   // =========================================================================
-  // Step 5: Team child page — same pattern
+  // Step 6: Team child page — same pattern
   // =========================================================================
   const teamPage = createEntry({
     contentType: 'page',
@@ -139,13 +196,14 @@ async function seed() {
     },
   });
   approveEntry(teamPage.id);
-  console.log('✓ Step 5: Team page created + approved, path:', teamPage.path);
+  console.log('✓ Step 6: Team page created + approved, path:', teamPage.path);
 
+  console.log('→ Visit http://localhost:3000/');
   console.log('→ Visit http://localhost:3000/about');
   console.log('→ Visit http://localhost:3000/about/team');
 
   // =========================================================================
-  // Step 6: Seed page tree for Miller columns
+  // Step 7: Seed page tree for Miller columns
   // =========================================================================
   const servicesPage = createEntry({ contentType: 'page', fields: { title: 'Services' } });
   const portfolioPage = createEntry({ contentType: 'page', fields: { title: 'Portfolio' } });
@@ -166,7 +224,7 @@ async function seed() {
   approveEntry(servicesPage.id);
   approveEntry(contactPage.id);
 
-  console.log('✓ Step 6: Page tree seeded for Miller columns');
+  console.log('✓ Step 7: Page tree seeded for Miller columns');
   console.log('\n--- Seed complete ---');
 }
 

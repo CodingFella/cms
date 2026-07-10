@@ -75,6 +75,15 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   by role via `entryType`; use `byName` only for user-picked types (block picker).
   Don't hardcode type-name strings in logic.
 - **References store entry IDs**, never names/slugs/paths. URLs use IDs too.
+- **The page slugged `home` serves the site root `/`** (`api/public.js`). There is
+  no separate "homepage" flag or config — it's a slug convention.
+- **Role gates live in `api/editor.js`**: create/update need contributor+,
+  approve/delete need editor+. `APPROVER_ROLES` in `CompositionEditor.jsx`
+  mirrors the server gate — if you change one, change both.
+- **richText is sanitized on save** (`server/src/sanitize.js`, allowlist from the
+  schema's `allowedTags`), unconditionally in `createEntry`/`updateEntry` —
+  unlike validation, drafts can NOT skip it. Templates may `{{{...}}}` richText
+  only because of this; never render a richText value that didn't go through save.
 - **`@/…` import alias** maps to `editor/src/…` and needs BOTH `jsconfig.json`
   and the `resolve.alias` in `vite.config.js`.
 
@@ -106,6 +115,15 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   "fix" it to async.
 - **Native module ABI:** if the server throws `NODE_MODULE_VERSION` mismatch,
   Node was switched after install. Run `npm rebuild better-sqlite3` (or reinstall).
+- **Stale dev server on :3000.** `npm run dev` uses `node --watch`, which spawns
+  a child `node src/index.js`. `pkill -f "node --watch"` kills only the parent —
+  the child keeps serving OLD code. Symptom: your change "doesn't work" or a new
+  boot logs `Completed running` and exits (EADDRINUSE). Fix:
+  `lsof -nP -iTCP:3000 -sTCP:LISTEN` and kill that PID, or
+  `pkill -f "src/index.js"` (matches the child too).
+- **Deleting `cms.db` without its `-wal`/`-shm` sidecars** makes the next boot
+  fail with `SQLITE_IOERR_SHORT_READ` (fresh DB + stale WAL). `seed.js` removes
+  all three; do the same anywhere else that resets the DB by file deletion.
 - **Public-site CSS lives in `assets/css/`** and is served by Express; the
   editor's Tailwind styles are separate under `editor/`. Don't conflate them.
   In dev, `/assets` must be in the Vite proxy for preview CSS to load.
@@ -172,8 +190,8 @@ the classic v6 most docs describe. Sharp edges we hit:
 
 ## Deferred (not bugs, out of scope for now)
 
-Rich text editor (Tiptap — `richText` uses a textarea), drag-and-drop reorder for
-**pages** (layouts have it now — see the dnd-kit section; `CompositionCanvas` still
-lacks reorder), real-time multi-user sync (manual refresh for now), tree-scoped
-permissions, API tokens, password reset, media upload UI, revision-history UI,
-user-management UI (CLI for now), AI generation (Phase 4).
+Rich text editor (Tiptap — `richText` uses a textarea), real-time multi-user sync
+(manual refresh for now), tree-scoped permissions, API tokens, password reset,
+media upload UI, revision-history UI, user-management UI (CLI for now),
+AI generation (Phase 4).
+(Pages AND layouts both have drag-and-drop reorder now — see the dnd-kit section.)
