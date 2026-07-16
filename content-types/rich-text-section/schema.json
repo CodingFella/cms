@@ -12,7 +12,7 @@
     "title": {
       "type": "text",
       "label": "Title",
-      "required": true,
+      "required": false,
       "maxLength": 120,
       "description": "Internal label for the editor list. Not displayed on the page."
     },

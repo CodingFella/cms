@@ -33,6 +33,7 @@ async function seed() {
   const header = createEntry({
     contentType: 'hero',
     fields: {
+      title: 'Header',
       headline: { text: 'My CMS', level: 'h1' },
       subhead: 'Built from scratch',
     },
@@ -40,7 +41,10 @@ async function seed() {
   });
   const footer = createEntry({
     contentType: 'hero',
-    fields: { headline: { text: '© 2026 My CMS', level: 'h2' } },
+    fields: {
+      title: 'Footer',
+      headline: { text: '© 2026 My CMS', level: 'h2' },
+    },
     parentId: layout.id,
   });
 
@@ -144,9 +148,21 @@ async function seed() {
       title: 'FAQ',
       allowMultipleOpen: false,
       items: [
-        { heading: { text: 'What is this CMS?', level: 'h2' }, body: '<p>A headless CMS built from scratch.</p>', openByDefault: true },
-        { heading: { text: 'What stack does it use?', level: 'h2' }, body: '<p>Node, Express, SQLite, Handlebars, and Lit Web Components.</p>', openByDefault: false },
-        { heading: { text: 'Is it open source?', level: 'h2' }, body: '<p>Not yet, but maybe someday.</p>', openByDefault: true },
+        {
+          heading: { text: 'What is this CMS?', level: 'h2' },
+          body: '<p>A headless CMS built from scratch.</p>',
+          openByDefault: true,
+        },
+        {
+          heading: { text: 'What stack does it use?', level: 'h2' },
+          body: '<p>Node, Express, SQLite, Handlebars, and Lit Web Components.</p>',
+          openByDefault: false,
+        },
+        {
+          heading: { text: 'Is it open source?', level: 'h2' },
+          body: '<p>Not yet, but maybe someday.</p>',
+          openByDefault: true,
+        },
       ],
     },
     parentId: aboutPage.id,
@@ -205,21 +221,54 @@ async function seed() {
   // =========================================================================
   // Step 7: Seed page tree for Miller columns
   // =========================================================================
-  const servicesPage = createEntry({ contentType: 'page', fields: { title: 'Services' } });
-  const portfolioPage = createEntry({ contentType: 'page', fields: { title: 'Portfolio' } });
-  const shopPage = createEntry({ contentType: 'page', fields: { title: 'Shop' } });
+  const servicesPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Services' },
+  });
+  const portfolioPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Portfolio' },
+  });
+  const shopPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Shop' },
+  });
 
-  const contactPage = createEntry({ contentType: 'page', fields: { title: 'Contact', parent: aboutPage.id } });
-  const companyPage = createEntry({ contentType: 'page', fields: { title: 'Company', parent: aboutPage.id } });
+  const contactPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Contact', parent: aboutPage.id },
+  });
+  const companyPage = createEntry({
+    contentType: 'page',
+    fields: { title: 'Company', parent: aboutPage.id },
+  });
 
-  createEntry({ contentType: 'page', fields: { title: 'Leadership', parent: companyPage.id } });
-  createEntry({ contentType: 'page', fields: { title: 'Careers', parent: companyPage.id } });
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Leadership', parent: companyPage.id },
+  });
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Careers', parent: companyPage.id },
+  });
 
-  createEntry({ contentType: 'page', fields: { title: 'Web Design', parent: servicesPage.id } });
-  createEntry({ contentType: 'page', fields: { title: 'Consulting', parent: servicesPage.id } });
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Web Design', parent: servicesPage.id },
+  });
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Consulting', parent: servicesPage.id },
+  });
 
-  createEntry({ contentType: 'page', fields: { title: 'Case Studies', parent: portfolioPage.id } });
-  createEntry({ contentType: 'page', fields: { title: 'Gallery', parent: portfolioPage.id } });
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Case Studies', parent: portfolioPage.id },
+  });
+  createEntry({
+    contentType: 'page',
+    fields: { title: 'Gallery', parent: portfolioPage.id },
+  });
 
   approveEntry(servicesPage.id);
   approveEntry(contactPage.id);
