@@ -15,6 +15,15 @@ export default defineConfig({
     },
   },
   plugins: [react(), tailwindcss()],
+  test: {
+    include: ['src/**/__tests__/**/*.test.{js,jsx}'],
+    environment: 'jsdom',
+    setupFiles: ['./src/test-setup.js'],
+    // Testing Library only registers its automatic between-test DOM cleanup
+    // when globals are enabled; without it, renders pile up in the same
+    // document and queries match elements from earlier tests.
+    globals: true,
+  },
   server: {
     proxy: {
       '/auth': 'http://localhost:3000',

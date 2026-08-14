@@ -7,7 +7,6 @@ import {
   ChevronDown,
   TrashIcon,
   MoreIcon,
-  LayoutIcon,
 } from '@/components/icons';
 import StatusBadge from '@/components/StatusBadge';
 
@@ -16,12 +15,16 @@ import StatusBadge from '@/components/StatusBadge';
  *
  * @param {Object}   entry            - The entry (for status badge + name)
  * @param {string}   name             - Content-type label (e.g. "Hero"). Shown as
- *   a small tag beside the title when the card is title-editable; used as the
- *   plain heading otherwise (e.g. array-field items).
- * @param {string}   [title]          - The entry's editable title (header heading)
- * @param {Function} [onTitleChange]  - (value) => void; enables the editable title
- * @param {Function} [onTitleCommit]  - () => void; called on blur/Enter to persist
+ *   a small tag beside the title when there is one; used as the plain heading
+ *   otherwise (array-field items, and entries with no content to label yet).
+ * @param {string}   [title]          - Derived, read-only header label (see
+ *   utils/displayTitle). Blocks have no separate title field to edit — the
+ *   source field is edited in the card body and this follows it.
  * @param {boolean}  isContainer      - Renders dashed border + grid icon
+ * @param {boolean}  isPartOfLayout   - Block inherited from the page's layout:
+ *   gets a slate spine down the left edge and a "Layout" chip. It reads as
+ *   belonging to another object, which matches the fact that it can't be
+ *   dragged or deleted from here (no drag/onDelete is passed for these).
  * @param {boolean}  defaultExpanded  - Start expanded
  * @param {ReactNode} children        - Field controls / nested blocks
  * @param {Function} onDelete         - Delete handler (omit to hide trash icon)
@@ -35,8 +38,6 @@ export default function BlockCard({
   entry,
   name,
   title,
-  onTitleChange,
-  onTitleCommit,
   isContainer = false,
   defaultExpanded = false,
   isPartOfLayout = false,
@@ -73,6 +74,18 @@ export default function BlockCard({
             : ''
       }`}
     >
+      {/* Layout spine: a block that comes from the page's layout gets a colored
+          rail down its left edge, so it reads as belonging to another object
+          rather than to this page. Radius is 3px — the card's 4px minus its
+          1px border — so it follows the rounded corner cleanly. The card can't
+          use overflow-hidden here; that would clip the drop line above. */}
+      {isPartOfLayout && (
+        <div
+          className="pointer-events-none absolute inset-y-0 left-0 w-1 rounded-l-[3px] bg-slate"
+          aria-hidden="true"
+        />
+      )}
+
       {/* Drop line: marks where the dragged block will land (see LayoutCanvas). */}
       {dropEdge && (
         <div
@@ -85,8 +98,15 @@ export default function BlockCard({
         </div>
       )}
 
-      {/* Header row */}
-      <div className="flex items-center gap-4 px-4 py-2 text-gray-600">
+      {/* Header row — extra left padding on layout blocks so the spine doesn't
+          crowd the drag-handle spacer. Full class strings, never built. */}
+      <div
+        className={
+          isPartOfLayout
+            ? 'flex items-center gap-4 pl-5 pr-4 py-2 text-gray-600'
+            : 'flex items-center gap-4 px-4 py-2 text-gray-600'
+        }
+      >
         {/* Left group: drag + chevron + name + status */}
         <div className="flex items-center gap-3 flex-1 min-w-0 py-0.75 h-8">
           {/* Drag handle only when draggable; otherwise a spacer keeps the
@@ -105,8 +125,7 @@ export default function BlockCard({
             <span className="w-2 shrink-0" aria-hidden="true" />
           )}
 
-          {/* Chevron is the only collapse toggle — editing the title must not
-              collapse the card. */}
+          {/* Chevron is the only collapse toggle. */}
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
@@ -122,41 +141,26 @@ export default function BlockCard({
             )}
           </button>
 
-          {/* Title: inline-editable heading when title-editable, else static name */}
-          {onTitleChange ? (
-            <input
-              value={title ?? ''}
-              onChange={(e) => onTitleChange(e.target.value)}
-              onBlur={() => onTitleCommit?.()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  e.currentTarget.blur();
-                }
-              }}
-              placeholder="Untitled"
-              aria-label="Title"
-              className="min-w-0 flex-1 border-b border-transparent bg-transparent text-xl font-medium leading-[1.1] text-black outline-none focus:border-gray-300 placeholder:text-gray-400"
-            />
-          ) : (
-            <span className="min-w-0 flex-1 truncate text-xl font-medium leading-[1.1] text-black">
-              {name}
-            </span>
-          )}
+          {/* Heading: the derived label when the entry has content to label by,
+              otherwise the content-type name ("Rich Text Section") as the
+              empty state. */}
+          <span className="min-w-0 flex-1 truncate text-xl font-medium leading-[1.1] text-black">
+            {title || name}
+          </span>
 
-          {/* Content-type tag (title-editable mode only; in static mode the name is the title) */}
-          {onTitleChange && name && (
+          {/* Content-type tag — only when the heading is the derived label, so
+              the name isn't printed twice. */}
+          {title && name && (
             <span className="shrink-0 rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
               {name}
             </span>
           )}
           {isPartOfLayout && (
             <span
-              className="shrink-0"
-              title="This block is part of the layout"
-              aria-label="Part of layout"
+              className="shrink-0 rounded-[3px] bg-slate px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
+              title="This block comes from the page's layout — edit it in the layout editor"
             >
-              <LayoutIcon className="w-4 h-4" />
+              Layout
             </span>
           )}
           {entry && <StatusBadge entry={entry} />}

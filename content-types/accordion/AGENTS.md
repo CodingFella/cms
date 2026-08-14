@@ -8,9 +8,6 @@ Match the page's voice. Accordion headings should be scannable questions or shor
 
 ## Field guidance
 
-### title
-Internal label only. Use something descriptive for the editor list view: "Shipping FAQ", "Return Policy Details", "Setup Steps". Not displayed on the page.
-
 ### items
 Each item has a heading, body, and openByDefault flag.
 

@@ -33,7 +33,6 @@ async function seed() {
   const header = createEntry({
     contentType: 'hero',
     fields: {
-      title: 'Header',
       headline: { text: 'My CMS', level: 'h1' },
       subhead: 'Built from scratch',
     },
@@ -42,7 +41,6 @@ async function seed() {
   const footer = createEntry({
     contentType: 'hero',
     fields: {
-      title: 'Footer',
       headline: { text: '© 2026 My CMS', level: 'h2' },
     },
     parentId: layout.id,
@@ -90,7 +88,6 @@ async function seed() {
   const homeIntro = createEntry({
     contentType: 'rich-text-section',
     fields: {
-      title: 'Home intro',
       body: '<p>This site is powered by a homegrown, AI-first headless CMS. Pages are composed from reusable blocks in a 12-column grid, drafts go through an approval workflow, and only approved revisions are rendered here.</p>',
       maxWidth: 'narrow',
     },
@@ -99,7 +96,6 @@ async function seed() {
   const homeCta = createEntry({
     contentType: 'cta-band',
     fields: {
-      title: 'Home CTA',
       headline: 'Want to know who builds this?',
       subhead: 'The people behind the project.',
       buttonText: 'Meet the team',
@@ -145,7 +141,6 @@ async function seed() {
   const accordion = createEntry({
     contentType: 'accordion',
     fields: {
-      title: 'FAQ',
       allowMultipleOpen: false,
       items: [
         {

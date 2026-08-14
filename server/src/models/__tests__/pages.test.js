@@ -6,7 +6,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initDatabase } from '../../db/index.js';
 import { loadAllTypes } from '../../types/loader.js';
-import { createEntry, getEntry, updateEntry } from '../entries.js';
+import {
+  createEntry,
+  getEntry,
+  updateEntry,
+  getEntryByPath,
+  listEntries,
+  approveEntry,
+} from '../entries.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../../../../');
@@ -98,6 +105,59 @@ describe('Path materialization', () => {
     expect(updatedChild.path).toBe('/new-parent/root-page/child-page');
     expect(updatedGrandchild.path).toBe(
       '/new-parent/root-page/child-page/grandchild',
+    );
+  });
+});
+
+describe('Live page lookup (ADR 001)', () => {
+  it('finds an approved page by path', () => {
+    const page = createEntry({
+      contentType: 'page',
+      fields: { title: 'Live Page' },
+    });
+    expect(getEntryByPath('/live-page')).toBeNull(); // never approved
+
+    approveEntry(page.id);
+    expect(getEntryByPath('/live-page')?.id).toBe(page.id);
+  });
+
+  // Regression: the lookup used to gate on `status = 'approved'`, but saving an
+  // edit resets status to 'pending' — which 404'd an already published page on
+  // the live site the moment anyone touched it.
+  it('keeps a published page live after it is edited', () => {
+    const page = createEntry({
+      contentType: 'page',
+      fields: { title: 'Edited Page' },
+    });
+    approveEntry(page.id);
+
+    updateEntry(page.id, { fields: { title: 'Edited Page', body: [] } });
+
+    expect(getEntry(page.id).status).toBe('pending'); // draft is pending...
+    expect(getEntryByPath('/edited-page')?.id).toBe(page.id); // ...but still live
+  });
+
+  it('lists published pages including ones with pending edits', () => {
+    const page = createEntry({
+      contentType: 'page',
+      fields: { title: 'Listed Page' },
+    });
+    approveEntry(page.id);
+    updateEntry(page.id, { fields: { title: 'Listed Page', body: [] } });
+
+    const ids = listEntries('page', { published: true }).map((p) => p.id);
+    expect(ids).toContain(page.id);
+  });
+
+  it('never lists or serves a page that was never approved', () => {
+    const draft = createEntry({
+      contentType: 'page',
+      fields: { title: 'Draft Only' },
+    });
+
+    expect(getEntryByPath('/draft-only')).toBeNull();
+    expect(listEntries('page', { published: true }).map((p) => p.id)).not.toContain(
+      draft.id,
     );
   });
 });

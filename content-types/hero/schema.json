@@ -4,16 +4,10 @@
   "entryType": "block",
   "description": "A prominent banner with headline, subhead, and optional call-to-action.",
   "display": {
-    "title": "title",
-    "list": ["headline", "subhead"]
+    "title": ["headline"],
+    "list": ["subhead"]
   },
   "fields": {
-    "title": {
-      "type": "text",
-      "label": "Title",
-      "maxLength": 120,
-      "description": "Internal label for the editor. Not displayed on the page."
-    },
     "headline": {
       "type": "heading",
       "label": "Headline",

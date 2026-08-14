@@ -1,9 +1,16 @@
-// src/contexts/AuthContext.jsx
+// editor/src/contexts/AuthProvider.jsx
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { AuthContext } from '@/contexts/AuthContext';
 
-const AuthContext = createContext(null);
-
+/**
+ * Holds the signed-in user and the login/logout actions.
+ *
+ * `login`, `logout`, and the context value are all memoized on purpose:
+ * `useApi` closes over `logout`, so an unstable `logout` would give every
+ * component a new `api` function each render and make `api` unusable as an
+ * effect dependency.
+ */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -18,7 +25,7 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(email, password) {
+  const login = useCallback(async (email, password) => {
     const res = await fetch('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -32,24 +39,16 @@ export function AuthProvider({ children }) {
 
     const data = await res.json();
     setUser(data.user);
-  }
+  }, []);
 
-  async function logout() {
+  const logout = useCallback(async () => {
     await fetch('/auth/logout', { method: 'POST' });
     setUser(null);
-  }
+  }, []);
+
+  const value = useMemo(() => ({ user, login, logout }), [user, login, logout]);
 
   if (loading) return null; // or a loading spinner
 
-  return (
-    <AuthContext.Provider value={{ user, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within AuthProvider');
-  return context;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -3,19 +3,11 @@
   "label": "Rich Text Section",
   "entryType": "block",
   "description": "A block of formatted prose — headings, paragraphs, lists, and links. The workhorse body block.",
-  "slug": { "source": "title", "editable": false },
   "display": {
-    "title": "title",
-    "list": ["title"]
+    "title": ["body"],
+    "list": ["maxWidth"]
   },
   "fields": {
-    "title": {
-      "type": "text",
-      "label": "Title",
-      "required": false,
-      "maxLength": 120,
-      "description": "Internal label for the editor list. Not displayed on the page."
-    },
     "body": {
       "type": "richText",
       "label": "Body",

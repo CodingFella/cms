@@ -8,9 +8,6 @@ Match the page's voice. Write for scanning: short paragraphs, meaningful subhead
 
 ## Field guidance
 
-### title
-Internal label only. Use something descriptive for the editor list view: "Intro copy", "About the program", "Return policy". Not displayed on the page.
-
 ### body
 The visible content. Use only the allowed tags: p, h2, h3, strong, em, a, ul, ol, li, blockquote.
 - Start with the main point — don't bury it under throat-clearing.

@@ -71,6 +71,8 @@ import { sanitizeFields } from '../sanitize.js';
 /**
  * @typedef {Object} ListEntriesOptions
  * @property {string} [status] - Filter by status: 'pending' | 'approved' | 'inactive'
+ * @property {boolean} [published] - Only entries with an approved revision to
+ *   render. Use this, not `status`, for public-facing lists (ADR 001).
  * @property {number} [limit=50] - Max entries to return
  * @property {number} [offset=0] - Number of entries to skip
  */
@@ -214,7 +216,7 @@ export function getEntry(id) {
  */
 export function listEntries(
   contentType,
-  { status, limit = 50, offset = 0 } = {},
+  { status, published, limit = 50, offset = 0 } = {},
 ) {
   const type = getType(contentType);
   if (!type) return [];
@@ -227,6 +229,13 @@ export function listEntries(
   if (status) {
     sql += ' AND status = ?';
     params.push(status);
+  }
+
+  // Live entries — those with something approved to render. Prefer this over
+  // `status: 'approved'` for anything public-facing: an edit resets status to
+  // 'pending' without taking the approved revision offline (ADR 001).
+  if (published) {
+    sql += ' AND approved_revision_id IS NOT NULL';
   }
 
   sql += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
@@ -414,13 +423,18 @@ export function recomputeDescendantPaths(pageId) {
 }
 
 /**
- * Returns entry based on path
+ * Returns the live page at `path` — one that has an approved revision to
+ * render. Gates on `approved_revision_id`, NOT on `status` (ADR 001): saving an
+ * edit sets status back to 'pending', so a status gate would take an already
+ * published page offline the moment someone edits it. That's the "Modified"
+ * state — live from its approved revision, with newer edits pending.
+ *
  * @param {string} path
  * @return {Entry}
  */
 export function getEntryByPath(path) {
   const row = get(
-    "SELECT * FROM entries WHERE path = ? AND entry_type = 'page' AND status = 'approved' AND deleted_at IS NULL",
+    "SELECT * FROM entries WHERE path = ? AND entry_type = 'page' AND approved_revision_id IS NOT NULL AND deleted_at IS NULL",
     [path],
   );
   return row ? getEntry(row.id) : null;

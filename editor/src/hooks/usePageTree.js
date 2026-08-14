@@ -46,7 +46,7 @@ export function usePageTree() {
       }
     }
     load();
-  }, []);
+  }, [api]);
 
   const navigateToPage = useCallback(
     (page) => navigate(`/pages/${page.id}`),

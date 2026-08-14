@@ -50,15 +50,14 @@ describe('validateFields', () => {
   });
 
   it('fails when text exceeds maxLength', () => {
-    const schema = getType('accordion').schema;
-    const longTitle = 'a'.repeat(121);
+    const schema = getType('hero').schema;
     const { valid, errors } = validateFields(schema, {
-      title: longTitle,
-      items: [],
+      headline: { text: 'Fine', level: 'h1' },
+      subhead: 'a'.repeat(201), // hero.subhead maxLength is 200
     });
 
     expect(valid).toBe(false);
-    expect(errors.title).toBeDefined();
+    expect(errors.subhead).toBeDefined();
   });
 
   it('fails when enum value is invalid', () => {
@@ -144,6 +143,82 @@ describe('validateFields', () => {
 
     expect(valid).toBe(false);
     expect(errors.headline).toBeDefined();
+  });
+});
+
+describe('validateFields — list fields', () => {
+  const validItem = () => ({
+    heading: { text: 'What is this?', level: 'h2' },
+    body: '<p>An answer.</p>',
+    openByDefault: false,
+  });
+
+  it('passes a well-formed list', () => {
+    const schema = getType('accordion').schema;
+    const { valid } = validateFields(schema, { items: [validItem()] });
+
+    expect(valid).toBe(true);
+  });
+
+  it('fails when a list has fewer than minItems', () => {
+    const schema = getType('accordion').schema;
+    const { valid, errors } = validateFields(schema, { items: [] });
+
+    expect(valid).toBe(false);
+    expect(errors.items).toBe('Must have at least 1 item');
+  });
+
+  it('fails when a list exceeds maxItems', () => {
+    const schema = getType('accordion').schema;
+    const items = Array.from({ length: 21 }, validItem);
+    const { valid, errors } = validateFields(schema, { items });
+
+    expect(valid).toBe(false);
+    expect(errors.items).toBe('Must have at most 20 items');
+  });
+
+  it('validates each item against `of`, keyed by dotted path', () => {
+    const schema = getType('accordion').schema;
+    const items = [validItem(), { ...validItem(), heading: { text: '', level: 'h2' } }];
+    const { valid, errors } = validateFields(schema, { items });
+
+    expect(valid).toBe(false);
+    expect(errors['items.1.heading']).toBe('Required field is missing');
+    expect(errors['items.0.heading']).toBeUndefined();
+  });
+
+  it('reports a bad heading level inside a list item', () => {
+    const schema = getType('accordion').schema;
+    const items = [{ ...validItem(), heading: { text: 'Hi', level: 'h1' } }];
+    const { valid, errors } = validateFields(schema, { items });
+
+    expect(valid).toBe(false);
+    expect(errors['items.0.heading']).toMatch(/Level must be one of/);
+  });
+
+  it('reports a wrong-typed sub-field inside a list item', () => {
+    const schema = getType('accordion').schema;
+    const items = [{ ...validItem(), openByDefault: 'yes' }];
+    const { valid, errors } = validateFields(schema, { items });
+
+    expect(valid).toBe(false);
+    expect(errors['items.0.openByDefault']).toBe('Must be a boolean');
+  });
+
+  it('fails when a list item is not an object', () => {
+    const schema = getType('accordion').schema;
+    const { valid, errors } = validateFields(schema, { items: ['nope'] });
+
+    expect(valid).toBe(false);
+    expect(errors['items.0']).toBe('Must be an object');
+  });
+
+  it('fails when a list field is not an array', () => {
+    const schema = getType('accordion').schema;
+    const { valid, errors } = validateFields(schema, { items: 'nope' });
+
+    expect(valid).toBe(false);
+    expect(errors.items).toBe('Must be an array');
   });
 });
 

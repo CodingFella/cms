@@ -14,30 +14,39 @@ import { useApi } from '@/hooks/useApi';
 export function useEntry(type, id) {
   const api = useApi();
   const [entry, setEntry] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!!id);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    if (!id) {
-      setEntry(null);
-      setLoading(false);
-      return;
-    }
+  // Reset when the target changes, during render rather than in an effect —
+  // an effect would render the previous entry once under the new id first.
+  const target = `${type}:${id}`;
+  const [shownTarget, setShownTarget] = useState(target);
+  if (target !== shownTarget) {
+    setShownTarget(target);
+    setEntry(null);
+    setLoading(!!id);
+    setError(null);
+  }
 
+  useEffect(() => {
+    if (!id) return;
+
+    let cancelled = false;
     async function load() {
-      setLoading(true);
-      setError(null);
       try {
         const data = await api(`/editor/entries/${type}/${id}`);
-        setEntry(data.data);
+        if (!cancelled) setEntry(data.data);
       } catch (err) {
-        setError(err.message);
+        if (!cancelled) setError(err.message);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     load();
-  }, [type, id]);
+    return () => {
+      cancelled = true;
+    };
+  }, [type, id, api]);
 
   return { entry, setEntry, loading, error };
 }

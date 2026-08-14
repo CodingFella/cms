@@ -3,15 +3,15 @@
   "label": "Column",
   "entryType": "container",
   "display": {
-    "title": "title",
-    "list": ["title"]
+    "title": ["label"],
+    "list": ["verticalAlign"]
   },
   "fields": {
-    "title": {
+    "label": {
       "type": "text",
-      "label": "Title",
+      "label": "Label",
       "maxLength": 120,
-      "description": "Internal label for the editor. Not displayed on the page."
+      "description": "Internal name for this column in the editor. Not displayed on the page."
     },
     "verticalAlign": {
       "type": "enum",
