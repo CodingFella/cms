@@ -121,7 +121,7 @@ function SortableSlot({ index, dragActive, dropEdge }) {
 }
 
 // One sortable block: wires the dnd-kit/react/sortable hook into EntryCard's drag handle.
-function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved }) {
+function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved, onRemoveBlock }) {
   const { ref, handleRef, isDragging } = useSortable({
     id: block.id,
     index,
@@ -151,6 +151,10 @@ function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved 
       saveType="block"
       defaultExpanded
       onSaved={(blockId, updated) => onBlockSaved?.(blockId, updated)}
+      onDelete={
+        onRemoveBlock &&
+        (() => onRemoveBlock(block.id, blockSchema?.label || 'this block'))
+      }
       drag={{
         setNodeRef: ref,
         setActivatorNodeRef: handleRef,
@@ -180,6 +184,8 @@ function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved 
  *                                 the scroll-into-view effect (e.g. fields.body)
  * @param {Function} onReorder   - (movedItems) => void; parent rebuilds its save
  * @param {Function} onBlockSaved
+ * @param {Function} [onRemoveBlock] - (blockId, label) => void; shows the trash
+ *                                 icon on each block when provided
  */
 export default function SortableComposition({
   items,
@@ -187,6 +193,7 @@ export default function SortableComposition({
   orderSignal,
   onReorder,
   onBlockSaved,
+  onRemoveBlock,
 }) {
   // The item currently being dragged. Doubles as the "rearrange mode" flag
   // (drives the ghost overlay + collapsing expanded blocks).
@@ -294,6 +301,7 @@ export default function SortableComposition({
               dragActive={!!activeItem}
               dropEdge={dropEdge}
               onBlockSaved={onBlockSaved}
+              onRemoveBlock={onRemoveBlock}
             />
           );
         })}

@@ -1,7 +1,9 @@
 // editor/src/components/LayoutCanvas.jsx
 
 import { useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { useAddBlock } from '@/hooks/useAddBlock';
+import { useRemoveBlock } from '@/hooks/useRemoveBlock';
 import SortableComposition, { SLOT_ID } from '@/components/SortableComposition';
 import BlockPicker from '@/components/blocks/BlockPicker';
 
@@ -21,11 +23,19 @@ export default function LayoutCanvas({
   onLayoutSaved,
   onReorder,
 }) {
+  const { user } = useAuth();
   const { addBlock, adding } = useAddBlock(layout, {
     type: 'layout',
     field: 'composition',
     onSaved: onLayoutSaved,
   });
+  const { removeBlock } = useRemoveBlock(layout, {
+    type: 'layout',
+    field: 'composition',
+    onSaved: onLayoutSaved,
+  });
+  // Mirrors the server's canEdit gate: every role but viewer can remove blocks
+  const canRemove = user?.role !== 'viewer';
   const [pickerOpen, setPickerOpen] = useState(false);
 
   // Per-layout slot position (falls back to the schema default for old layouts).
@@ -72,6 +82,7 @@ export default function LayoutCanvas({
         orderSignal={layout.fields?.composition}
         onReorder={handleReorder}
         onBlockSaved={onBlockSaved}
+        onRemoveBlock={canRemove ? removeBlock : undefined}
       />
 
       <button

@@ -16,8 +16,9 @@ const router = Router();
 
 // Reads are open to any authenticated user (viewer+); mutations are gated.
 // requireAuth is applied to the whole /editor group in server.js.
+const APPROVER_ROLES = ['admin', 'developer', 'editor'];
 const canEdit = requireRole('admin', 'developer', 'editor', 'contributor');
-const canApprove = requireRole('admin', 'developer', 'editor');
+const canApprove = requireRole(...APPROVER_ROLES);
 
 /**
  * Translate a model-layer error into the appropriate HTTP response.
@@ -123,9 +124,25 @@ router.post('/entries/:contentType/:id/approve', canApprove, (req, res) => {
   res.json({ data: entry });
 });
 
-// DELETE /editor/entries/:contentType/:id — soft delete
-router.delete('/entries/:contentType/:id', canApprove, (req, res) => {
+// DELETE /editor/entries/:contentType/:id — soft delete.
+// Deleting a block is part of draft editing (contributor+); deleting a page
+// or layout changes site structure and stays editor+.
+router.delete('/entries/:contentType/:id', canEdit, (req, res) => {
   try {
+    const entry = getEntry(req.params.id);
+    if (!entry) {
+      return res
+        .status(404)
+        .json({ error: `Entry not found: ${req.params.id}` });
+    }
+
+    if (
+      entry.entry_type !== 'block' &&
+      !APPROVER_ROLES.includes(req.user.role)
+    ) {
+      return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+
     const deleted = deleteEntry(req.params.id);
 
     if (!deleted) {
