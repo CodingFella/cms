@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useApi } from '@/hooks/useApi';
 import BlockCard from '@/components/blocks/BlockCard';
 import { FieldRenderer } from '@/components/fields/FieldRenderer';
+import { getDisplayTitle } from '@/utils/displayTitle';
 
 /**
  * EntryCard — renders any entry's fields (page or block) as an editable card
@@ -46,26 +47,17 @@ export default function EntryCard({
     setDirty(false);
   }
 
-  // The entry's title (schema.display.title, e.g. "title") is rendered as the
-  // editable heading in the card header, not as a body field — so hide it here.
-  const titleField = schema?.display?.title || 'title';
+  // The header label is DERIVED from the entry's own content (see
+  // utils/displayTitle) — blocks store no separate title field, so every field
+  // stays editable in the body and the header follows what you type there.
+  const title = getDisplayTitle(schema, fields);
   const editableFields = schema
-    ? Object.entries(schema.fields).filter(
-        ([n]) => !excludeFields.includes(n) && n !== titleField,
-      )
+    ? Object.entries(schema.fields).filter(([n]) => !excludeFields.includes(n))
     : [];
 
   function handleChange(fieldName, value) {
     setFields((prev) => ({ ...prev, [fieldName]: value }));
     setDirty(true);
-  }
-
-  // Commit the header title on blur (persists the whole card, like hitting Save).
-  // Mirrors EntryHeader's save-on-blur so a rename sticks without a Save click.
-  function handleTitleCommit() {
-    const cur = (fields[titleField] ?? '').trim();
-    const saved = (entry.fields?.[titleField] ?? '').trim();
-    if (cur !== saved) handleSave();
   }
 
   async function handleSave() {
@@ -88,9 +80,7 @@ export default function EntryCard({
     <BlockCard
       entry={entry}
       name={name}
-      title={fields[titleField] ?? ''}
-      onTitleChange={(v) => handleChange(titleField, v)}
-      onTitleCommit={handleTitleCommit}
+      title={title}
       defaultExpanded={defaultExpanded}
       isPartOfLayout={isPartOfLayout}
       onDelete={onDelete}

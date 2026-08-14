@@ -32,7 +32,7 @@ export function useContentTypes() {
       }
     }
     load();
-  }, []);
+  }, [api]);
 
   // Build lookup maps
   // Build lookup maps (memoized so references stay stable across renders)

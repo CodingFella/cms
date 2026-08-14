@@ -10,7 +10,7 @@ export default function createPublicRouter(siteConfig) {
 
   // GET /api/pages — list all approved pages as JSON:
   router.get('/api/pages', (req, res) => {
-    const pages = listEntries('page', { status: 'approved' });
+    const pages = listEntries('page', { published: true });
     res.json({ data: pages });
   });
 

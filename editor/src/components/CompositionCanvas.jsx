@@ -69,6 +69,7 @@ export default function CompositionCanvas({
 
   // Layout block card (read-marked with the layout icon; not draggable)
   function renderLayoutBlock(block) {
+    if (!block.entry) return null;
     const schema = byId[block.entry.content_type_id]?.schema;
     return (
       <EntryCard

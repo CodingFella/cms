@@ -15,9 +15,18 @@
  *                       still shows the approved version.
  *   - U (Unpublished) — never approved (no approved revision to fall back on).
  *
- * @param {Object} entry - Entry with status, approved_revision_id, latest_revision_id, deleted_at
+ * Tolerates a missing entry: a composition block whose entry hasn't been
+ * fetched yet (or failed to) is reported as Unknown rather than throwing.
+ * `useCompositionBlocks` exposes those as `{ entry: undefined }` / `null`, and
+ * not every caller gates on its `loading` flag.
+ *
+ * @param {Object} [entry] - Entry with status, approved_revision_id, latest_revision_id, deleted_at
  */
 export function getDisplayStatus(entry) {
+  if (!entry) {
+    return { letter: '?', label: 'Unknown', text: 'text-gray-400', bg: 'bg-gray-400' };
+  }
+
   if (entry.deleted_at) {
     return { letter: 'D', label: 'Deleted', text: 'text-gray-600', bg: 'bg-gray-600' };
   }
@@ -41,10 +50,12 @@ export function getDisplayStatus(entry) {
 }
 
 /**
- * Whether an entry needs approval (anything but Published).
- * @param {Object} entry
+ * Whether an entry needs approval (anything but Published). An entry that
+ * isn't loaded yet needs nothing — don't offer to approve an unknown.
+ * @param {Object} [entry]
  * @returns {boolean}
  */
 export function needsApproval(entry) {
+  if (!entry) return false;
   return getDisplayStatus(entry).letter !== 'P';
 }

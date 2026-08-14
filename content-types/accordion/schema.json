@@ -3,19 +3,11 @@
   "label": "Accordion",
   "entryType": "block",
   "description": "A collapsible list of titled sections. Used as a block inside pages.",
-  "slug": { "source": "title", "editable": false },
   "display": {
-    "title": "title",
-    "list": ["title"]
+    "title": ["items.0.heading"],
+    "list": ["allowMultipleOpen"]
   },
   "fields": {
-    "title": {
-      "type": "text",
-      "label": "Title",
-      "required": true,
-      "maxLength": 120,
-      "description": "Internal label for the editor. Not displayed on the page."
-    },
     "items": {
       "type": "list",
       "label": "Accordion items",

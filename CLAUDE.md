@@ -71,6 +71,17 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   `schema.type`. Add a new field type by writing a control with this interface
   and adding one `case`.
 - **Pages and blocks share `EntryCard`** for editing. Don't fork it.
+- **Entry labels are derived, not stored.** Only documents (`page`, `layout`)
+  have a real title/name field — it's content: it seeds the slug, the URL, the
+  page tree, and `<title>`. Blocks store NO internal label field; their schema
+  points `display.title` at the field(s) that already identify them
+  (`["headline"]`, `["items.0.heading"]`, `["body"]`) and
+  `utils/displayTitle.js` reads the label back out. It takes a fallback chain,
+  walks dotted/indexed paths, unwraps `heading` objects (`{level, text}`), and
+  strips richText HTML. Consequence: a block card's header is **read-only** —
+  you rename a block by editing its real content in the card body. Only add a
+  stored `label` field to a type with no human-readable content at all
+  (`container`, `column`).
 - **Resolve a known entry's schema by `content_type_id`** (`byId[…]`); find types
   by role via `entryType`; use `byName` only for user-picked types (block picker).
   Don't hardcode type-name strings in logic.
@@ -98,12 +109,46 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
 - **URL-restore effects run once, gated by a `useRef`.** Effects that sync state
   from the URL on load (e.g. restoring Miller-column selection) must not re-fire
   on click-driven navigation, or they fight the click handlers.
-- **`api` from `useApi` is a new reference each render.** Don't put it in effect
-  deps directly; use the `apiRef` pattern (see `useLayoutList`) or empty deps.
+- **`api` from `useApi` is stable — put it in effect deps.** It's a `useCallback`
+  over `[navigate, logout]`, and `AuthProvider` memoizes `logout` and the context
+  value precisely to keep it that way. If you make `login`/`logout`/`value`
+  unstable there, every `api` consumer re-runs its effects each render. (The old
+  `apiRef` workaround is gone; don't reintroduce it.)
+- **`AuthProvider` (component) and `AuthContext`/`useAuth` live in separate
+  files.** A module exporting both a component and other values breaks React
+  Fast Refresh. Import `useAuth` from `@/contexts/AuthContext`, the provider from
+  `@/contexts/AuthProvider`.
+- **Re-syncing state from a prop goes in render, not an effect.** Compare against
+  a `useState`-held copy of the prop and `setState` during render (see
+  `EntryCard`, `EntryHeader`, `useEntry`). An effect renders the stale value once
+  first, and trips `react-hooks/set-state-in-effect`.
+- **Public lookups gate on `approved_revision_id`, never on `status`.**
+  `getEntryByPath` and `listEntries(..., { published: true })` do this. Saving an
+  edit resets `status` to `pending`, so a status gate takes a live page offline
+  the instant someone edits it — that's the "Modified" state, and it must keep
+  rendering its approved revision (ADR 001).
+- **`useCompositionBlocks` only guarantees `blocks` when `loading` is false.**
+  `blocks` mirrors the composition one-for-one (callers pair it with rows by
+  index), so an unfetched block is present with `entry: undefined` and a failed
+  one with `entry: null`. The canvases gate on `loading`, but `CompositionEditor`
+  computes its approval state before that gate — so `getDisplayStatus` /
+  `needsApproval` are null-safe by design ('?' / false). Never dereference
+  `block.entry` bare; that blank-screened the whole editor twice.
+- **The editor has tests now** (`cd editor && npm test`): jsdom + Testing
+  Library. `pages/__tests__/CompositionEditor.test.jsx` is the smoke test for
+  opening a page — it drives the real hook chain against a fake `api` and is the
+  cheapest way to catch a crash on that screen. Drag *behaviour* still isn't
+  testable here (no layout engine); `src/test-setup.js` only stubs enough
+  browser API for @dnd-kit to import.
 - **Blocks need `parent_id` for cascades.** A block in a page/layout composition
   must also have `parent_id` set to its owner. Approve- and delete-cascades find
   children by `parent_id`, NOT by walking the composition. Set it at creation
   (the editor passes `parentId` to the create route).
+- **Validation recurses into `list` items and `object` sub-fields.** `list`
+  enforces `minItems`/`maxItems` and validates each item against `of`; nested
+  errors are keyed by dotted path (`items.1.heading`), matching the path syntax
+  `display.title` uses. Field controls key off flat names, so nested errors have
+  no control to attach to yet.
 - **`createEntry` validates by default; pass `validate: false` for editor drafts.**
   Empty blocks are created unvalidated and filled in later; validation gates at
   submit/approve.
@@ -111,6 +156,9 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   marker row in the data. Composition rows are uniformly `{ row: [...] }`. Both
   the renderer (`pipeline/page.js`) and the editor (`usePageLayout`) slice the
   composition by this index.
+- **`slug: { source: … }` is only read for pages and layouts.** `createEntry`
+  gates on `needsSlug` (`entryType === 'page' || 'layout'`); blocks always get
+  `slug: NULL`. A `slug` key on a block schema is dead config — don't add one.
 - **`bcrypt.hashSync` is synchronous on purpose** (better-sqlite3 is sync). Don't
   "fix" it to async.
 - **Native module ABI:** if the server throws `NODE_MODULE_VERSION` mismatch,

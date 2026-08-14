@@ -1,16 +1,30 @@
 // editor/src/hooks/useCompositionBlocks.js
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useApi } from '@/hooks/useApi';
+
+/** Copy `cache` with the [id, entry] pairs in `resolved` applied. */
+function merge(cache, resolved) {
+  const next = new Map(cache);
+  for (const [id, entry] of resolved) next.set(id, entry);
+  return next;
+}
 
 /**
  * Resolve composition rows ([{ row: [{ blockId, span }] }]) into full block
  * entries. Generic over pages (fields.body) and layouts (fields.composition).
  *
- * Resolved entries are cached by blockId, so a reorder (same ids, new order)
- * rebuilds the list synchronously without refetching. That matters because a
- * refetch flips `loading`, which unmounts the list and loses each card's local
- * UI state (e.g. expanded/collapsed).
+ * Resolved entries are cached by blockId and `blocks` is DERIVED from that
+ * cache, so a reorder (same ids, new order) rebuilds the list without
+ * refetching — a refetch would flip `loading`, unmounting the list and losing
+ * each card's local UI state (e.g. expanded/collapsed). The cache is state
+ * rather than a ref precisely so the derivation re-runs when a fetch fills it.
+ *
+ * CONTRACT: `blocks` is only complete while `loading` is false. It mirrors the
+ * composition one-for-one (callers pair it with the rows by index), so an entry
+ * that hasn't been fetched yet is present with `entry: undefined` and a failed
+ * one with `entry: null`. Gate on `loading` before rendering, and don't assume
+ * `block.entry` exists — see CompositionCanvas.
  *
  * @param {Array} rows - Composition rows. Pass entry.fields.body or
  *                       entry.fields.composition. A stable reference is assumed
@@ -20,84 +34,91 @@ import { useApi } from '@/hooks/useApi';
  */
 export function useCompositionBlocks(rows) {
   const api = useApi();
-  const [blocks, setBlocks] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  // blockId -> resolved entry. Lets reorders reuse already-fetched entries.
-  const cache = useRef(new Map());
+  /** blockId -> resolved entry. Replaced (not mutated) so renders see changes. */
+  const [cache, setCache] = useState(() => new Map());
+  /** blockIds whose fetch failed — tracked so `loading` can't hang on them. */
+  const [failed, setFailed] = useState(() => new Set());
 
-  useEffect(() => {
-    if (!rows || rows.length === 0) {
-      setBlocks([]);
-      return;
-    }
-
-    const cells = [];
-    for (const row of rows) {
+  // Flatten the rows into ordered cells.
+  const cells = useMemo(() => {
+    const out = [];
+    for (const row of rows || []) {
       for (const cell of row.row || []) {
-        cells.push({ blockId: cell.blockId, span: cell.span });
+        out.push({ blockId: cell.blockId, span: cell.span });
       }
     }
+    return out;
+  }, [rows]);
 
-    const build = () =>
+  // Ids still to fetch. A pure reorder leaves this empty, so no fetch and no
+  // `loading` flip. Deriving `loading` from it (rather than setting it in the
+  // effect) means a block added to the composition counts as loading on the
+  // very first render — before that, callers briefly saw an unresolved block
+  // and crashed on `block.entry.content_type_id`.
+  const pending = useMemo(
+    () => cells.filter((c) => !cache.has(c.blockId) && !failed.has(c.blockId)),
+    [cells, cache, failed],
+  );
+  const loading = pending.length > 0;
+
+  const blocks = useMemo(
+    () =>
       cells.map((cell) => ({
         id: cell.blockId,
         span: cell.span,
-        entry: cache.current.get(cell.blockId),
-      }));
+        entry: cache.get(cell.blockId) ?? (failed.has(cell.blockId) ? null : undefined),
+      })),
+    [cells, cache, failed],
+  );
 
-    // Only fetch ids we haven't resolved yet. A pure reorder fetches nothing.
-    const missing = cells.filter((c) => !cache.current.has(c.blockId));
-    if (missing.length === 0) {
-      setBlocks(build());
-      return;
-    }
+  useEffect(() => {
+    if (pending.length === 0) return;
 
     let cancelled = false;
     async function resolve() {
-      setLoading(true);
-      setError(null);
       try {
-        await Promise.all(
-          missing.map(async (cell) => {
+        const resolved = await Promise.all(
+          pending.map(async (cell) => {
             const data = await api(`/editor/entries/block/${cell.blockId}`);
-            cache.current.set(cell.blockId, data.data);
+            return [cell.blockId, data.data];
           }),
         );
-        if (!cancelled) setBlocks(build());
+        if (cancelled) return;
+        setCache((prev) => merge(prev, resolved));
+        setError(null);
       } catch (err) {
-        if (!cancelled) setError(err.message);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (cancelled) return;
+        setError(err.message);
+        // Give up on this batch so `loading` clears; the cards render as
+        // unavailable rather than spinning forever.
+        setFailed((prev) => new Set([...prev, ...pending.map((c) => c.blockId)]));
       }
     }
     resolve();
     return () => {
       cancelled = true;
     };
-  }, [rows]);
+  }, [pending, api]);
 
   const updateBlock = useCallback((id, entry) => {
-    cache.current.set(id, entry);
-    setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, entry } : b)));
+    setCache((prev) => new Map(prev).set(id, entry));
   }, []);
 
-  // Refetch all resolved blocks in place — used after a page/layout-wide
-  // approve, which changes child statuses server-side. Doesn't flip `loading`,
-  // so the list stays mounted and card UI state survives.
+  // Refetch the blocks currently in the composition, in place — used after a
+  // page/layout-wide approve, which changes child statuses server-side. Doesn't
+  // flip `loading` (the ids stay cached), so the list stays mounted and card UI
+  // state survives.
   const refreshBlocks = useCallback(async () => {
-    const ids = [...cache.current.keys()];
-    if (ids.length === 0) return;
-    await Promise.all(
-      ids.map(async (id) => {
-        const data = await api(`/editor/entries/block/${id}`);
-        cache.current.set(id, data.data);
+    if (cells.length === 0) return;
+    const resolved = await Promise.all(
+      cells.map(async ({ blockId }) => {
+        const data = await api(`/editor/entries/block/${blockId}`);
+        return [blockId, data.data];
       }),
     );
-    setBlocks((prev) =>
-      prev.map((b) => ({ ...b, entry: cache.current.get(b.id) })),
-    );
-  }, [api]);
+    setCache((prev) => merge(prev, resolved));
+  }, [api, cells]);
 
   return { blocks, updateBlock, refreshBlocks, loading, error };
 }

@@ -1,6 +1,6 @@
 // editor/src/components/EntryHeader.jsx
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import StatusBadge from '@/components/StatusBadge';
 import { TrashIcon, MoreIcon } from '@/components/icons';
 
@@ -25,10 +25,14 @@ export default function EntryHeader({
   const [title, setTitle] = useState(entry.fields?.[titleField] || '');
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Re-sync if the entry changes (e.g. after save or navigation)
-  useEffect(() => {
+  // Re-sync if the entry changes (e.g. after save or navigation). React's
+  // "adjust state during render" pattern — no effect needed, and no extra
+  // render showing the previous title. Same pattern as EntryCard.
+  const [shown, setShown] = useState({ entry, titleField });
+  if (shown.entry !== entry || shown.titleField !== titleField) {
+    setShown({ entry, titleField });
     setTitle(entry.fields?.[titleField] || '');
-  }, [entry, titleField]);
+  }
 
   function commitTitle() {
     const trimmed = title.trim();

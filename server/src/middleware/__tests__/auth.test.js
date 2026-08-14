@@ -8,12 +8,17 @@
 import { describe, it, beforeAll, afterAll, expect } from 'vitest';
 
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import { initDatabase, run, get } from '../../db/index.js';
 import { createUser } from '../../models/users.js';
 import { createSession } from '../../models/sessions.js';
+import { loadAllTypes } from '../../types/loader.js';
 import { createApp } from '../../server.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, '../../../../');
 const TEST_DB = '../data/test-auth-middleware.db';
 
 let app;
@@ -24,9 +29,15 @@ let testSession;
 // Setup: init DB, create a user + session, boot the Express app
 // ---------------------------------------------------------------------------
 
-beforeAll(() => {
+beforeAll(async () => {
   if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
   initDatabase(TEST_DB);
+
+  // Load the real content types. The editor routes 404 on an unknown type
+  // BEFORE returning a status these tests assert on, and the type registry is
+  // a module-level singleton — so without this the file's results depend on
+  // whether some other test file happened to populate it first.
+  await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));
 
   testUser = createUser({
     email: 'auth-test@test.com',
@@ -55,10 +66,7 @@ describe('requireAuth middleware', () => {
       .get('/editor/entries/hero')
       .set('Cookie', `session=${testSession.id}`);
 
-    // Should not be 401 or 403 — the actual status depends on
-    // whether the content type exists, but auth passed
-    expect(res.status).not.toBe(401);
-    expect(res.status).not.toBe(403);
+    expect(res.status).toBe(200);
   });
 
   // phase-3-plan.md Step 3 verify:

@@ -4,15 +4,15 @@
   "entryType": "container",
   "description": "A styling wrapper that groups blocks with consistent padding, background, and width.",
   "display": {
-    "title": "title",
+    "title": ["label"],
     "list": ["padding", "background", "maxWidth"]
   },
   "fields": {
-    "title": {
+    "label": {
       "type": "text",
-      "label": "Title",
+      "label": "Label",
       "maxLength": 120,
-      "description": "Internal label for the editor. Not displayed on the page."
+      "description": "Internal name for this container in the editor. Not displayed on the page."
     },
     "padding": {
       "type": "enum",

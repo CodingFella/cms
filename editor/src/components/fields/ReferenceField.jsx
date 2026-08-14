@@ -37,7 +37,7 @@ export function ReferenceField({ name, schema, value = '', onChange, error }) {
       }
     }
     load();
-  }, [to]);
+  }, [to, api]);
 
   // Pick the best display label for an option entry:
   // its display.title field, or a common name field, or the ID.
