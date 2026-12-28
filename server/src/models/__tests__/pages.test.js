@@ -149,6 +149,24 @@ describe('Live page lookup (ADR 001)', () => {
     expect(ids).toContain(page.id);
   });
 
+  // Regression: visitors got the draft fields, so removing, adding or moving
+  // content on a published page went live before anyone approved it.
+  it('serves the approved fields while newer edits are pending', () => {
+    const page = createEntry({
+      contentType: 'page',
+      fields: { title: 'Approved Fields', body: [{ row: [{ blockId: 'ent_a', span: 12 }] }] },
+    });
+    approveEntry(page.id);
+    updateEntry(page.id, { fields: { title: 'Approved Fields', body: [] } });
+
+    expect(getEntryByPath('/approved-fields').fields.body).toHaveLength(1);
+    const listed = listEntries('page', { published: true }).find((p) => p.id === page.id);
+    expect(listed.fields.body).toHaveLength(1);
+
+    approveEntry(page.id);
+    expect(getEntryByPath('/approved-fields').fields.body).toHaveLength(0);
+  });
+
   it('never lists or serves a page that was never approved', () => {
     const draft = createEntry({
       contentType: 'page',

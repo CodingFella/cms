@@ -73,6 +73,7 @@ import { sanitizeFields } from '../sanitize.js';
  * @property {string} [status] - Filter by status: 'pending' | 'approved' | 'inactive'
  * @property {boolean} [published] - Only entries with an approved revision to
  *   render. Use this, not `status`, for public-facing lists (ADR 001).
+ *   Entries come back with their approved fields, not the draft.
  * @property {number} [limit=50] - Max entries to return
  * @property {number} [offset=0] - Number of entries to skip
  */
@@ -241,8 +242,8 @@ export function listEntries(
   sql += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
   params.push(limit, offset);
 
-  const rows = all(sql, params);
-  return rows.map(parseEntry);
+  const entries = all(sql, params).map(parseEntry);
+  return published ? entries.map(asLive) : entries;
 }
 
 /**
@@ -429,6 +430,8 @@ export function recomputeDescendantPaths(pageId) {
  * published page offline the moment someone edits it. That's the "Modified"
  * state — live from its approved revision, with newer edits pending.
  *
+ * The returned `fields` are the approved ones, never the draft.
+ *
  * @param {string} path
  * @return {Entry}
  */
@@ -437,7 +440,7 @@ export function getEntryByPath(path) {
     "SELECT * FROM entries WHERE path = ? AND entry_type = 'page' AND approved_revision_id IS NOT NULL AND deleted_at IS NULL",
     [path],
   );
-  return row ? getEntry(row.id) : null;
+  return row ? asLive(getEntry(row.id)) : null;
 }
 
 /**
@@ -455,4 +458,9 @@ export function getApprovedFields(entry) {
   if (!revision) return null;
 
   return JSON.parse(revision.fields);
+}
+
+/** An entry as visitors see it: approved fields in place of the draft. */
+function asLive(entry) {
+  return { ...entry, fields: getApprovedFields(entry) };
 }
