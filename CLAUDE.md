@@ -93,6 +93,49 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   schema's `allowedTags`), unconditionally in `createEntry`/`updateEntry` —
   unlike validation, drafts can NOT skip it. Templates may `{{{...}}}` richText
   only because of this; never render a richText value that didn't go through save.
+- **richText edits in Tiptap** (`fields/RichTextField.jsx`): the toolbar and
+  keyboard shortcuts are derived from the schema's `allowedTags`, so the editor
+  can only produce markup the sanitizer keeps - anything looser would silently
+  vanish on save. StarterKit's `trailingNode` is off (it serialized a junk
+  `<p></p>` after a trailing heading/list), link `target`/`rel` output is
+  suppressed (sanitizer strips them anyway), and an empty doc reports `''`,
+  not `<p></p>`, so required-validation and derived titles keep working.
+  Content typography for the editing surface is `.richtext-body` in
+  `index.css`; the public site styles the same tags separately in
+  `assets/css/main.css` (lists come out of Tiptap as `<li><p>…</p></li>`).
+- **richText input surfaces beyond the toolbar** - all gated by `allowedTags`,
+  none can produce unsanctioned markup: a slash menu (`richTextSlash.js` +
+  `@tiptap/suggestion`; type `/` to insert/convert blocks - note the plugin
+  resolves items async, so `onStart` fires with `[]` and the real list arrives
+  a microtask later), a `Placeholder` hint (CSS hooks `.is-editor-empty` /
+  `.is-empty` in `index.css`), and a selection `BubbleMenu` with the marks.
+  Both the bubble menu (`appendTo`) and the slash menu (portal) render into
+  `document.body` - BlockCard's rearrange-mode wrapper is `overflow-hidden`
+  and would clip anything positioned inside the card. Keep `@tiptap/*`
+  packages on the SAME patch version: their peer deps are exact-pinned, so a
+  lone `npm i @tiptap/foo` (latest) can refuse to resolve.
+- **List styles are a three-way contract.** The toolbar's list-style picker
+  writes `<ol type>` (native attribute; `1`/`a`/`i`) and marker classes on
+  `<ul>` (`list-disc`/`list-circle`/`list-square` - no HTML attribute exists
+  for ul). All three layers must agree: the editor extension
+  (`MarkerBulletList` + `defaultBulletMarker` in `fields/richTextLists.js`,
+  picker in `RichTextField.jsx`), the sanitizer allowlist
+  (`ALLOWED_ATTRIBUTES`/`ALLOWED_CLASSES` in `server/src/sanitize.js`), and
+  CSS in BOTH `.richtext-body` (where `ol[type]` needs explicit re-mapping -
+  the author-level `list-style: decimal` beats the presentational hint) and
+  `assets/css/main.css` (where `<ol type>` renders natively). Adding a style
+  variant means touching all three or it silently vanishes on save. Restyling
+  targets the innermost list via `findParentNode` + `setNodeMarkup`, NOT
+  `updateAttributes` (which would also hit ancestor lists of the same type).
+- **Bullet markers default to a depth cycle.** A bare `<ul>` means "auto":
+  markers cycle disc → circle → square per list ancestor (ol counts too, like
+  the UA stylesheet) and wrap after three levels; the classes above are
+  explicit overrides only, so the picker stores `null` when the chosen marker
+  equals the depth default. The cycle lives in THREE places that must stay in
+  sync: `defaultBulletMarker()` (drives the picker's active state), the
+  `.richtext-body` depth CSS in `editor/src/index.css`, and the wrap rules in
+  `assets/css/main.css` (levels 1-3 there ride on the browser's own UA
+  cycle). All clamp at six ancestors - deeper stays square.
 - **`@/…` import alias** maps to `editor/src/…` and needs BOTH `jsconfig.json`
   and the `resolve.alias` in `vite.config.js`.
 
@@ -234,7 +277,7 @@ the classic v6 most docs describe. Sharp edges we hit:
 
 ## Deferred (not bugs, out of scope for now)
 
-Rich text editor (Tiptap — `richText` uses a textarea), real-time multi-user sync
+Real-time multi-user sync
 (manual refresh for now), tree-scoped permissions, API tokens, password reset,
 media upload UI, revision-history UI, user-management UI (CLI for now),
 AI generation (Phase 4).

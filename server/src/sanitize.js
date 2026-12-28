@@ -5,13 +5,25 @@
 
 import sanitizeHtml from 'sanitize-html';
 
-const ALLOWED_ATTRIBUTES = { a: ['href', 'title'] };
+const ALLOWED_ATTRIBUTES = {
+  a: ['href', 'title'],
+  // List numbering from the editor's style picker (RichTextField), plus
+  // `start` so pasted list fragments keep their numbering.
+  ol: [{ name: 'type', values: ['1', 'a', 'A', 'i', 'I'] }, 'start'],
+};
+
+// Bullet markers have no HTML attribute equivalent, so they travel as classes
+// (RichTextField sets them; assets/css/main.css styles them). A bare <ul>
+// means "auto" - markers cycle with nesting depth - so list-disc appears only
+// as an explicit override of that cycle. Any other class is stripped.
+const ALLOWED_CLASSES = { ul: ['list-disc', 'list-circle', 'list-square'] };
 
 function sanitizeRichText(value, fieldDef) {
   if (typeof value !== 'string') return value;
   return sanitizeHtml(value, {
     allowedTags: fieldDef.allowedTags || sanitizeHtml.defaults.allowedTags,
     allowedAttributes: ALLOWED_ATTRIBUTES,
+    allowedClasses: ALLOWED_CLASSES,
   });
 }
 

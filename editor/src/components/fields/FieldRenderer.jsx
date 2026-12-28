@@ -4,6 +4,7 @@ import { TextField } from './TextField';
 import { HeadingField } from './HeadingField';
 import { ReferenceField } from './ReferenceField';
 import { TextArea } from './TextArea';
+import { RichTextField } from './RichTextField';
 import { NumberField } from './NumberField';
 import { BooleanField } from './BooleanField';
 import { EnumField } from './EnumField';
@@ -33,8 +34,7 @@ export function FieldRenderer({ name, schema, value, onChange, error }) {
       return <TextArea {...commonProps} />;
 
     case 'richText':
-      // V1: plain textarea. Full rich text editor (Tiptap) is Phase 5.
-      return <TextArea {...commonProps} />;
+      return <RichTextField {...commonProps} />;
 
     case 'number':
       return <NumberField {...commonProps} />;

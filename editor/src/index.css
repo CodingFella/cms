@@ -21,3 +21,119 @@
 .drop-flash {
   animation: drop-flash 1.4s ease-out;
 }
+
+/* Rich text field content (components/fields/RichTextField.jsx). Tailwind's
+   preflight strips heading/list/blockquote styling inside the Tiptap
+   contenteditable, so restore it for the tags the sanitizer allowlist keeps.
+   These are editing styles only; the public site has its own CSS in assets/. */
+.richtext-body {
+  line-height: 1.6;
+}
+
+/* Placeholder hints (Placeholder extension): the first rule is the empty
+   field's hint, shown focused or not; the second shows on the current empty
+   block while writing, Notion-style. */
+.richtext-body p.is-editor-empty:first-child::before,
+.richtext-body p.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-gray-400);
+}
+
+.richtext-body > * + * {
+  margin-top: 0.5em;
+}
+
+.richtext-body h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 0.75em;
+}
+
+.richtext-body h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-top: 0.75em;
+}
+
+.richtext-body h2:first-child,
+.richtext-body h3:first-child {
+  margin-top: 0;
+}
+
+.richtext-body ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+.richtext-body ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+
+/* Default bullet markers cycle with list nesting depth, Docs-style:
+   disc, circle, square, then wrapping. Any list ancestor advances the cycle
+   (ol too), matching the UA stylesheet's counting; past six ancestors it
+   stays square. Must mirror defaultBulletMarker() in richTextLists.js and
+   the public-site rules in assets/css/main.css. */
+.richtext-body :is(ol, ul) ul {
+  list-style-type: circle;
+}
+
+.richtext-body :is(ol, ul) :is(ol, ul) ul {
+  list-style-type: square;
+}
+
+.richtext-body :is(ol, ul) :is(ol, ul) :is(ol, ul) ul {
+  list-style-type: disc;
+}
+
+.richtext-body :is(ol, ul) :is(ol, ul) :is(ol, ul) :is(ol, ul) ul {
+  list-style-type: circle;
+}
+
+.richtext-body :is(ol, ul) :is(ol, ul) :is(ol, ul) :is(ol, ul) :is(ol, ul) ul {
+  list-style-type: square;
+}
+
+/* Explicit styles from the toolbar picker - the extra class outranks every
+   depth rule above. The <ol type> attribute is a presentational hint, and
+   the author-level `list-style: decimal` wins over it - so re-map it. */
+.richtext-body ul.list-disc {
+  list-style-type: disc;
+}
+
+.richtext-body ul.list-circle {
+  list-style-type: circle;
+}
+
+.richtext-body ul.list-square {
+  list-style-type: square;
+}
+
+.richtext-body ol[type='a'] {
+  list-style-type: lower-alpha;
+}
+
+.richtext-body ol[type='i'] {
+  list-style-type: lower-roman;
+}
+
+.richtext-body li + li {
+  margin-top: 0.25em;
+}
+
+.richtext-body blockquote {
+  border-left: 3px solid var(--color-gray-300);
+  padding-left: 0.75rem;
+  color: var(--color-gray-700);
+}
+
+.richtext-body a {
+  color: var(--color-sky);
+  text-decoration: underline;
+}

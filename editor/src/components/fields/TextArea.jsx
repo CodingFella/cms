@@ -1,8 +1,7 @@
 // editor/src/components/fields/TextArea.jsx
 
 /**
- * TextArea — multi-line text input for longText and richText (V1 uses a
- * plain textarea for richText; a full editor comes in Phase 5).
+ * TextArea — multi-line plain text input for longText fields.
  */
 export function TextArea({ name, schema, value = '', onChange, error }) {
   const { label, description, required, maxLength } = schema;

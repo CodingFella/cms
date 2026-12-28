@@ -94,6 +94,22 @@ details[open] .accordion-heading::before {
   padding: 0 1.5rem 1rem;
 }
 
+/* Accordion bodies are richText (p, lists, links). */
+.accordion-body p {
+  margin: 0 0 0.75rem;
+}
+
+.accordion-body ul,
+.accordion-body ol {
+  margin: 0 0 0.75rem;
+  padding-left: 1.5rem;
+}
+
+.accordion-body li p,
+.accordion-body :last-child {
+  margin-bottom: 0;
+}
+
 /* Rich text section */
 .rich-text-section {
   margin: 0 auto;
@@ -111,6 +127,48 @@ details[open] .accordion-heading::before {
 .rich-text-section p {
   margin: 0 0 1rem;
   line-height: 1.6;
+}
+
+.rich-text-section ul,
+.rich-text-section ol {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+}
+
+/* The editor (Tiptap) wraps list item content in <p>; the item spacing comes
+   from the list, not from paragraph margins. */
+.rich-text-section li p {
+  margin: 0;
+}
+
+/* Default bullet markers cycle with list nesting depth (disc, circle,
+   square, then wrapping - the browser's own cycle plus the wrap), matching
+   the editor. Past six list ancestors it stays square. */
+:is(.rich-text-section, .accordion-body) :is(ol, ul) :is(ol, ul) :is(ol, ul) ul {
+  list-style-type: disc;
+}
+
+:is(.rich-text-section, .accordion-body) :is(ol, ul) :is(ol, ul) :is(ol, ul) :is(ol, ul) ul {
+  list-style-type: circle;
+}
+
+:is(.rich-text-section, .accordion-body) :is(ol, ul) :is(ol, ul) :is(ol, ul) :is(ol, ul) :is(ol, ul) ul {
+  list-style-type: square;
+}
+
+/* Explicit bullet markers from the editor's list style picker - the extra
+   class outranks the depth rules above. Ordered lists need no rules here:
+   browsers honor the <ol type> attribute natively. */
+:is(.rich-text-section, .accordion-body) ul.list-disc {
+  list-style-type: disc;
+}
+
+:is(.rich-text-section, .accordion-body) ul.list-circle {
+  list-style-type: circle;
+}
+
+:is(.rich-text-section, .accordion-body) ul.list-square {
+  list-style-type: square;
 }
 
 .rich-text-section blockquote {
