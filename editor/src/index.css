@@ -155,6 +155,26 @@
   text-decoration: underline;
 }
 
+/* Notes from docs/ (pages/DocsSection.jsx), read rather than edited. */
+.doc-body {
+  font-size: 15px;
+}
+
+.doc-body > * + * {
+  margin-top: 0.75em;
+}
+
+.doc-body > h2 {
+  margin-top: 1.75em;
+}
+
+.doc-body code {
+  border-radius: 3px;
+  background: var(--color-panel);
+  padding: 0.1em 0.3em;
+  font-size: 0.875em;
+}
+
 /* The page body: the same tags at reading size, since here they are the page
    rather than one field of a form. */
 .page-document {

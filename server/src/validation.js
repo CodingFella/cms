@@ -49,8 +49,9 @@ function validateField(fieldName, fieldDef, value, errors) {
     return;
   }
 
-  // Skip further checks if value is absent and not required
-  if (value === undefined || value === null) return;
+  // Skip further checks if value is absent and not required. The editor sends
+  // '' for a cleared control of any type (number, date, enum, ...).
+  if (value === undefined || value === null || value === '') return;
 
   switch (fieldDef.type) {
     case 'text':

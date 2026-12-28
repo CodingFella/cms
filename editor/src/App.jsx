@@ -14,6 +14,8 @@ import LoginPage from '@/pages/LoginPage';
 import EditorLayout from '@/pages/EditorLayout';
 import PagesSection from '@/pages/PagesSection';
 import LayoutsSection from '@/pages/LayoutsSection';
+import TypesSection from '@/pages/TypesSection';
+import DocsSection from '@/pages/DocsSection';
 
 // A data router, because useUnsavedGuard relies on useBlocker.
 const router = createBrowserRouter(
@@ -39,6 +41,11 @@ const router = createBrowserRouter(
         <Route path="pages/:id" element={<PagesSection />} />
         <Route path="layouts" element={<LayoutsSection />} />
         <Route path="layouts/:id" element={<LayoutsSection />} />
+        <Route path="types" element={<TypesSection />} />
+        <Route path="types/new" element={<TypesSection create />} />
+        <Route path="types/:name" element={<TypesSection />} />
+        <Route path="docs" element={<DocsSection />} />
+        <Route path="docs/:slug" element={<DocsSection />} />
         <Route path="settings" element={<p>Settings</p>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

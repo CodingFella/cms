@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 
 import authRoutes from './api/auth.js';
 import editorRoutes from './api/editor.js';
+import typeRoutes from './api/types.js';
 import createPreviewRouter from './api/preview.js';
 import createPublicRouter from './api/public.js';
 
@@ -24,6 +25,7 @@ export function createApp(siteConfig) {
   // Mount routes
   app.use('/assets', express.static(path.join(PROJECT_ROOT, 'assets')));
   app.use('/auth', authRoutes);
+  app.use('/editor/types', requireAuth, typeRoutes);
   app.use('/editor', requireAuth, editorRoutes);
   app.use('/preview', requireAuth, createPreviewRouter(siteConfig));
 

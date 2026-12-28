@@ -1,17 +1,29 @@
 // editor/src/components/Sidebar.jsx
 
+import { Link, NavLink } from 'react-router-dom';
 import NavGroup from '@/components/nav/NavGroup';
 import NavItem from '@/components/nav/NavItem';
 import PageTree from '@/components/nav/PageTree';
 import { PlusCircleIcon } from '@/components/icons';
 
+/** Blocks first, then the built-in types, each by label. */
+function sortTypes(types) {
+  const rank = (t) => (t.entryType === 'block' ? 0 : 1);
+  const label = (t) => t.schema.label || t.name;
+  return [...types].sort((a, b) => rank(a) - rank(b) || label(a).localeCompare(label(b)));
+}
+
 /**
- * Sidebar - the editor's one navigation: the page tree, layouts, and log out.
+ * Sidebar - the editor's one navigation: the page tree, layouts, content
+ * types, docs, and log out.
  *
  * @param {Array}    pages          - Root pages, each with nested `children`
  * @param {Object}   pageMap        - Pages keyed by id
  * @param {Array}    layouts        - Layout entries
  * @param {string}   [selectedId]   - Id of the open page or layout
+ * @param {Array}    [types]        - Content types; omit for roles that can't see them
+ * @param {string}   [selectedType] - Name of the open type, or 'new'
+ * @param {boolean}  [canCreateType]
  * @param {Function} onCreateLayout
  * @param {Function} onLogout
  */
@@ -20,6 +32,9 @@ export default function Sidebar({
   pageMap,
   layouts,
   selectedId,
+  types,
+  selectedType,
+  canCreateType,
   onCreateLayout,
   onLogout,
 }) {
@@ -61,13 +76,49 @@ export default function Sidebar({
         ))}
       </NavGroup>
 
-      <button
-        type="button"
-        onClick={onLogout}
-        className="mt-auto self-start text-ink-muted hover:text-ink hover:underline"
-      >
-        Log out
-      </button>
+      {types && (
+        <NavGroup
+          label="Content types"
+          action={
+            canCreateType && (
+              <Link
+                to="/types/new"
+                aria-label="New content type"
+                title="New content type"
+                className="hover:text-ink"
+              >
+                <PlusCircleIcon className="size-4" />
+              </Link>
+            )
+          }
+        >
+          {selectedType === 'new' && <NavItem to="/types/new" label="New block" selected />}
+          {sortTypes(types).map((type) => (
+            <NavItem
+              key={type.name}
+              to={`/types/${type.name}`}
+              label={type.schema.label || type.name}
+              selected={type.name === selectedType}
+            >
+              {type.entryType !== 'block' && (
+                <span className="shrink-0 text-xs font-normal text-ink-muted">built in</span>
+              )}
+            </NavItem>
+          ))}
+        </NavGroup>
+      )}
+
+      <div className="mt-auto flex flex-col items-start gap-2 text-ink-muted">
+        <NavLink
+          to="/docs"
+          className="hover:text-ink hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+        >
+          Docs
+        </NavLink>
+        <button type="button" onClick={onLogout} className="hover:text-ink hover:underline">
+          Log out
+        </button>
+      </div>
     </nav>
   );
 }

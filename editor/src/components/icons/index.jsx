@@ -205,6 +205,16 @@ export function PlusCircleIcon({ className = '' }) {
   );
 }
 
+export function InfoIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <circle cx="10" cy="10" r="9.5" />
+      <path d="M10 9v5.5" strokeWidth="1.5" />
+      <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export function MenuIcon({ className = '' }) {
   return (
     <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" className={className} aria-hidden="true">

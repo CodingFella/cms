@@ -7,6 +7,7 @@
 
 import { describe, it, beforeAll, afterAll, expect } from 'vitest';
 
+import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +22,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../../../../');
 const TEST_DB = '../data/test-auth-middleware.db';
 
-let app;
+let server;
 let testUser;
 let testSession;
 
@@ -48,10 +49,13 @@ beforeAll(async () => {
 
   testSession = createSession(testUser.id);
 
-  app = createApp({ contentDir: '' });
+  // One server for the whole file, on an exact address (see types.test.js).
+  server = createApp({ contentDir: '' }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
 });
 
 afterAll(() => {
+  server.close();
   if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
 });
 
@@ -62,7 +66,7 @@ afterAll(() => {
 describe('requireAuth middleware', () => {
   // "Set the session cookie in a curl request to /editor/entries/hero. Verify the request succeeds."
   it('allows request with valid session cookie', async () => {
-    const res = await request(app)
+    const res = await request(server)
       .get('/editor/entries/hero')
       .set('Cookie', `session=${testSession.id}`);
 
@@ -72,7 +76,7 @@ describe('requireAuth middleware', () => {
   // phase-3-plan.md Step 3 verify:
   // "Remove the cookie — verify 401."
   it('rejects request with no cookie', async () => {
-    const res = await request(app).get('/editor/entries/hero');
+    const res = await request(server).get('/editor/entries/hero');
 
     expect(res.status).toBe(401);
     expect(res.body.error).toBe('Not authenticated');
@@ -89,7 +93,7 @@ describe('requireAuth middleware', () => {
       expiredSession.id,
     ]);
 
-    const res = await request(app)
+    const res = await request(server)
       .get('/editor/entries/hero')
       .set('Cookie', `session=${expiredSession.id}`);
 
@@ -98,7 +102,7 @@ describe('requireAuth middleware', () => {
   });
 
   it('rejects request with invalid session id', async () => {
-    const res = await request(app)
+    const res = await request(server)
       .get('/editor/entries/hero')
       .set('Cookie', 'session=ses_bogus_id');
 
@@ -114,7 +118,7 @@ describe('requireAuth middleware', () => {
 describe('requireRole middleware', () => {
   it('allows request when user has required role', async () => {
     // testUser is admin, which should have access to everything
-    const res = await request(app)
+    const res = await request(server)
       .get('/editor/entries/hero')
       .set('Cookie', `session=${testSession.id}`);
 
@@ -133,7 +137,7 @@ describe('requireRole middleware', () => {
 
     // Viewers can read but cannot approve entries
     // This test depends on your editor routes having requireRole on approve
-    const res = await request(app)
+    const res = await request(server)
       .post('/editor/entries/hero/fake-id/approve')
       .set('Cookie', `session=${viewerSession.id}`);
 
@@ -150,7 +154,7 @@ describe('requireRole middleware', () => {
 
 describe('public routes', () => {
   it('/api routes do not require auth', async () => {
-    const res = await request(app).get('/api/pages');
+    const res = await request(server).get('/api/pages');
 
     expect(res.status).not.toBe(401);
   });
@@ -160,9 +164,9 @@ describe('public routes', () => {
 // Previews show drafts, so they are for signed-in users only.
 describe('/preview routes', () => {
   it.each(['/preview/page/fake-id', '/preview/hero/fake-id'])('%s requires auth', async (url) => {
-    expect((await request(app).get(url)).status).toBe(401);
+    expect((await request(server).get(url)).status).toBe(401);
 
-    const signedIn = await request(app).get(url).set('Cookie', `session=${testSession.id}`);
+    const signedIn = await request(server).get(url).set('Cookie', `session=${testSession.id}`);
     expect(signedIn.status).toBe(404);
   });
 });
@@ -180,7 +184,7 @@ describe('Auth API', () => {
 
   it('full login → me → logout flow', async () => {
     // Login
-    const loginRes = await request(app)
+    const loginRes = await request(server)
       .post('/auth/login')
       .send({ email: 'auth-flow@test.com', password: 'password123' });
 
@@ -193,7 +197,7 @@ describe('Auth API', () => {
     expect(cookie).toContain('HttpOnly');
 
     // Check session
-    const meRes = await request(app)
+    const meRes = await request(server)
       .get('/auth/me')
       .set('Cookie', cookie);
 
@@ -201,14 +205,14 @@ describe('Auth API', () => {
     expect(meRes.body.user.email).toBe('auth-flow@test.com');
 
     // Logout
-    const logoutRes = await request(app)
+    const logoutRes = await request(server)
       .post('/auth/logout')
       .set('Cookie', cookie);
 
     expect(logoutRes.status).toBe(200);
 
     // Session should be dead now
-    const afterLogout = await request(app)
+    const afterLogout = await request(server)
       .get('/auth/me')
       .set('Cookie', cookie);
 
@@ -221,7 +225,7 @@ describe('Auth API', () => {
   });
 
   it('returns 401 for invalid credentials', async () => {
-    const res = await request(app)
+    const res = await request(server)
       .post('/auth/login')
       .send({ email: 'auth-flow@test.com', password: 'wrongpassword' });
 
@@ -230,7 +234,7 @@ describe('Auth API', () => {
   });
 
   it('returns 401 for nonexistent email', async () => {
-    const res = await request(app)
+    const res = await request(server)
       .post('/auth/login')
       .send({ email: 'nobody@test.com', password: 'password123' });
 

@@ -5,10 +5,10 @@ import { ChevronRight } from '@/components/icons';
 import { getDisplayStatus } from '@/utils/status';
 
 /**
- * NavItem - one page or layout in the sidebar.
+ * NavItem - one page, layout or content type in the sidebar.
  *
  * @param {string}    to         - Editor route
- * @param {Object}    entry      - For the "not published" dot
+ * @param {Object}    [entry]    - For the "not published" dot; content types have none
  * @param {string}    label
  * @param {boolean}   selected
  * @param {number}    [depth=0]  - Tree depth, for indentation
@@ -26,7 +26,7 @@ export default function NavItem({
   onToggle,
   children,
 }) {
-  const status = getDisplayStatus(entry);
+  const status = entry && getDisplayStatus(entry);
 
   return (
     <div
@@ -58,7 +58,7 @@ export default function NavItem({
       >
         <span className="truncate">{label}</span>
         {children}
-        {status.letter !== 'P' && (
+        {status && status.letter !== 'P' && (
           <span
             className={`size-1.5 shrink-0 rounded-full ${status.bg}`}
             role="img"

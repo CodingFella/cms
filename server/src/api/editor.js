@@ -2,7 +2,7 @@
 
 import { Router } from 'express';
 import { requireRole } from '../middleware/auth.js';
-import { hasType, getAllTypes } from '../types/registry.js';
+import { hasType } from '../types/registry.js';
 import {
   createEntry,
   getEntry,
@@ -158,17 +158,6 @@ router.delete('/entries/:contentType/:id', canEdit, (req, res) => {
     }
     return sendModelError(res, err);
   }
-});
-
-// GET /editor/types — list all content types with schemas
-router.get('/types', (req, res) => {
-  const types = getAllTypes().map((t) => ({
-    id: t.id,
-    name: t.name,
-    entryType: t.entryType,
-    schema: t.schema,
-  }));
-  res.json({ data: types });
 });
 
 export default router;

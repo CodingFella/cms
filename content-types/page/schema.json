@@ -3,7 +3,10 @@
   "label": "Page",
   "entryType": "page",
   "description": "A URL-bearing page on the site.",
-  "slug": { "source": "title", "editable": true },
+  "slug": {
+    "source": "title",
+    "editable": true
+  },
   "display": {
     "title": "title",
     "list": ["title", "path", "status"]

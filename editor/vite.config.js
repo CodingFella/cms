@@ -25,6 +25,8 @@ export default defineConfig({
     globals: true,
   },
   server: {
+    // The editor imports the notes in docs/, which is outside its own folder.
+    fs: { allow: [__dirname, path.resolve(__dirname, '../docs')] },
     proxy: {
       '/auth': 'http://localhost:3000',
       '/editor': 'http://localhost:3000',

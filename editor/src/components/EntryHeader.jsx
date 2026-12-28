@@ -1,6 +1,7 @@
 // editor/src/components/EntryHeader.jsx
 
 import { useState } from 'react';
+import { titleInputClass } from '@/components/fields/styles';
 
 /**
  * EntryHeader - the editable title. Generic over pages and layouts.
@@ -48,7 +49,7 @@ export default function EntryHeader({ entry, titleField, placeholder, onSaveFiel
         onKeyDown={handleTitleKeyDown}
         placeholder={placeholder}
         aria-label="Title"
-        className="w-full border-b border-transparent bg-transparent text-[32px] font-medium leading-10 outline-none placeholder:text-ink-faint hover:border-line-control focus:border-ink"
+        className={titleInputClass}
       />
     </div>
   );

@@ -3,7 +3,7 @@
 /**
  * BooleanField - toggle switch for true/false values.
  */
-export function BooleanField({ name, schema, value = false, onChange, error }) {
+export function BooleanField({ name, schema, value = false, onChange, error, disabled }) {
   const { label, description } = schema;
   const fieldId = `field-${name}`;
 
@@ -15,8 +15,9 @@ export function BooleanField({ name, schema, value = false, onChange, error }) {
           type="button"
           role="switch"
           aria-checked={!!value}
+          disabled={disabled}
           onClick={() => onChange(!value)}
-          className={`relative h-5 w-8.5 shrink-0 rounded-full transition-colors
+          className={`relative h-5 w-8.5 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50
             ${value ? 'bg-ink' : 'bg-line-strong'}`}
         >
           <span

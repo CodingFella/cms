@@ -1,9 +1,9 @@
 // editor/src/components/blocks/BlockPicker.jsx
 
-import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import BlockThumbnail from '@/components/blocks/BlockThumbnail';
 import { CloseIcon } from '@/components/icons';
+import { useModalFocus } from '@/hooks/useModalFocus';
 
 /**
  * BlockPicker - drawer of the block types allowed in a composition.
@@ -19,30 +19,7 @@ export default function BlockPicker({ allowedTypes, byName, onSelect, onClose })
     .map((name) => byName[name])
     .filter(Boolean);
 
-  // Move focus into the drawer, and back to the opener when it closes.
-  const drawerRef = useRef(null);
-  useEffect(() => {
-    const opener = document.activeElement;
-    drawerRef.current.focus();
-    return () => opener?.focus?.();
-  }, []);
-
-  function handleKeyDown(e) {
-    if (e.key === 'Escape') onClose();
-    if (e.key !== 'Tab') return;
-    // Keep Tab inside the drawer; the page behind it is covered.
-    const stops = drawerRef.current.querySelectorAll('button');
-    const first = stops[0];
-    const last = stops[stops.length - 1];
-    const active = document.activeElement;
-    if (e.shiftKey && (active === first || active === drawerRef.current)) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && active === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  }
+  const modal = useModalFocus(onClose);
 
   return createPortal(
     <div
@@ -50,12 +27,10 @@ export default function BlockPicker({ allowedTypes, byName, onSelect, onClose })
       onClick={onClose}
     >
       <div
-        ref={drawerRef}
+        {...modal}
         role="dialog"
         aria-modal="true"
         aria-labelledby="block-picker-title"
-        tabIndex={-1}
-        onKeyDown={handleKeyDown}
         onClick={(e) => e.stopPropagation()}
         className="flex-1 animate-drawer-in overflow-y-auto border-l border-line bg-white px-15 pb-15 pt-12.5 shadow-2xl outline-none"
       >

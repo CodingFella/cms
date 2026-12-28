@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/index.js",
+    "dev": "CMS_EDIT_TYPES=1 node --watch src/index.js",
     "start": "NODE_ENV=production node src/index.js",
     "test": "vitest run",
     "test:watch": "vitest"

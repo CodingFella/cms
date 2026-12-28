@@ -53,10 +53,10 @@ export function ArrayField({ name, schema, value = [], onChange, error }) {
 
   function addItem() {
     if (maxItems && items.length >= maxItems) return;
-    // New empty item with default values from each sub-field
+    // Only sub-fields with a default: '' isn't a valid number, toggle or list
     const blank = {};
     for (const [fieldName, fieldSchema] of Object.entries(itemFields)) {
-      blank[fieldName] = fieldSchema.default ?? '';
+      if (fieldSchema.default !== undefined) blank[fieldName] = fieldSchema.default;
     }
     onChange([...items, blank]);
   }

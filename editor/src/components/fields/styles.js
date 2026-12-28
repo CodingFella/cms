@@ -11,5 +11,9 @@ export function controlClass(error) {
 
 /** A single-line control: text, number and date inputs, and selects. */
 export function inputClass(error) {
-  return `${controlClass(error)} h-10 px-3.75 outline-none placeholder:text-ink-faint disabled:bg-panel disabled:text-ink-faint`;
+  return `${controlClass(error)} h-10 px-3.75 outline-none placeholder:text-ink-faint disabled:bg-panel disabled:text-ink-muted`;
 }
+
+/** The large title at the top of a page, layout or content type. */
+export const titleInputClass =
+  'w-full border-b border-transparent bg-transparent text-[32px] font-medium leading-10 outline-none placeholder:text-ink-faint enabled:hover:border-line-control focus:border-ink';

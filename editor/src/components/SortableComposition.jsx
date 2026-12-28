@@ -1,11 +1,9 @@
 // editor/src/components/SortableComposition.jsx
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 import { DragDropProvider, DragOverlay } from '@dnd-kit/react';
-import { PointerSensor, KeyboardSensor, PointerActivationConstraints } from '@dnd-kit/dom';
-import { closestCenter } from '@dnd-kit/collision';
-import { useSortable, isSortable } from '@dnd-kit/react/sortable';
-import { OptimisticSortingPlugin } from '@dnd-kit/dom/sortable';
+import { useSortable } from '@dnd-kit/react/sortable';
+import { pinnedPlugins, useSortableList } from '@/hooks/useSortableList';
 import { DragHandle } from '@/components/icons';
 import DropLine from '@/components/DropLine';
 import StatusBadge from '@/components/StatusBadge';
@@ -13,40 +11,6 @@ import EntryCard from '@/components/blocks/EntryCard';
 
 // Sentinel id for the layout's page-content slot (a sortable row, not a block).
 export const SLOT_ID = '__slot__';
-
-// Drop the sliding "optimistic" reorder: the picked-up block stays pinned in
-// place (as the "original spot" marker) and a drop line shows where it lands,
-// instead of the whole list reshuffling under the cursor.
-const pinnedPlugins = (defaults) =>
-  defaults.filter((p) => p !== OptimisticSortingPlugin);
-
-// Array move helper (the new packages rely on standard state updates instead of
-// exporting arrayMove).
-function arrayMove(array, oldIndex, newIndex) {
-  const result = [...array];
-  const [removed] = result.splice(oldIndex, 1);
-  result.splice(newIndex, 0, removed);
-  return result;
-}
-
-// Which edge (if any) of row `i` shows the drop line, given the source's index
-// `from` and the hovered index `over`. The block lands in the hovered row's
-// slot (arrayMove(items, from, over)), so the line sits after the hovered row
-// when moving down and before it when moving up.
-function dropEdgeFor(i, from, over) {
-  if (from == null || over == null || over === from || i !== over) return null;
-  return over > from ? 'bottom' : 'top';
-}
-
-if (import.meta.env?.DEV) {
-  console.assert(dropEdgeFor(3, 1, 3) === 'bottom', 'dropEdge: move down → bottom of hovered');
-  console.assert(dropEdgeFor(1, 3, 1) === 'top', 'dropEdge: move up → top of hovered');
-  console.assert(dropEdgeFor(2, 1, 3) === null, 'dropEdge: non-boundary row → none');
-  console.assert(dropEdgeFor(1, 1, 1) === null, 'dropEdge: no move → none');
-  // arrayMove target index equals the hovered index in both directions.
-  console.assert(JSON.stringify(arrayMove([0, 1, 2, 3], 1, 3)) === '[0,2,3,1]', 'arrayMove down');
-  console.assert(JSON.stringify(arrayMove([0, 1, 2, 3], 3, 1)) === '[0,3,1,2]', 'arrayMove up');
-}
 
 // Compact card shown under the pointer while dragging (dnd-kit DragOverlay).
 // It replaces the full-size block so tall, expanded blocks don't lug their whole
@@ -175,27 +139,9 @@ export default function SortableComposition({
   onBlockSaved,
   onRemoveBlock,
 }) {
-  // The item currently being dragged. Doubles as the "rearrange mode" flag
-  // (drives the ghost overlay + collapsing expanded blocks).
-  const [activeItem, setActiveItem] = useState(null);
-  // Index of the row the pointer is hovering during a drag (in `items` space);
-  // the drop line renders at its edge and the block lands in its slot.
-  const [overIndex, setOverIndex] = useState(null);
   // The dropped block's DOM node, held until the reorder save re-renders the
   // list, then scrolled into view so the user sees where it landed.
   const dropScrollRef = useRef(null);
-
-  const sensors = useMemo(
-    () => [
-      PointerSensor.configure({
-        activationConstraints: [
-          new PointerActivationConstraints.Distance({ value: 4 }),
-        ],
-      }),
-      KeyboardSensor,
-    ],
-    [],
-  );
 
   // After a reorder saves and the list re-renders in its new order, bring the
   // dropped block into view (no-op if it's already visible) and flash it so the
@@ -219,58 +165,24 @@ export default function SortableComposition({
     return () => clearTimeout(t);
   }, [orderSignal]);
 
-  // Index of the pinned "original spot" during a drag (null when not dragging).
-  const fromIndex = activeItem
-    ? items.findIndex((it) => it.id === activeItem.id)
-    : null;
-
-  function handleDragStart(event) {
-    const source = event.operation?.source;
-    setOverIndex(null);
-    if (source) setActiveItem(items.find((it) => it.id === source.id) || null);
-  }
-
-  // Track the hovered row so the drop line follows the pointer. With optimistic
-  // sorting off, the target droppable's index is its static index in `items`.
-  function handleDragOver(event) {
-    const target = event.operation?.target;
-    setOverIndex(target && isSortable(target) ? target.sortable.index : null);
-  }
-
-  function handleDragEnd(event) {
-    const over = overIndex;
-    const active = activeItem;
-    setActiveItem(null);
-    setOverIndex(null);
-    if (event.canceled || !active || over == null) return;
-
-    const from = items.findIndex((it) => it.id === active.id);
-    if (from < 0 || over === from) return;
-
+  // `activeItem` doubles as the "rearrange mode" flag (drives the ghost overlay
+  // and collapses expanded blocks).
+  const { activeItem, dropEdge, providerProps } = useSortableList(items, (moved, element) => {
     // Hold the dropped node so the post-save effect can scroll it into view.
-    dropScrollRef.current = event.operation?.source?.element ?? null;
-
-    // The block lands in the hovered row's slot; parent rebuilds its own payload.
-    onReorder?.(arrayMove(items, from, over));
-  }
+    dropScrollRef.current = element;
+    onReorder?.(moved); // parent rebuilds its own payload
+  });
 
   return (
-    <DragDropProvider
-      sensors={sensors}
-      collisionDetector={closestCenter}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDragEnd={handleDragEnd}
-    >
+    <DragDropProvider {...providerProps}>
       <div className="flex flex-col gap-2.5">
         {items.map((item, idx) => {
-          const dropEdge = dropEdgeFor(idx, fromIndex, overIndex);
           return item.kind === 'slot' ? (
             <SortableSlot
               key={item.id}
               index={idx}
               dragActive={!!activeItem}
-              dropEdge={dropEdge}
+              dropEdge={dropEdge(idx)}
             />
           ) : (
             <SortableBlock
@@ -280,7 +192,7 @@ export default function SortableComposition({
               number={items.slice(0, idx + 1).filter((it) => it.kind === 'block').length}
               byId={byId}
               dragActive={!!activeItem}
-              dropEdge={dropEdge}
+              dropEdge={dropEdge(idx)}
               onBlockSaved={onBlockSaved}
               onRemoveBlock={onRemoveBlock}
             />

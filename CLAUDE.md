@@ -20,20 +20,21 @@ server/          Express backend, rendering pipeline, SQLite (better-sqlite3)
     db/          connection, migrations
     models/      entries, users, sessions, pages (data access)
     pipeline/    composition, page, driver, renderer, context, helpers
-    types/       content type registry + loader
-    api/         editor, auth, public, preview routes
+    types/       content type registry, loader, and writer (saves from the type editor)
+    api/         editor, types, auth, public, preview routes
     middleware/  auth
     cli/         create-admin
     seed.js
 content-types/   one folder per type: schema.json, driver.js, template.hbs, AGENTS.md
                  (some also have component.js for client-side Lit behavior)
 assets/css/      public-site CSS (served statically; NOT the editor's styles)
+docs/            general notes for people using the CMS, shown at /docs in the editor
 editor/          React + Vite editor SPA
   src/
     contexts/    AuthContext
     hooks/       all stateful logic lives here
     pages/       route-level components (CompositionEditor, EditorLayout, LoginPage, *Section)
-    components/  presentational: document/, nav/, blocks/, fields/, etc.
+    components/  presentational: document/, nav/, blocks/, fields/, types/, etc.
     utils/       status.js
 ```
 
@@ -264,6 +265,39 @@ Storage is unchanged: `body` is still a list of block entries.
   Tests that render `CompositionEditor` need `createMemoryRouter`.
 - **Don't name two files the same apart from case** (`PageDocument.jsx`, `pageDocument.js`): macOS resolves both to one.
 
+## Content type editor
+
+Admins and developers create block types and edit all types at `/types` (`pages/TypeEditor.jsx`, `hooks/useTypeEditor.js`, `components/types/`).
+Saving writes the files in `content-types/<name>/`, so the files stay the source of truth.
+
+- **It only works locally.**
+  The server accepts changes only with `CMS_EDIT_TYPES=1`, which only `npm run dev` sets.
+  Everywhere else types are read-only: edit locally, commit, deploy.
+- **`driver.js` is generated once and never edited in the browser**, because it is code the server runs.
+- **A block shows up in the block picker only if a parent's `allowedTypes` lists it.**
+  "Used in" on the Settings tab edits those lists in the parents' `schema.json`.
+- **A saved field's key and type are fixed, and so is a type's name.**
+  Stored content is found by them.
+  A new field also can't reuse a key that stored content already holds: old plain text could become richText and render unsanitized.
+- **`lockedFields` in `types/schemaRules.js` names the fields the code depends on.**
+  Add to it when code starts relying on another field of page, layout, container or the page's text type.
+- **Removing a field keeps its stored values.**
+  The impact check warns first, counting only entries in the local database.
+- **Saves send a `version`**, a hash of the files, so a stale save gets a 409 instead of overwriting a hand edit.
+- **Schemas are written in one format** by `formatSchema`, and a test checks that the repo's schemas already match it.
+  This keeps diffs small.
+- **The draft is a list of fields with ids** (`utils/typeDraft.js`), not an object keyed by name, which couldn't hold a field that has no key yet.
+- **A new type's template and AI guide follow its fields until edited by hand** (`utils/typeStarter.js`).
+- **`TYPE_ROLES` in `EditorLayout.jsx` mirrors `TYPE_EDITOR_ROLES` in `api/types.js`.**
+  If you change one, change both.
+
+## Docs
+
+Each Markdown file in `docs/` is a note in the editor's Docs section, linked above "Log out".
+Start it with a `# Title` line; `utils/docs.js` picks it up by itself.
+The files are built into the editor, so a deployed editor shows a changed note after its next build.
+The read-only banner on content types links to `docs/content-types.md`, so keep that file name.
+
 ## Side-by-side preview
 
 The Preview button opens a live preview beside the page document (`components/preview/`), modelled on Payload.
@@ -282,6 +316,7 @@ The Preview button opens a live preview beside the page document (`components/pr
 
 ## Layout editor drag-and-drop (dnd-kit v0.5)
 
+The drag state lives in `hooks/useSortableList.js`, shared by `SortableComposition` and the type editor's `FieldList`.
 `SortableComposition` (used by `LayoutCanvas`; pages use the page document's own dragging) reorders blocks with the **experimental `@dnd-kit` v0.5** packages
 (`@dnd-kit/react`, `/dom`, `/collision`, `/react/sortable`) — a different API from
 the classic v6 most docs describe. Sharp edges we hit:
@@ -308,7 +343,7 @@ the classic v6 most docs describe. Sharp edges we hit:
 - The sortable list is blocks **plus a slot sentinel** (`__slot__`); reorders rebuild
   both `composition` and `slotPosition` from the moved array.
 - **Check drag *feel* in a real browser** if the session has a browser tool, and say so if it doesn't.
-  The reorder/edge math also carries a DEV `console.assert` self-check in `SortableComposition`.
+  The reorder/edge math is in `utils/sorting.js`, with tests.
 
 ## Don't "fix" these (intentional)
 
