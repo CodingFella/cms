@@ -92,7 +92,7 @@ Expected failure modes are part of the test: no cookie on `/editor/*` → 401;
 wrong role on a mutation → 403; deleting a referenced layout → 409; bad
 credentials → 401 with a generic message.
 
-**Preview** (unauthenticated by design): `GET /preview/page/:id` renders
+**Preview** (needs a session cookie, 401 without): `GET /preview/page/:id` renders
 drafts; the live site renders only approved revisions. A change that shows in
 preview but not live usually means the entry was never approved - that's
 correct behavior, not a bug.

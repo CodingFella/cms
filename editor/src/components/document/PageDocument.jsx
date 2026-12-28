@@ -13,17 +13,17 @@ import BlockPicker from '@/components/blocks/BlockPicker';
  * PageDocument - the page body as one rich text editor, with content-type
  * blocks embedded in it. See usePageDocument for how it is stored.
  *
- * @param {Object}   ref           - Receives { save }
+ * @param {Object}   ref           - Receives { save, readDraft }
  * @param {Function} onDirtyChange - (dirty) => void
  * Other props are those of usePageDocument.
  */
 export default function PageDocument({ ref, onDirtyChange, ...props }) {
   const { page, byId, byName, editable } = props;
-  const { editor, allowedTags, slash, updateSlash, dirty, save, addBlockAtEnd, context } =
+  const { editor, allowedTags, slash, updateSlash, dirty, save, readDraft, addBlockAtEnd, context } =
     usePageDocument(props);
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  useImperativeHandle(ref, () => ({ save }));
+  useImperativeHandle(ref, () => ({ save, readDraft }));
 
   useEffect(() => {
     onDirtyChange(dirty);

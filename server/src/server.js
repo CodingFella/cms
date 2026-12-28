@@ -25,7 +25,7 @@ export function createApp(siteConfig) {
   app.use('/assets', express.static(path.join(PROJECT_ROOT, 'assets')));
   app.use('/auth', authRoutes);
   app.use('/editor', requireAuth, editorRoutes);
-  app.use('/preview', createPreviewRouter(siteConfig));
+  app.use('/preview', requireAuth, createPreviewRouter(siteConfig));
 
   app.use('/', createPublicRouter(siteConfig)); // last — catch-all
 

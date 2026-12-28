@@ -220,3 +220,46 @@ export function CloseIcon({ className = '' }) {
     </svg>
   );
 }
+
+export function FitWidthIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <path d="M1.5 8h13M4.5 5l-3 3 3 3M11.5 5l3 3-3 3" />
+    </svg>
+  );
+}
+
+export function DesktopIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <rect x="1.5" y="2.5" width="13" height="8.5" rx="1" />
+      <path d="M5 13.5h6M8 11v2.5" />
+    </svg>
+  );
+}
+
+export function TabletIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <rect x="3" y="1.5" width="10" height="13" rx="1" />
+      <path d="M7 12.5h2" />
+    </svg>
+  );
+}
+
+export function PhoneIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <rect x="4.5" y="1.5" width="7" height="13" rx="1" />
+      <path d="M7.2 12.5h1.6" />
+    </svg>
+  );
+}
+
+export function ExternalLinkIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <path d="M13.5 9v3.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1H7M13.5 2.5l-6 6M10 2.5h3.5V6" />
+    </svg>
+  );
+}

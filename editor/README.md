@@ -81,5 +81,7 @@ src/
 
 ## Preview vs. live
 
-- **Preview** (button in the breadcrumb) opens `/preview/page/:id` — the page rendered with your current *draft* edits.
+- **Preview** shows the page beside the editor and updates as you type, before you save.
+  Its toolbar switches between screen sizes and opens the last saved draft in a new tab.
+  On narrow windows, the button opens that tab instead.
 - **Live** is the public path (e.g. http://localhost:3000/about) — the last *approved* version, what visitors see.

@@ -14,7 +14,10 @@ import { formatTimeAgo } from '@/utils/time';
  *
  * @param {Object}   status       - From getCompositionStatus
  * @param {string}   [lastSavedAt] - ISO timestamp of the most recent save
- * @param {string}   [previewUrl] - Draft preview; omit to hide the button
+ * @param {string}   [previewUrl] - Draft preview in a new tab; omit to hide.
+ *   With `onTogglePreview`, only used where the side-by-side one doesn't fit
+ * @param {boolean}  [previewOpen]
+ * @param {Function} [onTogglePreview] - Open or close the side-by-side preview
  * @param {boolean}  dirty        - There are unsaved changes
  * @param {boolean}  saving
  * @param {Function} [onSave]     - Omit when nothing here is saved as a whole
@@ -29,6 +32,8 @@ export default function EntryActions({
   status,
   lastSavedAt,
   previewUrl,
+  previewOpen,
+  onTogglePreview,
   dirty,
   saving,
   onSave,
@@ -49,7 +54,7 @@ export default function EntryActions({
   }, []);
 
   return (
-    <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-5 border-b border-line bg-white px-15 whitespace-nowrap">
+    <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-5 border-b border-line bg-white px-(--gutter) whitespace-nowrap">
       <div className="flex items-center gap-1.5">
         <span className="text-ink-muted">Status:</span>
         <StatusBadge status={status} />
@@ -68,8 +73,24 @@ export default function EntryActions({
             {saveError || approveError}
           </p>
         )}
+        {onTogglePreview && (
+          <Button
+            variant="secondary"
+            onClick={onTogglePreview}
+            aria-pressed={previewOpen}
+            className={`max-lg:hidden ${previewOpen ? 'bg-panel-active' : ''}`}
+          >
+            Preview
+          </Button>
+        )}
         {previewUrl && (
-          <Button variant="secondary" href={previewUrl} target="_blank" rel="noopener">
+          <Button
+            variant="secondary"
+            href={previewUrl}
+            target="_blank"
+            rel="noopener"
+            className={onTogglePreview ? 'lg:hidden' : ''}
+          >
             Preview
           </Button>
         )}

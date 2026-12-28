@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePageTree } from '@/hooks/usePageTree';
 import { useLayoutList } from '@/hooks/useLayoutList';
 import { useCreateLayout } from '@/hooks/useCreateLayout';
+import { usePreviewPanel } from '@/hooks/usePreviewPanel';
 import Sidebar from '@/components/Sidebar';
 import { MenuIcon } from '@/components/icons';
 
@@ -16,6 +17,7 @@ import { MenuIcon } from '@/components/icons';
  */
 export default function EditorLayout() {
   const [navOpen, setNavOpen] = useState(true);
+  const preview = usePreviewPanel();
   const { id } = useParams();
   const { logout } = useAuth();
   const { roots, pageMap, refresh: refreshPages } = usePageTree();
@@ -46,8 +48,11 @@ export default function EditorLayout() {
         />
       )}
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        <Outlet context={{ pageMap, refreshPages, refreshLayouts }} />
+      <main
+        data-nav={navOpen ? 'open' : 'closed'}
+        className="group/shell flex min-w-0 flex-1 flex-col"
+      >
+        <Outlet context={{ pageMap, refreshPages, refreshLayouts, preview }} />
       </main>
     </div>
   );

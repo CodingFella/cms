@@ -17,8 +17,9 @@ import PageDocument from '@/components/document/PageDocument';
  * @param {Object}   page          - The page entry
  * @param {Array}    blocks        - Resolved body blocks [{ id, span, entry }]
  * @param {boolean}  blocksLoading
- * @param {Object}   documentRef   - Receives the document's { save }
+ * @param {Object}   documentRef   - Receives the document's { save, readDraft }
  * @param {Function} onDirtyChange - (dirty) => void
+ * @param {Function} onEdit        - Called on every edit, saved or not
  * @param {Function} onPageSaved   - (updatedPage) => void
  * @param {Function} onBlockSaved  - (blockId, updatedEntry) => void
  */
@@ -28,6 +29,7 @@ export default function CompositionCanvas({
   blocksLoading,
   documentRef,
   onDirtyChange,
+  onEdit,
   onPageSaved,
   onBlockSaved,
 }) {
@@ -73,6 +75,7 @@ export default function CompositionCanvas({
         // Mirrors the server's canEdit gate: every role but viewer can edit.
         editable={user?.role !== 'viewer'}
         onDirtyChange={onDirtyChange}
+        onEdit={onEdit}
         onPageSaved={onPageSaved}
         onBlockSaved={onBlockSaved}
       />

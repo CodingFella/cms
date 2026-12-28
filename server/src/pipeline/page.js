@@ -10,10 +10,14 @@ import { runDriver } from './driver.js';
 /**
  * @param {import("../models/entries").Entry} pageEntry
  * @param {object} siteConfig
+ * @param {string} mode - 'live' | 'preview'
+ * @param {Map<string, import("../models/entries").Entry>} [drafts] - Unsaved
+ *   blocks by id, rendered in place of the stored ones. Preview only; their
+ *   fields must already be sanitized.
  * @returns {string} Full HTML document
  */
-export function renderPage(pageEntry, siteConfig, mode) {
-  const context = buildContext(pageEntry, siteConfig, mode);
+export function renderPage(pageEntry, siteConfig, mode, drafts) {
+  const context = { ...buildContext(pageEntry, siteConfig, mode), drafts };
   const layout = resolveLayout(pageEntry, mode);
   const bodyHtml = renderCompositionGrid(pageEntry.fields.body || [], context);
 

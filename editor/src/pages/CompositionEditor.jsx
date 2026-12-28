@@ -15,6 +15,7 @@ import EntryHeader from '@/components/EntryHeader';
 import CompositionCanvas from '@/components/CompositionCanvas';
 import LayoutCanvas from '@/components/LayoutCanvas';
 import EntryActions from '@/components/EntryActions';
+import PreviewPanel from '@/components/preview/PreviewPanel';
 import Breadcrumb from '@/components/nav/Breadcrumb';
 import { getPagePath } from '@/hooks/usePageTree';
 import { ReferenceField } from '@/components/fields/ReferenceField';
@@ -52,12 +53,14 @@ const EDITOR_CONFIG = {
  * domain-specific middle to CompositionCanvas (page) or LayoutCanvas (layout).
  *
  * Props: kind ('page' | 'layout'), onChanged (refresh the owning list).
- * Page-only: pageMap (for the breadcrumb).
+ * Page-only: pageMap (for the breadcrumb), preview (from usePreviewPanel; omit
+ * for no side-by-side preview).
  */
 export default function CompositionEditor({
   kind,
   onChanged,
   pageMap = {},
+  preview,
 }) {
   const cfg = EDITOR_CONFIG[kind];
   const { id } = useParams();
@@ -83,6 +86,7 @@ export default function CompositionEditor({
   // The page document holds unsaved work and saves it on request. Layouts save
   // block by block, so they never set `dirty`.
   const documentRef = useRef(null);
+  const previewRef = useRef(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
@@ -202,10 +206,16 @@ export default function CompositionEditor({
     })),
     { label: title },
   ];
+  const previewOpen = !!preview?.open;
   const hasLive = ['P', 'M'].includes(getDisplayStatus(entry).letter);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    // --gutter is the side padding shared by everything in the editor column
+    <div
+      className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${
+        previewOpen ? '[--gutter:3.75rem] lg:[--gutter:2.75rem]' : '[--gutter:3.75rem]'
+      }`}
+    >
       <Breadcrumb items={crumbs} />
       <EntryHeader
         entry={entry}
@@ -217,6 +227,8 @@ export default function CompositionEditor({
         status={getCompositionStatus(entry, blocks.map((b) => b.entry))}
         lastSavedAt={lastSavedAt}
         previewUrl={kind === 'page' ? `/preview/page/${id}` : undefined}
+        previewOpen={previewOpen}
+        onTogglePreview={preview?.toggle}
         dirty={dirty}
         saving={saving}
         onSave={kind === 'page' && user?.role !== 'viewer' ? handleSave : undefined}
@@ -228,85 +240,105 @@ export default function CompositionEditor({
         onDelete={onDelete}
       />
 
-      <div className="flex flex-1 flex-col xl:flex-row">
-        <div className="min-w-0 flex-1 px-15 py-7.5 xl:pr-7.5">
-          {kind === 'page' ? (
-            <CompositionCanvas
-              page={entry}
-              blocks={blocks}
-              blocksLoading={blocksLoading}
-              documentRef={documentRef}
-              onDirtyChange={setDirty}
-              onPageSaved={setEntry}
-              onBlockSaved={updateBlock}
-            />
-          ) : (
-            <LayoutCanvas
-              layout={entry}
-              blocks={blocks}
-              blocksLoading={blocksLoading}
-              schema={schema}
-              byId={byId}
-              byName={byName}
-              onBlockSaved={updateBlock}
-              onLayoutSaved={(updated) => {
-                setEntry(updated);
-                onChanged?.();
-              }}
-              onReorder={({ composition, slotPosition }) =>
-                handleSaveFields({ composition, slotPosition })
-              }
-            />
-          )}
-        </div>
-
-        <aside
-          aria-label={kind === 'page' ? 'Page settings' : 'Layout settings'}
-          className="order-first flex shrink-0 flex-col gap-5 border-b border-line px-15 py-7.5 xl:order-none xl:w-85 xl:border-b-0 xl:border-l xl:pl-7.5"
+      {/* Must not shrink, or the sticky preview runs out of room to stick in. */}
+      <div className="flex flex-[1_0_auto] items-start">
+        <div
+          className={`flex min-w-0 flex-1 flex-col self-stretch ${previewOpen ? '' : 'xl:flex-row'}`}
         >
-          {kind === 'page' ? (
-            <>
-              <div className="flex flex-col gap-1.25">
-                <span>Path</span>
-                {hasLive ? (
-                  <a
-                    href={`${PUBLIC_BASE}${entry.path}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="break-all underline underline-offset-2 hover:text-ink-muted"
-                  >
-                    {entry.path}
-                  </a>
-                ) : (
-                  <p className="break-all text-ink-muted" title="Not published yet">
-                    {entry.path}
-                  </p>
-                )}
-              </div>
-              <ReferenceField
-                name="layout"
-                schema={{
-                  type: 'reference',
-                  to: 'layout',
-                  label: 'Layout',
-                  placeholder: 'Default layout',
-                }}
-                value={entry.fields?.layout || ''}
-                onChange={(layoutId) => handleSaveFields({ layout: layoutId })}
+          <div
+            className={`min-w-0 px-(--gutter) py-7.5 ${previewOpen ? '' : 'flex-1 xl:pr-7.5'}`}
+          >
+            {kind === 'page' ? (
+              <CompositionCanvas
+                page={entry}
+                blocks={blocks}
+                blocksLoading={blocksLoading}
+                documentRef={documentRef}
+                onDirtyChange={setDirty}
+                onEdit={() => previewRef.current?.refresh()}
+                onPageSaved={setEntry}
+                onBlockSaved={updateBlock}
               />
-            </>
-          ) : (
-            <BooleanField
-              name="isDefault"
-              schema={{
-                label: 'Default layout',
-                description: 'Used by pages with no layout set.',
-              }}
-              value={!!entry.fields?.isDefault}
-              onChange={(val) => handleSaveFields({ isDefault: val })}
-            />
-          )}
-        </aside>
+            ) : (
+              <LayoutCanvas
+                layout={entry}
+                blocks={blocks}
+                blocksLoading={blocksLoading}
+                schema={schema}
+                byId={byId}
+                byName={byName}
+                onBlockSaved={updateBlock}
+                onLayoutSaved={(updated) => {
+                  setEntry(updated);
+                  onChanged?.();
+                }}
+                onReorder={({ composition, slotPosition }) =>
+                  handleSaveFields({ composition, slotPosition })
+                }
+              />
+            )}
+          </div>
+
+          <aside
+            aria-label={kind === 'page' ? 'Page settings' : 'Layout settings'}
+            className={`flex shrink-0 flex-col gap-5 px-(--gutter) ${
+              previewOpen
+                ? 'pb-15'
+                : 'order-first border-b border-line py-7.5 xl:order-none xl:w-85 xl:border-b-0 xl:border-l xl:pl-7.5'
+            }`}
+          >
+            {kind === 'page' ? (
+              <>
+                <div className="flex flex-col gap-1.25">
+                  <span>Path</span>
+                  {hasLive ? (
+                    <a
+                      href={`${PUBLIC_BASE}${entry.path}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="break-all underline underline-offset-2 hover:text-ink-muted"
+                    >
+                      {entry.path}
+                    </a>
+                  ) : (
+                    <p className="break-all text-ink-muted" title="Not published yet">
+                      {entry.path}
+                    </p>
+                  )}
+                </div>
+                <ReferenceField
+                  name="layout"
+                  schema={{
+                    type: 'reference',
+                    to: 'layout',
+                    label: 'Layout',
+                    placeholder: 'Default layout',
+                  }}
+                  value={entry.fields?.layout || ''}
+                  onChange={(layoutId) => handleSaveFields({ layout: layoutId })}
+                />
+              </>
+            ) : (
+              <BooleanField
+                name="isDefault"
+                schema={{
+                  label: 'Default layout',
+                  description: 'Used by pages with no layout set.',
+                }}
+                value={!!entry.fields?.isDefault}
+                onChange={(val) => handleSaveFields({ isDefault: val })}
+              />
+            )}
+          </aside>
+        </div>
+        {previewOpen && (
+          <PreviewPanel
+            ref={previewRef}
+            page={entry}
+            documentRef={documentRef}
+            panel={preview}
+          />
+        )}
       </div>
     </div>
   );

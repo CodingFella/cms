@@ -149,17 +149,21 @@ describe('requireRole middleware', () => {
 // ===========================================================================
 
 describe('public routes', () => {
-  // phase-3-plan.md Step 5: "Keep /preview and public routes unprotected"
   it('/api routes do not require auth', async () => {
     const res = await request(app).get('/api/pages');
 
     expect(res.status).not.toBe(401);
   });
 
-  it('/preview routes do not require auth', async () => {
-    const res = await request(app).get('/preview/hero/fake-id');
+});
 
-    expect(res.status).not.toBe(401);
+// Previews show drafts, so they are for signed-in users only.
+describe('/preview routes', () => {
+  it.each(['/preview/page/fake-id', '/preview/hero/fake-id'])('%s requires auth', async (url) => {
+    expect((await request(app).get(url)).status).toBe(401);
+
+    const signedIn = await request(app).get(url).set('Cookie', `session=${testSession.id}`);
+    expect(signedIn.status).toBe(404);
   });
 });
 

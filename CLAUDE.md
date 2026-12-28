@@ -57,7 +57,7 @@ node server/src/cli/create-admin.js   # creates the first admin (prompts)
 ```
 
 Public pages render at `http://localhost:3000{path}` (Express, not Vite).
-Draft preview is `http://localhost:3000/preview/page/:id`.
+Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users only.
 
 ## Conventions
 
@@ -263,6 +263,22 @@ Storage is unchanged: `body` is still a list of block entries.
 - **The unsaved-changes prompt uses `useBlocker`**, which needs the data router in `App.jsx`.
   Tests that render `CompositionEditor` need `createMemoryRouter`.
 - **Don't name two files the same apart from case** (`PageDocument.jsx`, `pageDocument.js`): macOS resolves both to one.
+
+## Side-by-side preview
+
+The Preview button opens a live preview beside the page document (`components/preview/`), modelled on Payload.
+
+- **It shows unsaved edits without storing them.**
+  `usePagePreview` posts the document's `readDraft()` to `POST /preview/page/:id`, which renders the drafts over the saved page.
+  `readDraft` and `save` share `pendingChange`, so the preview shows what a save would write.
+- **Drafts are sanitized in that route**, because templates output richText unescaped.
+  Pass unsaved blocks through `renderPage`'s `drafts` argument, never inside `body`: stored rows reach the live site.
+- **New HTML is swapped into the open iframe**, not loaded, to keep the scroll position and avoid flashes.
+  The iframe is sandboxed without scripts, so client-side block behavior (`component.js`) does not run there.
+- **Panel state lives in `EditorLayout`** (`usePreviewPanel`), so it survives moving between pages.
+- **The row that holds the sticky panel must not shrink** (`flex-[1_0_auto]`), or the panel scrolls away with the page.
+- **`--gutter`** is the side padding shared by the breadcrumb, title, action bar and content.
+  `CompositionEditor` sets it, tighter while the preview is open.
 
 ## Layout editor drag-and-drop (dnd-kit v0.5)
 

@@ -13,6 +13,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { AuthContext } from '@/contexts/AuthContext';
 import CompositionEditor from '@/pages/CompositionEditor';
+import { usePreviewPanel } from '@/hooks/usePreviewPanel';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CONTENT_TYPES = path.resolve(__dirname, '../../../../content-types');
@@ -89,6 +90,7 @@ const LAYOUT = {
 
 let savedPage;
 const api = vi.fn(async (url, options) => {
+  if (url.startsWith('/preview/')) return { data: { html: '<!doctype html><p>Rendered</p>' } };
   if (options?.method) {
     if (url.endsWith('/approve')) return { data: savedPage };
     const id = options.method === 'POST' ? 'blk_new' : url.split('/').at(-1);
@@ -110,10 +112,14 @@ vi.mock('@/hooks/useApi', () => ({ useApi: () => api }));
 
 const auth = { user: { id: 'u1', role: 'admin' }, login: vi.fn(), logout: vi.fn() };
 
+function PageWithPreview() {
+  return <CompositionEditor kind="page" pageMap={{}} preview={usePreviewPanel()} />;
+}
+
 function renderHome() {
   // A data router, like App.jsx: the unsaved-changes guard needs one.
   const router = createMemoryRouter(
-    [{ path: '/pages/:id', element: <CompositionEditor kind="page" pageMap={{}} /> }],
+    [{ path: '/pages/:id', element: <PageWithPreview /> }],
     { initialEntries: ['/pages/pg_home'] },
   );
   return render(
@@ -254,5 +260,50 @@ describe('editing the page document', () => {
     await waitFor(() =>
       expect(api.mock.calls.some(([url, o]) => !o && url.endsWith('/block/blk_new'))).toBe(true),
     );
+  });
+});
+
+describe('the side-by-side preview', () => {
+  const toggle = () => fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+  const requests = () =>
+    api.mock.calls.filter(([url]) => url === '/preview/page/pg_home').map(([, o]) => o.body);
+
+  async function openHome() {
+    renderHome();
+    await waitFor(() => expect(screen.getByText('Welcome to My CMS')).toBeDefined());
+    return document.querySelector('.page-document').editor;
+  }
+
+  it('renders unsaved edits without saving them', async () => {
+    const editor = await openHome();
+    toggle();
+    await waitFor(() => expect(requests()).toHaveLength(1));
+    expect(requests()[0]).toEqual({ body: HOME_PAGE.fields.body, drafts: {} });
+
+    fireEvent.change(screen.getByDisplayValue('Want to know who builds this?'), {
+      target: { value: 'Say hello' },
+    });
+    act(() => {
+      editor.commands.insertContentAt(editor.state.doc.content.size - 1, 'New ending');
+    });
+    await waitFor(() => expect(requests()).toHaveLength(2)); // one for both edits
+    const { body, drafts } = requests()[1];
+    const newId = body.at(-1).row[0].blockId;
+    expect(body).toHaveLength(4);
+    expect(drafts).toEqual({
+      blk_cta: { type: null, fields: { headline: 'Say hello', background: 'brand' } },
+      [newId]: { type: 'rich-text-section', fields: { body: '<p>New ending</p>' } },
+    });
+    expect(screen.getByText('Unsaved changes')).toBeDefined();
+    expect(api.mock.calls.some(([url, o]) => o && url.startsWith('/editor/'))).toBe(false);
+  });
+
+  it('keeps the open document, and its unsaved work, when toggled', async () => {
+    const editor = await openHome();
+    act(() => editor.commands.insertContentAt(4, 'Hi! '));
+    toggle();
+    toggle();
+    expect(document.querySelector('.page-document').editor).toBe(editor);
+    expect(editor.getText()).toContain('Hi! ');
   });
 });

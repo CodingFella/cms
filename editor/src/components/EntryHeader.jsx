@@ -40,7 +40,7 @@ export default function EntryHeader({ entry, titleField, placeholder, onSaveFiel
   }
 
   return (
-    <div className="shrink-0 border-b border-line px-15 pb-5 pt-1">
+    <div className="shrink-0 border-b border-line px-(--gutter) pb-5 pt-1">
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}

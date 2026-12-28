@@ -233,7 +233,9 @@ describe('GET /preview/:type/:id', () => {
     });
     const id = created.data.id;
 
-    const res = await fetch(`${baseUrl}/preview/hero/${id}`);
+    const res = await fetch(`${baseUrl}/preview/hero/${id}`, {
+      headers: { Cookie: `session=${sessionId}` },
+    });
     expect(res.status).toBe(200);
 
     const html = await res.text();
@@ -251,7 +253,9 @@ describe('GET /preview/:type/:id', () => {
     const id = created.data.id;
     // Entry is pending (not approved) — preview should still work
 
-    const res = await fetch(`${baseUrl}/preview/hero/${id}`);
+    const res = await fetch(`${baseUrl}/preview/hero/${id}`, {
+      headers: { Cookie: `session=${sessionId}` },
+    });
     expect(res.status).toBe(200);
 
     const html = await res.text();
@@ -267,6 +271,64 @@ describe('GET /preview/:type/:id', () => {
 
     expect(status).toBe(201);
     expect(json.data.status).toBe('pending');
+  });
+});
+
+describe('POST /preview/page/:id', () => {
+  let page, hero;
+  beforeAll(async () => {
+    hero = (await api('POST', '/editor/entries/hero', {
+      fields: { headline: { text: 'Saved headline', level: 'h1' } },
+    })).json.data;
+    page = (await api('POST', '/editor/entries/page', {
+      fields: { title: 'Preview me', body: [{ row: [{ blockId: hero.id, span: 12 }] }] },
+    })).json.data;
+  });
+  const preview = (body) => api('POST', `/preview/page/${page.id}`, body);
+
+  it('renders the saved draft when nothing is unsaved', async () => {
+    const { status, json } = await preview({});
+    expect(status).toBe(200);
+    expect(json.data.html).toContain('Saved headline');
+  });
+
+  it('renders unsaved edits and new blocks without storing them', async () => {
+    const { json } = await preview({
+      body: [
+        { row: [{ blockId: 'new-1', span: 12 }] },
+        { row: [{ blockId: hero.id, span: 12 }] },
+      ],
+      drafts: {
+        [hero.id]: { fields: { headline: { text: 'Unsaved headline', level: 'h1' } } },
+        'new-1': { type: 'rich-text-section', fields: { body: '<p>Brand new</p>' } },
+      },
+    });
+    expect(json.data.html).toMatch(/Brand new[\s\S]*Unsaved headline/);
+    expect(json.data.html).not.toContain('Saved headline');
+
+    const { json: stored } = await api('GET', `/editor/entries/hero/${hero.id}`);
+    expect(stored.data.fields.headline.text).toBe('Saved headline');
+    expect((await preview({})).json.data.html).not.toContain('Brand new');
+  });
+
+  it('sanitizes unsaved rich text like a save does', async () => {
+    const { json } = await preview({
+      body: [{ row: [{ blockId: 'new-1', span: 12 }] }],
+      drafts: {
+        'new-1': {
+          type: 'rich-text-section',
+          fields: { body: '<p onclick="x()">Hi</p><script>alert(1)</script>' },
+        },
+      },
+    });
+    expect(json.data.html).toContain('<p>Hi</p>');
+    expect(json.data.html).not.toMatch(/alert|onclick/);
+  });
+
+  it('rejects malformed data and unknown pages', async () => {
+    expect((await preview({ body: 'nope' })).status).toBe(400);
+    expect((await preview({ body: [{ row: [null] }] })).status).toBe(400);
+    expect((await api('POST', `/preview/page/${hero.id}`, {})).status).toBe(404);
   });
 });
 

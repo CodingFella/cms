@@ -37,6 +37,7 @@ function entriesOf(blocks) {
  * @param {Object}   opts.byId         - Content types by id
  * @param {Object}   opts.byName       - Content types by name
  * @param {boolean}  opts.editable
+ * @param {Function} opts.onEdit       - Called on every edit, saved or not
  * @param {Function} opts.onBlockSaved - (id, entry) => void
  * @param {Function} opts.onPageSaved  - (page) => void
  */
@@ -46,6 +47,7 @@ export function usePageDocument({
   byId,
   byName,
   editable,
+  onEdit,
   onBlockSaved,
   onPageSaved,
 }) {
@@ -78,6 +80,7 @@ export function usePageDocument({
   function touch() {
     versionRef.current += 1;
     setVersion(versionRef.current);
+    onEdit?.();
   }
 
   // Embeds that belong to this page (see documentExtensions).
@@ -170,6 +173,44 @@ export function usePageDocument({
     pageRef.current = page;
   });
 
+  /** A section's entry id (null: no entry yet) and its unsaved fields, if any. */
+  function pendingChange(section) {
+    const { key } = section;
+    const id = ids[key] ?? (key?.startsWith('new-') ? null : key);
+    let fields = null; // null: nothing to save
+    if (section.kind === 'text') {
+      if (!id || savedHtmlRef.current.get(key) !== section.html) {
+        fields = { ...entries[id]?.fields, [textField]: section.html };
+      }
+    } else if (drafts[key] || !id) {
+      fields = drafts[key] || {};
+    }
+    return { id, type: section.kind === 'text' ? textType.name : section.type, fields };
+  }
+
+  /** The row that holds a block: its current one, or a new full-width one. */
+  function rowFor(blockId, currentRows) {
+    return (
+      currentRows.find((r) => r.row?.some((cell) => cell.blockId === blockId)) || {
+        row: [{ blockId, span: 12 }],
+      }
+    );
+  }
+
+  /** The page as it stands, for the preview: rows, and unsaved blocks by id. */
+  function readDraft() {
+    const currentRows = page.fields?.body || [];
+    const body = [];
+    const unsaved = {};
+    readSections(editor.state.doc).forEach((section, i) => {
+      const { id, type, fields } = pendingChange(section);
+      const blockId = id ?? section.key ?? `new-text-${i}`;
+      if (fields) unsaved[blockId] = { type, fields };
+      body.push(rowFor(blockId, currentRows));
+    });
+    return { body, drafts: unsaved };
+  }
+
   async function runSave() {
     const savingVersion = versionRef.current;
     assignSectionKeys(editor);
@@ -180,23 +221,16 @@ export function usePageDocument({
 
     for (const section of readSections(editor.state.doc)) {
       const { key } = section;
-      const id = ids[key] ?? (key.startsWith('new-') ? null : key);
+      const { id, type, fields } = pendingChange(section);
       const isText = section.kind === 'text';
       const draft = drafts[key];
-
-      let fields = null; // null: nothing to save
-      if (isText && savedHtmlRef.current.get(key) !== section.html) {
-        fields = { ...entries[id]?.fields, [textField]: section.html };
-      } else if (!isText && (draft || !id)) {
-        fields = draft || {};
-      }
 
       let savedId = id;
       if (fields) {
         try {
           const { data } = id
             ? await api(`/editor/entries/block/${id}`, { method: 'PUT', body: { fields } })
-            : await api(`/editor/entries/${isText ? textType.name : section.type}`, {
+            : await api(`/editor/entries/${type}`, {
                 method: 'POST',
                 body: { fields, parentId: page.id },
               });
@@ -212,11 +246,7 @@ export function usePageDocument({
         }
       }
       if (!savedId) continue;
-      rows.push(
-        currentRows.find((r) => r.row?.some((cell) => cell.blockId === savedId)) || {
-          row: [{ blockId: savedId, span: 12 }],
-        },
-      );
+      rows.push(rowFor(savedId, currentRows));
     }
 
     setErrors(
@@ -260,6 +290,7 @@ export function usePageDocument({
     updateSlash,
     dirty: version !== savedVersion,
     save,
+    readDraft,
     addBlockAtEnd: (type) => addEmbed(editor, type, { atEnd: true }),
     context: {
       getEmbed,
