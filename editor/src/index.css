@@ -1,6 +1,23 @@
 /* src/index.css */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/inter/wght-italic.css";
 @import "./theme.css";
 @import "tailwindcss";
+
+@layer base {
+  body {
+    @apply bg-white text-ui text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 /* Settle flash: applied imperatively to a block after it's dropped into a new
    spot. A subtle blue mask + ring that fades out to draw the eye to where the
@@ -39,7 +56,7 @@
   float: left;
   height: 0;
   pointer-events: none;
-  color: var(--color-gray-400);
+  color: var(--color-ink-faint);
 }
 
 .richtext-body > * + * {
@@ -128,12 +145,38 @@
 }
 
 .richtext-body blockquote {
-  border-left: 3px solid var(--color-gray-300);
+  border-left: 3px solid var(--color-line-strong);
   padding-left: 0.75rem;
-  color: var(--color-gray-700);
+  color: var(--color-ink-muted);
 }
 
 .richtext-body a {
-  color: var(--color-sky);
+  color: inherit;
   text-decoration: underline;
+}
+
+/* The page body: the same tags at reading size, since here they are the page
+   rather than one field of a form. */
+.page-document {
+  font-size: 15px;
+  min-height: 12rem;
+}
+
+.page-document > * + * {
+  margin-top: 0.625em;
+}
+
+.page-document > h2 {
+  font-size: 1.625rem;
+  font-weight: 600;
+}
+
+.page-document > h3 {
+  font-size: 1.25rem;
+}
+
+/* Embedded blocks need more air than one paragraph does from the next. */
+.page-document > .node-embed,
+.page-document > .node-embed + * {
+  margin-top: 1.25em;
 }

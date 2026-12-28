@@ -1,0 +1,123 @@
+// editor/src/components/EntryActions.jsx
+
+import { useState, useEffect } from 'react';
+import Button from '@/components/Button';
+import StatusBadge from '@/components/StatusBadge';
+import { MoreIcon } from '@/components/icons';
+import { formatTimeAgo } from '@/utils/time';
+
+/**
+ * EntryActions - sticky bar under the title: status, last save, and actions.
+ *
+ * Approve is enabled when anything on the page (the page or any block) is not
+ * yet Published. It cascades on the server to all pending child blocks.
+ *
+ * @param {Object}   status       - From getCompositionStatus
+ * @param {string}   [lastSavedAt] - ISO timestamp of the most recent save
+ * @param {string}   [previewUrl] - Draft preview; omit to hide the button
+ * @param {boolean}  dirty        - There are unsaved changes
+ * @param {boolean}  saving
+ * @param {Function} [onSave]     - Omit when nothing here is saved as a whole
+ * @param {string}   [saveError]
+ * @param {boolean}  canApprove   - True if anything needs approval
+ * @param {Function} [onApprove]  - Omit for roles that can't approve
+ * @param {boolean}  approving    - True while the request is in flight
+ * @param {string}   [approveError]
+ * @param {Function} [onDelete]   - Omit for roles that can't delete
+ */
+export default function EntryActions({
+  status,
+  lastSavedAt,
+  previewUrl,
+  dirty,
+  saving,
+  onSave,
+  saveError,
+  canApprove,
+  onApprove,
+  approving,
+  approveError,
+  onDelete,
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Tick so the relative "... min ago" label stays current between saves.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-5 border-b border-line bg-white px-15 whitespace-nowrap">
+      <div className="flex items-center gap-1.5">
+        <span className="text-ink-muted">Status:</span>
+        <StatusBadge status={status} />
+      </div>
+      {dirty && <p className="text-ink-muted">Unsaved changes</p>}
+      {!dirty && lastSavedAt && (
+        <p>
+          <span className="text-ink-muted">Last saved:</span>{' '}
+          <span className="font-semibold">{formatTimeAgo(lastSavedAt, now)}</span>
+        </p>
+      )}
+
+      <div className="ml-auto flex items-center gap-2.5">
+        {(saveError || approveError) && (
+          <p role="alert" className="text-danger-ink">
+            {saveError || approveError}
+          </p>
+        )}
+        {previewUrl && (
+          <Button variant="secondary" href={previewUrl} target="_blank" rel="noopener">
+            Preview
+          </Button>
+        )}
+        {onSave && (
+          <Button variant="secondary" onClick={onSave} disabled={!dirty || saving}>
+            {saving ? 'Saving...' : 'Save'}
+          </Button>
+        )}
+        {onApprove && (
+          <Button onClick={onApprove} disabled={!canApprove || saving || approving} className="px-5">
+            {approving ? 'Approving...' : 'Approve'}
+          </Button>
+        )}
+        {onDelete && (
+          <div
+            className="relative"
+            onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
+          >
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-label="More options"
+              aria-expanded={menuOpen}
+              className="flex size-8 items-center justify-center rounded border border-line hover:border-ink-faint hover:bg-panel"
+            >
+              <MoreIcon className="w-3" />
+            </button>
+            {menuOpen && (
+              <>
+                {/* Click-outside backdrop */}
+                <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
+                <div className="absolute right-0 top-10 w-40 rounded border border-line bg-white p-1.25 shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onDelete();
+                    }}
+                    className="w-full rounded-control px-2.5 py-1 text-left text-danger-ink hover:bg-panel"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 // editor/src/pages/CompositionEditor.jsx
 
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useApi } from '@/hooks/useApi';
@@ -8,12 +9,14 @@ import { useEntry } from '@/hooks/useEntry';
 import { useCompositionBlocks } from '@/hooks/useCompositionBlocks';
 import { useContentTypes } from '@/hooks/useContentTypes';
 import { useApprove } from '@/hooks/useApprove';
-import { needsApproval, getDisplayStatus } from '@/utils/status';
+import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
+import { needsApproval, getDisplayStatus, getCompositionStatus } from '@/utils/status';
 import EntryHeader from '@/components/EntryHeader';
 import CompositionCanvas from '@/components/CompositionCanvas';
 import LayoutCanvas from '@/components/LayoutCanvas';
-import ApprovalBar from '@/components/ApprovalBar';
-import Breadcrumb from '@/components/page-tree/Breadcrumb';
+import EntryActions from '@/components/EntryActions';
+import Breadcrumb from '@/components/nav/Breadcrumb';
+import { getPagePath } from '@/hooks/usePageTree';
 import { ReferenceField } from '@/components/fields/ReferenceField';
 import { BooleanField } from '@/components/fields/BooleanField';
 
@@ -30,32 +33,31 @@ const EDITOR_CONFIG = {
     titleField: 'title',
     placeholder: 'Untitled',
     compositionField: 'body',
-    emptyMessage: 'Select a page from the tree',
+    rootCrumb: { label: 'Pages', to: '/pages' },
+    emptyMessage: 'Select a page from the sidebar',
   },
   layout: {
     type: 'layout',
     titleField: 'name',
     placeholder: 'Untitled layout',
     compositionField: 'composition',
+    rootCrumb: { label: 'Layouts', to: '/layouts' },
     emptyMessage: 'Select a layout, or create one',
   },
 };
 
 /**
  * CompositionEditor — the shared editor shell for pages and layouts. Owns entry
- * fetch, block resolution, approval, header, and the approval bar; delegates the
+ * fetch, block resolution, approval, header, and actions; delegates the
  * domain-specific middle to CompositionCanvas (page) or LayoutCanvas (layout).
  *
  * Props: kind ('page' | 'layout'), onChanged (refresh the owning list).
- * Page-only: selectedPage, pageMap, onNavigate, onRootClick (for the breadcrumb).
+ * Page-only: pageMap (for the breadcrumb).
  */
 export default function CompositionEditor({
   kind,
   onChanged,
-  selectedPage,
-  pageMap,
-  onNavigate,
-  onRootClick,
+  pageMap = {},
 }) {
   const cfg = EDITOR_CONFIG[kind];
   const { id } = useParams();
@@ -70,19 +72,66 @@ export default function CompositionEditor({
     refreshBlocks,
     loading: blocksLoading,
   } = useCompositionBlocks(entry?.fields?.[cfg.compositionField]);
-  const { approve, approving } = useApprove(entry, (updated) => {
+  const { approve, approving, error: approveError } = useApprove(entry, (updated) => {
     setEntry(updated);
-    refreshBlocks(); // approve cascades to child blocks server-side; sync their badges
+    refreshBlocks(updated.fields?.[cfg.compositionField]); // approve cascades to child blocks server-side; sync their badges
     onChanged?.();
   });
 
   const isApprover = APPROVER_ROLES.includes(user?.role);
 
+  // The page document holds unsaved work and saves it on request. Layouts save
+  // block by block, so they never set `dirty`.
+  const documentRef = useRef(null);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+  const allowLeave = useUnsavedGuard(dirty);
+
+  async function handleSave() {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await documentRef.current.save();
+      return true;
+    } catch (err) {
+      setSaveError(err.message);
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // Approving publishes what is on screen, so save that first.
+  async function handleApprove() {
+    if (dirty && !(await handleSave())) return;
+    await approve();
+  }
+
+  // A failed save's message is about the entry it was on.
+  const [errorId, setErrorId] = useState(id);
+  if (errorId !== id) {
+    setErrorId(id);
+    setSaveError(null);
+  }
+
+  useEffect(() => {
+    if (kind !== 'page') return;
+    function saveOnShortcut(event) {
+      if (!(event.metaKey || event.ctrlKey) || event.key !== 's') return;
+      event.preventDefault();
+      if (dirty) handleSave();
+    }
+    window.addEventListener('keydown', saveOnShortcut);
+    return () => window.removeEventListener('keydown', saveOnShortcut);
+  }, [kind, dirty]);
+
   const { deleteEntry } = useDeleteEntry(cfg.type, id, () => {
+    allowLeave();
     onChanged?.();
     navigate(`/${kind}s`); // back to the pages tree / layouts list
   });
-  // EntryHeader hides the trash button when onDelete is undefined
+  // EntryActions hides the menu when onDelete is undefined
   const onDelete = isApprover
     ? () => deleteEntry(entry?.fields?.[cfg.titleField] || cfg.placeholder)
     : undefined;
@@ -103,7 +152,7 @@ export default function CompositionEditor({
 
   if (!id) {
     return (
-      <div className="flex-1 flex items-center justify-center text-gray-500">
+      <div className="flex-1 flex items-center justify-center text-ink-muted">
         {cfg.emptyMessage}
       </div>
     );
@@ -111,7 +160,7 @@ export default function CompositionEditor({
 
   if (loading || typesLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center text-gray-500">
+      <div className="flex-1 flex items-center justify-center text-ink-muted">
         Loading...
       </div>
     );
@@ -119,7 +168,7 @@ export default function CompositionEditor({
 
   if (error) {
     return (
-      <div className="flex-1 flex items-center justify-center text-red-600">
+      <div className="flex-1 flex items-center justify-center text-danger-ink">
         {error}
       </div>
     );
@@ -142,89 +191,54 @@ export default function CompositionEditor({
 
   const schema = byId[entry.content_type_id]?.schema;
 
-  // Per-kind header slots
-  let menu;
-  let badge;
-  let subline;
-  if (kind === 'page') {
-    menu = (
-      <ReferenceField
-        name="layout"
-        schema={{
-          type: 'reference',
-          to: 'layout',
-          label: 'Layout',
-          placeholder: 'Default layout',
-        }}
-        value={entry.fields?.layout || ''}
-        onChange={(layoutId) => handleSaveFields({ layout: layoutId })}
-      />
-    );
-    const letter = getDisplayStatus(entry).letter;
-    const hasLive = letter === 'P' || letter === 'M';
-    subline = hasLive ? (
-      <a
-        href={`${PUBLIC_BASE}${entry.path}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-sm text-bronco-red hover:underline"
-      >
-        {entry.path}
-      </a>
-    ) : (
-      <p className="text-sm text-gray-400" title="Not published yet">
-        {entry.path}
-      </p>
-    );
-  } else {
-    menu = (
-      <BooleanField
-        name="isDefault"
-        schema={{
-          label: 'Default layout',
-          description: 'Used by pages with no layout set.',
-        }}
-        value={!!entry.fields?.isDefault}
-        onChange={(val) => handleSaveFields({ isDefault: val })}
-      />
-    );
-    badge = entry.fields?.isDefault ? (
-      <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-palm/10 text-palm font-medium">
-        default
-      </span>
-    ) : null;
-  }
+  const title = entry.fields?.[cfg.titleField] || cfg.placeholder;
+  // Ancestors come from the tree; the open entry's own title from the entry,
+  // which is fresher right after a rename.
+  const crumbs = [
+    cfg.rootCrumb,
+    ...getPagePath(entry.parent_id, pageMap).map((page) => ({
+      label: page.fields?.title || 'Untitled',
+      to: `/pages/${page.id}`,
+    })),
+    { label: title },
+  ];
+  const hasLive = ['P', 'M'].includes(getDisplayStatus(entry).letter);
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      {kind === 'page' && (
-        <Breadcrumb
-          selectedPage={selectedPage}
-          pageMap={pageMap}
-          onNavigate={onNavigate}
-          onRootClick={onRootClick}
-        />
-      )}
-      <div className="flex-1 overflow-y-auto">
-        <EntryHeader
-          entry={entry}
-          titleField={cfg.titleField}
-          placeholder={cfg.placeholder}
-          onSaveFields={handleSaveFields}
-          onDelete={onDelete}
-          badge={badge}
-          menu={menu}
-          subline={subline}
-        />
-        <div className="px-8 pb-8">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <Breadcrumb items={crumbs} />
+      <EntryHeader
+        entry={entry}
+        titleField={cfg.titleField}
+        placeholder={cfg.placeholder}
+        onSaveFields={handleSaveFields}
+      />
+      <EntryActions
+        status={getCompositionStatus(entry, blocks.map((b) => b.entry))}
+        lastSavedAt={lastSavedAt}
+        previewUrl={kind === 'page' ? `/preview/page/${id}` : undefined}
+        dirty={dirty}
+        saving={saving}
+        onSave={kind === 'page' && user?.role !== 'viewer' ? handleSave : undefined}
+        saveError={saveError}
+        canApprove={canApprove || dirty}
+        onApprove={isApprover ? handleApprove : undefined}
+        approving={approving}
+        approveError={approveError}
+        onDelete={onDelete}
+      />
+
+      <div className="flex flex-1 flex-col xl:flex-row">
+        <div className="min-w-0 flex-1 px-15 py-7.5 xl:pr-7.5">
           {kind === 'page' ? (
             <CompositionCanvas
               page={entry}
               blocks={blocks}
               blocksLoading={blocksLoading}
+              documentRef={documentRef}
+              onDirtyChange={setDirty}
               onPageSaved={setEntry}
               onBlockSaved={updateBlock}
-              onReorder={({ body }) => handleSaveFields({ body })}
             />
           ) : (
             <LayoutCanvas
@@ -245,15 +259,55 @@ export default function CompositionEditor({
             />
           )}
         </div>
-      </div>
 
-      <ApprovalBar
-        canApprove={canApprove}
-        onApprove={approve}
-        approving={approving}
-        lastSavedAt={lastSavedAt}
-        showApprove={isApprover}
-      />
+        <aside
+          aria-label={kind === 'page' ? 'Page settings' : 'Layout settings'}
+          className="order-first flex shrink-0 flex-col gap-5 border-b border-line px-15 py-7.5 xl:order-none xl:w-85 xl:border-b-0 xl:border-l xl:pl-7.5"
+        >
+          {kind === 'page' ? (
+            <>
+              <div className="flex flex-col gap-1.25">
+                <span>Path</span>
+                {hasLive ? (
+                  <a
+                    href={`${PUBLIC_BASE}${entry.path}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all underline underline-offset-2 hover:text-ink-muted"
+                  >
+                    {entry.path}
+                  </a>
+                ) : (
+                  <p className="break-all text-ink-muted" title="Not published yet">
+                    {entry.path}
+                  </p>
+                )}
+              </div>
+              <ReferenceField
+                name="layout"
+                schema={{
+                  type: 'reference',
+                  to: 'layout',
+                  label: 'Layout',
+                  placeholder: 'Default layout',
+                }}
+                value={entry.fields?.layout || ''}
+                onChange={(layoutId) => handleSaveFields({ layout: layoutId })}
+              />
+            </>
+          ) : (
+            <BooleanField
+              name="isDefault"
+              schema={{
+                label: 'Default layout',
+                description: 'Used by pages with no layout set.',
+              }}
+              value={!!entry.fields?.isDefault}
+              onChange={(val) => handleSaveFields({ isDefault: val })}
+            />
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

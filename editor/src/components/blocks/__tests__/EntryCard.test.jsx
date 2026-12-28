@@ -109,8 +109,8 @@ describe('EntryCard renders every seeded block type', () => {
   });
 
   // Layout blocks are visually indistinguishable from the page's own blocks
-  // without this: they carry a slate spine and a "Layout" chip.
-  it('marks a layout block with a spine and a Layout chip', () => {
+  // without this: they get a dashed border and a "Layout" note.
+  it('marks a layout block with a dashed border and a Layout note', () => {
     const { container } = render(
       <EntryCard
         entry={entry(SEEDED.hero)}
@@ -121,7 +121,7 @@ describe('EntryCard renders every seeded block type', () => {
       />,
     );
     expect(screen.getByText('Layout')).toBeDefined();
-    expect(container.querySelector('.bg-slate')).not.toBeNull();
+    expect(container.querySelector('.border-dashed')).not.toBeNull();
   });
 
   it('leaves a page block unmarked', () => {
@@ -134,7 +134,7 @@ describe('EntryCard renders every seeded block type', () => {
       />,
     );
     expect(screen.queryByText('Layout')).toBeNull();
-    expect(container.querySelector('.bg-slate')).toBeNull();
+    expect(container.querySelector('.border-dashed')).toBeNull();
   });
 
   it('falls back to the type name when there is nothing to label by', () => {

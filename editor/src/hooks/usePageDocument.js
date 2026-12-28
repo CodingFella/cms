@@ -1,0 +1,273 @@
+// editor/src/hooks/usePageDocument.js
+
+import { useEffect, useRef, useState } from 'react';
+import { ReactNodeViewRenderer, useEditor, useEditorState } from '@tiptap/react';
+import { useApi } from '@/hooks/useApi';
+import { useSlashMenu } from '@/hooks/useSlashMenu';
+import { buildExtensions } from '@/components/fields/richTextExtensions';
+import EmbeddedBlock from '@/components/document/EmbeddedBlock';
+import {
+  assignSectionKeys,
+  documentExtensions,
+  embedKeys,
+  insertEmbed,
+  newKey,
+  readSections,
+  textFieldOf,
+  toDocument,
+} from '@/components/document/documentModel';
+
+/** Entries of the resolved blocks, keyed by id. */
+function entriesOf(blocks) {
+  return Object.fromEntries(blocks.filter((b) => b.entry).map((b) => [b.id, b.entry]));
+}
+
+/**
+ * Edit a page's body as one document and save it back as block entries.
+ *
+ * The document is built once from `blocks` and is the source of truth from then
+ * on, so mount this with `key={page.id}`. Nothing is written until save():
+ * changed and new sections are saved as entries, then the page's list of
+ * blocks. A section removed from the document only leaves that list. Its entry
+ * is kept, because the live page still shows it until the page is approved.
+ *
+ * @param {Object}   opts
+ * @param {Object}   opts.page
+ * @param {Array}    opts.blocks       - Fully resolved [{ id, span, entry }]
+ * @param {Object}   opts.byId         - Content types by id
+ * @param {Object}   opts.byName       - Content types by name
+ * @param {boolean}  opts.editable
+ * @param {Function} opts.onBlockSaved - (id, entry) => void
+ * @param {Function} opts.onPageSaved  - (page) => void
+ */
+export function usePageDocument({
+  page,
+  blocks,
+  byId,
+  byName,
+  editable,
+  onBlockSaved,
+  onPageSaved,
+}) {
+  const api = useApi();
+  const { slash, updateSlash, slashRender } = useSlashMenu();
+
+  const bodySchema = byId[page.content_type_id]?.schema.fields.body;
+  const textType = byName[bodySchema?.textType];
+  const textField = textFieldOf(textType);
+  const allowedTags = textType?.schema.fields[textField].allowedTags;
+
+  // Entry id -> entry. Held here, not read from `blocks`, so that undoing the
+  // removal of a block still finds it. Approval refreshes statuses via `blocks`.
+  const [entries, setEntries] = useState(() => entriesOf(blocks));
+  const [shownBlocks, setShownBlocks] = useState(blocks);
+  if (blocks !== shownBlocks) {
+    setShownBlocks(blocks);
+    setEntries((prev) => ({ ...prev, ...entriesOf(blocks) }));
+  }
+
+  const [ids, setIds] = useState({}); // key -> entry id, for content created here
+  const [drafts, setDrafts] = useState({}); // key -> unsaved fields of an embed
+  const [collapsed, setCollapsedKeys] = useState({}); // key -> true
+  const [errors, setErrors] = useState({}); // key -> { field: message }
+
+  // Dirty when the document has moved on from the last saved version.
+  const versionRef = useRef(0);
+  const [version, setVersion] = useState(0);
+  const [savedVersion, setSavedVersion] = useState(0);
+  function touch() {
+    versionRef.current += 1;
+    setVersion(versionRef.current);
+  }
+
+  // Embeds that belong to this page (see documentExtensions).
+  const [knownKeys] = useState(() => new Set(blocks.map((b) => b.id)));
+
+  function addEmbed(editor, type, options) {
+    const key = newKey();
+    knownKeys.add(key);
+    insertEmbed(editor, { key, type }, options);
+  }
+
+  // Extensions and content are fixed at mount, as useEditor expects.
+  const [setup] = useState(() => {
+    const extensions = [
+      ...buildExtensions(allowedTags, slashRender, {
+        placeholder: "Write, or type '/' for blocks…",
+        starterKit: {
+          document: false,
+          dropcursor: { width: 2, color: 'var(--color-sky)' },
+        },
+        slashItems: (bodySchema?.allowedTypes || [])
+          .filter((name) => byName[name])
+          .map((name) => ({
+            key: name,
+            title: byName[name].schema.label || name,
+            keywords: `block ${name}`,
+            command: (editor, range) => {
+              editor.commands.deleteRange(range);
+              addEmbed(editor, name);
+            },
+          })),
+      }),
+      ...documentExtensions({
+        nodeView: ReactNodeViewRenderer(EmbeddedBlock),
+        isKnown: (key) => knownKeys.has(key),
+      }),
+    ];
+    return { extensions, content: toDocument(blocks, textType, extensions) };
+  });
+
+  // Text section key -> HTML as last saved. Read from the document, not the
+  // entries, so Tiptap's normalizing alone never counts as an edit.
+  const savedHtmlRef = useRef(null);
+
+  const editor = useEditor({
+    extensions: setup.extensions,
+    content: setup.content,
+    editable,
+    editorProps: {
+      attributes: {
+        class: 'richtext-body page-document focus:outline-none',
+        'aria-label': 'Page content',
+      },
+    },
+    onCreate: ({ editor }) => {
+      savedHtmlRef.current = new Map(
+        readSections(editor.state.doc).map((s) => [s.key, s.html]),
+      );
+    },
+    onUpdate: touch,
+    onBlur: () => updateSlash(null),
+  });
+
+  const order = useEditorState({
+    editor,
+    selector: ({ editor }) => (editor ? embedKeys(editor.state.doc) : []),
+  });
+
+  function getEmbed(key, type) {
+    const entry = entries[ids[key] ?? key];
+    const contentType = entry ? byId[entry.content_type_id] : byName[type];
+    return {
+      // A block with no entry yet reads as an unpublished one.
+      entry: entry || (type ? { id: key, status: 'pending', fields: {} } : null),
+      schema: contentType?.schema,
+      fields: drafts[key] || entry?.fields || {},
+      errors: errors[key],
+    };
+  }
+
+  function changeEmbed(key, fields) {
+    setDrafts((prev) => ({ ...prev, [key]: fields }));
+    touch();
+  }
+
+  // The page as last saved, for merging `body` into; a rename may have saved it
+  // since save() started.
+  const pageRef = useRef(page);
+  useEffect(() => {
+    pageRef.current = page;
+  });
+
+  async function runSave() {
+    const savingVersion = versionRef.current;
+    assignSectionKeys(editor);
+
+    const failures = {};
+    const rows = [];
+    const currentRows = pageRef.current.fields?.body || [];
+
+    for (const section of readSections(editor.state.doc)) {
+      const { key } = section;
+      const id = ids[key] ?? (key.startsWith('new-') ? null : key);
+      const isText = section.kind === 'text';
+      const draft = drafts[key];
+
+      let fields = null; // null: nothing to save
+      if (isText && savedHtmlRef.current.get(key) !== section.html) {
+        fields = { ...entries[id]?.fields, [textField]: section.html };
+      } else if (!isText && (draft || !id)) {
+        fields = draft || {};
+      }
+
+      let savedId = id;
+      if (fields) {
+        try {
+          const { data } = id
+            ? await api(`/editor/entries/block/${id}`, { method: 'PUT', body: { fields } })
+            : await api(`/editor/entries/${isText ? textType.name : section.type}`, {
+                method: 'POST',
+                body: { fields, parentId: page.id },
+              });
+          savedId = data.id;
+          if (!id) setIds((prev) => ({ ...prev, [key]: data.id }));
+          setEntries((prev) => ({ ...prev, [data.id]: data }));
+          onBlockSaved(data.id, data);
+          if (isText) savedHtmlRef.current.set(key, section.html);
+          // Keep a draft that was edited further while this was saving.
+          else setDrafts((prev) => (prev[key] === draft ? { ...prev, [key]: undefined } : prev));
+        } catch (err) {
+          failures[key] = err;
+        }
+      }
+      if (!savedId) continue;
+      rows.push(
+        currentRows.find((r) => r.row?.some((cell) => cell.blockId === savedId)) || {
+          row: [{ blockId: savedId, span: 12 }],
+        },
+      );
+    }
+
+    setErrors(
+      Object.fromEntries(Object.entries(failures).map(([key, err]) => [key, err.fields])),
+    );
+    const failed = Object.values(failures);
+    // Don't save a list that is missing a block whose creation failed.
+    const complete = Object.keys(failures).every((key) => ids[key] || !key.startsWith('new-'));
+
+    if (complete && JSON.stringify(rows) !== JSON.stringify(currentRows)) {
+      const { data } = await api(`/editor/entries/page/${page.id}`, {
+        method: 'PUT',
+        body: { fields: { ...pageRef.current.fields, body: rows } },
+      });
+      onPageSaved(data);
+    }
+
+    if (failed.length) {
+      throw new Error(
+        failed.some((err) => err.fields)
+          ? 'Some blocks have errors and were not saved'
+          : failed[0].message,
+      );
+    }
+    setSavedVersion(savingVersion);
+  }
+
+  // One save at a time; asking again meanwhile waits for the running one.
+  const savingRef = useRef(null);
+  function save() {
+    savingRef.current ??= runSave().finally(() => {
+      savingRef.current = null;
+    });
+    return savingRef.current;
+  }
+
+  return {
+    editor,
+    allowedTags,
+    slash,
+    updateSlash,
+    dirty: version !== savedVersion,
+    save,
+    addBlockAtEnd: (type) => addEmbed(editor, type, { atEnd: true }),
+    context: {
+      getEmbed,
+      changeEmbed,
+      collapsed,
+      setCollapsed: (key, value) => setCollapsedKeys((prev) => ({ ...prev, [key]: value })),
+      order,
+      editable,
+    },
+  };
+}

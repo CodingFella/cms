@@ -32,7 +32,9 @@ export function useApi() {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: 'Request failed' }));
-      throw new Error(err.error || `HTTP ${res.status}`);
+      const error = new Error(err.error || `HTTP ${res.status}`);
+      error.fields = err.fields; // validation messages by field, if any
+      throw error;
     }
 
     if (res.status === 204) return null;

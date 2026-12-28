@@ -2,12 +2,12 @@
 //
 // Smoke test for the highest-traffic screen in the editor: opening a page.
 // It drives the real hooks (useEntry → useCompositionBlocks → CompositionCanvas
-// → SortableComposition) against a fake api, so a crash anywhere in that chain
+// → PageDocument) against a fake api, so a crash anywhere in that chain
 // fails here instead of blank-screening the app.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -87,13 +87,22 @@ const LAYOUT = {
   fields: { name: 'Main', isDefault: true, composition: [], slotPosition: 0 },
 };
 
-const api = vi.fn(async (url) => {
+let savedPage;
+const api = vi.fn(async (url, options) => {
+  if (options?.method) {
+    if (url.endsWith('/approve')) return { data: savedPage };
+    const id = options.method === 'POST' ? 'blk_new' : url.split('/').at(-1);
+    const existing = BLOCKS[id] || (id === 'pg_home' ? HOME_PAGE : { id });
+    const data = { ...existing, ...options.body, status: 'pending' };
+    if (id === 'pg_home') savedPage = data;
+    return { data };
+  }
   if (url === '/editor/types') return { data: TYPES };
   if (url === '/editor/entries/page/pg_home') return { data: HOME_PAGE };
   if (url === '/editor/entries/layout/lay_main') return { data: LAYOUT };
   if (url === '/editor/entries/layout') return { data: [LAYOUT] };
   const blockMatch = url.match(/^\/editor\/entries\/block\/(.+)$/);
-  if (blockMatch) return { data: BLOCKS[blockMatch[1]] };
+  if (blockMatch) return { data: BLOCKS[blockMatch[1]] || { id: blockMatch[1], fields: {} } };
   throw new Error(`Unexpected request: ${url}`);
 });
 
@@ -102,26 +111,29 @@ vi.mock('@/hooks/useApi', () => ({ useApi: () => api }));
 const auth = { user: { id: 'u1', role: 'admin' }, login: vi.fn(), logout: vi.fn() };
 
 function renderHome() {
+  // A data router, like App.jsx: the unsaved-changes guard needs one.
+  const router = createMemoryRouter(
+    [{ path: '/pages/:id', element: <CompositionEditor kind="page" pageMap={{}} /> }],
+    { initialEntries: ['/pages/pg_home'] },
+  );
   return render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={['/pages/pg_home']}>
-        <Routes>
-          <Route
-            path="/pages/:id"
-            element={<CompositionEditor kind="page" pageMap={{}} />}
-          />
-        </Routes>
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </AuthContext.Provider>,
   );
 }
+
+const writes = () =>
+  api.mock.calls
+    .filter(([, options]) => options?.method)
+    .map(([url, { method, body }]) => [method, url, body.fields]);
 
 let errorSpy;
 beforeEach(() => {
   api.mockClear();
   // React logs render errors through console.error; fail loudly instead.
   errorSpy = vi.spyOn(console, 'error').mockImplementation((...args) => {
-    throw new Error(`console.error during render: ${args[0]}`);
+    throw new Error(`console.error during render: ${args.map((a) => a?.stack || a).join(" ")}`);
   });
 });
 afterEach(() => errorSpy.mockRestore());
@@ -153,5 +165,94 @@ describe('opening a page in the editor', () => {
       .filter((url) => url.startsWith('/editor/entries/block/'));
     expect(blockCalls).toHaveLength(3);
     expect(new Set(blockCalls).size).toBe(3);
+  });
+});
+
+describe('editing the page document', () => {
+  async function openHome() {
+    renderHome();
+    await waitFor(() => expect(screen.getByText('Welcome to My CMS')).toBeDefined());
+    return document.querySelector('.page-document').editor;
+  }
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  it('shows text sections as plain text and other types as cards', async () => {
+    const editor = await openHome();
+    const top = editor.getJSON().content.map((n) => n.type);
+    expect(top).toEqual(['paragraph', 'embed', 'paragraph', 'embed', 'paragraph']);
+    expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(true);
+  });
+
+  it('saves only the section that changed, and not the page', async () => {
+    const editor = await openHome();
+    act(() => editor.commands.insertContentAt(4, 'Hi! '));
+    save();
+    await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull());
+    expect(writes()).toEqual([
+      [
+        'PUT',
+        '/editor/entries/block/blk_intro',
+        { body: '<p>Hi! This site is powered by a homegrown CMS.</p>', maxWidth: 'narrow' },
+      ],
+    ]);
+  });
+
+  it('saves a card edit through the same Save button', async () => {
+    await openHome();
+    fireEvent.change(screen.getByDisplayValue('Want to know who builds this?'), {
+      target: { value: 'Say hello' },
+    });
+    save();
+    await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull());
+    expect(writes()).toEqual([
+      ['PUT', '/editor/entries/block/blk_cta', { headline: 'Say hello', background: 'brand' }],
+    ]);
+  });
+
+  it('creates new text, and drops a removed block from the page without deleting it', async () => {
+    const editor = await openHome();
+    act(() => {
+      editor.commands.insertContentAt(editor.state.doc.content.size - 1, 'New ending');
+      editor.commands.deleteRange({ from: 2, to: 3 }); // the hero
+    });
+    save();
+    await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull());
+    const [create, page, ...rest] = writes();
+    expect(create).toEqual([
+      'POST',
+      '/editor/entries/rich-text-section',
+      { body: '<p>New ending</p>' },
+    ]);
+    expect(page[2].body.map((r) => r.row[0].blockId)).toEqual(['blk_intro', 'blk_cta', 'blk_new']);
+    expect(rest).toEqual([]);
+  });
+
+  it('keeps the edit and shows the message when a block is invalid', async () => {
+    await openHome();
+    fireEvent.change(screen.getByDisplayValue('Want to know who builds this?'), {
+      target: { value: '' },
+    });
+    const error = Object.assign(new Error('Validation failed'), {
+      fields: { headline: 'This field is required' },
+    });
+    api.mockImplementationOnce(async () => {
+      throw error;
+    });
+    save();
+    await waitFor(() => expect(screen.getByText('This field is required')).toBeDefined());
+    expect(screen.getByRole('alert').textContent).toContain('not saved');
+    expect(screen.getByText('Unsaved changes')).toBeDefined();
+  });
+
+  // Regression: the refresh after approving used the block list from before the
+  // save, so a block added just then kept its old status.
+  it('refreshes blocks that were created by the save before approving', async () => {
+    const editor = await openHome();
+    act(() => editor.commands.insertContentAt(editor.state.doc.content.size - 1, 'New'));
+    api.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(api.mock.calls.some(([url, o]) => !o && url.endsWith('/block/blk_new'))).toBe(true),
+    );
   });
 });

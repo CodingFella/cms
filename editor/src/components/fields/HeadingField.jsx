@@ -1,18 +1,10 @@
 // editor/src/components/fields/HeadingField.jsx
 
-// Heading text scales to match the selected level, Notion-style.
-const LEVEL_STYLE = {
-  h1: 'text-3xl font-bold',
-  h2: 'text-2xl font-bold',
-  h3: 'text-xl font-semibold',
-  h4: 'text-lg font-semibold',
-  h5: 'text-base font-semibold',
-  h6: 'text-sm font-semibold',
-};
+import { Field } from './Field';
+import { inputClass } from './styles';
 
 /**
- * HeadingField — borderless heading input whose text + ghost placeholder scale
- * to the selected level, with a compact segmented level picker.
+ * HeadingField - heading text with a compact segmented level picker.
  *
  * Value shape: { text, level }. A bare string is tolerated (legacy data) and
  * normalized to { text, level: levels[0] }.
@@ -24,7 +16,7 @@ const LEVEL_STYLE = {
  * @param {string}   error     - Validation error message
  */
 export function HeadingField({ name, schema, value = '', onChange, error }) {
-  const { label, description, required, maxLength, levels = ['h1'] } = schema;
+  const { label, maxLength, levels = ['h1'] } = schema;
   const fieldId = `field-${name}`;
 
   const v =
@@ -35,25 +27,17 @@ export function HeadingField({ name, schema, value = '', onChange, error }) {
   const update = (patch) => onChange({ ...v, ...patch });
 
   return (
-    <div className="flex flex-col gap-1.5 w-full">
-      <label htmlFor={fieldId} className="text-sm font-medium leading-[1.4]">
-        {label || name}
-        {required && <span className="text-brand-red"> *</span>}
-      </label>
-
-      {description && <p className="text-xs text-gray-500">{description}</p>}
-
+    <Field schema={schema} name={name} htmlFor={fieldId} length={v.text.length} error={error}>
       {/* Segmented level picker */}
       <div className="flex gap-0.5">
         {levels.map((lvl) => (
           <button
             key={lvl}
             type="button"
+            aria-pressed={v.level === lvl}
             onClick={() => update({ level: lvl })}
-            className={`text-xs px-2 py-0.5 rounded cursor-pointer ${
-              v.level === lvl
-                ? 'bg-gray-200 text-gray-900'
-                : 'text-gray-400 hover:bg-gray-100'
+            className={`rounded-control px-2 py-0.5 text-xs ${
+              v.level === lvl ? 'bg-panel-active' : 'text-ink-muted hover:bg-panel'
             }`}
           >
             {lvl.toUpperCase()}
@@ -61,7 +45,6 @@ export function HeadingField({ name, schema, value = '', onChange, error }) {
         ))}
       </div>
 
-      {/* Borderless heading input — font size follows the level */}
       <input
         id={fieldId}
         type="text"
@@ -69,20 +52,8 @@ export function HeadingField({ name, schema, value = '', onChange, error }) {
         maxLength={maxLength}
         placeholder={label || 'Heading'}
         onChange={(e) => update({ text: e.target.value })}
-        // ponytail: single-line input — heading text scrolls rather than wrapping;
-        // swap to an auto-grow <textarea> only if multi-line headings are needed.
-        className={`w-full bg-transparent border-0 p-0 focus:outline-none leading-tight placeholder:text-gray-300 ${
-          LEVEL_STYLE[v.level] || LEVEL_STYLE.h2
-        }`}
+        className={`${inputClass(error)} font-semibold placeholder:font-normal`}
       />
-
-      {maxLength && (
-        <p className="text-xs text-gray-400 text-right">
-          {v.text.length} / {maxLength}
-        </p>
-      )}
-
-      {error && <p className="text-xs text-brand-red">{error}</p>}
-    </div>
+    </Field>
   );
 }

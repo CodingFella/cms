@@ -33,7 +33,7 @@ editor/          React + Vite editor SPA
     contexts/    AuthContext
     hooks/       all stateful logic lives here
     pages/       route-level components (CompositionEditor, EditorLayout, LoginPage, *Section)
-    components/  presentational: page-tree/, blocks/, fields/, etc.
+    components/  presentational: document/, nav/, blocks/, fields/, etc.
     utils/       status.js
 ```
 
@@ -69,6 +69,10 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   `schema.type`. Add a new field type by writing a control with this interface
   and adding one `case`.
 - **Pages and blocks share `EntryCard`** for editing. Don't fork it.
+  On layouts it holds its own draft and Save button; in the page document the parent holds the draft (`fields` + `onFieldsChange`).
+- **Editor UI colors are neutral tokens** in `editor/src/theme.css` (`ink`, `line`, `panel`, `warning`, `danger`), modelled on Payload CMS.
+  Brand colors stay out of the chrome, except `sky` for drag and selection.
+  Build controls from `Field`, `inputClass`/`controlClass` (`fields/styles.js`), `SelectInput`, `Button` and `AddButton`.
 - **Entry labels are derived, not stored.** Only documents (`page`, `layout`)
   have a real title/name field — it's content: it seeds the slug, the URL, the
   page tree, and `<title>`. Blocks store NO internal label field; their schema
@@ -148,7 +152,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   `useMemo`. An unmemoized object identity each render makes dependent effects
   loop (the "flickering" bug).
 - **URL-restore effects run once, gated by a `useRef`.** Effects that sync state
-  from the URL on load (e.g. restoring Miller-column selection) must not re-fire
+  from the URL on load (e.g. restoring a selection) must not re-fire
   on click-driven navigation, or they fight the click handlers.
 - **`api` from `useApi` is stable — put it in effect deps.** It's a `useCallback`
   over `[navigate, logout]`, and `AuthProvider` memoizes `logout` and the context
@@ -230,15 +234,39 @@ Approval cascades: `approveEntry` on a page or layout also approves its pending 
 
 ## Editing model
 
-- Editing a block's fields saves just that block (`PUT /editor/entries/block/:id`).
-- Changing composition or a page's own fields saves the page.
+- Pages: the body is one document with one Save (Cmd+S); see "Page document".
+  Approve saves first.
+- Layouts: each block card saves itself (`PUT /editor/entries/block/:id`), and reordering saves the layout at once.
+- The title and the settings column save on change.
 - The live site renders **approved** revisions (`getApprovedFields`); preview
   renders drafts. Don't gate
   rendering on `status` alone.
+  `getEntryByPath` and `listEntries(..., { published: true })` return approved `fields`, so an unapproved change to a page's `body` never reaches visitors.
+
+## Page document
+
+A page's body is edited as one Tiptap document (`components/document/`, `hooks/usePageDocument.js`), Notion-style.
+Storage is unchanged: `body` is still a list of block entries.
+
+- **Plain text is the page's text type.**
+  `body.textType` in `content-types/page/schema.json` names it (`rich-text-section`); each stretch of text is one entry of that type.
+  Every other type is an `embed` node that renders an `EntryCard`.
+- **A text entry with a non-default setting stays a card** (`isPlainText`), e.g. `maxWidth: "wide"`, because flowing text has nowhere to show it.
+- **`sectionKey` ties text to its entry.**
+  It is a node attribute that never reaches the HTML.
+  `readSections` splits the document by it, so untouched neighbours keep their own entries and don't turn "Modified".
+- **Removing a section never deletes its entry.**
+  It only leaves `body`; the live page still renders the entry until approval, and undo needs it.
+- **The document is built once per page and then owns the content.**
+  Don't rebuild it from `blocks`, and call `onBlockSaved` before `onPageSaved`: an id missing from the `useCompositionBlocks` cache would trigger a refetch.
+- **Tiptap reuses node views between blocks**, so card state must be keyed by the block or held in `usePageDocument` (as `collapsed` is).
+- **The unsaved-changes prompt uses `useBlocker`**, which needs the data router in `App.jsx`.
+  Tests that render `CompositionEditor` need `createMemoryRouter`.
+- **Don't name two files the same apart from case** (`PageDocument.jsx`, `pageDocument.js`): macOS resolves both to one.
 
 ## Layout editor drag-and-drop (dnd-kit v0.5)
 
-`SortableComposition` (used by `LayoutCanvas` and `CompositionCanvas`) reorders blocks with the **experimental `@dnd-kit` v0.5** packages
+`SortableComposition` (used by `LayoutCanvas`; pages use the page document's own dragging) reorders blocks with the **experimental `@dnd-kit` v0.5** packages
 (`@dnd-kit/react`, `/dom`, `/collision`, `/react/sortable`) — a different API from
 the classic v6 most docs describe. Sharp edges we hit:
 
@@ -281,4 +309,3 @@ Real-time multi-user sync
 (manual refresh for now), tree-scoped permissions, API tokens, password reset,
 media upload UI, revision-history UI, user-management UI (CLI for now),
 AI generation (Phase 4).
-(Pages and layouts both have drag-and-drop reorder; see the dnd-kit section.)

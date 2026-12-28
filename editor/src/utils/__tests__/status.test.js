@@ -1,7 +1,7 @@
 // editor/src/utils/__tests__/status.test.js
 
 import { describe, it, expect } from 'vitest';
-import { getDisplayStatus, needsApproval } from '@/utils/status';
+import { getCompositionStatus, getDisplayStatus, needsApproval } from '@/utils/status';
 
 const entry = (over) => ({
   status: 'pending',
@@ -62,5 +62,18 @@ describe('needsApproval', () => {
   it('is false for an entry that has not loaded', () => {
     expect(needsApproval(undefined)).toBe(false);
     expect(needsApproval(null)).toBe(false);
+  });
+});
+
+describe('getCompositionStatus', () => {
+  const published = entry({ status: 'approved', approved_revision_id: 'rev_2' });
+
+  it('is Published only when every loaded block is too', () => {
+    expect(getCompositionStatus(published, [published, undefined]).letter).toBe('P');
+    expect(getCompositionStatus(published, [published, entry()]).letter).toBe('M');
+  });
+
+  it('keeps the entry status when the entry itself is not published', () => {
+    expect(getCompositionStatus(entry(), [entry()]).letter).toBe('U');
   });
 });

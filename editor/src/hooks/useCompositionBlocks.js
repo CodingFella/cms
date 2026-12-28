@@ -3,6 +3,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useApi } from '@/hooks/useApi';
 
+/** Flatten composition rows into ordered cells. */
+function cellsOf(rows) {
+  return (rows || []).flatMap((row) =>
+    (row.row || []).map(({ blockId, span }) => ({ blockId, span })),
+  );
+}
+
 /** Copy `cache` with the [id, entry] pairs in `resolved` applied. */
 function merge(cache, resolved) {
   const next = new Map(cache);
@@ -41,15 +48,7 @@ export function useCompositionBlocks(rows) {
   const [failed, setFailed] = useState(() => new Set());
 
   // Flatten the rows into ordered cells.
-  const cells = useMemo(() => {
-    const out = [];
-    for (const row of rows || []) {
-      for (const cell of row.row || []) {
-        out.push({ blockId: cell.blockId, span: cell.span });
-      }
-    }
-    return out;
-  }, [rows]);
+  const cells = useMemo(() => cellsOf(rows), [rows]);
 
   // Ids still to fetch. A pure reorder leaves this empty, so no fetch and no
   // `loading` flip. Deriving `loading` from it (rather than setting it in the
@@ -109,8 +108,10 @@ export function useCompositionBlocks(rows) {
   // page/layout-wide approve, which changes child statuses server-side. Doesn't
   // flip `loading` (the ids stay cached), so the list stays mounted and card UI
   // state survives.
-  const refreshBlocks = useCallback(async () => {
-    if (cells.length === 0) return;
+  // Takes the rows to refresh, since a caller that has just saved holds a newer
+  // composition than this hook has rendered with.
+  const refreshBlocks = useCallback(async (latestRows) => {
+    const cells = cellsOf(latestRows);
     const resolved = await Promise.all(
       cells.map(async ({ blockId }) => {
         const data = await api(`/editor/entries/block/${blockId}`);
@@ -118,7 +119,7 @@ export function useCompositionBlocks(rows) {
       }),
     );
     setCache((prev) => merge(prev, resolved));
-  }, [api, cells]);
+  }, [api]);
 
   return { blocks, updateBlock, refreshBlocks, loading, error };
 }

@@ -7,11 +7,11 @@ import { closestCenter } from '@dnd-kit/collision';
 import { useSortable, isSortable } from '@dnd-kit/react/sortable';
 import { OptimisticSortingPlugin } from '@dnd-kit/dom/sortable';
 import { DragHandle } from '@/components/icons';
+import DropLine from '@/components/DropLine';
 import StatusBadge from '@/components/StatusBadge';
 import EntryCard from '@/components/blocks/EntryCard';
 
 // Sentinel id for the layout's page-content slot (a sortable row, not a block).
-// Only layouts pass a slot item; pages reorder plain blocks.
 export const SLOT_ID = '__slot__';
 
 // Drop the sliding "optimistic" reorder: the picked-up block stays pinned in
@@ -48,39 +48,23 @@ if (import.meta.env?.DEV) {
   console.assert(JSON.stringify(arrayMove([0, 1, 2, 3], 3, 1)) === '[0,3,1,2]', 'arrayMove up');
 }
 
-// A thin drop-line drawn in the gap above/below a row to mark where the dragged
-// block will land. Absolutely positioned so it never affects layout/collision.
-function DropLine({ edge }) {
-  if (!edge) return null;
-  return (
-    <div
-      className={`pointer-events-none absolute left-0 right-0 flex items-center ${
-        edge === 'bottom' ? '-bottom-2' : '-top-2'
-      }`}
-    >
-      <div className="h-2 w-2 -ml-0.5 rounded-full bg-sky" />
-      <div className="h-0.5 flex-1 rounded-full bg-sky" />
-    </div>
-  );
-}
-
 // Compact card shown under the pointer while dragging (dnd-kit DragOverlay).
 // It replaces the full-size block so tall, expanded blocks don't lug their whole
 // body around the screen. Sized by its own content (see DragOverlay height:auto).
 function DragGhost({ item, byId }) {
   if (item.kind === 'slot') {
     return (
-      <div className="flex items-center gap-3 rounded border-2 border-dashed border-palm/50 bg-palm/10 px-4 py-3 text-sm font-medium text-palm shadow-lg ring-1 ring-palm/20">
-        <DragHandle className="w-2 h-3 text-palm/70" />
+      <div className="flex items-center gap-3 rounded border border-dashed border-line-strong bg-white px-4 py-2.5 font-medium shadow-lg">
+        <DragHandle className="w-2 h-3 text-ink-muted" />
         <span>Page content appears here</span>
       </div>
     );
   }
   const schema = byId[item.block.entry?.content_type_id]?.schema;
   return (
-    <div className="flex items-center gap-4 rounded bg-white px-4 py-2 shadow-lg ring-1 ring-gray-200">
-      <DragHandle className="w-2 h-3 text-gray-500" />
-      <span className="text-xl font-medium leading-[1.1] text-black">
+    <div className="flex h-10 items-center gap-3 rounded border border-line-strong bg-white px-4 shadow-lg">
+      <DragHandle className="w-2 h-3 text-ink-muted" />
+      <span className="font-semibold">
         {schema?.label || 'Block'}
       </span>
       {item.block.entry && <StatusBadge entry={item.block.entry} />}
@@ -99,17 +83,18 @@ function SortableSlot({ index, dragActive, dropEdge }) {
   return (
     <div
       ref={ref}
-      className={`relative flex items-center gap-3 rounded border-2 border-dashed px-4 py-6 text-sm font-medium transition-opacity duration-200 ${
+      className={`relative flex items-center gap-3 rounded border border-dashed px-4 py-5 transition-opacity duration-200 ${
         isDragging
-          ? 'border-sky/60 bg-sky/5 text-palm opacity-60'
-          : 'border-palm/40 bg-palm/5 text-palm'
+          ? 'border-sky/60 bg-sky/5 opacity-60'
+          : 'border-line-strong text-ink-muted'
       } ${!isDragging && dragActive ? 'opacity-90' : ''}`}
     >
       <DropLine edge={dropEdge} />
       <button
         type="button"
+        aria-label="Drag to reorder"
         ref={handleRef}
-        className={`shrink-0 touch-none text-palm/70 ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+        className={`-m-2 shrink-0 touch-none p-2 ${isDragging ? 'cursor-grabbing!' : 'cursor-grab! hover:text-ink'}`}
       >
         <DragHandle className="w-2 h-3" />
       </button>
@@ -121,7 +106,7 @@ function SortableSlot({ index, dragActive, dropEdge }) {
 }
 
 // One sortable block: wires the dnd-kit/react/sortable hook into EntryCard's drag handle.
-function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved, onRemoveBlock }) {
+function SortableBlock({ block, index, number, byId, dragActive, dropEdge, onBlockSaved, onRemoveBlock }) {
   const { ref, handleRef, isDragging } = useSortable({
     id: block.id,
     index,
@@ -134,7 +119,7 @@ function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved,
     return (
       <div
         ref={ref}
-        className="rounded border border-dashed border-brand-red/50 bg-brand-red/5 px-4 py-3 text-sm text-brand-red"
+        className="rounded border border-dashed border-danger/50 bg-danger/5 px-4 py-2.5 text-danger-ink"
       >
         This block could not be loaded ({block.id}).
       </div>
@@ -148,6 +133,7 @@ function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved,
       entry={block.entry}
       schema={blockSchema}
       name={blockSchema?.label || 'Block'}
+      number={number}
       saveType="block"
       defaultExpanded
       onSaved={(blockId, updated) => onBlockSaved?.(blockId, updated)}
@@ -161,22 +147,16 @@ function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved,
         isDragging,
         dragActive,
         dropEdge,
-        // The DOM adapter applies transforms under the hood and uses event
-        // delegation; empty fallbacks in case EntryCard still expects them.
-        attributes: {},
-        listeners: {},
-        style: {},
       }}
     />
   );
 }
 
 /**
- * SortableComposition — the shared drag-to-reorder surface for a list of blocks
- * (and, for layouts, the page-content slot). Pinned-origin + drop-line model:
+ * SortableComposition - the drag-to-reorder surface for a layout's blocks and
+ * its page-content slot (a page's body is a PageDocument instead). Pinned-origin + drop-line model:
  * the picked-up row stays put as the "original spot" and a blue line marks the
- * target. Confining a page's drag to this component keeps dragging inside the
- * page-content area — layout blocks rendered outside it aren't draggable.
+ * target.
  *
  * @param {Array}    items       - [{ id, kind:'block'|'slot', block?, row? }]
  * @param {Object}   byId        - content types keyed by content_type_id
@@ -282,7 +262,7 @@ export default function SortableComposition({
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2.5">
         {items.map((item, idx) => {
           const dropEdge = dropEdgeFor(idx, fromIndex, overIndex);
           return item.kind === 'slot' ? (
@@ -297,6 +277,7 @@ export default function SortableComposition({
               key={item.id}
               block={item.block}
               index={idx}
+              number={items.slice(0, idx + 1).filter((it) => it.kind === 'block').length}
               byId={byId}
               dragActive={!!activeItem}
               dropEdge={dropEdge}

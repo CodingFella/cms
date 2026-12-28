@@ -132,7 +132,7 @@ describe('useCompositionBlocks', () => {
     api.mockClear();
 
     await act(async () => {
-      await result.current.refreshBlocks();
+      await result.current.refreshBlocks([row('b1')]);
     });
 
     expect(api).toHaveBeenCalledWith('/editor/entries/block/b1');

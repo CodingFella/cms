@@ -1,0 +1,344 @@
+// editor/src/components/document/documentModel.js
+//
+// The page body as one Tiptap document. Storage stays a list of block entries:
+// each stretch of plain text is one entry of the page's text type, and every
+// other content type is an embedded card. This module maps between the two and
+// holds no React, so it can be tested without a browser.
+
+import { Extension, Node, generateJSON, getHTMLFromFragment } from '@tiptap/core';
+import { Fragment } from '@tiptap/pm/model';
+import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
+
+const EMBED = 'embed';
+
+/** Key for content with no entry yet; the entry is created on save. */
+export function newKey() {
+  return `new-${Math.random().toString(36).slice(2)}`;
+}
+
+/** The richText field that holds a text type's prose. */
+export function textFieldOf(textType) {
+  return Object.keys(textType?.schema.fields || {}).find(
+    (name) => textType.schema.fields[name].type === 'richText',
+  );
+}
+
+/**
+ * Whether a block can be shown as plain text in the document. One with a
+ * non-default setting (e.g. a wide column) or a partial-width cell stays a
+ * card: as flowing text, there would be nowhere to see or change that.
+ */
+export function isPlainText(block, textType) {
+  if (!textType || block.entry?.content_type_id !== textType.id) return false;
+  const textField = textFieldOf(textType);
+  return (
+    block.span === 12 &&
+    Object.entries(textType.schema.fields).every(([name, field]) => {
+      const value = block.entry.fields?.[name];
+      return (
+        name === textField || value === undefined || value === '' || value === field.default
+      );
+    })
+  );
+}
+
+/**
+ * Where the document needs an empty paragraph so there is always somewhere to
+ * type: before a leading embed, between two embeds, and at the end.
+ * @param {string[]} types - Names of the top-level nodes
+ * @returns {number[]} indexes to insert before, ascending
+ */
+function missingParagraphs(types) {
+  const gaps = types.flatMap((type, i) =>
+    type === EMBED && (i === 0 || types[i - 1] === EMBED) ? [i] : [],
+  );
+  return types.at(-1) === 'paragraph' ? gaps : [...gaps, types.length];
+}
+
+/** Build the document's initial JSON from resolved blocks. */
+export function toDocument(blocks, textType, extensions) {
+  const textField = textFieldOf(textType);
+  const nodes = blocks.flatMap((block) => {
+    if (!isPlainText(block, textType)) {
+      return [{ type: EMBED, attrs: { key: block.id } }];
+    }
+    const html = block.entry.fields?.[textField];
+    if (!html) return [];
+    return generateJSON(html, extensions).content.map((node) => ({
+      ...node,
+      attrs: { ...node.attrs, sectionKey: block.id },
+    }));
+  });
+
+  for (const index of missingParagraphs(nodes.map((n) => n.type)).reverse()) {
+    nodes.splice(index, 0, { type: 'paragraph' });
+  }
+  return { type: 'doc', content: nodes };
+}
+
+const isEmptyText = (node) => node.isTextblock && node.content.size === 0;
+
+/** A top-level node's section; wrapping text in a list moves the key inside. */
+function sectionKeyOf(node) {
+  let key = node.attrs.sectionKey || null;
+  node.descendants((child) => {
+    key ||= child.attrs.sectionKey || null;
+    return !key;
+  });
+  return key;
+}
+
+/**
+ * Split the document into the sections it is stored as. Consecutive text
+ * belongs to one section until text from another existing entry starts, so
+ * entries the editor didn't touch keep their boundaries. Text with no entry
+ * joins its neighbour; `key` is null when a stretch has none at all.
+ *
+ * @param {import('@tiptap/pm/model').Node} doc
+ * @returns {{ kind: 'text'|'embed', key: string|null, type?: string,
+ *   html?: string, positions?: number[] }[]}
+ */
+export function readSections(doc) {
+  const sections = [];
+  const used = new Set();
+  let text = null;
+
+  doc.forEach((node, pos) => {
+    if (node.type.name === EMBED) {
+      text = null;
+      sections.push({ kind: 'embed', key: node.attrs.key, type: node.attrs.type });
+      return;
+    }
+    let key = sectionKeyOf(node);
+    if (used.has(key)) key = null; // pasted or moved away from its section
+    if (!text || (key && text.key)) {
+      text = { kind: 'text', key, nodes: [], positions: [] };
+      sections.push(text);
+    }
+    text.key ||= key;
+    if (key) used.add(key);
+    text.nodes.push(node);
+    text.positions.push(pos);
+  });
+
+  return sections.flatMap((section) => {
+    if (section.kind === 'embed') return [section];
+    const { nodes, ...rest } = section;
+    const start = nodes.findIndex((n) => !isEmptyText(n));
+    if (start === -1) return [];
+    const end = nodes.findLastIndex((n) => !isEmptyText(n)) + 1;
+    const html = getHTMLFromFragment(
+      Fragment.fromArray(nodes.slice(start, end)),
+      doc.type.schema,
+    );
+    return [{ ...rest, html }];
+  });
+}
+
+/** Give text that has no entry yet a key, so later saves find it again. */
+export function assignSectionKeys(editor) {
+  const { tr } = editor.state;
+  for (const section of readSections(editor.state.doc)) {
+    if (section.kind !== 'text' || section.key) continue;
+    const key = newKey();
+    for (const pos of section.positions) tr.setNodeAttribute(pos, 'sectionKey', key);
+  }
+  if (tr.docChanged) {
+    editor.view.dispatch(tr.setMeta('addToHistory', false).setMeta('preventUpdate', true));
+  }
+}
+
+/** Keys of the embedded blocks, in document order. */
+export function embedKeys(doc) {
+  return readSections(doc)
+    .filter((s) => s.kind === 'embed')
+    .map((s) => s.key);
+}
+
+/**
+ * Insert an embedded block at the cursor, or at the end of the document. An
+ * empty paragraph is replaced; from inside a list or quote it goes below.
+ */
+export function insertEmbed(editor, attrs, { atEnd = false } = {}) {
+  const { state } = editor;
+  const { tr, schema, doc } = state;
+  const embed = schema.nodes[EMBED].create(attrs);
+  const index = atEnd ? doc.childCount - 1 : state.selection.$from.index(0);
+  const node = doc.child(index);
+  let from = 0;
+  for (let i = 0; i < index; i++) from += doc.child(i).nodeSize;
+  const to = from + node.nodeSize;
+
+  if (isEmptyText(node)) tr.replaceWith(from, to, embed);
+  else tr.insert(to, embed);
+  editor.view.dispatch(tr);
+
+  // Leave the cursor after the block, then hand focus to its first field.
+  // Look the block up again: adding it may have added blank lines around it.
+  let pos;
+  editor.state.doc.forEach((child, offset) => {
+    if (child.attrs.key === attrs.key) pos = offset;
+  });
+  const after = editor.state.doc.resolve(pos + embed.nodeSize);
+  editor.view.dispatch(editor.state.tr.setSelection(Selection.near(after)));
+  requestAnimationFrame(() => {
+    if (editor.isDestroyed) return;
+    editor.view
+      .nodeDOM(pos)
+      ?.querySelector?.('input, textarea, select, [contenteditable="true"]')
+      ?.focus();
+  });
+}
+
+/**
+ * Positions of surplus empty paragraphs: all but one wherever nothing else
+ * stands between two embeds, or between an embed and the document's edge.
+ */
+function spareBlanks(doc) {
+  const spare = [];
+  let run = []; // null once the current stretch has real content
+  const endRun = () => {
+    if (run) spare.push(...run.slice(1));
+    run = [];
+  };
+  doc.forEach((node, pos) => {
+    if (node.type.name === EMBED) endRun();
+    else if (node.type.name === 'paragraph' && isEmptyText(node)) run?.push(pos);
+    else run = null;
+  });
+  endRun();
+  return spare;
+}
+
+/** Tags each top-level text node with the entry it came from. Never in HTML. */
+const SectionKey = Extension.create({
+  name: 'sectionKey',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote'],
+        attributes: {
+          sectionKey: { default: null, rendered: false, parseHTML: () => null },
+        },
+      },
+    ];
+  },
+});
+
+/** Move a selected embed past the node above or below it. */
+function moveEmbed(editor, direction) {
+  const { selection, doc, tr } = editor.state;
+  if (!(selection instanceof NodeSelection) || selection.node.type.name !== EMBED) return false;
+  const { from, to, node } = selection;
+  let target = from;
+  for (;;) {
+    const next =
+      direction < 0
+        ? doc.resolve(target).nodeBefore
+        : doc.resolve(target + node.nodeSize).nodeAfter;
+    if (!next) break;
+    target += direction * next.nodeSize;
+    if (!isEmptyText(next)) break; // blank lines don't count as a step
+  }
+  if (target === from) return true;
+  tr.delete(from, to).insert(target, node);
+  editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, target)).scrollIntoView());
+  return true;
+}
+
+/**
+ * Extensions that turn a rich text editor into the page document.
+ * @param {Object}   opts
+ * @param {Function} opts.nodeView - Tiptap node view for embedded blocks
+ * @param {(key: string) => boolean} opts.isKnown - Whether an embed belongs to
+ *   this page. Others (pasted from another page) are dropped, since an entry
+ *   can only live in one place.
+ */
+export function documentExtensions({ nodeView, isKnown }) {
+  const Doc = Node.create({
+    name: 'doc',
+    topNode: true,
+    content: `(block | ${EMBED})+`,
+  });
+
+  const Embed = Node.create({
+    name: EMBED,
+    atom: true,
+    draggable: true,
+    // `type` is only set for a block added in this session (no entry yet).
+    addAttributes() {
+      return {
+        key: { default: null, parseHTML: (el) => el.getAttribute('data-embed') },
+        type: { default: null, parseHTML: (el) => el.getAttribute('data-type') },
+      };
+    },
+    parseHTML: () => [{ tag: 'div[data-embed]' }],
+    renderHTML: ({ node }) => [
+      'div',
+      { 'data-embed': node.attrs.key, 'data-type': node.attrs.type },
+    ],
+    addNodeView: () => nodeView,
+    addKeyboardShortcuts() {
+      return {
+        'Alt-ArrowUp': () => moveEmbed(this.editor, -1),
+        'Alt-ArrowDown': () => moveEmbed(this.editor, 1),
+        // Start writing below a selected block.
+        Enter: () => {
+          const { selection, tr, schema } = this.editor.state;
+          if (!(selection instanceof NodeSelection)) return false;
+          tr.insert(selection.to, schema.nodes.paragraph.create());
+          tr.setSelection(TextSelection.create(tr.doc, selection.to + 1));
+          this.editor.view.dispatch(tr.scrollIntoView());
+          return true;
+        },
+      };
+    },
+    addProseMirrorPlugins() {
+      return [
+        new Plugin({
+          key: new PluginKey('embedRules'),
+          props: {
+            // Typing must not replace a selected block; Backspace deletes it.
+            handleTextInput: ({ state }) =>
+              state.selection instanceof NodeSelection &&
+              state.selection.node.type.name === EMBED,
+          },
+          appendTransaction(transactions, oldState, state) {
+            if (!transactions.some((t) => t.docChanged)) return null;
+            const { tr, schema } = state;
+
+            // An entry appears once: drop copies and other pages' blocks.
+            const seen = new Set();
+            const drop = [];
+            state.doc.forEach((node, pos) => {
+              if (node.type.name !== EMBED) return;
+              const { key } = node.attrs;
+              if (seen.has(key) || !isKnown(key)) drop.push([pos, pos + node.nodeSize]);
+              seen.add(key);
+            });
+            for (const [from, to] of drop.reverse()) tr.delete(from, to);
+
+            // A moved or removed block leaves its blank lines behind.
+            if (embedKeys(oldState.doc).join() !== embedKeys(tr.doc).join()) {
+              for (const pos of spareBlanks(tr.doc).reverse()) tr.delete(pos, pos + 2);
+            }
+
+            const types = [];
+            const starts = [];
+            tr.doc.forEach((node, pos) => {
+              types.push(node.type.name);
+              starts.push(pos);
+            });
+            starts.push(tr.doc.content.size);
+            for (const index of missingParagraphs(types).reverse()) {
+              tr.insert(starts[index], schema.nodes.paragraph.create());
+            }
+            return tr.docChanged ? tr : null;
+          },
+        }),
+      ];
+    },
+  });
+
+  return [Doc, SectionKey, Embed];
+}

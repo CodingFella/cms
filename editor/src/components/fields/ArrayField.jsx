@@ -2,6 +2,8 @@
 
 import { FieldRenderer } from './FieldRenderer';
 import BlockCard from '@/components/blocks/BlockCard';
+import AddButton from '@/components/AddButton';
+import { Field } from './Field';
 
 // Derive a card title from the item's first text-like sub-field, else "Item N".
 function itemTitle(item, itemFields, index) {
@@ -37,7 +39,7 @@ function itemTitle(item, itemFields, index) {
  * @param {string}   error     - Validation error message
  */
 export function ArrayField({ name, schema, value = [], onChange, error }) {
-  const { label, description, minItems, maxItems } = schema;
+  const { minItems, maxItems } = schema;
   const itemFields = schema.of?.fields || {};
 
   const items = Array.isArray(value) ? value : [];
@@ -68,21 +70,17 @@ export function ArrayField({ name, schema, value = [], onChange, error }) {
   const canRemove = !minItems || items.length > minItems;
 
   return (
-    <div className="flex flex-col gap-2 w-full">
-      <label className="text-sm font-medium leading-[1.4]">
-        {label || name}
-      </label>
-      {description && <p className="text-xs text-gray-500">{description}</p>}
-
-      <div className="flex flex-col gap-3">
+    <Field schema={schema} name={name} error={error}>
+      <div className="flex flex-col gap-2.5">
         {items.map((item, index) => (
           <BlockCard
             key={index}
+            number={index + 1}
             name={itemTitle(item, itemFields, index)}
             defaultExpanded
             onDelete={canRemove ? () => removeItem(index) : undefined}
           >
-            <div className="flex flex-col gap-6 w-full">
+            <div className="flex flex-col gap-5 w-full">
               {Object.entries(itemFields).map(([fieldName, fieldSchema]) => (
                 <FieldRenderer
                   key={fieldName}
@@ -98,15 +96,9 @@ export function ArrayField({ name, schema, value = [], onChange, error }) {
       </div>
 
       {/* Add button */}
-      <button
-        onClick={addItem}
-        disabled={!canAdd}
-        className="self-start px-3 py-1.5 text-sm font-medium rounded border border-gray-400 text-gray-600 hover:bg-gray-100 cursor-pointer disabled:opacity-40"
-      >
-        + Add item
-      </button>
-
-      {error && <p className="text-xs text-brand-red">{error}</p>}
-    </div>
+      <AddButton onClick={addItem} disabled={!canAdd}>
+        Add item
+      </AddButton>
+    </Field>
   );
 }

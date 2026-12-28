@@ -1,5 +1,7 @@
 // editor/src/utils/status.js
 
+const MODIFIED = { letter: 'M', label: 'Modified', text: 'text-warning', bg: 'bg-warning' };
+
 /**
  * Derive an entry's display status: P / M / U / D.
  *
@@ -24,11 +26,11 @@
  */
 export function getDisplayStatus(entry) {
   if (!entry) {
-    return { letter: '?', label: 'Unknown', text: 'text-gray-400', bg: 'bg-gray-400' };
+    return { letter: '?', label: 'Unknown', text: 'text-ink-muted', bg: 'bg-ink-faint' };
   }
 
   if (entry.deleted_at) {
-    return { letter: 'D', label: 'Deleted', text: 'text-gray-600', bg: 'bg-gray-600' };
+    return { letter: 'D', label: 'Deleted', text: 'text-danger-ink', bg: 'bg-danger' };
   }
 
   // Published: approved and the approved revision is the latest one.
@@ -36,17 +38,17 @@ export function getDisplayStatus(entry) {
     entry.status === 'approved' &&
     entry.approved_revision_id === entry.latest_revision_id
   ) {
-    return { letter: 'P', label: 'Published', text: 'text-palm', bg: 'bg-palm' };
+    return { letter: 'P', label: 'Published', text: 'text-ink', bg: 'bg-ink' };
   }
 
   // Modified: there's a live approved revision, but the latest differs.
   // Covers "edited after publishing" (status now pending, approved_revision_id still set).
   if (entry.approved_revision_id) {
-    return { letter: 'M', label: 'Modified', text: 'text-sunrise-dark', bg: 'bg-sunrise-dark' };
+    return MODIFIED;
   }
 
   // Unpublished: never had an approved revision.
-  return { letter: 'U', label: 'Unpublished', text: 'text-gray-600', bg: 'bg-gray-600' };
+  return { letter: 'U', label: 'Unpublished', text: 'text-ink-muted', bg: 'bg-ink-faint' };
 }
 
 /**
@@ -58,4 +60,18 @@ export function getDisplayStatus(entry) {
 export function needsApproval(entry) {
   if (!entry) return false;
   return getDisplayStatus(entry).letter !== 'P';
+}
+
+/**
+ * Status of a page or layout as a whole. A published entry whose blocks have
+ * unapproved edits reads as Modified: the entry's own revision is live, but
+ * what an editor sees on the page is not.
+ * @param {Object}   entry
+ * @param {Object[]} blockEntries - its blocks' entries (unloaded ones allowed)
+ */
+export function getCompositionStatus(entry, blockEntries) {
+  const status = getDisplayStatus(entry);
+  return status.letter === 'P' && blockEntries.some(needsApproval)
+    ? MODIFIED
+    : status;
 }

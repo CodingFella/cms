@@ -1,5 +1,5 @@
 /* editor/src/theme.css
- * Brand design tokens from Figma, organized for Tailwind v4.
+ * Editor UI tokens, then brand design tokens from Figma, for Tailwind v4.
  * Import this in index.css before @import "tailwindcss".
  *
  * Usage: class="bg-brand-red" or class="text-gray-700"
@@ -7,6 +7,38 @@
  */
 
 @theme {
+  /* =================================================================
+     EDITOR UI - neutral, Payload-inspired. Use these for the editor's own
+     chrome; the brand colors below are for brand moments and drag states.
+     ================================================================= */
+  --font-sans: 'Inter Variable', sans-serif;
+
+  --text-ui: 13px;
+  --text-ui--line-height: 20px;
+
+  --color-ink: #2F2F2F;
+  --color-ink-muted: #656565;
+  --color-ink-faint: #9A9A9A;       /* counters, placeholders, disabled */
+
+  --color-panel: #F5F5F5;           /* block headers */
+  --color-panel-active: #EBEBEB;    /* selected and disabled fills */
+
+  --color-line: #EBEBEB;            /* dividers */
+  --color-line-control: #DDDDDD;    /* inputs */
+  --color-line-strong: #D0D0D0;     /* block borders */
+
+  --color-warning: #965709;
+  --color-danger: #DA4B48;          /* marks and borders */
+  --color-danger-ink: #B63636;      /* error text; readable on white */
+
+  --radius-control: 3px;
+  --shadow-control: 0 2px 2px -1px rgb(0 0 0 / 0.1);
+  --animate-drawer-in: drawer-in 0.2s ease-out;
+
+  @keyframes drawer-in {
+    from { opacity: 0; transform: translateX(80px); }
+  }
+
   /* =================================================================
      TEXT
      ================================================================= */
@@ -85,12 +117,4 @@
   --color-gray-700: #495057;
   --color-gray-800: #343A40;
   --color-gray-900: #212529;
-
-  /* =================================================================
-     SEMANTIC — Editor UI status colors
-     ================================================================= */
-  --color-status-approved: #55712E;   /* Palm */
-  --color-status-pending: #FFB600;    /* Sunrise */
-  --color-status-inactive: #868E96;   /* Gray 600 */
-  --color-status-error: #A32035;      /* Brand Red */
 }

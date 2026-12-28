@@ -3,31 +3,16 @@
 import { getDisplayStatus } from '@/utils/status';
 
 /**
- * StatusBadge — letter + colored dot derived from an entry's status.
- * P = Published, M = Modified, U = Unpublished, D = Deleted.
+ * StatusBadge - colored dot and status word (Published, Modified, ...).
  *
- * @param {Object} entry - The entry to derive status from.
+ * @param {Object} [entry]  - The entry to derive the status from
+ * @param {Object} [status] - An already derived status; wins over `entry`
  */
-export default function StatusBadge({ entry, size = 'sm' }) {
-  const status = getDisplayStatus(entry);
-
-  const sizes = {
-    sm: { text: 'text-xs', dot: 'w-1.5 h-1.5' },
-    md: { text: 'text-sm', dot: 'w-2 h-2' },
-    lg: { text: 'text-base', dot: 'w-2.5 h-2.5' },
-  };
-
-  const s = sizes[size] || sizes.sm;
-
+export default function StatusBadge({ entry, status = getDisplayStatus(entry) }) {
   return (
-    <span
-      className="inline-flex items-center gap-1 shrink-0"
-      title={status.label}
-    >
-      <span className={`${s.text} font-medium leading-none ${status.text}`}>
-        {status.letter}
-      </span>
-      <span className={`inline-block w-1.5 h-1.5 rounded-full ${s.dot} ${status.bg}`} />
+    <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ${status.text}`}>
+      <span className={`size-1.5 rounded-full ${status.bg}`} aria-hidden="true" />
+      {status.label}
     </span>
   );
 }
