@@ -2,7 +2,7 @@
 // compute URL path for a page
 
 import { get } from '../db/index.js';
-import { getEntry } from './entries.js';
+import { getApprovedFields, getEntry } from './entries.js';
 
 /**
  * Computes path of pages, recursively
@@ -24,7 +24,8 @@ export function computePath(pageEntry) {
 /**
  * Returns what layout the pageEntry should be using, whether inherited,
  * already set, or falls back to default
- * @param {import("./entries.js").Entry} pageEntry
+ * @param {import("./entries.js").Entry} pageEntry - With the fields to render:
+ *   approved ones for live, the draft for preview
  */
 export function resolveLayout(pageEntry, mode) {
   // Preview/draft modes may use an unapproved (pending) layout so editors can
@@ -37,17 +38,19 @@ export function resolveLayout(pageEntry, mode) {
     (allowDraft ? layout.status !== 'inactive' : layout.status === 'approved');
 
   // 1. Explicit layout on the page
-  if (pageEntry.layout_id) {
-    const layout = getEntry(pageEntry.layout_id);
+  // (from its fields, not `layout_id`, which already follows the draft)
+  if (pageEntry.fields.layout) {
+    const layout = getEntry(pageEntry.fields.layout);
     if (usable(layout)) return layout;
   }
 
   // 2. Walk up the parent chain
   let current = pageEntry;
-  while (current.parent_id) {
+  while (current?.parent_id) {
     current = getEntry(current.parent_id);
-    if (current.layout_id) {
-      const layout = getEntry(current.layout_id);
+    const fields = (!allowDraft && current && getApprovedFields(current)) || current?.fields;
+    if (fields?.layout) {
+      const layout = getEntry(fields.layout);
       if (usable(layout)) return layout;
     }
   }

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initDatabase } from '../../db/index.js';
 import { loadAllTypes } from '../../types/loader.js';
-import { approveEntry, createEntry, updateEntry } from '../entries.js';
+import { approveEntry, createEntry, deleteEntry, getEntry, getEntryByPath, updateEntry } from '../entries.js';
 import { resolveLayout } from '../pages.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -152,5 +152,29 @@ describe('Layout resolution', () => {
     const resolved = resolveLayout(orphan);
     // At minimum, verify it doesn't throw
     expect(resolved === null || resolved.id).toBeTruthy();
+  });
+});
+
+describe('Changing the layout of an existing page', () => {
+  it('shows in preview at once, and live only after approval', () => {
+    const [before, after] = ['Before', 'After'].map((name) =>
+      approveEntry(
+        createEntry({ contentType: 'layout', fields: { name, composition: [] } }).id,
+      ),
+    );
+    const page = createEntry({
+      contentType: 'page',
+      fields: { title: 'Switches Layout', layout: before.id },
+    });
+    approveEntry(page.id);
+
+    updateEntry(page.id, { fields: { ...page.fields, layout: after.id } });
+    const live = () => resolveLayout(getEntryByPath(page.path), 'live').id;
+    expect(resolveLayout(getEntry(page.id), 'preview').id).toBe(after.id);
+    expect(live()).toBe(before.id);
+    expect(() => deleteEntry(after.id)).toThrow(/still used/);
+
+    approveEntry(page.id);
+    expect(live()).toBe(after.id);
   });
 });

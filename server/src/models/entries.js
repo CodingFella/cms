@@ -296,9 +296,13 @@ export const updateEntry = transaction((id, { fields, slug }) => {
     parentId = fields.parent || null;
   }
 
+  // Keep the column deleteEntry checks in step with the page's layout
+  const layoutId =
+    existing.entry_type === 'page' ? fields.layout || null : existing.layout_id;
+
   run(
-    `UPDATE entries SET fields = ?, slug = ?, parent_id = ?, status = 'pending', updated_at = ? WHERE id = ?`,
-    [fieldsJson, updatedSlug, parentId, now, id],
+    `UPDATE entries SET fields = ?, slug = ?, parent_id = ?, layout_id = ?, status = 'pending', updated_at = ? WHERE id = ?`,
+    [fieldsJson, updatedSlug, parentId, layoutId, now, id],
   );
 
   // Now recompute this entry's path and cascade to descendants
