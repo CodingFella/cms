@@ -10,9 +10,9 @@ editor would. Unit tests (`cd server && npx vitest run`) boot the app
 in-process and are the fast first check, but only a real boot catches broken
 run scripts, stale processes, static assets, and seed problems.
 
-There is no browser automation in this environment. The editor SPA (Vite,
-:5173) can only be verified by lint + `npm run build` + code reading; every
-server-side behavior below is verifiable with curl.
+Every server-side behavior below is verifiable with curl.
+For the editor SPA (Vite, :5173), use a browser tool if the session has one.
+Without one, verify by lint, `npm test`, `npm run build` and code reading, and say the UI was not checked in a browser.
 
 ## 0. Kill stale servers FIRST
 
@@ -57,10 +57,11 @@ role gates: create/update need contributor+, approve/delete need editor+.
 
 ## 2. Boot and wait
 
-Run from the scratchpad-logged background so the session isn't blocked:
+Run the server in the background so the session isn't blocked.
+Replace `<scratchpad-dir>` below with the session's scratchpad path; it is not a shell variable.
 
 ```bash
-cd server && npm run dev > "$SCRATCHPAD/server.log" 2>&1 &
+cd server && npm run dev > "<scratchpad-dir>/server.log" 2>&1 &
 for i in $(seq 1 20); do
   s=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/); [ "$s" = "200" ] && break; sleep 0.5
 done
@@ -81,10 +82,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/about
 **Auth + editor API** - login sets an httpOnly session cookie:
 
 ```bash
-curl -s -c "$SCRATCHPAD/cookies.txt" -X POST http://localhost:3000/auth/login \
+curl -s -c "<scratchpad-dir>/cookies.txt" -X POST http://localhost:3000/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"admin@e2e.test","password":"password123"}'
-curl -s -b "$SCRATCHPAD/cookies.txt" http://localhost:3000/editor/entries/page
+curl -s -b "<scratchpad-dir>/cookies.txt" http://localhost:3000/editor/entries/page
 ```
 
 Expected failure modes are part of the test: no cookie on `/editor/*` → 401;
@@ -99,7 +100,7 @@ correct behavior, not a bug.
 **Editor SPA** (when the change touches `editor/`):
 
 ```bash
-cd editor && npx eslint . && npm run build
+cd editor && npx eslint . && npm test && npm run build
 ```
 
 ## 4. Clean up

@@ -1,8 +1,7 @@
 # CLAUDE.md
 
-Guidance for AI agents working in this repo. Read this first. For the full
-rationale behind decisions, see `DECISIONS.md`; this file is the operational
-summary plus the sharp edges.
+Guidance for AI agents working in this repo. Read this first.
+This file is the operational summary plus the sharp edges.
 
 ## What this is
 
@@ -33,10 +32,9 @@ editor/          React + Vite editor SPA
   src/
     contexts/    AuthContext
     hooks/       all stateful logic lives here
-    pages/       route-level components (PageEditor, LayoutEditor, *Section)
+    pages/       route-level components (CompositionEditor, EditorLayout, LoginPage, *Section)
     components/  presentational: page-tree/, blocks/, fields/, etc.
     utils/       status.js
-adr/             architecture decision records
 ```
 
 ## Running it
@@ -81,7 +79,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   strips richText HTML. Consequence: a block card's header is **read-only** —
   you rename a block by editing its real content in the card body. Only add a
   stored `label` field to a type with no human-readable content at all
-  (`container`, `column`).
+  (`container`).
 - **Resolve a known entry's schema by `content_type_id`** (`byId[…]`); find types
   by role via `entryType`; use `byName` only for user-picked types (block picker).
   Don't hardcode type-name strings in logic.
@@ -112,8 +110,8 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
 - **`api` from `useApi` is stable — put it in effect deps.** It's a `useCallback`
   over `[navigate, logout]`, and `AuthProvider` memoizes `logout` and the context
   value precisely to keep it that way. If you make `login`/`logout`/`value`
-  unstable there, every `api` consumer re-runs its effects each render. (The old
-  `apiRef` workaround is gone; don't reintroduce it.)
+  unstable there, every `api` consumer re-runs its effects each render.
+  Don't copy `api` into a ref to work around that.
 - **`AuthProvider` (component) and `AuthContext`/`useAuth` live in separate
   files.** A module exporting both a component and other values breaks React
   Fast Refresh. Import `useAuth` from `@/contexts/AuthContext`, the provider from
@@ -126,15 +124,15 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   `getEntryByPath` and `listEntries(..., { published: true })` do this. Saving an
   edit resets `status` to `pending`, so a status gate takes a live page offline
   the instant someone edits it — that's the "Modified" state, and it must keep
-  rendering its approved revision (ADR 001).
+  rendering its approved revision.
 - **`useCompositionBlocks` only guarantees `blocks` when `loading` is false.**
   `blocks` mirrors the composition one-for-one (callers pair it with rows by
   index), so an unfetched block is present with `entry: undefined` and a failed
   one with `entry: null`. The canvases gate on `loading`, but `CompositionEditor`
   computes its approval state before that gate — so `getDisplayStatus` /
   `needsApproval` are null-safe by design ('?' / false). Never dereference
-  `block.entry` bare; that blank-screened the whole editor twice.
-- **The editor has tests now** (`cd editor && npm test`): jsdom + Testing
+  `block.entry` bare; that blank-screens the whole editor.
+- **Editor tests** (`cd editor && npm test`): jsdom + Testing
   Library. `pages/__tests__/CompositionEditor.test.jsx` is the smoke test for
   opening a page — it drives the real hook chain against a fake `api` and is the
   cheapest way to catch a crash on that screen. Drag *behaviour* still isn't
@@ -152,10 +150,10 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
 - **`createEntry` validates by default; pass `validate: false` for editor drafts.**
   Empty blocks are created unvalidated and filled in later; validation gates at
   submit/approve.
-- **The layout slot is `slotPosition` on the schema's `composition` field**, not a
-  marker row in the data. Composition rows are uniformly `{ row: [...] }`. Both
-  the renderer (`pipeline/page.js`) and the editor (`usePageLayout`) slice the
-  composition by this index.
+- **The layout slot is a `slotPosition` index, not a marker row in the data.**
+  The layout's own `slotPosition` field wins; the schema's `composition` field is the fallback.
+  Composition rows are uniformly `{ row: [...] }`.
+  The renderer (`pipeline/page.js`) and the editor (`useLayout`, `LayoutCanvas`) slice by this index.
 - **`slug: { source: … }` is only read for pages and layouts.** `createEntry`
   gates on `needsSlug` (`entryType === 'page' || 'layout'`); blocks always get
   `slug: NULL`. A `slug` key on a block schema is dead config — don't add one.
@@ -185,21 +183,19 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
 - **U** Unpublished — never approved
 - **D** Deleted — `deleted_at` set
 
-Approval is **page-wide**: `approveEntry(pageId)` cascades to pending child
-blocks. (It does NOT yet cascade for layouts — extend it if needed; layout blocks
-are already parented to the layout.)
+Approval cascades: `approveEntry` on a page or layout also approves its pending child blocks (found by `parent_id`).
 
 ## Editing model
 
 - Editing a block's fields saves just that block (`PUT /editor/entries/block/:id`).
 - Changing composition or a page's own fields saves the page.
 - The live site renders **approved** revisions (`getApprovedFields`); preview
-  renders drafts. This is ADR 001 (approved-revision rendering) — don't gate
+  renders drafts. Don't gate
   rendering on `status` alone.
 
 ## Layout editor drag-and-drop (dnd-kit v0.5)
 
-`LayoutCanvas` reorders blocks with the **experimental `@dnd-kit` v0.5** packages
+`SortableComposition` (used by `LayoutCanvas` and `CompositionCanvas`) reorders blocks with the **experimental `@dnd-kit` v0.5** packages
 (`@dnd-kit/react`, `/dom`, `/collision`, `/react/sortable`) — a different API from
 the classic v6 most docs describe. Sharp edges we hit:
 
@@ -224,8 +220,8 @@ the classic v6 most docs describe. Sharp edges we hit:
   progress) is threaded through the `drag` prop object alongside `isDragging`.
 - The sortable list is blocks **plus a slot sentinel** (`__slot__`); reorders rebuild
   both `composition` and `slotPosition` from the moved array.
-- **No browser automation in this env** — drag *feel* can't be verified here, so the
-  reorder/edge math carries a DEV `console.assert` self-check in `LayoutCanvas`.
+- **Check drag *feel* in a real browser** if the session has a browser tool, and say so if it doesn't.
+  The reorder/edge math also carries a DEV `console.assert` self-check in `SortableComposition`.
 
 ## Don't "fix" these (intentional)
 
@@ -233,7 +229,7 @@ the classic v6 most docs describe. Sharp edges we hit:
 - Plain table names (`users`, `sessions`) — parameterized queries are the
   defense, not obscurity.
 - `slotPosition` in schema rather than a `{ slot: true }` data row (we tried the
-  marker row; it forced special-casing everywhere — see DECISIONS.md).
+  marker row; it forced special-casing everywhere).
 - JSON composition as the serialization format (no XML/DSL intermediary).
 
 ## Deferred (not bugs, out of scope for now)
@@ -242,4 +238,4 @@ Rich text editor (Tiptap — `richText` uses a textarea), real-time multi-user s
 (manual refresh for now), tree-scoped permissions, API tokens, password reset,
 media upload UI, revision-history UI, user-management UI (CLI for now),
 AI generation (Phase 4).
-(Pages AND layouts both have drag-and-drop reorder now — see the dnd-kit section.)
+(Pages and layouts both have drag-and-drop reorder; see the dnd-kit section.)
