@@ -19,7 +19,8 @@ import { runDriver } from './driver.js';
 export function renderPage(pageEntry, siteConfig, mode, drafts) {
   const context = { ...buildContext(pageEntry, siteConfig, mode), drafts };
   const layout = resolveLayout(pageEntry, mode);
-  const bodyHtml = renderCompositionGrid(pageEntry.fields.body || [], context);
+  // The id is the target for a layout's "skip to content" link.
+  const bodyHtml = `<main id="content">${renderCompositionGrid(pageEntry.fields.body || [], context)}</main>`;
 
   if (!layout) {
     return `<!DOCTYPE html>

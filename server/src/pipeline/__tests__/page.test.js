@@ -76,6 +76,14 @@ afterAll(() => {
 });
 
 describe('Page renderer', () => {
+  it('puts only the page content in <main>', () => {
+    const html = renderPage(page, siteConfig);
+    const main = html.match(/<main id="content">([\s\S]*)<\/main>/)[1];
+    expect(main).toContain('Page Hero Content');
+    expect(main).not.toContain('Site Header');
+    expect(main).not.toContain('Site Footer');
+  });
+
   it('renders full HTML document with layout wrapping page content', () => {
     const html = renderPage(page, siteConfig);
 
@@ -174,6 +182,7 @@ describe('Page renderer', () => {
     expect(html).toContain('<!DOCTYPE html>');
     expect(html).toContain('Orphan Hero');
     expect(html).not.toContain('Site Header');
+    expect(html).toMatch(/<main id="content">[\s\S]*Orphan Hero[\s\S]*<\/main>/);
 
     // Restore layouts for other tests
     run("UPDATE entries SET deleted_at = NULL WHERE entry_type = 'layout'");
