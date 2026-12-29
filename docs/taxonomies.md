@@ -1,0 +1,33 @@
+# Taxonomies
+
+A taxonomy is a set of terms that stories and people are tagged with, like categories and tags in WordPress.
+You find them under "Taxonomies" in the sidebar.
+
+- **Topics:** what a story or person is about.
+- **Departments:** the school, department or office.
+- **Groups:** what someone is here, such as faculty or staff.
+- **Tags:** free keywords, for what no topic fits.
+
+Topics and departments can have others below them.
+A list of "Ethics" then also shows what is tagged with a topic below it.
+
+## Changing terms
+
+Press a term to change it.
+Terms have no drafts, so **a change is live right away**, everywhere the term is used.
+
+- **Page about it:** the term links to this page on stories and people.
+  Without one, it is plain text.
+- **Merge into:** everything with this term gets the other one instead.
+  Use it for doubles such as "AI" and "Artificial intelligence".
+  It can't be undone.
+- **Delete:** only for a term that nothing uses.
+  Merge the others.
+
+Editors and admins can do all of this.
+Contributors can only add tags, by typing a new one in a story.
+
+## Adding a taxonomy
+
+The taxonomies themselves are in the file `taxonomies.json`, because the design of the site depends on them.
+A developer adds one there and gives it a field in a content type.

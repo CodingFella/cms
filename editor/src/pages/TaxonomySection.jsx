@@ -151,7 +151,7 @@ function NewTerm({ taxonomy, terms, onAdd }) {
   );
 }
 
-const usesText = (n) => (n === 0 ? 'Not used' : `Used ${n === 1 ? 'once' : `${n} times`}`);
+const usesText = (n) => (n === 0 ? 'Not used' : `Used ${n === 1 ? 'once' : `${n.toLocaleString('en-US')} times`}`);
 
 function TermRow({ term, terms, taxonomy, showPath, open, onToggle, ...actions }) {
   const label = (
@@ -216,7 +216,7 @@ function TermForm({ term, terms, taxonomy, onClose, onChange, onMerge, onRemove 
         e.preventDefault();
         attempt(() => onChange(term.id, draft));
       }}
-      className="flex flex-col gap-5 pb-6 pt-1"
+      className="flex flex-col gap-5 pb-6 pt-2.5"
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <Field schema={{ label: 'Name' }} htmlFor={`${id}-name`}>

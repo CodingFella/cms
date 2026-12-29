@@ -22,6 +22,7 @@ server/          Express backend, rendering pipeline, SQLite (better-sqlite3)
     db/          connection, migrations
     media/       image processing and file storage for the media library
     models/      entries, users, sessions, pages, media (data access)
+    import/      saving stories and people from another system, and reading T4
     pipeline/    composition, page, driver, renderer, context, helpers
     types/       content type registry, loader, and writer (saves from the type editor)
     api/         editor, media, types, auth, public, preview routes
@@ -31,6 +32,7 @@ server/          Express backend, rendering pipeline, SQLite (better-sqlite3)
 content-types/   one folder per type: schema.json, driver.js, template.hbs, AGENTS.md
                  (some also have component.js for client-side behavior)
 assets/css/      public-site CSS (served statically; NOT the editor's styles)
+taxonomies.json  which kinds of terms there are (topics, departments, ...)
 docs/            general notes for people using the CMS, shown at /docs in the editor
 editor/          React + Vite editor SPA
   src/
@@ -275,7 +277,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 ## Status model
 
 **Approving and publishing are one step.**
-The editor always says "Publish"; the code, the route and the stored fields say `approve`, `approved_revision_id` and `status: 'approved'`.
+The editor always says "Publish"; 
+the code, the route and the stored fields say `approve`, `approved_revision_id` and `status: 'approved'`.
 Don't add a separate "approved" state between pending and live.
 
 **A page or layout is published as a whole, so only those two have a status.**
@@ -286,6 +289,9 @@ Don't show one on blocks; the approve route also refuses a block on its own.
 - **M** Modified - live, but `unpublished_changes` is true
 - **U** Unpublished - never approved (`approved_revision_id` is null)
 - **D** Deleted - `deleted_at` set
+- **S** Scheduled - an approved story whose publish date is still to come (`scheduled_for`, worked out by `parseEntry`)
+
+Whether there is something to publish is `canPublish(entry)`, not the letter.
 
 - **`unpublished_changes` is worked out by the server** (`parseEntry`), never stored: the entry or any of its blocks is `pending`.
   The editor sets it on the open entry when a block is saved, instead of refetching.
@@ -363,6 +369,38 @@ Nobody types it, so don't add a block for it.
 - **For visitors, use `childrenOf(id, 'live')`**: it goes by `live_parent_id`, so a page that waits to move is listed where it still is.
 - **Migrations run with foreign keys off**, because 0007 makes the `entries` table anew.
   `initDatabase` checks all references after each one.
+
+## Stories and people (records)
+
+**The code calls them records.**
+They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing and restoring are those of pages.
+
+- **`"collection": true` in a page type's schema makes it one.**
+  `entries.collection` then holds the type's name, and is null for ordinary pages.
+- **They have a page above them, but aren't in the page tree or section navigation**, and nothing can be below them.
+  Queries for the tree need `collection IS NULL`; those for deleting and moving a section must not have it.
+- **`queryRecords` (`models/records.js`) is the only query for them**, on the site and in the editor.
+  It reads `record_index` and `entry_terms`, which `indexRecord` fills on every save and approval, for the draft and for live.
+- **Before its publish date a story is a 404 and in no list; after its end date it only leaves the lists.**
+  `today()` goes by `site.timezone`, so never compare with the server's own date.
+- **`"private": true` on a field keeps it out of `/api/pages`.**
+- **A section can have 16,000 of them.**
+  Never load all children of a page, and check the query plan of anything that looks for them (`idx_entries_parent`, `idx_entries_live_parent`, `idx_entries_pending_blocks`).
+  An `OR`, `CASE` or type condition can make SQLite read every page; the `+` in some queries is there to prevent that.
+- **Their details are edited above the text** (`RecordFields`), and `useRecordFields` holds them until the same Save.
+- **List blocks get their items from `context.queryList`**, which also makes the page links: plain links with `?list=<block id>&page=2`.
+- **`treeUrl(entry)` gives the editor's address** of a page, link or record.
+
+## Taxonomies and terms
+
+- **`taxonomies.json` says which taxonomies there are; terms are in the database.**
+  The code and schemas depend on the first, and editors change the second.
+- **A `terms` field stores term IDs**, in order.
+  With `"ordered": true`, the first one counts most.
+- **Terms have no drafts**: renaming or merging one is live at once.
+- **`mergeTerm` rewrites drafts, approved versions and history**, so that nothing turns "Modified".
+- **`addRole` says who may add terms**; changing them needs an editor.
+- **Don't put a `terms` field inside a list**: `indexTerms` only reads the fields of the entry itself.
 
 ## Page document
 
@@ -602,6 +640,6 @@ the classic v6 most docs describe. Sharp edges we hit:
 ## Deferred (not bugs, out of scope for now)
 
 Real-time multi-user sync
-(manual refresh for now), redirects from old page URLs, tree-scoped permissions, API tokens, password reset,
+(manual refresh for now), RSS and a public API for stories and people, the phonebook sync, redirects from old page URLs, tree-scoped permissions, API tokens, password reset,
 image folders, cropping and replacing, revision-history UI, user-management UI (CLI for now),
 AI generation (Phase 4).
