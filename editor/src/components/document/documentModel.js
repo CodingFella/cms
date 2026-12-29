@@ -9,7 +9,7 @@ import { Extension, Node, generateJSON, getHTMLFromFragment } from '@tiptap/core
 import { Fragment } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { headingHint } from '@/components/fields/richTextExtensions';
+import { styleHint } from '@/components/fields/richTextStyles';
 
 const EMBED = 'embed';
 
@@ -342,26 +342,27 @@ export function documentExtensions({ nodeView, isKnown }) {
     },
   });
 
-  // Placeholder marks only the line with the cursor. An empty heading is always
-  // named, or it would be an unexplained gap. (Placeholder's `showOnlyCurrent:
+  // Placeholder marks only the line with the cursor. An empty heading or
+  // lead is always named, or it would be an unexplained gap. (Placeholder's `showOnlyCurrent:
   // false` could do this, but would hint on every blank line too.)
-  const HeadingHints = Extension.create({
-    name: 'headingHints',
+  const StyleHints = Extension.create({
+    name: 'styleHints',
     addProseMirrorPlugins() {
       const { editor } = this;
       return [
         new Plugin({
-          key: new PluginKey('headingHints'),
+          key: new PluginKey('styleHints'),
           props: {
             decorations({ doc }) {
               if (!editor.isEditable) return null;
               const hints = [];
               doc.forEach((node, pos) => {
-                if (node.type.name !== 'heading' || node.content.size) return;
+                const hint = styleHint(node);
+                if (!hint || node.content.size) return;
                 hints.push(
                   Decoration.node(pos, pos + node.nodeSize, {
                     class: 'is-empty',
-                    'data-placeholder': headingHint(node),
+                    'data-placeholder': hint,
                   }),
                 );
               });
@@ -373,5 +374,5 @@ export function documentExtensions({ nodeView, isKnown }) {
     },
   });
 
-  return [Doc, SectionKey, Embed, HeadingHints];
+  return [Doc, SectionKey, Embed, StyleHints];
 }

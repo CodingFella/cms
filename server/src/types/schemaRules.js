@@ -36,6 +36,9 @@ const RICH_TEXT_TAGS = [
   'br',
 ];
 
+// Paragraph styles the editor can apply (sanitize.js, richTextStyles.js).
+const TEXT_STYLES = ['lead'];
+
 // Fields the code reads by name (models/entries.js, pipeline/page.js,
 // pipeline/sectionMenu.js, and the page, link and layout editors).
 const LOCKED_FIELDS = {
@@ -138,6 +141,13 @@ function settingsError(def, hasTypeNamed) {
         !def.allowedTags.every((tag) => RICH_TEXT_TAGS.includes(tag))
       ) {
         return `Allowed formatting must include p, and only: ${RICH_TEXT_TAGS.join(', ')}`;
+      }
+      if (
+        def.textStyles !== undefined &&
+        (!Array.isArray(def.textStyles) ||
+          !def.textStyles.every((style) => TEXT_STYLES.includes(style)))
+      ) {
+        return `Text styles can only be: ${TEXT_STYLES.join(', ')}`;
       }
       return null;
     case 'number':

@@ -6,6 +6,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { Placeholder } from '@tiptap/extensions';
 import { MarkerBulletList } from './richTextLists';
 import { buildSlashItems, slashExtension } from './richTextSlash';
+import { LeadParagraph, styleHint } from './richTextStyles';
 
 const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 
@@ -13,11 +14,6 @@ const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 // (The server falls back to sanitize-html's broad defaults in that case, so
 // anything this editor can produce survives the save.)
 export const DEFAULT_TAGS = ['p', 'h2', 'h3', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote'];
-
-/** What an empty heading says, e.g. "Heading 2". */
-export function headingHint(node) {
-  return `Heading ${node.attrs.level}`;
-}
 
 /**
  * Configure StarterKit from the schema's allowedTags so the editor can only
@@ -27,6 +23,7 @@ export function headingHint(node) {
  * @param {() => Object} slashRender - Suggestion render lifecycle for the slash menu
  * @param {Object}   [extra]
  * @param {Array}    [extra.slashItems]  - More slash items, after the text ones
+ * @param {string[]} [extra.textStyles]  - The schema's `textStyles`
  * @param {string}   [extra.placeholder]
  * @param {Object}   [extra.starterKit]  - StarterKit options to override
  */
@@ -67,19 +64,26 @@ export function buildExtensions(allowedTags, slashRender, extra = {}) {
       }
     : false;
 
+  // Replaced by LeadParagraph below.
+  const hasLead = extra.textStyles?.includes('lead');
+  if (hasLead) options.paragraph = false;
+
   Object.assign(options, extra.starterKit);
 
   /** @type {import('@tiptap/core').Extensions} */
   const extensions = [StarterKit.configure(options)];
+  if (hasLead) extensions.push(LeadParagraph);
   if (allowed.has('ul')) extensions.push(MarkerBulletList);
 
-  const slashItems = [...buildSlashItems(allowed), ...(extra.slashItems || [])];
+  const slashItems = [
+    ...buildSlashItems(allowed, extra.textStyles),
+    ...(extra.slashItems || []),
+  ];
   const hint =
     extra.placeholder || (slashItems.length ? "Type '/' for commands…" : 'Write something…');
   extensions.push(
     Placeholder.configure({
-      placeholder: ({ node }) =>
-        node.type.name === 'heading' ? headingHint(node) : hint,
+      placeholder: ({ node }) => styleHint(node) ?? hint,
     }),
   );
   if (slashItems.length) extensions.push(slashExtension(slashItems, slashRender));

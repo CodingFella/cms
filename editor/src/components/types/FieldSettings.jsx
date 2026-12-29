@@ -157,6 +157,12 @@ export default function FieldSettings({ field, onChange, locked, disabled, error
                   onChange={(on) => set({ allowedTags: toggled(def.allowedTags || ['p'], tags, on) })}
                 />
               ))}
+              <BooleanField
+                name={`${inputId}-lead`}
+                schema={{ label: 'Lead text' }}
+                value={!!def.textStyles?.includes('lead')}
+                onChange={(on) => set({ textStyles: on ? ['lead'] : undefined })}
+              />
             </div>
           </Field>
         )}

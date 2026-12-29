@@ -59,7 +59,7 @@ export function usePageDocument({
   const fieldSchema = byId[page.content_type_id]?.schema.fields[field];
   const textType = byName[fieldSchema?.textType];
   const textField = textFieldOf(textType);
-  const allowedTags = textType?.schema.fields[textField].allowedTags;
+  const { allowedTags, textStyles } = textType?.schema.fields[textField] || {};
 
   // Entry id -> entry. Held here, not read from `blocks`, so that undoing the
   // removal of a block still finds it.
@@ -93,6 +93,7 @@ export function usePageDocument({
   const [setup] = useState(() => {
     const extensions = [
       ...buildExtensions(allowedTags, slashRender, {
+        textStyles,
         placeholder: 'Press / to insert blocks',
         starterKit: {
           document: false,
@@ -280,6 +281,7 @@ export function usePageDocument({
   return {
     editor,
     allowedTags,
+    textStyles,
     slash,
     updateSlash,
     dirty: version !== savedVersion,

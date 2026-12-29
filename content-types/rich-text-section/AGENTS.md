@@ -15,6 +15,13 @@ The visible content. Use only the allowed tags: p, h2, h3, strong, em, a, ul, ol
 - Use lists for steps or enumerations, not for every sentence.
 - Keep paragraphs to 2–4 sentences.
 
+#### Lead text
+A paragraph with `<p class="lead">` is shown in larger type.
+Use it for the opening of a page, to say what the page is about, so a visitor can tell whether they are in the right place.
+- One or two sentences, under 60 words, plain and confident.
+- Don't repeat the headline or the hero's subhead.
+- Put it on whole paragraphs outside of lists and quotes.
+
 ### maxWidth
 Controls the measure (line length) of the text column.
 - `narrow` (default) — best for readability of long prose; ~70–80 characters per line.
@@ -22,6 +29,8 @@ Controls the measure (line length) of the text column.
 - `full` — edge to edge; use sparingly, usually only inside a styled container.
 
 ## Anti-patterns
+- Don't use lead text more than once per page, or to make ordinary text stand out.
+- Don't use lead text as a heading: screen readers don't list it as one. Use h2 or h3.
 - Don't use a rich text section for a single heading or a call to action — use a hero or cta-band.
 - Don't paste unsanitized HTML; tags outside the allowlist are stripped on save.
 - Don't set `full` width for long paragraphs — over-long lines hurt readability.

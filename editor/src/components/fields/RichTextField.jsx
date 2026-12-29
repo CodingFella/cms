@@ -14,10 +14,10 @@ import { controlClass } from './styles';
  * string (the same shape the old textarea produced); empty content is
  * reported as '' so required-validation and derived titles behave.
  *
- * Toolbar and keyboard shortcuts follow the schema's `allowedTags`.
+ * Toolbar and keyboard shortcuts follow the schema's `allowedTags` and `textStyles`.
  *
  * @param {string}   name      - Field key
- * @param {Object}   schema    - { label, description, required, allowedTags }
+ * @param {Object}   schema    - { label, description, required, allowedTags, textStyles }
  * @param {string}   value     - Current HTML
  * @param {Function} onChange  - (newHtml) => void
  * @param {string}   error     - Validation error message
@@ -35,7 +35,7 @@ export function RichTextField({ name, schema, value = '', onChange, error }) {
   const { slash, updateSlash, slashRender } = useSlashMenu();
 
   const editor = useEditor({
-    extensions: buildExtensions(schema.allowedTags, slashRender),
+    extensions: buildExtensions(schema.allowedTags, slashRender, { textStyles: schema.textStyles }),
     content: value || '',
     editorProps: {
       attributes: {
@@ -70,6 +70,7 @@ export function RichTextField({ name, schema, value = '', onChange, error }) {
         <RichTextToolbar
           editor={editor}
           allowedTags={schema.allowedTags}
+          textStyles={schema.textStyles}
           className="border-b border-line"
         />
         <EditorContent editor={editor} />

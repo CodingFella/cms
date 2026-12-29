@@ -23,7 +23,10 @@ function sanitizeRichText(value, fieldDef) {
   return sanitizeHtml(value, {
     allowedTags: fieldDef.allowedTags || sanitizeHtml.defaults.allowedTags,
     allowedAttributes: ALLOWED_ATTRIBUTES,
-    allowedClasses: ALLOWED_CLASSES,
+    // Lead paragraphs (<p class="lead">), only where the schema offers them.
+    allowedClasses: fieldDef.textStyles?.includes('lead')
+      ? { ...ALLOWED_CLASSES, p: ['lead'] }
+      : ALLOWED_CLASSES,
   });
 }
 

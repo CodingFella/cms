@@ -104,6 +104,13 @@ describe('sanitizeFields', () => {
     expect(out.items[0].body).toBe('<p>ok</p>gone');
   });
 
+  it('keeps lead paragraphs only where the schema offers them', () => {
+    const body = '<p class="lead big">Opening</p><p class="big">Text</p>';
+    const lead = { fields: { body: { ...RICH_SCHEMA.fields.body, textStyles: ['lead'] } } };
+    expect(sanitizeFields(lead, { body }).body).toBe('<p class="lead">Opening</p><p>Text</p>');
+    expect(sanitizeFields(RICH_SCHEMA, { body }).body).toBe('<p>Opening</p><p>Text</p>');
+  });
+
   it('leaves non-richText fields untouched', () => {
     const fields = { title: '<script>not html field</script>' };
     expect(sanitizeFields(RICH_SCHEMA, fields).title).toBe(fields.title);

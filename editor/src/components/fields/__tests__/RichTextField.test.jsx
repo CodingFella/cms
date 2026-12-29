@@ -9,6 +9,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { RichTextField } from '@/components/fields/RichTextField';
+import { buildExtensions } from '@/components/fields/richTextExtensions';
 import {
   MarkerBulletList,
   defaultBulletMarker,
@@ -24,6 +25,7 @@ const FULL_SCHEMA = {
   type: 'richText',
   label: 'Body',
   allowedTags: ['p', 'h2', 'h3', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote'],
+  textStyles: ['lead'],
 };
 
 // Mirrors content-types/accordion items.*.body: no headings, no blockquote.
@@ -37,6 +39,14 @@ function renderField(props) {
   return render(
     <RichTextField name="body" schema={FULL_SCHEMA} onChange={() => {}} {...props} />,
   );
+}
+
+// The selection bubble has a style menu too, after the toolbar's.
+const styleButton = () => screen.getAllByTitle('Text style')[0];
+
+function pickStyle(name) {
+  fireEvent.click(styleButton());
+  fireEvent.click(screen.getByRole('menuitemradio', { name }));
 }
 
 describe('RichTextField', () => {
@@ -54,8 +64,7 @@ describe('RichTextField', () => {
     for (const title of [
       'Bold',
       'Italic',
-      'Heading 2',
-      'Heading 3',
+      'Text style',
       'Bullet list',
       'Numbered list',
       'Blockquote',
@@ -68,8 +77,7 @@ describe('RichTextField', () => {
   it('hides toolbar buttons whose tags the sanitizer would strip', () => {
     renderField({ schema: LIMITED_SCHEMA, value: '' });
 
-    expect(screen.queryByTitle('Heading 2')).toBeNull();
-    expect(screen.queryByTitle('Heading 3')).toBeNull();
+    expect(screen.queryByTitle('Text style')).toBeNull();
     expect(screen.queryByTitle('Blockquote')).toBeNull();
     expect(screen.getAllByTitle('Bold').length).toBeGreaterThan(0);
     expect(screen.getByTitle('Bullet list')).toBeDefined();
@@ -87,10 +95,43 @@ describe('RichTextField', () => {
     const onChange = vi.fn();
     renderField({ value: '<p>Hello</p>', onChange });
 
-    // The cursor sits at the start of the doc; toggling H2 rewrites the block.
-    fireEvent.click(screen.getByTitle('Heading 2'));
+    // The cursor sits at the start of the doc; picking H2 rewrites the block.
+    pickStyle('Heading 2');
 
     expect(onChange).toHaveBeenCalledWith('<h2>Hello</h2>');
+  });
+
+  it('switches a paragraph to lead and back', () => {
+    const onChange = vi.fn();
+    renderField({ value: '<p>Hello</p>', onChange });
+
+    pickStyle('Lead');
+    expect(onChange).toHaveBeenLastCalledWith('<p class="lead">Hello</p>');
+    expect(styleButton().textContent).toBe('Lead');
+    pickStyle('Text');
+    expect(onChange).toHaveBeenLastCalledWith('<p>Hello</p>');
+  });
+
+  it('drops the lead style where the schema does not offer it', () => {
+    const { container } = renderField({
+      schema: LIMITED_SCHEMA,
+      value: '<p class="lead">Hello</p>',
+    });
+    expect(container.querySelector('p.lead')).toBeNull();
+  });
+
+  it('opens the style menu by keyboard, on the current style', () => {
+    renderField({ value: '<h2>Hello</h2>' });
+    fireEvent.click(styleButton(), { detail: 0 });
+
+    const current = screen.getByRole('menuitemradio', { name: 'Heading 2' });
+    expect(current.ariaChecked ?? current.getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(current);
+    fireEvent.keyDown(current, { key: 'ArrowUp' });
+    expect(document.activeElement.textContent).toBe('Lead');
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(styleButton());
   });
 
   it('shows list style pickers only while the cursor is inside a list', () => {
@@ -209,11 +250,47 @@ describe('defaultBulletMarker', () => {
   });
 });
 
+describe('lead paragraphs', () => {
+  function editorWith(content) {
+    return new Editor({
+      extensions: buildExtensions(FULL_SCHEMA.allowedTags, () => ({}), { textStyles: ['lead'] }),
+      content,
+    });
+  }
+
+  it('goes back to plain text after Enter', () => {
+    const editor = editorWith('<p class="lead">Hello</p>');
+    editor.chain().setTextSelection(6).splitBlock().insertContent('Next').run();
+    expect(editor.getHTML()).toBe('<p class="lead">Hello</p><p>Next</p>');
+    editor.destroy();
+  });
+
+  it('loses the style inside a list or quote, and leaves the list to get it', () => {
+    const editor = editorWith('<p class="lead">Hello</p>');
+    editor.commands.toggleBulletList();
+    expect(editor.getHTML()).toBe('<ul><li><p>Hello</p></li></ul>');
+    editor.commands.setLead();
+    expect(editor.getHTML()).toBe('<p class="lead">Hello</p>');
+    editor.commands.toggleBlockquote();
+    expect(editor.getHTML()).toBe('<blockquote><p>Hello</p></blockquote>');
+    editor.destroy();
+  });
+
+  it('turns an empty lead into plain text on Backspace', () => {
+    const editor = editorWith('<p>One</p><p class="lead"></p>');
+    editor.commands.setTextSelection(6);
+    editor.commands.keyboardShortcut('Backspace');
+    expect(editor.getHTML()).toBe('<p>One</p><p></p>');
+    editor.destroy();
+  });
+});
+
 describe('slash commands', () => {
   it('builds only the items the allowedTags permit', () => {
-    const full = buildSlashItems(new Set(FULL_SCHEMA.allowedTags));
+    const full = buildSlashItems(new Set(FULL_SCHEMA.allowedTags), FULL_SCHEMA.textStyles);
     expect(full.map((i) => i.key)).toEqual([
       'paragraph',
+      'lead',
       'h2',
       'h3',
       'ul',

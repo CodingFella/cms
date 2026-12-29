@@ -115,11 +115,6 @@ body {
   text-shadow: none;
 }
 
-.intro {
-  margin: 0 0 1rem;
-  font-size: 1.25rem;
-}
-
 /* A page with a side column, and the breadcrumbs above it */
 .breadcrumbs ol {
   display: flex;
@@ -329,6 +324,10 @@ details[open] .accordion-heading::before {
 .rich-text-section ol {
   margin: 0 0 1rem;
   padding-left: 1.5rem;
+}
+
+.rich-text-section p.lead {
+  font-size: 1.25rem;
 }
 
 /* The editor (Tiptap) wraps list item content in <p>; the item spacing comes

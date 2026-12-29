@@ -28,6 +28,7 @@ function open(blocks) {
   const known = new Set([...blocks.map((b) => b.id), 'new-hero']);
   const extensions = [
     ...buildExtensions(richText.fields.body.allowedTags, () => ({}), {
+      textStyles: richText.fields.body.textStyles,
       starterKit: { document: false },
     }),
     ...documentExtensions({ nodeView: null, isKnown: (key) => known.has(key) }),
@@ -55,6 +56,14 @@ const posOfEmbed = (key) => {
 };
 
 describe('page document', () => {
+  it('keeps lead text through a round trip', () => {
+    open([text('a', '<p class="lead">One</p>'), text('b', '<p>Two</p>')]);
+    expect(sections()).toEqual([
+      ['a', '<p class="lead">One</p>'],
+      ['b', '<p>Two</p>'],
+    ]);
+  });
+
   it('round-trips a page, keeping adjacent text entries apart', () => {
     open([card('hero'), text('a', '<h2>One</h2><p>Two</p>'), text('b', '<ul><li><p>x</p></li></ul>'), card('cta')]);
     expect(sections()).toEqual([

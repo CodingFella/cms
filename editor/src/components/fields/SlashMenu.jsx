@@ -11,6 +11,7 @@ import {
 // Row icons for the slash menu, keyed by slash item `key` (richTextSlash.js).
 const SLASH_GLYPHS = {
   paragraph: '¶',
+  lead: 'Aa',
   h2: 'H2',
   h3: 'H3',
   ul: <BulletListIcon className="mx-auto h-3 w-3" />,

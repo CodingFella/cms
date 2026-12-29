@@ -50,7 +50,7 @@
 /* Placeholder hints (Placeholder extension): `is-editor-empty` is the empty
    field's hint, shown focused or not; `is-empty` is the current empty block's
    while writing, Notion-style. The page document also marks every empty
-   heading, wherever the cursor is (HeadingHints in documentModel.js). */
+   heading and lead, wherever the cursor is (StyleHints in documentModel.js). */
 .richtext-body p.is-editor-empty:first-child::before,
 .richtext-body :is(p, h1, h2, h3, h4, h5, h6).is-empty::before {
   content: attr(data-placeholder);
@@ -62,6 +62,10 @@
 
 .richtext-body > * + * {
   margin-top: 0.5em;
+}
+
+.richtext-body p.lead {
+  font-size: 1.125rem;
 }
 
 .richtext-body h2 {
@@ -189,7 +193,7 @@
 
 /* The hint follows the cursor, so there is none until the page has focus.
    A page with nothing on it keeps it, to say where to start. */
-.page-document:not(.ProseMirror-focused) > p.is-empty:not(.is-editor-empty)::before {
+.page-document:not(.ProseMirror-focused) > p.is-empty:not(.is-editor-empty, .lead)::before {
   content: none;
 }
 

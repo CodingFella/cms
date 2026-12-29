@@ -10,6 +10,7 @@
 import { Extension } from '@tiptap/core';
 import { PluginKey } from '@tiptap/pm/state';
 import Suggestion from '@tiptap/suggestion';
+import { buildTextStyles } from './richTextStyles';
 
 /**
  * Build the slash menu items a schema permits. Each item carries a stable
@@ -17,39 +18,16 @@ import Suggestion from '@tiptap/suggestion';
  * command run with the editor and the range of the typed "/query" text.
  *
  * @param {Set<string>} allowed - allowedTags as a Set
+ * @param {string[]} [textStyles] - The schema's `textStyles`
  */
-export function buildSlashItems(allowed) {
-  const items = [];
+export function buildSlashItems(allowed, textStyles) {
+  const styles = buildTextStyles(allowed, textStyles);
+  // "Text" is there to convert a heading back; alone it would be dead weight.
+  const items = (styles.length > 1 ? styles : []).map(({ apply, ...style }) => ({
+    ...style,
+    command: (editor, range) => apply(editor.chain().focus().deleteRange(range)).run(),
+  }));
 
-  // "Text" exists to convert a heading/quote back; without those there is
-  // nothing to convert from, so it would be dead weight.
-  if (allowed.has('h2') || allowed.has('h3') || allowed.has('blockquote')) {
-    items.push({
-      key: 'paragraph',
-      title: 'Text',
-      keywords: 'paragraph plain text',
-      command: (editor, range) =>
-        editor.chain().focus().deleteRange(range).setParagraph().run(),
-    });
-  }
-  if (allowed.has('h2')) {
-    items.push({
-      key: 'h2',
-      title: 'Heading 2',
-      keywords: 'h2 heading title section',
-      command: (editor, range) =>
-        editor.chain().focus().deleteRange(range).setNode('heading', { level: 2 }).run(),
-    });
-  }
-  if (allowed.has('h3')) {
-    items.push({
-      key: 'h3',
-      title: 'Heading 3',
-      keywords: 'h3 heading subtitle subsection',
-      command: (editor, range) =>
-        editor.chain().focus().deleteRange(range).setNode('heading', { level: 3 }).run(),
-    });
-  }
   if (allowed.has('ul')) {
     items.push({
       key: 'ul',

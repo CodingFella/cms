@@ -11,7 +11,8 @@
     "body": {
       "type": "richText",
       "label": "Body",
-      "allowedTags": ["p", "h2", "h3", "strong", "em", "a", "ul", "ol", "li", "blockquote"]
+      "allowedTags": ["p", "h2", "h3", "strong", "em", "a", "ul", "ol", "li", "blockquote"],
+      "textStyles": ["lead"]
     },
     "maxWidth": {
       "type": "enum",

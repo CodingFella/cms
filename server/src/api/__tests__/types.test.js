@@ -151,6 +151,7 @@ describe('creating a type', () => {
     ['an object prototype name', { constructor: { type: 'text', label: 'A' } }, 'fields.constructor'],
     ['no label', { a: { type: 'text', label: ' ' } }, 'fields.a'],
     ['a type with no control', { a: { type: 'composition', label: 'A' } }, 'fields.a'],
+    ['an unknown text style', { a: { type: 'richText', label: 'A', allowedTags: ['p'], textStyles: ['huge'] } }, 'fields.a'],
     ['a script tag', { a: { type: 'richText', label: 'A', allowedTags: ['p', 'script'] } }, 'fields.a'],
     ['default rich text tags', { a: { type: 'richText', label: 'A' } }, 'fields.a'],
     ['no options', { a: { type: 'enum', label: 'A', values: [] } }, 'fields.a'],
@@ -300,17 +301,17 @@ describe('editing a type', () => {
   });
 
   it('allows a block in the body and the sidebar of a page in one save', async () => {
-    const { usage } = await read('intro');
+    const { usage } = await read('accordion');
     const labels = Object.fromEntries(usage.map((u) => [u.place, u.label]));
     expect(labels).toMatchObject({ 'page.body': 'Page body', 'page.sidebar': 'Page sidebar' });
     expect(labels['layout.composition']).toBe(schemaOf('layout').label);
 
-    await save('intro', undefined, { usedIn: ['page.sidebar'] });
-    expect(schemaOf('page').fields.body.allowedTypes).not.toContain('intro');
-    expect(schemaOf('page').fields.sidebar.allowedTypes).toContain('intro');
-    await save('intro', undefined, { usedIn: ['page.body', 'page.sidebar'] });
-    expect(schemaOf('page').fields.body.allowedTypes).toContain('intro');
-    expect(schemaOf('page').fields.sidebar.allowedTypes).toContain('intro');
+    await save('accordion', undefined, { usedIn: ['page.sidebar'] });
+    expect(schemaOf('page').fields.body.allowedTypes).not.toContain('accordion');
+    expect(schemaOf('page').fields.sidebar.allowedTypes).toContain('accordion');
+    await save('accordion', undefined, { usedIn: ['page.body', 'page.sidebar'] });
+    expect(schemaOf('page').fields.body.allowedTypes).toContain('accordion');
+    expect(schemaOf('page').fields.sidebar.allowedTypes).toContain('accordion');
   });
 
   it('saves a container that allows itself together with its own edits', async () => {

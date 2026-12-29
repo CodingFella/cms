@@ -35,7 +35,7 @@ export default function FormPreview({ draft }) {
           ) : (
             <FieldRenderer
               // The rich text editor reads its allowed tags once, when it mounts.
-              key={`${id} ${def.allowedTags || ''}`}
+              key={`${id} ${def.allowedTags || ''} ${def.textStyles || ''}`}
               name={`preview-${id}`}
               schema={schema}
               value={values[id] ?? ''}

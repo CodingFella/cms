@@ -6,6 +6,8 @@ import { useEditorState } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { defaultBulletMarker } from './richTextLists';
 import { DEFAULT_TAGS } from './richTextExtensions';
+import { buildTextStyles, currentTextStyle } from './richTextStyles';
+import TextStyleMenu from './TextStyleMenu';
 import {
   BlockquoteIcon,
   BulletListIcon,
@@ -56,14 +58,16 @@ function ToolbarButton({ active = false, disabled = false, title, onClick, child
  *
  * @param {Object}   editor
  * @param {string[]} [allowedTags]
+ * @param {string[]} [textStyles] - The schema's `textStyles`
  * @param {string}   [className] - Classes for the toolbar's frame. These
  *   variables can be set there (the selection bubble keeps the defaults):
  *   --toolbar-inset    side padding of its rows
  *   --toolbar-outdent  how far the first button sticks out past the inset
  *   --toolbar-button, --toolbar-icon, --toolbar-text  sizes
  */
-export default function RichTextToolbar({ editor, allowedTags, className = '' }) {
+export default function RichTextToolbar({ editor, allowedTags, textStyles, className = '' }) {
   const allowed = new Set(allowedTags || DEFAULT_TAGS);
+  const styles = buildTextStyles(allowed, textStyles);
 
   const state = useEditorState({
     editor,
@@ -80,8 +84,7 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
       return {
         bold: editor.isActive('bold'),
         italic: editor.isActive('italic'),
-        h2: editor.isActive('heading', { level: 2 }),
-        h3: editor.isActive('heading', { level: 3 }),
+        textStyle: currentTextStyle(editor.state.selection),
         bulletList: inBulletList,
         orderedList: editor.isActive('orderedList'),
         blockquote: editor.isActive('blockquote'),
@@ -151,10 +154,26 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
 
   if (!state) return null;
 
+  // With only plain text there is nothing to choose.
+  const styleMenu = (className) =>
+    styles.length > 1 && (
+      <>
+        <TextStyleMenu
+          styles={styles}
+          current={state.textStyle}
+          onSelect={(style) => style.apply(editor.chain().focus()).run()}
+          className={className}
+        />
+        <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
+      </>
+    );
+
   return (
     <div className={className}>
       {/* Toolbar - only controls whose tags survive the sanitizer. */}
       <div className="flex flex-wrap items-center gap-0.5 px-(--toolbar-inset,0.5rem) py-1 *:first:-ml-(--toolbar-outdent,0px)">
+        {/* As wide as its longest name, so the buttons after it stay put. */}
+        {styleMenu('w-[9.5em]')}
         {allowed.has('strong') && (
           <ToolbarButton
             title="Bold"
@@ -171,28 +190,6 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
             onClick={() => editor.chain().focus().toggleItalic().run()}
           >
             <span className="font-serif italic">I</span>
-          </ToolbarButton>
-        )}
-
-        {(allowed.has('h2') || allowed.has('h3')) && (
-          <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
-        )}
-        {allowed.has('h2') && (
-          <ToolbarButton
-            title="Heading 2"
-            active={state.h2}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-          >
-            H2
-          </ToolbarButton>
-        )}
-        {allowed.has('h3') && (
-          <ToolbarButton
-            title="Heading 3"
-            active={state.h3}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-          >
-            H3
           </ToolbarButton>
         )}
 
@@ -323,8 +320,8 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
       )}
 
       {/* Selection bubble: the high-frequency marks, floating at the
-          selection. Block-level actions stay in the static toolbar and the
-          slash menu. Appended to <body>: the card's rearrange-mode wrapper
+          selection, and the style of its paragraph. Other block-level actions
+          stay in the static toolbar and the slash menu. Appended to <body>: the card's rearrange-mode wrapper
           is overflow-hidden and would clip it. */}
       {(allowed.has('strong') || allowed.has('em') || allowed.has('a')) && (
         <BubbleMenu
@@ -339,6 +336,7 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
           }
           className="flex items-center gap-0.5 rounded border border-line-strong bg-white p-0.5 shadow-lg"
         >
+          {styleMenu('')}
           {allowed.has('strong') && (
             <ToolbarButton
               title="Bold"

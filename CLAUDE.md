@@ -126,12 +126,17 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   `@tiptap/suggestion`; type `/` to insert/convert blocks - note the plugin
   resolves items async, so `onStart` fires with `[]` and the real list arrives
   a microtask later), a `Placeholder` hint (CSS hooks `.is-editor-empty` /
-  `.is-empty` in `index.css`), and a selection `BubbleMenu` with the marks.
+  `.is-empty` in `index.css`), and a selection `BubbleMenu` with the marks and the paragraph style.
   Both the bubble menu (`appendTo`) and the slash menu (portal) render into
   `document.body` - BlockCard's rearrange-mode wrapper is `overflow-hidden`
   and would clip anything positioned inside the card. Keep `@tiptap/*`
   packages on the SAME patch version: their peer deps are exact-pinned, so a
   lone `npm i @tiptap/foo` (latest) can refuse to resolve.
+- **The paragraph style is one choice**: Text, Lead, Heading 2 or Heading 3.
+  `buildTextStyles` (`fields/richTextStyles.js`) feeds both the toolbar's and selection bubble's `TextStyleMenu` and the slash menu, so add a style there.
+- **Lead text is `<p class="lead">`**, offered only by richText fields with `"textStyles": ["lead"]` in their schema.
+  The editor extension (`LeadParagraph`), the sanitizer, and the CSS in `index.css` and `main.css` must agree, as with list styles.
+  It is for whole paragraphs outside of lists and quotes; the extension takes it off elsewhere.
 - **List styles are a three-way contract.** The toolbar's list-style picker
   writes `<ol type>` (native attribute; `1`/`a`/`i`) and marker classes on
   `<ul>` (`list-disc`/`list-circle`/`list-square` - no HTML attribute exists
@@ -356,7 +361,7 @@ Storage is unchanged: `body` is still a list of block entries.
   The path and layout sit under the title (`PageDetails`), and the blocks the layout adds are only listed in its menu, read-only.
   They are shared between pages, so they are edited on the layout.
 - **The blank-line hint follows the cursor, as in Notion.**
-  Blank lines elsewhere stay empty, even next to blocks; only empty headings are always named (`HeadingHints`).
+  Blank lines elsewhere stay empty, even next to blocks; only empty headings and leads are always named (`StyleHints`).
   Tiptap's `showOnlyCurrent: false` would put the hint on every blank line.
 - **Plain text is the page's text type.**
   `body.textType` in `content-types/page/schema.json` names it (`rich-text-section`); each stretch of text is one entry of that type.

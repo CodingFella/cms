@@ -19,7 +19,7 @@ import BlockPicker from '@/components/blocks/BlockPicker';
  */
 export default function PageDocument({ ref, onDirtyChange, ...props }) {
   const { page, field, byId, byName, editable } = props;
-  const { editor, allowedTags, slash, updateSlash, dirty, save, readDraft, addBlockAtEnd, context } =
+  const { editor, allowedTags, textStyles, slash, updateSlash, dirty, save, readDraft, addBlockAtEnd, context } =
     usePageDocument(props);
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -36,13 +36,14 @@ export default function PageDocument({ ref, onDirtyChange, ...props }) {
     <PageDocumentContext value={context}>
       {/* A bar across the whole column, so all that is below it is the page. As
           tall as the preview's bar beside it. The inset is the left edge of the
-          centered column below (max-w-215), and the outdent puts the first
-          button's letter, not its box, on that edge. */}
+          centered column below (max-w-215), and the outdent puts the style
+          menu's text, not its box, on that edge. */}
       {editable && (
         <RichTextToolbar
           editor={editor}
           allowedTags={allowedTags}
-          className="sticky top-14 z-9 border-b border-line bg-white [--toolbar-button:2.25rem] [--toolbar-icon:1rem] [--toolbar-inset:max(var(--gutter),(100%-53.75rem)/2)] [--toolbar-outdent:0.8125rem] [--toolbar-text:0.9375rem] *:first:min-h-11.75"
+          textStyles={textStyles}
+          className="sticky top-14 z-9 border-b border-line bg-white [--toolbar-button:2.25rem] [--toolbar-icon:1rem] [--toolbar-inset:max(var(--gutter),(100%-53.75rem)/2)] [--toolbar-outdent:0.5rem] [--toolbar-text:0.9375rem] *:first:min-h-11.75"
         />
       )}
       <div className="px-(--gutter) py-7.5">
