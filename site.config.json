@@ -1,6 +1,6 @@
 {
   "site": {
-    "name": "My CMS",
+    "name": "Santa Clara University",
     "baseUrl": "http://localhost:3000",
     "locale": "en"
   },

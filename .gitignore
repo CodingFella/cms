@@ -38,3 +38,6 @@ npm-debug.log*
 cookies.txt
 data/cms.db-shm
 data/cms.db-wal
+
+# Santa Clara's brand font: not ours to publish (see assets/css/scu.css)
+assets/fonts/scu/

@@ -1,0 +1,92 @@
+{
+  "name": "site-footer",
+  "label": "Site Footer",
+  "entryType": "block",
+  "description": "The Santa Clara footer: address, link columns, social links and policies. Used once, at the bottom of a layout.",
+  "display": {
+    "title": ["heading"],
+    "list": []
+  },
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": true,
+      "maxLength": 80
+    },
+    "address": {
+      "type": "richText",
+      "label": "Address and contact links",
+      "allowedTags": ["p", "br", "strong", "em", "a", "ul", "li"]
+    },
+    "columns": {
+      "type": "list",
+      "label": "Link columns",
+      "maxItems": 3,
+      "of": {
+        "type": "object",
+        "fields": {
+          "heading": {
+            "type": "text",
+            "label": "Heading",
+            "required": true,
+            "maxLength": 40
+          },
+          "links": {
+            "type": "richText",
+            "label": "Links",
+            "allowedTags": ["p", "a", "ul", "li"]
+          }
+        }
+      }
+    },
+    "socialLinks": {
+      "type": "list",
+      "label": "Social links",
+      "maxItems": 8,
+      "of": {
+        "type": "object",
+        "fields": {
+          "platform": {
+            "type": "enum",
+            "label": "Platform",
+            "required": true,
+            "values": ["facebook", "x", "linkedin", "youtube", "instagram", "tiktok"]
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
+    },
+    "policyLinks": {
+      "type": "list",
+      "label": "Policy links",
+      "maxItems": 6,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 40
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
+    },
+    "copyright": {
+      "type": "text",
+      "label": "Copyright holder",
+      "maxLength": 80,
+      "description": "Shown after the © sign and the current year."
+    }
+  }
+}

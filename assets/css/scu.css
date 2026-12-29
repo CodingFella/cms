@@ -1,0 +1,449 @@
+/* assets/css/scu.css */
+/* Santa Clara University's look, loaded after main.css. Values come from
+   https://assets.scu.edu/public/scu.min.css. */
+
+/* The font files are not in git. Get them from
+   https://assets.scu.edu/fonts/nueva/SantaClaraNueva-{Regular,Medium,Bold}_otf.woff2
+   and save them without "_otf". Without them the system font is used. */
+@font-face {
+  font-family: "SantaClaraNueva";
+  src: url("/assets/fonts/scu/SantaClaraNueva-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SantaClaraNueva";
+  src: url("/assets/fonts/scu/SantaClaraNueva-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SantaClaraNueva";
+  src: url("/assets/fonts/scu/SantaClaraNueva-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --scu-red: #a32035;
+  --scu-red-dark: #862633;
+  --scu-red-hover: #6f0133;
+  --scu-slate: #425766;
+  --scu-slate-dark: #2a373f;
+  --scu-slate-light: #d0d5d9;
+  --scu-focus: #115d6f;
+  --page-gutter: max(15px, calc((100% - 1110px) / 2));
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-family: "SantaClaraNueva", system-ui, -apple-system, sans-serif;
+  font-size: 18px;
+  line-height: 1.6;
+  color: #000;
+}
+
+/* Keeps the footer at the bottom of short pages. */
+main {
+  flex: 1;
+}
+
+a {
+  color: var(--scu-red);
+}
+
+a:hover {
+  color: var(--scu-red-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--scu-focus);
+  outline-offset: 2px;
+}
+
+.site-container {
+  width: 100%;
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 15px;
+}
+
+.site-header ul,
+.site-footer ul {
+  list-style: none;
+}
+
+/* Header */
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  background: #fff;
+  transform: translateY(-100%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.site-utility {
+  display: none;
+  border-bottom: 1px solid var(--scu-slate-light);
+}
+
+.site-utility ul {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.site-utility a {
+  display: block;
+  padding: 8px 16px;
+  line-height: 27px;
+  color: var(--scu-slate-dark);
+  text-decoration: none;
+}
+
+.site-utility a:hover,
+.site-utility .is-highlighted {
+  color: var(--scu-red);
+}
+
+.site-utility li:has(.is-highlighted) + li {
+  margin-left: 8px;
+}
+
+.site-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 24px 32px;
+}
+
+.site-logo img {
+  display: block;
+}
+
+.site-search {
+  position: relative;
+  width: 204px;
+}
+
+.site-search input {
+  width: 100%;
+  height: 44px;
+  padding: 0 48px 0 8px;
+  border: 1px solid var(--scu-slate-dark);
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  color: var(--scu-slate-dark);
+  appearance: none;
+}
+
+.site-search input::placeholder {
+  color: var(--scu-slate);
+  opacity: 1;
+}
+
+/* The button is already there; the browser's own clear button would cover it. */
+.site-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.site-search button {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--scu-slate);
+  cursor: pointer;
+}
+
+.site-search button:hover {
+  color: var(--scu-red-hover);
+}
+
+.site-search svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.site-search.is-desktop {
+  display: none;
+}
+
+.site-nav {
+  background: var(--scu-red);
+}
+
+.site-nav > .site-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+}
+
+.site-menu-button {
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* The focus colour is too dark to see on red. */
+.site-nav :is(a, button):focus-visible,
+.site-footer-bar a:focus-visible,
+.site-policies a:focus-visible {
+  outline-color: #fff;
+}
+
+.site-search button:focus-visible {
+  outline-color: var(--scu-focus);
+}
+
+/* On phones the menu is a popover: it opens over the page and closes with its
+   button, Escape or a tap outside. */
+.site-menu {
+  position: fixed;
+  inset: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 16px 15px;
+  border: 0;
+  overflow-y: auto;
+  background: var(--scu-red);
+  color: #fff;
+}
+
+.site-menu::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.site-menu a {
+  display: block;
+  padding: 8px 16px;
+  line-height: 27px;
+  font-weight: 500;
+  color: #fff;
+  text-decoration: none;
+}
+
+.site-menu a:hover {
+  background: var(--scu-red-dark);
+}
+
+.site-menu-extra {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(255 255 255 / 0.5);
+}
+
+@media (min-width: 992px) {
+  .site-utility {
+    display: block;
+  }
+
+  .site-brand {
+    justify-content: space-between;
+    padding-block: 25px 57px;
+  }
+
+  .site-nav > .site-container {
+    min-height: 59px;
+  }
+
+  .site-search.is-desktop {
+    display: block;
+  }
+
+  .site-search.is-mobile,
+  .site-menu-button,
+  .site-menu .site-menu-extra {
+    display: none;
+  }
+
+  .site-menu {
+    display: block;
+    position: static;
+    padding: 0 8px;
+    overflow: visible;
+  }
+
+  .site-menu ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .site-menu li + li {
+    position: relative;
+  }
+
+  .site-menu li + li::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 11px);
+    height: 22px;
+    border-left: 1px dotted var(--scu-slate-light);
+  }
+}
+
+/* There is room for the shield to hang outside the text column. */
+@media (min-width: 1300px) {
+  .site-logo {
+    margin-left: -60px;
+  }
+}
+
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--scu-slate-light);
+}
+
+.site-footer-main {
+  display: grid;
+  gap: 24px 30px;
+  padding-block: 48px 24px;
+  text-align: center;
+}
+
+.site-footer h2 {
+  margin-bottom: 8px;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--scu-slate-dark);
+}
+
+.site-footer-main a {
+  text-decoration: none;
+}
+
+.site-footer-main a:hover {
+  text-decoration: underline;
+}
+
+.site-footer-main li {
+  line-height: 27px;
+}
+
+.site-social {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.site-social a {
+  display: block;
+  color: var(--scu-slate-dark);
+}
+
+.site-social a:hover {
+  color: #000;
+}
+
+.site-social svg {
+  display: block;
+  height: 24px;
+  fill: currentColor;
+}
+
+.site-footer-bar {
+  background: var(--scu-red);
+  font-size: 16px;
+  color: #fff;
+}
+
+.site-footer-bar .site-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 24px 19px;
+}
+
+.site-footer-bar img {
+  display: block;
+}
+
+.site-policies {
+  background: var(--scu-red-dark);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.site-policies ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-block: 10.5px;
+}
+
+.site-policies a {
+  color: #fff;
+  text-decoration: none;
+}
+
+.site-policies a:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 768px) {
+  .site-footer-main {
+    grid-template-columns: minmax(0, 2fr);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    text-align: left;
+  }
+
+  .site-social {
+    justify-content: flex-start;
+  }
+
+  .site-policies ul {
+    justify-content: flex-end;
+  }
+}
+
+/* Page content: line blocks up with the header and footer. */
+main > .grid > .col-span-12 > :is(.hero, .rich-text-section) {
+  margin-inline: var(--page-gutter);
+}
+
+main .hero {
+  padding: 48px 0 0;
+}
+
+main .hero h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.2;
+  color: var(--scu-slate-dark);
+}
+
+main .hero-subhead {
+  max-width: 720px;
+  margin-top: 16px;
+  font-size: 20px;
+}
+
+main .rich-text-section {
+  padding: 24px 0 48px;
+}

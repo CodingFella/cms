@@ -1,0 +1,36 @@
+<footer class="site-footer">
+  <div class="site-container site-footer-main">
+    <div class="site-footer-contact">
+      <h2>{{heading}}</h2>
+      {{{address}}}
+      {{#if social}}
+        <ul class="site-social">
+          {{#each social}}
+            <li><a href="{{url}}" aria-label="Santa Clara University on {{name}}"><svg viewBox="{{viewBox}}" aria-hidden="true"><path d="{{path}}"/></svg></a></li>
+          {{/each}}
+        </ul>
+      {{/if}}
+    </div>
+    {{#each columns}}
+      <div class="site-footer-column">
+        <h2>{{heading}}</h2>
+        {{{links}}}
+      </div>
+    {{/each}}
+  </div>
+  <div class="site-footer-bar">
+    <div class="site-container">
+      <a href="/"><img src="/assets/images/scu-logo-white.svg" width="175" height="58" alt="Santa Clara University home"></a>
+      {{#if copyright}}<p>&copy; {{year}} {{copyright}}</p>{{/if}}
+    </div>
+  </div>
+  {{#if policyLinks}}
+    <nav class="site-policies" aria-label="Website policies">
+      <ul class="site-container">
+        {{#each policyLinks}}
+          <li><a href="{{url}}">{{label}}</a></li>
+        {{/each}}
+      </ul>
+    </nav>
+  {{/if}}
+</footer>

@@ -1,0 +1,65 @@
+{
+  "name": "site-header",
+  "label": "Site Header",
+  "entryType": "block",
+  "description": "The Santa Clara header: audience links, logo, search and the main navigation. Used once, at the top of a layout.",
+  "display": {
+    "title": ["mainLinks.0.label"],
+    "list": []
+  },
+  "fields": {
+    "mainLinks": {
+      "type": "list",
+      "label": "Main navigation",
+      "minItems": 1,
+      "maxItems": 10,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 40
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
+    },
+    "utilityLinks": {
+      "type": "list",
+      "label": "Links above the logo",
+      "maxItems": 8,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 40
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          },
+          "highlight": {
+            "type": "boolean",
+            "label": "Show in red",
+            "default": false
+          }
+        }
+      }
+    },
+    "searchUrl": {
+      "type": "text",
+      "label": "Search page URL",
+      "description": "The search text is added as ?q=. Leave empty to hide the search box."
+    }
+  }
+}

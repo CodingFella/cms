@@ -25,7 +25,7 @@
     "composition": {
       "type": "composition",
       "label": "Layout sections",
-      "allowedTypes": ["hero", "rich-text-section", "accordion"],
+      "allowedTypes": ["site-header", "site-footer", "hero", "rich-text-section", "accordion"],
       "slotPosition": 1
     }
   }
