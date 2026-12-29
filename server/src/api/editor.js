@@ -180,7 +180,7 @@ router.post('/entries/:contentType/:id/approve', canApprove, (req, res) => {
   }
   if (!isPublishable(entry)) {
     return res.status(400).json({
-      error: 'A block is published with its page or layout. Approve that instead.',
+      error: 'A block is published with its page or layout. Publish that instead.',
     });
   }
 

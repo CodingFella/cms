@@ -60,7 +60,7 @@ function computeLivePath(id) {
     // Pages that swap places can be in a loop while only one move is approved.
     if (seen.has(page.id)) {
       throw new LiveUrlError(
-        'This page is moving under one that is still live below it. Approve that page first.',
+        'This page is moving under one that is still live below it. Publish that page first.',
       );
     }
     seen.add(page.id);
@@ -83,7 +83,7 @@ function assertLiveUrlsFree(ids) {
     );
     if (other) {
       const { title } = getEntry(other.id).fields;
-      throw new LiveUrlError(`"${title}" is still live at ${path}. Approve its new URL first.`);
+      throw new LiveUrlError(`"${title}" is still live at ${path}. Publish its new URL first.`);
     }
   }
 }

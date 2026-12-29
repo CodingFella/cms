@@ -273,7 +273,7 @@ describe('URLs of published pages', () => {
     const inner = publish('Swap Inner', outer);
     edit(inner, { parent: '' });
     edit(outer, { parent: inner.id });
-    expect(() => approveEntry(outer.id)).toThrow(/Approve that page first/);
+    expect(() => approveEntry(outer.id)).toThrow(/Publish that page first/);
     approveEntry(inner.id);
     approveEntry(outer.id);
     expect(liveAt('/swap-inner/swap-outer')).toBe(outer.id);

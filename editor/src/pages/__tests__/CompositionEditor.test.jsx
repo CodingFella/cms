@@ -255,7 +255,7 @@ describe('the path and settings under the title', () => {
     await act(async () => fireEvent.click(saveUrl));
     expect(screen.queryByLabelText('URL')).toBeNull();
     expect(screen.getByRole('link', { name: '/home' })).toBeDefined();
-    expect(screen.getByText('/start once approved')).toBeDefined();
+    expect(screen.getByText('/start once published')).toBeDefined();
     expect(screen.getByText('Modified')).toBeDefined();
   });
 
@@ -408,7 +408,7 @@ describe('editing the page document', () => {
 
   it('marks the whole page modified when a block is saved, until it is approved', async () => {
     const editor = await openHome();
-    const approve = () => screen.getByRole('button', { name: 'Approve' });
+    const approve = () => screen.getByRole('button', { name: 'Publish' });
     expect(screen.getAllByText('Published')).toHaveLength(1); // no block shows one
     expect(approve().disabled).toBe(true);
 
@@ -543,7 +543,7 @@ describe('the sidebar of a page', () => {
     HOME_PAGE.fields = { ...original, sidebar: sidebarRows };
     renderHome({ at: '/pages/pg_home/sidebar' });
     await onScreen('Our section');
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
     const { editor } = document.querySelector('.page-document');
     act(() => {
       editor.commands.insertContentAt(editor.state.doc.content.size - 1, 'Call us');

@@ -111,11 +111,11 @@ describe('the page tree', () => {
     alert.mockRestore();
   });
 
-  it('offers no reordering or approving to roles that may not', async () => {
+  it('offers no reordering or publishing to roles that may not', async () => {
     await show('contributor');
     expect(screen.queryByRole('button', { name: /^Drag to reorder/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDefined();
   });
 });
@@ -123,9 +123,9 @@ describe('the page tree', () => {
 describe('a link', () => {
   it('saves what was typed before it is approved, and shows its new name', async () => {
     await show();
-    expect(screen.getByRole('button', { name: 'Approve' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Publish' }).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/^Label/), { target: { value: 'Agenda' } });
-    await press('Approve');
+    await press('Publish');
     const writes = api.mock.calls.filter(([, options]) => options?.method).map(([url, { method }]) => `${method} ${url}`);
     expect(writes).toEqual(['PUT /editor/entries/link/cal', 'POST /editor/entries/link/cal/approve']);
     await waitFor(() => expect(shown()).toEqual(['One', 'Agenda', 'Two']));
@@ -134,6 +134,6 @@ describe('a link', () => {
   it("can't be approved without a URL", async () => {
     await show();
     fireEvent.change(screen.getByLabelText(/^URL/), { target: { value: ' ' } });
-    expect(screen.getByRole('button', { name: 'Approve' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Publish' }).disabled).toBe(true);
   });
 });

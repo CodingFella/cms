@@ -41,8 +41,8 @@ export default function PageUrl({ page, pagesBelow, onSlugChange }) {
           </span>
         )}
         {pending && (
-          <span className="truncate text-warning" title={`${path} once approved`}>
-            {path} once approved
+          <span className="truncate text-warning" title={`${path} once published`}>
+            {path} once published
           </span>
         )}
       </div>
@@ -102,7 +102,7 @@ function UrlForm({ page, pagesBelow, onSlugChange, onClose }) {
       </Field>
       <div className="flex flex-col gap-1.75 text-xs text-ink-muted empty:hidden">
         {page.live_path && (
-          <p>The current URL works until you approve the change, then links to it stop working.</p>
+          <p>The current URL works until you publish the change, then links to it stop working.</p>
         )}
         {pagesBelow > 0 && (
           <p>

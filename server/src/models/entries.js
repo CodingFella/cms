@@ -433,7 +433,7 @@ export const deleteEntry = transaction((id) => {
   if (staying) {
     const { fields, live_path: livePath } = getEntry(staying.id);
     throw new LiveUrlError(
-      `"${fields.title}" is moving away, but is still live at ${livePath}. Approve that page first.`,
+      `"${fields.title}" is moving away, but is still live at ${livePath}. Publish that page first.`,
     );
   }
 

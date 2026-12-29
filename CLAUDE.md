@@ -274,6 +274,10 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 
 ## Status model
 
+**Approving and publishing are one step.**
+The editor always says "Publish"; the code, the route and the stored fields say `approve`, `approved_revision_id` and `status: 'approved'`.
+Don't add a separate "approved" state between pending and live.
+
 **A page or layout is published as a whole, so only those two have a status.**
 Don't show one on blocks; the approve route also refuses a block on its own.
 
@@ -311,7 +315,7 @@ Don't show one on blocks; the approve route also refuses a block on its own.
 ## Editing model
 
 - Pages: the body is one document with one Save (Cmd+S); see "Page document".
-  Approve saves first.
+  Publish saves first.
 - Layouts: each block card saves itself (`PUT /editor/entries/block/:id`), and reordering saves the layout at once.
 - The title, a page's layout and the settings column on layouts save on change.
 - The live site renders **approved** revisions (`getApprovedFields`); preview
@@ -366,7 +370,7 @@ A page's body, and in the same way its sidebar, is edited as one Tiptap document
 Storage is unchanged: `body` is still a list of block entries.
 
 - **The sidebar has its own screen**, `/pages/:id/sidebar`: `CompositionEditor` with `part="sidebar"`, which passes `field="sidebar"` down to `usePageDocument`.
-  It has no Approve or Delete, because those act on the whole page.
+  It has no Publish or Delete, because those act on the whole page.
 - **Going between a page and its sidebar saves first** (`saveAndGo`) instead of asking about unsaved changes.
 - **What the sidebar gets from elsewhere is locked above its document** (`SidebarFixedParts`): the section navigation and inherited blocks.
 - **`unpublished_sidebar`** is worked out by the server like `unpublished_changes`, and puts the dot on "Page settings" and next to "Edit".

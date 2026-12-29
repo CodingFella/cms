@@ -13,8 +13,8 @@ const menuItemClass =
 /**
  * EntryActions - sticky bar under the title: status, last save, and actions.
  *
- * The status is the page's or layout's as a whole, and Approve publishes all of
- * it, blocks included.
+ * The status is the page's or layout's as a whole, and Publish makes all of it
+ * live, blocks included.
  *
  * @param {Object}   entry        - The page or layout
  * @param {string}   [lastSavedAt] - ISO timestamp of the most recent save
@@ -22,13 +22,13 @@ const menuItemClass =
  *   With `onTogglePreview`, only used where the side-by-side one doesn't fit
  * @param {boolean}  [previewOpen]
  * @param {Function} [onTogglePreview] - Open or close the side-by-side preview
- * @param {string}   [note]       - Shown while something waits for approval
+ * @param {string}   [note]       - Shown while something is unpublished
  * @param {boolean}  dirty        - There are unsaved changes
  * @param {boolean}  saving
  * @param {Function} [onSave]     - Omit when nothing here is saved as a whole
  * @param {string}   [saveError]
- * @param {boolean}  canApprove   - True if anything needs approval
- * @param {Function} [onApprove]  - Omit for roles that can't approve
+ * @param {boolean}  canApprove   - True if anything is unpublished
+ * @param {Function} [onApprove]  - Omit for roles that can't publish
  * @param {boolean}  approving    - True while the request is in flight
  * @param {string}   [approveError]
  * @param {Function} [onAddLink]  - Adds a link below this page
@@ -116,7 +116,7 @@ export default function EntryActions({
         )}
         {onApprove && (
           <Button onClick={onApprove} disabled={!canApprove || saving || approving} className="px-5">
-            {approving ? 'Approving...' : 'Approve'}
+            {approving ? 'Publishing...' : 'Publish'}
           </Button>
         )}
         {(onAddLink || onDelete) && (

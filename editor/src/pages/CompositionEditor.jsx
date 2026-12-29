@@ -318,7 +318,7 @@ export default function CompositionEditor({
         previewUrl={kind === 'page' ? `/preview/page/${id}` : undefined}
         previewOpen={previewOpen}
         onTogglePreview={preview?.toggle}
-        note={isSidebar ? 'Goes live when the page is approved' : undefined}
+        note={isSidebar ? 'Goes live when the page is published' : undefined}
         dirty={dirty}
         saving={saving}
         onSave={kind === 'page' && canEdit ? handleSave : undefined}

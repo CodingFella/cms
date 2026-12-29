@@ -19,13 +19,13 @@ Say what the image shows, in one short sentence.
 Leave it empty only if the image is pure decoration.
 
 Alt text belongs to the image, so every page using the image shares it.
-**A change shows on the live site right away, without approval.**
+**A change shows on the live site right away, without publishing the page.**
 
 ## Putting an image on a page
 
 1. Press "Add Block" and pick Image.
 2. Press "Choose an image" and click one.
-3. Save, then approve the page.
+3. Save, then publish the page.
 
 ## Deleting images
 

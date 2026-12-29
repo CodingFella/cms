@@ -22,8 +22,8 @@ export function SidebarDot() {
     <span
       className="size-1.5 shrink-0 rounded-full bg-warning"
       role="img"
-      aria-label="Sidebar has changes waiting for approval"
-      title="Sidebar has changes waiting for approval"
+      aria-label="Sidebar has unpublished changes"
+      title="Sidebar has unpublished changes"
     />
   );
 }

@@ -22,7 +22,7 @@ A page that hasn't chosen follows its layout.
 Open the layout and set "Sidebar of its pages", for example to "No sidebar" for a layout meant for wide pages.
 It starts as "Same as the page above".
 
-Once the layout is approved, the change shows on all its pages that haven't chosen.
+Once the layout is published, the change shows on all its pages that haven't chosen.
 To let a page follow its layout again, press "Use the default of the ... layout" in the page's settings.
 
 ## Adding content
@@ -39,5 +39,5 @@ Pages below that use the same sidebar show your content too.
 ## Publishing
 
 A sidebar goes live together with its page.
-Save it, go back to the main content and press "Approve".
+Save it, go back to the main content and press "Publish".
 An orange dot next to "Page settings" means the sidebar has changes that aren't live yet.
