@@ -34,7 +34,7 @@
   --scu-slate-dark: #2a373f;
   --scu-slate-light: #d0d5d9;
   --scu-focus: #115d6f;
-  /* The live site uses Minion Pro from Adobe Fonts, which can't be copied here. */
+  /* Loaded from Adobe Fonts by the layout template. */
   --scu-serif: minion-pro, Georgia, "Times New Roman", serif;
   --page-gutter: max(15px, calc((100% - 1110px) / 2));
 }
