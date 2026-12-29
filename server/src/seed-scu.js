@@ -9,6 +9,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { initDatabase, run, transaction } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
+import { createMedia, listMedia, updateMediaAlt } from './models/media.js';
 import { createEntry, updateEntry, approveEntry } from './models/entries.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -112,11 +113,39 @@ const PAGES = [
   {
     title: 'About',
     headline: 'About Santa Clara',
-    subhead:
+    photo: {
+      url: `${LIVE}/media/institutional-pages/about-scu/lg-1609-mission2.jpg`,
+      alt: 'Students walking past palm trees toward the Mission Church',
+      caption:
+        '<p><strong>Campus with a mission:</strong> Founded in 1851, Santa Clara University has had an enduring lineage and legacy in the Bay Area.</p>',
+    },
+    intro:
       'Located in the heart of Silicon Valley, Santa Clara University blends high-tech innovation with a social consciousness grounded in the Jesuit educational tradition.',
     body:
       '<p>We are committed to leaving the world a better place. We pursue new technology, encourage creativity, engage with our communities, and share an entrepreneurial mindset. Our goal is to help shape the next generation of leaders and global thinkers.</p>' +
       '<p>Santa Clara’s undergraduate, graduate programs and online programs span areas ranging from psychology to sustainable-energy engineering and from theatre arts to business analytics.</p>',
+    sidebar: {
+      title: 'About',
+      titleUrl: '/about',
+      links: [
+        link('At a Glance', `${LIVE}/aboutscu/at-a-glance/`),
+        link('Our Campus', `${LIVE}/aboutscu/our-campus/`),
+        link('Jesuit Catholic Tradition', `${LIVE}/aboutscu/jesuit-catholic-tradition/`),
+        link('Community Outreach', `${LIVE}/aboutscu/outreach/`),
+        link('Inclusive Excellence', `${LIVE}/inclusive-excellence-division/`),
+        link('Leadership', `${LIVE}/aboutscu/leadership/`),
+        link('Mission, Vision, Values', `${LIVE}/aboutscu/mission-vision-values/`),
+        link('History', `${LIVE}/aboutscu/history/`),
+        link('Disclosures', `${LIVE}/aboutscu/disclosures/`),
+      ],
+      relatedLinks: [
+        link('Strategic Plan', `${LIVE}/strategicplan/`),
+        link('Majors & Minors', `${LIVE}/academics/undergraduate-programs/`),
+        link('Graduate Degrees', `${LIVE}/academics/graduate-programs/`),
+        link('Rankings & Recognition', `${LIVE}/admission/choosing-scu/rankings--accolades/`),
+        link('Graduate Outcomes', `${LIVE}/admission/choosing-scu/graduate-outcomes/`),
+      ],
+    },
   },
   {
     title: 'Academics',
@@ -195,21 +224,49 @@ function createLayout() {
   return layout;
 }
 
-function createPage(layout, { title, headline, subhead, body }) {
-  const fields = { title, layout: layout.id };
-  const page = createEntry({ contentType: 'page', fields });
-  const hero = createEntry({
-    contentType: 'hero',
-    fields: { headline: { text: headline, level: 'h1' }, subhead },
-    parentId: page.id,
-  });
-  const text = createEntry({
-    contentType: 'rich-text-section',
-    fields: { body, maxWidth: 'narrow' },
-    parentId: page.id,
-  });
+/**
+ * The library's copy of a photo on the live site, fetched the first time. The
+ * photos aren't in git, because this repo is public. Without a connection the
+ * page is made without its photo.
+ * @returns {Promise<string|undefined>} The image's ID
+ */
+async function photoId({ url, alt }) {
+  const filename = path.basename(url);
+  const known = listMedia({ search: filename }).items.find((m) => m.filename === filename);
+  if (known) return known.id;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const media = await createMedia({ bytes: Buffer.from(await res.arrayBuffer()), filename });
+    updateMediaAlt(media.id, alt);
+    return media.id;
+  } catch (err) {
+    console.warn(`Skipped the photo ${url}: ${err.message}`);
+    return undefined;
+  }
+}
 
-  updateEntry(page.id, { fields: { ...fields, body: [row(hero), row(text)] } });
+/** The blocks of a page, in order: [type, fields]. */
+function blocksOf({ headline, photo, image, subhead, intro, body, sidebar }) {
+  const hero = { headline: { text: headline, level: 'h1' } };
+  if (subhead) hero.subhead = subhead;
+  if (image) Object.assign(hero, { image, caption: photo.caption });
+  return [
+    ['hero', hero],
+    intro && ['intro', { text: intro }],
+    ['rich-text-section', { body, maxWidth: 'narrow' }],
+    sidebar && ['sidebar', sidebar],
+  ].filter(Boolean);
+}
+
+function createPage(layout, content) {
+  const fields = { title: content.title, layout: layout.id };
+  const page = createEntry({ contentType: 'page', fields });
+  const blocks = blocksOf(content).map(([contentType, blockFields]) =>
+    createEntry({ contentType, fields: blockFields, parentId: page.id }),
+  );
+
+  updateEntry(page.id, { fields: { ...fields, body: blocks.map(row) } });
   approveEntry(page.id);
   return page;
 }
@@ -217,6 +274,12 @@ function createPage(layout, { title, headline, subhead, body }) {
 async function seed() {
   initDatabase(path.join(PROJECT_ROOT, 'data', 'cms.db'));
   await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));
+
+  // Before the transaction, which can't wait for downloads.
+  const pages = [];
+  for (const page of PAGES) {
+    pages.push(page.photo ? { ...page, image: await photoId(page.photo) } : page);
+  }
 
   // All or nothing: a failed seed leaves the old content in place.
   const paths = transaction(() => {
@@ -228,7 +291,7 @@ async function seed() {
       fields: { title: 'Home', layout: layout.id, body: [] },
     });
     approveEntry(home.id);
-    return ['/', ...PAGES.map((page) => createPage(layout, page).path)];
+    return ['/', ...pages.map((page) => createPage(layout, page).path)];
   })();
 
   for (const p of paths) console.log(`→ http://localhost:3000${p}`);

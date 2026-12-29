@@ -34,6 +34,8 @@
   --scu-slate-dark: #2a373f;
   --scu-slate-light: #d0d5d9;
   --scu-focus: #115d6f;
+  /* The live site uses Minion Pro from Adobe Fonts, which can't be copied here. */
+  --scu-serif: minion-pro, Georgia, "Times New Roman", serif;
   --page-gutter: max(15px, calc((100% - 1110px) / 2));
 }
 
@@ -263,7 +265,7 @@ a:hover {
 
   .site-brand {
     justify-content: space-between;
-    padding-block: 25px 57px;
+    padding-block: 25px 26px;
   }
 
   .site-nav > .site-container {
@@ -272,6 +274,7 @@ a:hover {
 
   .site-search.is-desktop {
     display: block;
+    margin-top: 8px;
   }
 
   .site-search.is-mobile,
@@ -424,15 +427,15 @@ a:hover {
 }
 
 /* Page content: line blocks up with the header and footer. */
-main > .grid > .col-span-12 > :is(.hero, .image, .rich-text-section) {
+main > .grid > .col-span-12 > :is(.hero:not(:has(.hero-banner)), .image, .intro, .rich-text-section) {
   margin-inline: var(--page-gutter);
 }
 
-main .hero {
+main .hero:not(:has(.hero-banner)) {
   padding: 48px 0 0;
 }
 
-main .hero h1 {
+main .hero > h1 {
   font-size: clamp(2rem, 5vw, 3rem);
   line-height: 1.2;
   color: var(--scu-slate-dark);
@@ -446,4 +449,152 @@ main .hero-subhead {
 
 main .rich-text-section {
   padding: 24px 0 48px;
+}
+
+/* Hero with a photo */
+.hero-image {
+  object-position: 50% 20%;
+}
+
+main .hero-content {
+  min-height: 324px;
+  padding: 24px var(--page-gutter) 16px;
+}
+
+.hero-content :is(h1, h2, h3) {
+  font-family: var(--scu-serif);
+  font-size: clamp(2rem, 1.5455rem + 1.9394vw, 3rem);
+  font-style: italic;
+  line-height: 1.1;
+}
+
+.hero-caption {
+  width: 75%;
+  max-width: none;
+  padding: 15px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.hero-banner ~ .hero-subhead {
+  margin: 24px var(--page-gutter) 0;
+}
+
+main .intro {
+  padding-top: 24px;
+}
+
+/* Pages of a section */
+.breadcrumbs {
+  margin: 32px var(--page-gutter) 16px;
+  padding: 12px 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.breadcrumbs a,
+.sidebar a {
+  text-decoration: none;
+}
+
+.breadcrumbs a:hover,
+.sidebar a:hover {
+  text-decoration: underline;
+}
+
+.page-columns {
+  gap: 0 30px;
+  margin-inline: var(--page-gutter);
+}
+
+.page-content {
+  padding-bottom: 40px;
+}
+
+.page-content .intro {
+  padding-top: 0;
+}
+
+.page-content .rich-text-section {
+  max-width: none !important; /* over the block's own width: the column sets it */
+  padding: 0;
+}
+
+.page-side {
+  padding-bottom: 60px;
+}
+
+.sidebar-title {
+  margin-bottom: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--scu-slate-light);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.sidebar-links a {
+  display: block;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: #000;
+}
+
+.sidebar-related {
+  margin-top: 24px;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.sidebar-related h2 {
+  margin-bottom: 12px;
+  font-family: var(--scu-serif);
+  font-size: 16px;
+  line-height: 32px;
+  text-transform: uppercase;
+  color: var(--scu-slate-dark);
+}
+
+.sidebar-related ul {
+  padding-left: 20px;
+  list-style: disc;
+  color: var(--scu-red-dark);
+}
+
+.sidebar-related li {
+  margin-bottom: 12px;
+}
+
+@media (min-width: 576px) {
+  main .hero-content {
+    min-height: 399px;
+  }
+}
+
+@media (min-width: 768px) {
+  main .hero-content {
+    min-height: 424px;
+  }
+
+  .hero-content :is(h1, h2, h3) {
+    font-size: 80px;
+  }
+
+  .hero-caption {
+    width: calc(100% / 3);
+  }
+
+  .page-columns {
+    grid-template-columns: minmax(0, 73fr) minmax(0, 35fr);
+  }
+}
+
+@media (min-width: 992px) {
+  main .hero-content {
+    min-height: 474px;
+  }
+
+  .hero-content :is(h1, h2, h3) {
+    font-size: 88px;
+  }
 }

@@ -238,6 +238,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **Its styles live in `assets/css/scu.css`**, loaded after `main.css`, which stays generic.
 - **The brand font isn't in git**, because this repo is public; `scu.css` says where to get it.
 - **The header's phone menu is a `popover`**, because layouts don't load client scripts and the preview blocks them.
+- **Photos aren't in git either.**
+  `seed-scu.js` downloads them from scu.edu into the media library once, and makes the page without them when offline.
 - **Nav links use a path for pages that exist here** and the full scu.edu URL for the rest.
   Change the link in `seed-scu.js` when a page is added.
 
