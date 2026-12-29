@@ -65,6 +65,16 @@ describe('a story', () => {
     expect(notes).toEqual([]);
   });
 
+  it('leaves out a first heading that repeats the summary', async () => {
+    const elements = { Title: 'x', 'Publish Date': '20260102', Summary: 'Students help owners make their own shops better.' };
+    const read = async (heading) => {
+      const at = page(STORY.replace('<p>Text', `<h4><em>${heading}</em></h4><p>Text`));
+      return (await toStory(item(elements), { t4, page: at, linkTo })).blocks[0][1].body;
+    };
+    expect(await read('Students help owners to make their own shops better')).toMatch(/^<p>Text/);
+    expect(await read('How students help')).toMatch(/^<h2>/);
+  });
+
   it('can be only a link to another site, and is left out without a page or approval', async () => {
     const more = { Title: 'Elsewhere', 'Publish Date': '20260102', 'More Info': 'https://other.example/a' };
     const { fields, blocks } = await toStory(item(more), { t4, page: null, linkTo });
@@ -72,7 +82,7 @@ describe('a story', () => {
     expect(blocks).toEqual([]);
     const read = (it, at = null) => toStory(it, { t4, page: at, linkTo });
     await expect(read(item({ Title: 'x' }))).rejects.toThrow('no page');
-    await expect(read(item({ Title: 'x' }, { status: 3 }), page(STORY))).rejects.toThrow('not approved');
+    await expect(read(item({ Title: 'x' }, { status: 3 }), page(STORY))).rejects.toThrow('live at https');
   });
 
   it('says so when it has to guess the date', async () => {

@@ -68,12 +68,12 @@ async function readSection(t4, { section, url, limit }) {
       skipped.push({ name: `item ${id}`, why: 'T4 has no English version' });
       return null;
     }
-    const page = item.status === 0 && (await findPage(addressesOf(collection, elementsOf(item), place, LIVE)));
+    const page = await findPage(addressesOf(collection, elementsOf(item), place, LIVE));
     return { id, place, collection, item, page };
   });
 
   const items = read.filter(Boolean);
-  const local = new Set(items.filter(({ page }) => page).map(({ page }) => localPath(page.url)));
+  const local = new Set(items.filter(({ item, page }) => page && item.status === 0).map(({ page }) => localPath(page.url)));
   const linkTo = linkerTo(local);
   const records = [];
   const seen = new Set();

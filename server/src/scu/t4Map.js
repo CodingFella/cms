@@ -167,8 +167,30 @@ async function isHidden(elements, t4) {
   return names.some((name) => !/^(no|false)$/i.test(name));
 }
 
-function check(item) {
-  if (item.status !== APPROVED) throw new SkipError('not approved in T4');
+function check(item, page) {
+  if (item.status === APPROVED) return;
+  // T4 only gives its newest version, which nobody has approved.
+  throw new SkipError(
+    page
+      ? `not approved in T4, but live at ${page.url}. Approve or undo its changes in T4, then import again`
+      : 'not approved in T4',
+  );
+}
+
+const wordsOf = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+
+/** Leaves out a first heading that says what the summary above it does. */
+function withoutSummary(blocks, summary) {
+  const [first, ...rest] = blocks;
+  const heading = first?.[0] === 'rich-text-section' && /^<h[2-6]>(.*?)<\/h[2-6]>/s.exec(first[1].body);
+  if (!heading) return blocks;
+  const known = new Set(wordsOf(summary));
+  const words = wordsOf(plainText(stripTags(heading[1])));
+  const same = words.filter((word) => known.has(word)).length;
+  // Often a word differs, but a short heading can be a real one.
+  if (words.length < 6 || same < 0.8 * Math.max(words.length, known.size)) return blocks;
+  const body = first[1].body.slice(heading[0].length);
+  return body ? [[first[0], { ...first[1], body }], ...rest] : rest;
 }
 
 /** A photo for shared links, which is that of the story or person. */
@@ -220,14 +242,15 @@ export function addressesOf(collection, elements, section, base) {
  *   fields that nothing was done with
  */
 export async function toStory(item, { t4, page, linkTo }) {
-  check(item);
+  check(item, page);
   const elements = elementsOf(item);
   const notes = [];
   const more = plainText(elements['More Info']);
   if (!page && !isUrl(more)) throw new SkipError('has no page on the live site');
 
   const live = page && convertPage(page.html, page.url, linkTo, { asRecord: true });
-  const blocks = live?.story ? live.blocks : [];
+  const summary = plainText(stripTags(elements.Summary));
+  const blocks = live?.story ? withoutSummary(live.blocks, summary) : [];
   if (page && !live.story) notes.push('its page is not laid out like a story, so it has no text');
 
   const title = plainText(elements.Title || item.name);
@@ -253,7 +276,7 @@ export async function toStory(item, { t4, page, linkTo }) {
       title,
       publishDate,
       endDate: endDate || '',
-      summary: fit(plainText(stripTags(elements.Summary)), 300),
+      summary: fit(summary, 300),
       caption: photo ? fit(live?.story?.caption || plainText(elements['Image Caption']), 300) : '',
       byline: fit(author.replace(/^by:?\s+/i, ''), 200),
       externalUrl: !blocks.length && isUrl(more) ? more : '',
@@ -311,7 +334,7 @@ function linksOf(elements) {
 
 /** See toStory. */
 export async function toPerson(item, { t4, page, linkTo }) {
-  check(item);
+  check(item, page);
   if (!page) throw new SkipError('has no page on the live site');
   const elements = elementsOf(item);
   const notes = [];
