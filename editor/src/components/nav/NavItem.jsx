@@ -15,6 +15,7 @@ import { getDisplayStatus } from '@/utils/status';
  * @param {boolean}   [expanded] - Set only for items with children
  * @param {Function}  [onToggle] - Expand or collapse the children
  * @param {ReactNode} [children] - Extra content after the label
+ * @param {ReactNode} [action]   - Control at the end of the row
  */
 export default function NavItem({
   to,
@@ -25,6 +26,7 @@ export default function NavItem({
   expanded,
   onToggle,
   children,
+  action,
 }) {
   const status = entry && getDisplayStatus(entry);
 
@@ -67,6 +69,7 @@ export default function NavItem({
           />
         )}
       </Link>
+      {action}
     </div>
   );
 }

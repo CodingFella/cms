@@ -40,6 +40,14 @@ describe('Path materialization', () => {
     expect(about.path).toBe('/about');
   });
 
+  it('refuses a title that leaves no slug, which would give it the URL above', () => {
+    const count = listEntries('page').length;
+    expect(() => createEntry({ contentType: 'page', fields: { title: '???' } })).toThrow(
+      expect.objectContaining({ fieldErrors: { title: 'Use at least one letter or number' } }),
+    );
+    expect(listEntries('page')).toHaveLength(count);
+  });
+
   it('child page path includes parent slug', () => {
     const about = createEntry({
       contentType: 'page',

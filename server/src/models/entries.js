@@ -196,6 +196,8 @@ export const createEntry = transaction(
       slug = explicitSlug
         ? slugify(explicitSlug, { lower: true, strict: true })
         : slugify(sourceValue, { lower: true, strict: true });
+      // Without one, a page would get the URL of the page above it.
+      if (!slug) throw new ValidationError({ [sourceField]: 'Use at least one letter or number' });
     }
 
     let parentId = explicitParentId;

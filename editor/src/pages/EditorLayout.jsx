@@ -1,7 +1,7 @@
 // editor/src/pages/EditorLayout.jsx
 
-import { useState } from 'react';
-import { Outlet, useLocation, useParams } from 'react-router-dom';
+import { useCallback, useState } from 'react';
+import { Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { APPROVER_ROLES } from '@/utils/roles';
 import { usePageTree } from '@/hooks/usePageTree';
@@ -15,6 +15,9 @@ import { MenuIcon } from '@/components/icons';
 // Mirrors TYPE_EDITOR_ROLES in server/src/api/types.js.
 const TYPE_ROLES = ['admin', 'developer'];
 
+// A page or link that isn't created yet (see NewEntry).
+const NEW_ENTRY = { kind: 'page', title: '' };
+
 /**
  * EditorLayout - the signed-in shell. Owns the page tree, layout and type lists:
  * the sidebar shows them, and the open entry refreshes them through the outlet
@@ -25,6 +28,18 @@ export default function EditorLayout() {
   const preview = usePreviewPanel();
   const { id, name } = useParams();
   const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  // Held here because the page tree shows it while it is typed.
+  const [draft, setDraft] = useState(NEW_ENTRY);
+  const changeNewEntry = useCallback(
+    (changes) => setDraft((prev) => (changes ? { ...prev, ...changes } : NEW_ENTRY)),
+    [],
+  );
+  const parentId = params.get('parent');
+  const newEntry =
+    pathname === '/pages/new'
+      ? { ...draft, kind: parentId ? draft.kind : 'page', parentId }
+      : undefined;
   const { user, logout } = useAuth();
   const {
     roots,
@@ -56,6 +71,8 @@ export default function EditorLayout() {
         <Sidebar
           pages={roots}
           pageMap={pageMap}
+          newEntry={newEntry}
+          canAdd={user?.role !== 'viewer'}
           onReorderPages={isApprover ? reorderPages : undefined}
           canRestore={isApprover}
           layouts={layouts}
@@ -76,6 +93,8 @@ export default function EditorLayout() {
           context={{
             pageMap,
             refreshPages,
+            newEntry,
+            changeNewEntry,
             reorderPages,
             orderCount,
             refreshLayouts,

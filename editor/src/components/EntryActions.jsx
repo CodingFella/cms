@@ -31,7 +31,7 @@ const menuItemClass =
  * @param {Function} [onApprove]  - Omit for roles that can't publish
  * @param {boolean}  approving    - True while the request is in flight
  * @param {string}   [approveError]
- * @param {Function} [onAddLink]  - Adds a link below this page
+ * @param {Function} [onAdd]      - Adds a page or link below this page
  * @param {Function} [onDelete]   - Omit for roles that can't delete
  */
 export default function EntryActions({
@@ -49,7 +49,7 @@ export default function EntryActions({
   onApprove,
   approving,
   approveError,
-  onAddLink,
+  onAdd,
   onDelete,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -119,7 +119,7 @@ export default function EntryActions({
             {approving ? 'Publishing...' : 'Publish'}
           </Button>
         )}
-        {(onAddLink || onDelete) && (
+        {(onAdd || onDelete) && (
           <div
             className="relative shrink-0"
             onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
@@ -138,21 +138,19 @@ export default function EntryActions({
                 {/* Click-outside backdrop */}
                 <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
                 <div
-                  className={`absolute right-0 top-10 flex flex-col divide-y divide-line rounded border border-line bg-white shadow-lg *:p-1.25 ${
-                    onAddLink ? 'w-56' : 'w-40'
-                  }`}
+                  className="absolute right-0 top-10 flex w-40 flex-col divide-y divide-line rounded border border-line bg-white shadow-lg *:p-1.25"
                 >
-                  {onAddLink && (
+                  {onAdd && (
                     <div>
                       <button
                         type="button"
                         onClick={() => {
                           setMenuOpen(false);
-                          onAddLink();
+                          onAdd();
                         }}
                         className={menuItemClass}
                       >
-                        Add link below this page
+                        Add subsection
                       </button>
                     </div>
                   )}

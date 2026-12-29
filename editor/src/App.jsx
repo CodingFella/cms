@@ -13,6 +13,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import LoginPage from '@/pages/LoginPage';
 import EditorLayout from '@/pages/EditorLayout';
 import PagesSection from '@/pages/PagesSection';
+import NewEntry from '@/pages/NewEntry';
 import LinkEditor from '@/pages/LinkEditor';
 import LayoutsSection from '@/pages/LayoutsSection';
 import TypesSection from '@/pages/TypesSection';
@@ -41,6 +42,7 @@ const router = createBrowserRouter(
       >
         <Route index element={<Navigate to="pages" replace />} />
         <Route path="pages" element={<PagesSection />} />
+        <Route path="pages/new" element={<NewEntry />} />
         <Route path="pages/:id" element={<PagesSection />} />
         <Route path="pages/:id/sidebar" element={<PagesSection part="sidebar" />} />
         <Route path="links/:id" element={<LinkEditor />} />

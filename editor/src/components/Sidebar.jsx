@@ -5,6 +5,7 @@ import NavGroup from '@/components/nav/NavGroup';
 import NavItem from '@/components/nav/NavItem';
 import PageTree from '@/components/nav/PageTree';
 import { PlusCircleIcon } from '@/components/icons';
+import { newEntryUrl } from '@/hooks/useCreateTreeEntry';
 
 /** Blocks first, then the built-in types, each by label. */
 function sortTypes(types) {
@@ -19,6 +20,8 @@ function sortTypes(types) {
  *
  * @param {Array}    pages          - Root pages, each with nested `children`
  * @param {Object}   pageMap        - Pages keyed by id
+ * @param {Object}   [newEntry]     - See PageTree
+ * @param {boolean}  [canAdd]
  * @param {Function} [onReorderPages] - See PageTree
  * @param {boolean}  [canRestore]   - Whether to link to the deleted pages
  * @param {Array}    layouts        - Layout entries
@@ -32,6 +35,8 @@ function sortTypes(types) {
 export default function Sidebar({
   pages,
   pageMap,
+  newEntry,
+  canAdd,
   onReorderPages,
   canRestore,
   layouts,
@@ -47,11 +52,28 @@ export default function Sidebar({
       aria-label="Main"
       className="flex w-68.75 shrink-0 flex-col overflow-y-auto border-r border-line px-5 pb-10 pt-14"
     >
-      <NavGroup label="Pages">
+      <NavGroup
+        label="Pages"
+        action={
+          canAdd && (
+            <Link
+              to={newEntryUrl()}
+              replace={!!newEntry}
+              aria-label="Add section"
+              title="Add section"
+              className="hover:text-ink"
+            >
+              <PlusCircleIcon className="size-4" />
+            </Link>
+          )
+        }
+      >
         <PageTree
           pages={pages}
           pageMap={pageMap}
           selectedId={selectedId}
+          newEntry={newEntry}
+          canAdd={canAdd}
           onReorder={onReorderPages}
         />
       </NavGroup>

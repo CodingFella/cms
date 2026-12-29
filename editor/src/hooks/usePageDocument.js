@@ -38,6 +38,7 @@ function entriesOf(blocks) {
  * @param {Object}   opts.byId         - Content types by id
  * @param {Object}   opts.byName       - Content types by name
  * @param {boolean}  opts.editable
+ * @param {boolean}  [opts.autoFocus]  - Put the cursor in it when it opens
  * @param {Function} opts.onEdit       - Called on every edit, saved or not
  * @param {Function} opts.onBlockSaved - (id, entry) => void
  * @param {Function} opts.onPageSaved  - (page) => void
@@ -49,6 +50,7 @@ export function usePageDocument({
   byId,
   byName,
   editable,
+  autoFocus = false,
   onEdit,
   onBlockSaved,
   onPageSaved,
@@ -127,6 +129,7 @@ export function usePageDocument({
     extensions: setup.extensions,
     content: setup.content,
     editable,
+    autofocus: autoFocus,
     editorProps: {
       attributes: {
         class: 'richtext-body page-document focus:outline-none',

@@ -205,6 +205,22 @@ export function PlusCircleIcon({ className = '' }) {
   );
 }
 
+export function PageIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 12 14" fill="none" stroke="currentColor" strokeWidth="1.2" className={className} aria-hidden="true">
+      <path d="M.6 1.6a1 1 0 011-1h5.6l4.2 4.2v7.6a1 1 0 01-1 1H1.6a1 1 0 01-1-1zM7 .8V5h4.2" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" className={className} aria-hidden="true">
+      <path d="M6 1v10M1 6h10" />
+    </svg>
+  );
+}
+
 export function InfoIcon({ className = '' }) {
   return (
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" className={className} aria-hidden="true">

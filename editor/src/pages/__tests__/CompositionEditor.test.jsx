@@ -706,12 +706,12 @@ describe('the menu with more options', () => {
   it('offers each role only what it may do, and viewers nothing', async () => {
     const admin = renderHome();
     await open();
-    expect(labels()).toEqual(['Add link below this page', 'Delete']);
+    expect(labels()).toEqual(['Add subsection', 'Delete']);
     admin.unmount();
     auth.user.role = 'contributor';
     const contributor = renderHome();
     await open();
-    expect(labels()).toEqual(['Add link below this page']);
+    expect(labels()).toEqual(['Add subsection']);
     contributor.unmount();
     auth.user.role = 'viewer';
     renderHome();

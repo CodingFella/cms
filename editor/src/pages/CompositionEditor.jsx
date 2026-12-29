@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useApi } from '@/hooks/useApi';
 import { useDeleteEntry } from '@/hooks/useDeleteEntry';
@@ -12,7 +12,7 @@ import { useCompositionBlocks } from '@/hooks/useCompositionBlocks';
 import { useContentTypes } from '@/hooks/useContentTypes';
 import { useApprove } from '@/hooks/useApprove';
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
-import { useCreateLink } from '@/hooks/useCreateLink';
+import { newEntryUrl } from '@/hooks/useCreateTreeEntry';
 import { getDisplayStatus } from '@/utils/status';
 import { APPROVER_ROLES } from '@/utils/roles';
 import EntryHeader from '@/components/EntryHeader';
@@ -70,6 +70,7 @@ export default function CompositionEditor({
   const isSidebar = kind === 'page' && part === 'sidebar';
   const compositionField = isSidebar ? 'sidebar' : cfg.compositionField;
   const { id } = useParams();
+  const { state: arrival } = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const api = useApi();
@@ -196,16 +197,6 @@ export default function CompositionEditor({
     saveAndGo(to);
   };
 
-  const createLink = useCreateLink(onChanged);
-  async function handleAddLink() {
-    try {
-      const linkId = await createLink(id);
-      await saveAndGo(`/links/${linkId}`);
-    } catch (err) {
-      setSaveError(err.message);
-    }
-  }
-
   // The preview has the section navigation in it, which a new order changes.
   useEffect(() => {
     if (orderCount) previewRef.current?.refresh();
@@ -328,7 +319,9 @@ export default function CompositionEditor({
         onApprove={isApprover && !isSidebar ? handleApprove : undefined}
         approving={approving}
         approveError={approveError}
-        onAddLink={kind === 'page' && canEdit && !isSidebar ? handleAddLink : undefined}
+        onAdd={
+          kind === 'page' && canEdit && !isSidebar ? () => saveAndGo(newEntryUrl(id)) : undefined
+        }
         onDelete={isSidebar ? undefined : onDelete}
       />
 
@@ -345,6 +338,8 @@ export default function CompositionEditor({
               blocks={blocks}
               blocksLoading={blocksLoading}
               documentRef={documentRef}
+              // The title was just given, so writing comes next (see NewEntry).
+              autoFocus={!!arrival?.startWriting}
               onDirtyChange={setDirty}
               onEdit={() => previewRef.current?.refresh()}
               onPageSaved={setEntry}

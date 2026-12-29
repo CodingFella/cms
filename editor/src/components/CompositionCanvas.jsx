@@ -17,6 +17,7 @@ import PageDocument from '@/components/document/PageDocument';
  * @param {Array}    blocks        - Its resolved blocks [{ id, span, entry }]
  * @param {boolean}  blocksLoading
  * @param {Object}   documentRef   - Receives the document's { save, readDraft }
+ * @param {boolean}  [autoFocus]   - Put the cursor in the document when it opens
  * @param {Function} onDirtyChange - (dirty) => void
  * @param {Function} onEdit        - Called on every edit, saved or not
  * @param {Function} onPageSaved   - (updatedPage) => void
@@ -29,6 +30,7 @@ export default function CompositionCanvas({
   blocks,
   blocksLoading,
   documentRef,
+  autoFocus,
   onDirtyChange,
   onEdit,
   onPageSaved,
@@ -59,6 +61,7 @@ export default function CompositionCanvas({
       byName={byName}
       // Mirrors the server's canEdit gate: every role but viewer can edit.
       editable={user?.role !== 'viewer'}
+      autoFocus={autoFocus}
       onDirtyChange={onDirtyChange}
       onEdit={onEdit}
       onPageSaved={onPageSaved}

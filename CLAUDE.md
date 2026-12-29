@@ -379,7 +379,11 @@ Storage is unchanged: `body` is still a list of block entries.
   The path and "Page settings" sit under the title (`PageDetails`); the blocks the layout adds are shared between pages, so they are edited on the layout.
 - **"Page settings" holds the layout, the sidebar (`SidebarSettings`) and the section navigation (`NavigationSettings`).**
   Only "Not in navigation" shows outside of it, worked out by `utils/navigation.js`, which must agree with `buildSectionMenu` on the server.
-- **Adding a link is in the ⋯ menu** (`EntryActions`), which shows each role only what it may do.
+- **"Add subsection" adds a page or a link**: from the "+" in the page tree, or the ⋯ menu (`EntryActions`), which shows each role only what it may do.
+  Both open `/pages/new?parent=...` (`NewEntry.jsx`), where the user picks which one.
+- **It is only created once complete**, so cancelling leaves nothing behind and no URL says "new-page".
+  `EditorLayout` holds its kind and title (`newEntry`), because the page tree shows them while they are typed.
+- **The top level only takes pages there**, because links show in section navigation only.
 - **Pages are ordered only by dragging them in the page tree**; links also have Move buttons on their own screen (`MoveButtons`).
 - **The blank-line hint follows the cursor, as in Notion.**
   Blank lines elsewhere stay empty, even next to blocks; only empty headings and leads are always named (`StyleHints`).

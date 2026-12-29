@@ -25,6 +25,7 @@
     "react-dom": "^19.2.6",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.17.0",
+    "slugify": "^1.6.9",
     "tailwindcss": "^4.3.0"
   },
   "devDependencies": {

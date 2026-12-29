@@ -32,8 +32,8 @@ This only changes the order of pages below the same page.
 
 ## Adding a link to a page elsewhere
 
-1. Open the page that the link should be below.
-2. Press "..." next to "Publish" and then "Add link below this page".
-3. Give it a label and a URL, and press "Publish".
+1. In the page tree, press the "+" next to the page that the link should be below.
+2. Pick "Link", and give it a label and a URL.
+3. Press "Create link" and then "Publish".
 
 Links have a chain icon in the page tree, and are ordered and deleted like pages.
