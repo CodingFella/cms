@@ -519,7 +519,7 @@ a:hover {
 }
 
 /* Page content: line blocks up with the header and footer. */
-main > .grid > .col-span-12 > :is(.hero:not(:has(.hero-banner)), .image, .rich-text-section, .cards, .buttons, .accordion) {
+main > .grid > .col-span-12 > :is(.hero:not(:has(.hero-banner)), .image, .rich-text-section, .cards, .buttons, .accordion, .record-list) {
   margin-inline: var(--page-gutter);
 }
 
@@ -630,6 +630,24 @@ main .hero-content {
 
 .page-content > .grid:has(.buttons, .cta-band) + .grid {
   margin-top: 32px;
+}
+
+/* Stories and people */
+main > :is(.story, .person) {
+  margin-inline: var(--page-gutter);
+  padding-bottom: 48px;
+}
+
+:is(.story, .person) h1 {
+  font-family: var(--scu-serif);
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--scu-heading);
+}
+
+:is(.page-content, .page-side) .record-list {
+  padding-top: 0;
 }
 
 /* Cards and buttons */
@@ -979,8 +997,8 @@ details[open] > .accordion-heading::after {
   border-color: var(--slate-light);
 }
 
-/* A heading for the video below it */
-.page-side .rich-text-section h2 {
+/* The heading of a list, or for the video below it */
+.page-side :is(.rich-text-section, .record-list) > :is(h2, h3) {
   font-family: var(--scu-serif);
   font-size: 32px;
   line-height: 1.3;
