@@ -688,7 +688,7 @@ describe('a page in the section navigation', () => {
 });
 
 describe('the menu with more options', () => {
-  // Its own buttons only: block cards have a "Delete" too.
+  // Its own buttons only, not the rest of the screen.
   const labels = () => {
     const menu = screen.getByRole('button', { name: 'More options' }).parentElement;
     return within(menu)
@@ -717,5 +717,35 @@ describe('the menu with more options', () => {
     renderHome();
     await screen.findByRole('button', { name: 'Page settings' });
     expect(screen.queryByRole('button', { name: 'More options' })).toBeNull();
+  });
+});
+
+describe("a block's menu", () => {
+  // Tiptap draws its blocks a moment after the event.
+  const click = (button) => act(async () => fireEvent.click(button));
+  const openMenu = async () =>
+    click(await screen.findByRole('button', { name: 'Options for Hero Banner' }));
+  const heroMenu = () => screen.queryByRole('button', { name: 'Options for Hero Banner' });
+
+  it('removes the block and offers to undo it until the next edit', async () => {
+    renderHome();
+    await openMenu();
+    await click(screen.getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(heroMenu()).toBeNull());
+    expect(screen.getByText('Hero Banner removed')).toBeDefined();
+    await click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(heroMenu()).not.toBeNull());
+    expect(screen.queryByText('Hero Banner removed')).toBeNull();
+  });
+
+  it('stays open while moving, and knows where the page ends', async () => {
+    renderHome();
+    await openMenu();
+    const item = (name) => screen.getByRole('button', { name });
+    expect(item('Move up').getAttribute('aria-disabled')).toBe('true');
+    await click(item('Move down'));
+    await waitFor(() => expect(item('Move up').getAttribute('aria-disabled')).toBe('false'));
+    await click(item('Move down'));
+    await waitFor(() => expect(item('Move down').getAttribute('aria-disabled')).toBe('true'));
   });
 });

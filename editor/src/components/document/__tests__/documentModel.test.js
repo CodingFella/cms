@@ -9,7 +9,10 @@ import {
   documentExtensions,
   insertEmbed,
   isPlainText,
+  moveEmbed,
+  moveTarget,
   readSections,
+  removeEmbed,
   toDocument,
 } from '@/components/document/documentModel';
 
@@ -127,6 +130,34 @@ describe('page document', () => {
     );
     expect(sections().map(([key]) => key)).toEqual(['a', 'c', 'b']);
     expect(nodeTypes()).toEqual(before);
+  });
+
+  it('moves a block past one paragraph at a time', () => {
+    open([card('hero'), text('a', '<p>One</p><p>Two</p>'), card('cta')]);
+    const order = () => sections().map(([key, html]) => (html === 'embed' ? key : html));
+    moveEmbed(editor, posOfEmbed('hero'), 1);
+    expect(order()).toEqual(['<p>One</p>', 'hero', '<p>Two</p>', 'cta']);
+    moveEmbed(editor, posOfEmbed('hero'), 1);
+    expect(order()).toEqual(['<p>One</p><p>Two</p>', 'hero', 'cta']);
+    moveEmbed(editor, posOfEmbed('hero'), -1);
+    expect(order()).toEqual(['<p>One</p>', 'hero', '<p>Two</p>', 'cta']);
+  });
+
+  it('has nowhere to move a block that only blank lines separate from the edge', () => {
+    open([card('hero'), text('a', '<p>One</p>'), card('cta')]);
+    const { doc } = editor.state;
+    expect(moveTarget(doc, posOfEmbed('hero'), -1)).toBeNull();
+    expect(moveTarget(doc, posOfEmbed('cta'), 1)).toBeNull();
+    moveEmbed(editor, posOfEmbed('hero'), -1);
+    expect(editor.state.doc).toBe(doc);
+  });
+
+  it('undoes a removal without the edit just before it', () => {
+    open([text('a', '<p>One</p>'), card('hero')]);
+    editor.commands.insertContentAt(posOf('One') + 3, '!');
+    removeEmbed(editor, posOfEmbed('hero'));
+    editor.commands.undo();
+    expect(sections()).toEqual([['a', '<p>One!</p>'], ['hero', 'embed']]);
   });
 
   it('brings a removed block back on undo', () => {

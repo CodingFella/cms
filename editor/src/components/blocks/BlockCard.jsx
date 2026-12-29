@@ -20,6 +20,7 @@ import DropLine from '@/components/DropLine';
  * @param {Function} [onExpandedChange] - (expanded) => void
  * @param {ReactNode} children        - Field controls / nested blocks
  * @param {Function} onDelete         - Delete handler (omit to hide trash icon)
+ * @param {ReactNode} [menu]          - Shown before the chevron
  * @param {Object}   [drag]           - Opt-in drag-to-reorder (dnd-kit useSortable
  *   output): { setNodeRef, setActivatorNodeRef,
  *   isDragging, dragActive, dropEdge }. The handle is the drag activator. `isDragging` is
@@ -35,6 +36,7 @@ export default function BlockCard({
   onExpandedChange,
   children,
   onDelete,
+  menu,
   drag,
 }) {
   const [ownExpanded, setOwnExpanded] = useState(defaultExpanded);
@@ -110,6 +112,7 @@ export default function BlockCard({
               <TrashIcon className="h-4 w-3.5" />
             </button>
           )}
+          {menu}
           {/* The chevron is the only collapse toggle. */}
           <button
             type="button"

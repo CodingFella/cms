@@ -26,6 +26,7 @@ import { fieldError, nestedErrors } from '@/utils/fieldErrors';
  * @param {Object}   [errors]       - Messages by field name or dotted path
  * @param {Function} onSaved        - (id, updatedEntry) => void
  * @param {Function} onDelete
+ * @param {ReactNode} [menu]        - See BlockCard
  * @param {Object}   drag           - Opt-in drag-to-reorder props (see BlockCard)
  */
 export default function EntryCard({
@@ -42,6 +43,7 @@ export default function EntryCard({
   errors = {},
   onSaved,
   onDelete,
+  menu,
   drag,
 }) {
   const api = useApi();
@@ -102,6 +104,7 @@ export default function EntryCard({
       expanded={expanded}
       onExpandedChange={onExpandedChange}
       onDelete={onDelete}
+      menu={menu}
       drag={drag}
     >
       <div className="flex flex-col gap-5">

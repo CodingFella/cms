@@ -6,6 +6,7 @@
 // holds no React, so it can be tested without a browser.
 
 import { Extension, Node, generateJSON, getHTMLFromFragment } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
 import { Fragment } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
@@ -227,24 +228,54 @@ const SectionKey = Extension.create({
   },
 });
 
-/** Move a selected embed past the node above or below it. */
-function moveEmbed(editor, direction) {
-  const { selection, doc, tr } = editor.state;
-  if (!(selection instanceof NodeSelection) || selection.node.type.name !== EMBED) return false;
-  const { from, to, node } = selection;
-  let target = from;
+/** Where an embed is in the document; undefined if it isn't. */
+export function embedPosition(doc, key) {
+  let found;
+  doc.forEach((node, pos) => {
+    if (node.type.name === EMBED && node.attrs.key === key) found = pos;
+  });
+  return found;
+}
+
+/**
+ * Where the embed at `pos` goes when moved one step: past the next paragraph,
+ * heading, list or block. Blank lines don't count as a step.
+ * @param {-1|1} direction
+ * @returns {number|null} its new position, or null with nothing to move past
+ */
+export function moveTarget(doc, pos, direction) {
+  const size = doc.nodeAt(pos).nodeSize;
+  let target = pos;
   for (;;) {
     const next =
-      direction < 0
-        ? doc.resolve(target).nodeBefore
-        : doc.resolve(target + node.nodeSize).nodeAfter;
-    if (!next) break;
+      direction < 0 ? doc.resolve(target).nodeBefore : doc.resolve(target + size).nodeAfter;
+    if (!next) return null;
     target += direction * next.nodeSize;
-    if (!isEmptyText(next)) break; // blank lines don't count as a step
+    if (!isEmptyText(next)) return target;
   }
-  if (target === from) return true;
-  tr.delete(from, to).insert(target, node);
+}
+
+/** Move the embed at `pos` one step (see moveTarget) and select it. */
+export function moveEmbed(editor, pos, direction) {
+  const { doc, tr } = editor.state;
+  const target = moveTarget(doc, pos, direction);
+  if (target === null) return;
+  const node = doc.nodeAt(pos);
+  tr.delete(pos, pos + node.nodeSize).insert(target, node);
   editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, target)).scrollIntoView());
+}
+
+/** Remove the embed at `pos`, as a step of its own for undo. */
+export function removeEmbed(editor, pos) {
+  const { doc, tr } = editor.state;
+  editor.view.dispatch(closeHistory(tr.delete(pos, pos + doc.nodeAt(pos).nodeSize)));
+}
+
+/** Alt+Up and Alt+Down: move the selected embed. */
+function moveSelected(editor, direction) {
+  const { selection } = editor.state;
+  if (!(selection instanceof NodeSelection) || selection.node.type.name !== EMBED) return false;
+  moveEmbed(editor, selection.from, direction);
   return true;
 }
 
@@ -282,8 +313,8 @@ export function documentExtensions({ nodeView, isKnown }) {
     addNodeView: () => nodeView,
     addKeyboardShortcuts() {
       return {
-        'Alt-ArrowUp': () => moveEmbed(this.editor, -1),
-        'Alt-ArrowDown': () => moveEmbed(this.editor, 1),
+        'Alt-ArrowUp': () => moveSelected(this.editor, -1),
+        'Alt-ArrowDown': () => moveSelected(this.editor, 1),
         // Start writing below a selected block.
         Enter: () => {
           const { selection, tr, schema } = this.editor.state;

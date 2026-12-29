@@ -4,6 +4,7 @@ import { useEffect, useImperativeHandle, useState } from 'react';
 import { EditorContent } from '@tiptap/react';
 import { PageDocumentContext } from '@/contexts/PageDocumentContext';
 import { usePageDocument } from '@/hooks/usePageDocument';
+import RemovedMessage from '@/components/document/RemovedMessage';
 import RichTextToolbar from '@/components/fields/RichTextToolbar';
 import SlashMenu from '@/components/fields/SlashMenu';
 import AddButton from '@/components/AddButton';
@@ -20,8 +21,21 @@ import BlockPicker from '@/components/blocks/BlockPicker';
  */
 export default function PageDocument({ ref, onDirtyChange, children, ...props }) {
   const { page, field, byId, byName, editable } = props;
-  const { editor, allowedTags, textStyles, slash, updateSlash, dirty, save, readDraft, addBlockAtEnd, context } =
-    usePageDocument(props);
+  const {
+    editor,
+    allowedTags,
+    textStyles,
+    slash,
+    updateSlash,
+    dirty,
+    save,
+    readDraft,
+    addBlockAtEnd,
+    removedName,
+    undoRemoval,
+    dismissRemoval,
+    context,
+  } = usePageDocument(props);
   const [pickerOpen, setPickerOpen] = useState(false);
 
   useImperativeHandle(ref, () => ({ save, readDraft }));
@@ -52,6 +66,7 @@ export default function PageDocument({ ref, onDirtyChange, children, ...props })
           {children}
           <EditorContent editor={editor} />
           {editable && <AddButton onClick={() => setPickerOpen(true)}>Add Block</AddButton>}
+          <RemovedMessage name={removedName} onUndo={undoRemoval} onDismiss={dismissRemoval} />
         </div>
       </div>
       <SlashMenu slash={slash} updateSlash={updateSlash} />

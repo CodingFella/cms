@@ -395,6 +395,11 @@ Storage is unchanged: `body` is still a list of block entries.
 - **`sectionKey` ties text to its entry.**
   It is a node attribute that never reaches the HTML.
   `readSections` splits the document by it, so untouched neighbours keep their own entries and don't turn "Modified".
+- **Blocks here have a ⋯ menu (`BlockMenu`) instead of a delete button**, for touch screens: Move up, Move down and Remove.
+  With a keyboard, a selected block (click its header) also moves with Alt+Up/Down and goes with Backspace.
+  Layouts keep the delete button, because they have no undo.
+- **A move goes past one paragraph, heading, list or block** (`moveTarget`), not to the next block; blank lines don't count.
+- **After Remove, `RemovedMessage` offers to undo it until the next edit**, because from then on undo would take back that edit instead.
 - **Removing a section never deletes its entry.**
   It only leaves `body`; the live page still renders the entry until approval, and undo needs it.
   Layouts do the same (`useRemoveBlock`).
@@ -529,7 +534,9 @@ An `image` field (`fields/ImageField.jsx`) holds the image's ID; templates print
 
 Each Markdown file in `docs/` is a note in the editor's Docs section, linked above "Log out".
 Start it with a `# Title` line; `utils/docs.js` picks it up by itself.
+The dev server doesn't notice a new file until it restarts or `utils/docs.js` is touched.
 The files are built into the editor, so a deployed editor shows a changed note after its next build.
+When you add or change a shortcut, update `docs/keyboard-shortcuts.md`.
 The read-only banner on content types links to `docs/content-types.md`, so keep that file name.
 
 ## Side-by-side preview

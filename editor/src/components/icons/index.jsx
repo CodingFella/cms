@@ -239,6 +239,22 @@ export function MenuIcon({ className = '' }) {
   );
 }
 
+export function ArrowUpIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 14 16" fill="none" stroke="currentColor" strokeWidth="1.5" className={className} aria-hidden="true">
+      <path d="M7 14V2M2.5 6.5L7 2l4.5 4.5" />
+    </svg>
+  );
+}
+
+export function ArrowDownIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 14 16" fill="none" stroke="currentColor" strokeWidth="1.5" className={className} aria-hidden="true">
+      <path d="M7 2v12M2.5 9.5L7 14l4.5-4.5" />
+    </svg>
+  );
+}
+
 export function CloseIcon({ className = '' }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">

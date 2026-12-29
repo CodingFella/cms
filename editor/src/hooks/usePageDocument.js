@@ -10,9 +10,13 @@ import { dropShiftedErrors } from '@/utils/fieldErrors';
 import {
   assignSectionKeys,
   documentExtensions,
+  embedPosition,
   insertEmbed,
+  moveEmbed,
+  moveTarget,
   newKey,
   readSections,
+  removeEmbed,
   textFieldOf,
   toDocument,
 } from '@/components/document/documentModel';
@@ -71,6 +75,9 @@ export function usePageDocument({
   const [drafts, setDrafts] = useState({}); // key -> unsaved fields of an embed
   const [collapsed, setCollapsedKeys] = useState({}); // key -> true
   const [errors, setErrors] = useState({}); // key -> { field: message }
+  // Held here because moving a block may give its card a new node view.
+  const [openMenu, setOpenMenuKey] = useState(null); // key
+  const [removedName, setRemovedName] = useState(null); // offers to undo a removal
 
   // Dirty when the document has moved on from the last saved version.
   const versionRef = useRef(0);
@@ -79,6 +86,7 @@ export function usePageDocument({
   function touch() {
     versionRef.current += 1;
     setVersion(versionRef.current);
+    setRemovedName(null); // undo would now take back this edit instead
     onEdit?.();
   }
 
@@ -162,6 +170,31 @@ export function usePageDocument({
     setErrors((prev) => ({ ...prev, [key]: dropShiftedErrors(prev[key], before, fields) }));
     setDrafts((prev) => ({ ...prev, [key]: fields }));
     touch();
+  }
+
+  function setOpenMenu(key, open) {
+    if (open) editor.commands.setNodeSelection(embedPosition(editor.state.doc, key));
+    setOpenMenuKey((prev) => (open ? key : prev === key ? null : prev));
+  }
+
+  function moveBlock(key, direction) {
+    moveEmbed(editor, embedPosition(editor.state.doc, key), direction);
+    // The card may be drawn anew, so give the focus back to the same item.
+    requestAnimationFrame(() => {
+      if (editor.isDestroyed) return;
+      editor.view
+        .nodeDOM(embedPosition(editor.state.doc, key))
+        ?.querySelector?.(`[data-move="${direction}"]`)
+        ?.focus({ preventScroll: true });
+    });
+  }
+
+  function removeBlock(key, name, byTouch) {
+    setOpenMenuKey(null);
+    removeEmbed(editor, embedPosition(editor.state.doc, key));
+    setRemovedName(name); // after the edit, which clears it
+    // For Cmd+Z. By touch it would only open the on-screen keyboard.
+    if (!byTouch) editor.view.focus();
   }
 
   // The page as last saved, for merging `field` into; a rename may have saved it
@@ -290,6 +323,9 @@ export function usePageDocument({
     dirty: version !== savedVersion,
     save,
     readDraft,
+    removedName,
+    undoRemoval: () => editor.commands.undo(),
+    dismissRemoval: () => setRemovedName(null),
     addBlockAtEnd: (type) => addEmbed(editor, type, { atEnd: true }),
     context: {
       getEmbed,
@@ -297,6 +333,14 @@ export function usePageDocument({
       collapsed,
       setCollapsed: (key, value) => setCollapsedKeys((prev) => ({ ...prev, [key]: value })),
       editable,
+      openMenu,
+      setOpenMenu,
+      canMoveBlock: (key, direction) => {
+        const { doc } = editor.state;
+        return moveTarget(doc, embedPosition(doc, key), direction) !== null;
+      },
+      moveBlock,
+      removeBlock,
     },
   };
 }

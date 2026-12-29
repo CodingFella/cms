@@ -3,13 +3,27 @@
 import { useEffect, useRef } from 'react';
 import { NodeViewWrapper } from '@tiptap/react';
 import { usePageDocumentContext } from '@/contexts/PageDocumentContext';
+import BlockMenu from '@/components/document/BlockMenu';
 import EntryCard from '@/components/blocks/EntryCard';
 
 /** EmbeddedBlock - a content-type block inside the page document. */
-export default function EmbeddedBlock({ node, selected, deleteNode }) {
-  const { getEmbed, changeEmbed, collapsed, setCollapsed, editable } = usePageDocumentContext();
+export default function EmbeddedBlock({ node, selected }) {
+  const {
+    getEmbed,
+    changeEmbed,
+    collapsed,
+    setCollapsed,
+    editable,
+    openMenu,
+    setOpenMenu,
+    canMoveBlock,
+    moveBlock,
+    removeBlock,
+  } = usePageDocumentContext();
   const { key, type } = node.attrs;
   const { entry, schema, fields, errors } = getEmbed(key, type);
+  const name = schema?.label || 'Block';
+  const menuOpen = openMenu === key;
   const ref = useRef(null);
 
   // Drag just the header: Tiptap uses the whole card, forms and all, as the
@@ -39,13 +53,25 @@ export default function EmbeddedBlock({ node, selected, deleteNode }) {
             key={key}
             entry={entry}
             schema={schema}
-            name={schema?.label || 'Block'}
+            name={name}
             expanded={!collapsed[key]}
             onExpandedChange={(open) => setCollapsed(key, !open)}
             fields={fields}
             errors={errors}
             onFieldsChange={(next) => changeEmbed(key, next)}
-            onDelete={editable ? deleteNode : undefined}
+            menu={
+              editable && (
+                <BlockMenu
+                  name={name}
+                  open={menuOpen}
+                  onOpenChange={(open) => setOpenMenu(key, open)}
+                  canMoveUp={menuOpen && canMoveBlock(key, -1)}
+                  canMoveDown={menuOpen && canMoveBlock(key, 1)}
+                  onMove={(direction) => moveBlock(key, direction)}
+                  onRemove={(byTouch) => removeBlock(key, name, byTouch)}
+                />
+              )
+            }
             drag={editable ? { native: true } : undefined}
           />
         ) : (
