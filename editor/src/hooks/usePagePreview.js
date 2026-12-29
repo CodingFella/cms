@@ -44,12 +44,12 @@ export function usePagePreview(page, documentRef) {
   }, [load]);
 
   useEffect(() => {
-    refresh();
+    load(); // nobody is typing yet, so no pause
     return () => {
       clearTimeout(timerRef.current);
       requestRef.current += 1; // drop any response still in flight
     };
-  }, [refresh]);
+  }, [load]);
 
   return { html, error, refresh };
 }

@@ -375,6 +375,7 @@ The Preview button opens a live preview beside the page document (`components/pr
 - **Drafts are sanitized in that route**, because templates output richText unescaped.
   Pass unsaved blocks through `renderPage`'s `drafts` argument, never inside `body`: stored rows reach the live site.
 - **New HTML is swapped into the open iframe**, not loaded, to keep the scroll position and avoid flashes.
+  Browsers don't wait for stylesheets added that way, so `swapPage` hides the page until they load, and leaves unchanged ones alone.
   The iframe is sandboxed without scripts, so client-side block behavior (`component.js`) does not run there.
 - **Panel state lives in `EditorLayout`** (`usePreviewPanel`), so it survives moving between pages.
 - **The row that holds the sticky panel must not shrink** (`flex-[1_0_auto]`), or the panel scrolls away with the page.

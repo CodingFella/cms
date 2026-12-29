@@ -1,6 +1,7 @@
 // editor/src/components/preview/PreviewFrame.jsx
 
 import { useEffect, useRef, useState } from 'react';
+import { swapPage } from '@/utils/swapPage';
 
 const BLANK = '<!doctype html><html><head></head><body></body></html>';
 
@@ -19,12 +20,7 @@ export default function PreviewFrame({ html, className, style }) {
 
   useEffect(() => {
     if (!ready || html === null) return;
-    const doc = ref.current.contentDocument;
-    const next = new DOMParser().parseFromString(html, 'text/html');
-    doc.documentElement.lang = next.documentElement.lang;
-    // Replacing an unchanged head would reload the stylesheet.
-    if (doc.head.innerHTML !== next.head.innerHTML) doc.head.replaceWith(next.head);
-    doc.body.replaceWith(next.body);
+    swapPage(ref.current.contentDocument, html);
   }, [ready, html]);
 
   function handleLoad() {
