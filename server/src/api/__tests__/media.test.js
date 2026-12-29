@@ -2,6 +2,7 @@
 // The media library over HTTP, and image fields on rendered pages.
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,7 +21,7 @@ import { loadAllTypes } from '../../types/loader.js';
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'cms-media-'));
 const mediaDir = path.join(temp, 'media');
 const cookies = {};
-let app;
+let server;
 let photo;
 
 beforeAll(async () => {
@@ -28,7 +29,10 @@ beforeAll(async () => {
   setMediaDir(mediaDir);
   registerHelpers();
   await loadAllTypes(new URL('../../../../content-types/', import.meta.url).pathname);
-  app = createApp({ site: { name: 'Test', baseUrl: 'http://localhost:3000' } });
+  // One server on an exact address, for the reason given in types.test.js.
+  server = createApp({ site: { name: 'Test', baseUrl: 'http://localhost:3000' } })
+    .listen(0, '127.0.0.1');
+  await once(server, 'listening');
   for (const role of ['editor', 'contributor', 'viewer']) {
     const user = createUser({ email: `${role}@test.com`, password: 'password123', name: role, role });
     cookies[role] = `session=${createSession(user.id).id}`;
@@ -38,10 +42,13 @@ beforeAll(async () => {
     .toBuffer();
 });
 
-afterAll(() => fs.rmSync(temp, { recursive: true, force: true }));
+afterAll(() => {
+  server.close();
+  fs.rmSync(temp, { recursive: true, force: true });
+});
 
 const send = (method, url, role = 'editor') =>
-  request(app)[method](url).set('Cookie', cookies[role]);
+  request(server)[method](url).set('Cookie', cookies[role]);
 
 const upload = (filename = 'photo.jpg', { role, bytes = photo, type = 'image/jpeg' } = {}) =>
   send('post', '/editor/media', role)
@@ -73,12 +80,12 @@ describe('uploading', () => {
     expect(media.src).toBe(`/uploads/${media.id}/w960.webp`);
     expect(media.thumbnail).toBe(`/uploads/${media.id}/w480.webp`);
 
-    const file = await request(app).get(media.url);
+    const file = await request(server).get(media.url);
     expect(file.status).toBe(200);
     expect(file.headers['content-type']).toBe('image/jpeg');
     expect(file.headers['cache-control']).toContain('immutable');
     expect(file.headers['x-content-type-options']).toBe('nosniff');
-    expect((await request(app).get(media.thumbnail)).headers['content-type']).toBe('image/webp');
+    expect((await request(server).get(media.thumbnail)).headers['content-type']).toBe('image/webp');
   });
 
   it('never offers pages a full-size file wider than the largest copy', async () => {
@@ -111,7 +118,7 @@ describe('roles', () => {
     const media = await add('roles.jpg');
     const url = `/editor/media/${media.id}`;
 
-    expect((await request(app).get('/editor/media')).status).toBe(401);
+    expect((await request(server).get('/editor/media')).status).toBe(401);
     expect((await send('get', url, 'viewer')).status).toBe(200);
     expect((await upload('x.jpg', { role: 'viewer' })).status).toBe(403);
     expect((await send('patch', url, 'viewer').send({ alt: 'x' })).status).toBe(403);
@@ -157,7 +164,7 @@ describe('on a page', () => {
     await send('patch', `/editor/media/${media.id}`).send({ alt: 'A "quoted" <view>' });
     pageWith('Render', media);
 
-    const { text } = await request(app).get('/render');
+    const { text } = await request(server).get('/render');
     expect(text).toContain(`src="/uploads/${media.id}/w960.webp"`);
     expect(text).toContain(`${media.url} 1000w`);
     expect(text).toContain('width="1000" height="500"');
@@ -167,12 +174,12 @@ describe('on a page', () => {
 
   it('gives an undescribed image an empty alt, so screen readers skip it', async () => {
     pageWith('Undescribed', await add('plain.jpg'));
-    expect((await request(app).get('/undescribed')).text).toContain('alt=""');
+    expect((await request(server).get('/undescribed')).text).toContain('alt=""');
   });
 
   it('still renders the page when its image is gone', async () => {
     pageWith('Gone', { id: 'med_gone' });
-    const res = await request(app).get('/gone');
+    const res = await request(server).get('/gone');
     expect(res.status).toBe(200);
     expect(res.text).not.toContain('<img');
   });
