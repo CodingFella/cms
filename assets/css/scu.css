@@ -424,7 +424,7 @@ a:hover {
 }
 
 /* Page content: line blocks up with the header and footer. */
-main > .grid > .col-span-12 > :is(.hero, .rich-text-section) {
+main > .grid > .col-span-12 > :is(.hero, .image, .rich-text-section) {
   margin-inline: var(--page-gutter);
 }
 
