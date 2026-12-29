@@ -182,8 +182,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   `blocks` mirrors the composition one-for-one (callers pair it with rows by
   index), so an unfetched block is present with `entry: undefined` and a failed
   one with `entry: null`. The canvases gate on `loading`, but `CompositionEditor`
-  computes its approval state before that gate — so `getDisplayStatus` /
-  `needsApproval` are null-safe by design ('?' / false). Never dereference
+  computes "Last saved" before that gate. Never dereference
   `block.entry` bare; that blank-screens the whole editor.
 - **Editor tests** (`cd editor && npm test`): jsdom + Testing
   Library. `pages/__tests__/CompositionEditor.test.jsx` is the smoke test for
@@ -210,6 +209,8 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **`slug: { source: … }` is only read for pages and layouts.** `createEntry`
   gates on `needsSlug` (`entryType === 'page' || 'layout'`); blocks always get
   `slug: NULL`. A `slug` key on a block schema is dead config — don't add one.
+- **Each migration runs once per database**, tracked by SQLite's `user_version` (the file's number).
+  Add a new numbered file; never edit one that has already run somewhere.
 - **`bcrypt.hashSync` is synchronous on purpose** (better-sqlite3 is sync). Don't
   "fix" it to async.
 - **Native module ABI:** if the server throws `NODE_MODULE_VERSION` mismatch,
@@ -229,14 +230,31 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 
 ## Status model
 
-`getDisplayStatus(entry)` → one of:
-- **P** Published — approved AND `approved_revision_id === latest_revision_id`
-- **M** Modified — a live approved revision exists but newer edits are pending
-  (keys off `approved_revision_id`, since saving sets status back to `pending`)
-- **U** Unpublished — never approved
-- **D** Deleted — `deleted_at` set
+**A page or layout is published as a whole, so only those two have a status.**
+Don't show one on blocks; the approve route also refuses a block on its own.
 
-Approval cascades: `approveEntry` on a page or layout also approves its pending child blocks (found by `parent_id`).
+`getDisplayStatus(entry)` → one of:
+- **P** Published - live, with nothing newer waiting
+- **M** Modified - live, but `unpublished_changes` is true
+- **U** Unpublished - never approved (`approved_revision_id` is null)
+- **D** Deleted - `deleted_at` set
+
+- **`unpublished_changes` is worked out by the server** (`parseEntry`), never stored: the entry or any of its blocks is `pending`.
+  The editor sets it on the open entry when a block is saved, instead of refetching.
+- **Blocks still have a `status` and revisions in the database.**
+  They are how the live site keeps showing the approved content while drafts wait.
+- **`approveEntry` on a page or layout approves its pending blocks** (found by `parent_id`), but not its child pages, which share that column.
+- **A live layout renders its approved revision too** (`resolveLayout`), so editing one changes no live page until it is approved.
+
+## Page URLs
+
+- **A published page keeps its URL when renamed.**
+  The slug follows the title only until the first approval, and only if it wasn't set by hand; after that it changes through "Edit URL" (`PageUrl.jsx`, a `PUT` with just `slug`).
+- **`slug`, `path` and `parent_id` are the draft; `live_slug`, `live_path` and `live_parent_id` are what visitors get.**
+  `publishUrl` (`models/pages.js`) copies them over on approval and moves the live pages below.
+  Look up public pages by `live_path`; `asLive` puts the live values in the usual fields.
+- **Approving fails with a 409 (`LiveUrlError`) while another page is still live at the new URL**, and nothing is published.
+- **There are no redirects yet**: after approval the old URL is a 404.
 
 ## Editing model
 
@@ -269,6 +287,7 @@ Storage is unchanged: `body` is still a list of block entries.
   `readSections` splits the document by it, so untouched neighbours keep their own entries and don't turn "Modified".
 - **Removing a section never deletes its entry.**
   It only leaves `body`; the live page still renders the entry until approval, and undo needs it.
+  Layouts do the same (`useRemoveBlock`).
 - **The document is built once per page and then owns the content.**
   Don't rebuild it from `blocks`, and call `onBlockSaved` before `onPageSaved`: an id missing from the `useCompositionBlocks` cache would trigger a refetch.
 - **Tiptap reuses node views between blocks**, so card state must be keyed by the block or held in `usePageDocument` (as `collapsed` is).
@@ -368,6 +387,6 @@ the classic v6 most docs describe. Sharp edges we hit:
 ## Deferred (not bugs, out of scope for now)
 
 Real-time multi-user sync
-(manual refresh for now), tree-scoped permissions, API tokens, password reset,
+(manual refresh for now), redirects from old page URLs, tree-scoped permissions, API tokens, password reset,
 media upload UI, revision-history UI, user-management UI (CLI for now),
 AI generation (Phase 4).

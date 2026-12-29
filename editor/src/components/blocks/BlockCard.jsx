@@ -3,12 +3,10 @@
 import { useState } from 'react';
 import { DragHandle, ChevronRight, ChevronDown, TrashIcon } from '@/components/icons';
 import DropLine from '@/components/DropLine';
-import StatusBadge from '@/components/StatusBadge';
 
 /**
  * BlockCard — a collapsible card representing a block, container, or the page itself.
  *
- * @param {Object}   entry            - The entry (for status badge + name)
  * @param {string}   name             - Content-type label (e.g. "Hero"). A quiet
  *   caption before the title while collapsed, and the heading while expanded or
  *   when there is no title.
@@ -30,7 +28,6 @@ import StatusBadge from '@/components/StatusBadge';
  *   { native: true } instead leaves dragging to the page document (Tiptap).
  */
 export default function BlockCard({
-  entry,
   name,
   title,
   defaultExpanded = false,
@@ -101,7 +98,6 @@ export default function BlockCard({
             original spot
           </span>
         )}
-        {entry && <StatusBadge entry={entry} />}
 
         <div className="-mr-2 flex shrink-0 items-center text-ink-muted">
           {onDelete && (

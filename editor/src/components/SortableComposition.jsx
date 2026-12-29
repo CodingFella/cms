@@ -6,7 +6,6 @@ import { useSortable } from '@dnd-kit/react/sortable';
 import { pinnedPlugins, useSortableList } from '@/hooks/useSortableList';
 import { DragHandle } from '@/components/icons';
 import DropLine from '@/components/DropLine';
-import StatusBadge from '@/components/StatusBadge';
 import EntryCard from '@/components/blocks/EntryCard';
 
 // Sentinel id for the layout's page-content slot (a sortable row, not a block).
@@ -31,7 +30,6 @@ function DragGhost({ item, byId }) {
       <span className="font-semibold">
         {schema?.label || 'Block'}
       </span>
-      {item.block.entry && <StatusBadge entry={item.block.entry} />}
     </div>
   );
 }

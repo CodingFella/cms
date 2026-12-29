@@ -35,6 +35,11 @@ export function getPagePath(id, pageMap) {
   return path;
 }
 
+/** How many pages are anywhere below a page of the tree. */
+export function countBelow(page) {
+  return (page?.children || []).reduce((n, child) => n + 1 + countBelow(child), 0);
+}
+
 /**
  * Fetch every page as a tree, with a refresh function for after mutations.
  * Which page is open lives in the URL, not here.

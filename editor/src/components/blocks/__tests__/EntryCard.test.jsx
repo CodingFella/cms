@@ -26,7 +26,6 @@ const entry = (fields) => ({
   content_type_id: 'ct_test',
   status: 'approved',
   approved_revision_id: 'rev_1',
-  latest_revision_id: 'rev_1',
   fields,
 });
 
@@ -121,6 +120,18 @@ describe('EntryCard renders every seeded block type', () => {
     expect(screen.getByText('Hero Banner')).toBeDefined();
     expect(screen.queryByText('Welcome to My CMS')).toBeNull();
     expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined();
+  });
+
+  it('shows no status, even for an unpublished edit', () => {
+    const { container } = render(
+      <EntryCard
+        entry={{ ...entry(SEEDED.hero), status: 'pending' }}
+        schema={schemaFor('hero')}
+        name="Hero Banner"
+        saveType="block"
+      />,
+    );
+    expect(container.textContent).not.toMatch(/published|modified/i);
   });
 
   it('falls back to the type name when there is nothing to label by', () => {

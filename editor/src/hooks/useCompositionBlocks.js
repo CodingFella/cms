@@ -36,7 +36,7 @@ function merge(cache, resolved) {
  * @param {Array} rows - Composition rows. Pass entry.fields.body or
  *                       entry.fields.composition. A stable reference is assumed
  *                       (comes from a useState-held entry), so the effect doesn't loop.
- * @returns {{ blocks, updateBlock, refreshBlocks, loading, error }}
+ * @returns {{ blocks, updateBlock, loading, error }}
  *          blocks: [{ id, span, entry }]
  */
 export function useCompositionBlocks(rows) {
@@ -104,22 +104,5 @@ export function useCompositionBlocks(rows) {
     setCache((prev) => new Map(prev).set(id, entry));
   }, []);
 
-  // Refetch the blocks currently in the composition, in place — used after a
-  // page/layout-wide approve, which changes child statuses server-side. Doesn't
-  // flip `loading` (the ids stay cached), so the list stays mounted and card UI
-  // state survives.
-  // Takes the rows to refresh, since a caller that has just saved holds a newer
-  // composition than this hook has rendered with.
-  const refreshBlocks = useCallback(async (latestRows) => {
-    const cells = cellsOf(latestRows);
-    const resolved = await Promise.all(
-      cells.map(async ({ blockId }) => {
-        const data = await api(`/editor/entries/block/${blockId}`);
-        return [blockId, data.data];
-      }),
-    );
-    setCache((prev) => merge(prev, resolved));
-  }, [api]);
-
-  return { blocks, updateBlock, refreshBlocks, loading, error };
+  return { blocks, updateBlock, loading, error };
 }

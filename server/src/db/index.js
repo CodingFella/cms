@@ -20,7 +20,8 @@ export function initDatabase(filePath) {
   // REFERENCES clauses are not enforced by SQLite unless this is on
   db.pragma('foreign_keys = ON');
 
-  // Run migration files in order
+  // Run the migration files this database hasn't had yet, in order. Its
+  // user_version is the number of the last one, so never edit a released file.
   const migrationsDir = new URL('./migrations', import.meta.url).pathname;
   const files = fs
     .readdirSync(migrationsDir)
@@ -28,8 +29,13 @@ export function initDatabase(filePath) {
     .sort();
 
   for (const file of files) {
+    const version = parseInt(file, 10);
+    if (version <= db.pragma('user_version', { simple: true })) continue;
     const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf-8');
-    db.exec(sql);
+    db.transaction(() => {
+      db.exec(sql);
+      db.pragma(`user_version = ${version}`);
+    })();
   }
 
   console.log(`Database initialized at ${filePath}`);

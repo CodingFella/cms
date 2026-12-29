@@ -589,9 +589,7 @@ describe('Page approval cascade', () => {
     expect(getEntry(block.id).approved_revision_id).not.toBe(null);
   });
 
-  // Cascade only touches pending blocks — already-approved blocks with newer
-  // drafts are not silently re-approved by a page approval.
-  it('cascade does not re-approve blocks that are not pending', () => {
+  it('approving a page publishes newer edits to a live block', () => {
     const page = createEntry({
       contentType: 'test-page',
       fields: { title: 'Cascade Page 3' },
@@ -607,14 +605,42 @@ describe('Page approval cascade', () => {
     updateEntry(block.id, { fields: { headline: 'Edited Draft' } });
     const revBeforePageApproval = getEntry(block.id).approved_revision_id;
 
-    // Approving the page WILL approve this block because it is pending again.
     approveEntry(page.id);
 
-    // The block was pending, so the cascade approves it → live becomes the edit.
     expect(getApprovedFields(getEntry(block.id)).headline).toBe('Edited Draft');
     expect(getEntry(block.id).approved_revision_id).not.toBe(
       revBeforePageApproval,
     );
+  });
+
+  // Child pages also have parent_id set, but are published on their own.
+  it('approving a page leaves its child pages alone', () => {
+    const parent = createEntry({ contentType: 'test-page', fields: { title: 'Parent Alone' } });
+    const child = createEntry({
+      contentType: 'test-page',
+      fields: { title: 'Child Draft', parent: parent.id },
+    });
+    const approved = approveEntry(parent.id);
+    expect(approved.unpublished_changes).toBe(false);
+    expect(getEntry(child.id).approved_revision_id).toBeNull();
+  });
+
+  it('a page has unpublished changes while one of its blocks does', () => {
+    const page = createEntry({ contentType: 'test-page', fields: { title: 'Whole Page' } });
+    const block = createEntry({
+      contentType: 'hero',
+      fields: { headline: 'One' },
+      parentId: page.id,
+    });
+    const changed = () => getEntry(page.id).unpublished_changes;
+    expect(changed()).toBe(true);
+    approveEntry(page.id);
+    expect(changed()).toBe(false);
+    updateEntry(block.id, { fields: { headline: 'Two' } });
+    expect(changed()).toBe(true);
+    approveEntry(page.id);
+    expect(changed()).toBe(false);
+    expect(getEntry(block.id)).not.toHaveProperty('unpublished_changes');
   });
 });
 

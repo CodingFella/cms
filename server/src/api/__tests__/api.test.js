@@ -181,20 +181,53 @@ describe('PUT /editor/entries/:type/:id', () => {
 // ===========================================================================
 
 describe('POST /editor/entries/:type/:id/approve', () => {
-  // 06-api.md: "POST .../approve — approve a pending entry. Sets status to approved."
-  it('sets status to approved', async () => {
-    const { json: created } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'Approve Test' },
+  it('publishes a page with its blocks, and never a block by itself', async () => {
+    const { json: page } = await api('POST', '/editor/entries/page', {
+      fields: { title: 'Approve Test' },
     });
-    const id = created.data.id;
+    const { json: block } = await api('POST', '/editor/entries/hero', {
+      fields: { headline: { text: 'Approve Test', level: 'h1' } },
+      parentId: page.data.id,
+    });
 
-    const { status, json } = await api(
-      'POST',
-      `/editor/entries/hero/${id}/approve`,
-    );
+    const alone = await api('POST', `/editor/entries/block/${block.data.id}/approve`);
+    expect(alone.status).toBe(400);
+
+    const { status, json } = await api('POST', `/editor/entries/page/${page.data.id}/approve`);
     expect(status).toBe(200);
     expect(json.data.status).toBe('approved');
     expect(json.data.approved_at).toBeTruthy();
+    expect(json.data.unpublished_changes).toBe(false);
+
+    const { json: after } = await api('GET', `/editor/entries/block/${block.data.id}`);
+    expect(after.data.status).toBe('approved');
+  });
+
+  it('changes a URL by itself, and 409s while the new one is still taken', async () => {
+    const add = async (title) =>
+      (await api('POST', '/editor/entries/page', { fields: { title } })).json.data;
+    const first = await add('Url Owner');
+    await api('POST', `/editor/entries/page/${first.id}/approve`);
+    const put = (slug) => api('PUT', `/editor/entries/page/${first.id}`, { slug });
+
+    expect((await put('???')).json.fields).toHaveProperty('slug');
+    const { status, json } = await put('url-owner-2');
+    expect(status).toBe(200);
+    expect(json.data).toMatchObject({
+      fields: { title: 'Url Owner' },
+      path: '/url-owner-2',
+      live_path: '/url-owner',
+    });
+
+    const second = await add('Url Owner');
+    const approval = await api('POST', `/editor/entries/page/${second.id}/approve`);
+    expect(approval.status).toBe(409);
+    expect(approval.json.error).toContain('still live at /url-owner');
+  });
+
+  it('404s for an unknown entry', async () => {
+    const { status } = await api('POST', '/editor/entries/page/nope/approve');
+    expect(status).toBe(404);
   });
 });
 
@@ -406,14 +439,14 @@ describe('role enforcement on /editor', () => {
   });
 
   it('editor can approve', async () => {
-    const { json: created } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'editor approves' },
+    const { json: created } = await api('POST', '/editor/entries/page', {
+      fields: { title: 'Editor approves' },
     });
     expect(
       await apiAs(
         'editor',
         'POST',
-        `/editor/entries/hero/${created.data.id}/approve`,
+        `/editor/entries/page/${created.data.id}/approve`,
       ),
     ).toBe(200);
   });

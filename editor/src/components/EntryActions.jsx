@@ -9,10 +9,10 @@ import { formatTimeAgo } from '@/utils/time';
 /**
  * EntryActions - sticky bar under the title: status, last save, and actions.
  *
- * Approve is enabled when anything on the page (the page or any block) is not
- * yet Published. It cascades on the server to all pending child blocks.
+ * The status is the page's or layout's as a whole, and Approve publishes all of
+ * it, blocks included.
  *
- * @param {Object}   status       - From getCompositionStatus
+ * @param {Object}   entry        - The page or layout
  * @param {string}   [lastSavedAt] - ISO timestamp of the most recent save
  * @param {string}   [previewUrl] - Draft preview in a new tab; omit to hide.
  *   With `onTogglePreview`, only used where the side-by-side one doesn't fit
@@ -29,7 +29,7 @@ import { formatTimeAgo } from '@/utils/time';
  * @param {Function} [onDelete]   - Omit for roles that can't delete
  */
 export default function EntryActions({
-  status,
+  entry,
   lastSavedAt,
   previewUrl,
   previewOpen,
@@ -57,7 +57,7 @@ export default function EntryActions({
     <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-5 border-b border-line bg-white px-(--gutter) whitespace-nowrap">
       <div className="flex shrink-0 items-center gap-1.5">
         <span className="text-ink-muted">Status:</span>
-        <StatusBadge status={status} />
+        <StatusBadge entry={entry} />
       </div>
       {dirty && <p className="shrink-0 text-ink-muted">Unsaved changes</p>}
       {!dirty && lastSavedAt && (

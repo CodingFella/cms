@@ -10,7 +10,7 @@ import { useCompositionBlocks } from '@/hooks/useCompositionBlocks';
 import { useContentTypes } from '@/hooks/useContentTypes';
 import { useApprove } from '@/hooks/useApprove';
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
-import { needsApproval, getCompositionStatus } from '@/utils/status';
+import { getDisplayStatus } from '@/utils/status';
 import EntryHeader from '@/components/EntryHeader';
 import PageDetails from '@/components/PageDetails';
 import CompositionCanvas from '@/components/CompositionCanvas';
@@ -18,7 +18,7 @@ import LayoutCanvas from '@/components/LayoutCanvas';
 import EntryActions from '@/components/EntryActions';
 import PreviewPanel from '@/components/preview/PreviewPanel';
 import Breadcrumb from '@/components/nav/Breadcrumb';
-import { getPagePath } from '@/hooks/usePageTree';
+import { countBelow, getPagePath } from '@/hooks/usePageTree';
 import { BooleanField } from '@/components/fields/BooleanField';
 
 // Mirrors the server-side requireRole gate on the approve and delete routes.
@@ -50,7 +50,7 @@ const EDITOR_CONFIG = {
  * domain-specific middle to CompositionCanvas (page) or LayoutCanvas (layout).
  *
  * Props: kind ('page' | 'layout'), onChanged (refresh the owning list).
- * Page-only: pageMap (for the breadcrumb), preview (from usePreviewPanel; omit
+ * Page-only: pageMap (the tree, for the breadcrumb and URL), preview (from usePreviewPanel; omit
  * for no side-by-side preview).
  */
 export default function CompositionEditor({
@@ -69,14 +69,21 @@ export default function CompositionEditor({
   const {
     blocks,
     updateBlock,
-    refreshBlocks,
     loading: blocksLoading,
   } = useCompositionBlocks(entry?.fields?.[cfg.compositionField]);
   const { approve, approving, error: approveError } = useApprove(entry, (updated) => {
     setEntry(updated);
-    refreshBlocks(updated.fields?.[cfg.compositionField]); // approve cascades to child blocks server-side; sync their badges
     onChanged?.();
   });
+
+  // A saved block is a change to the page or layout it is on. (Another one may
+  // be open by the time the save finishes.)
+  function handleBlockSaved(blockId, updated) {
+    updateBlock(blockId, updated);
+    setEntry((prev) =>
+      prev?.id === entry.id ? { ...prev, unpublished_changes: true } : prev,
+    );
+  }
 
   const isApprover = APPROVER_ROLES.includes(user?.role);
 
@@ -100,6 +107,7 @@ export default function CompositionEditor({
       return false;
     } finally {
       setSaving(false);
+      onChanged?.(); // also after a failure, which may have saved some blocks
     }
   }
 
@@ -125,7 +133,7 @@ export default function CompositionEditor({
     }
     window.addEventListener('keydown', saveOnShortcut);
     return () => window.removeEventListener('keydown', saveOnShortcut);
-  }, [kind, dirty]);
+  }); // no deps: handleSave is new on every render
 
   const { deleteEntry } = useDeleteEntry(cfg.type, id, () => {
     allowLeave();
@@ -149,6 +157,13 @@ export default function CompositionEditor({
     } catch (err) {
       console.error('Save fields failed:', err);
     }
+  }
+
+  // Throws if the server refuses the slug; the URL form shows why.
+  async function handleSaveSlug(slug) {
+    const { data } = await api(`/editor/entries/page/${id}`, { method: 'PUT', body: { slug } });
+    setEntry((prev) => (prev?.id === data.id ? data : prev));
+    onChanged?.();
   }
 
   if (!id) {
@@ -176,9 +191,6 @@ export default function CompositionEditor({
   }
 
   if (!entry) return null;
-
-  const canApprove =
-    needsApproval(entry) || blocks.some((b) => needsApproval(b.entry));
 
   // Most recent save across the entry and its blocks. ISO strings sort
   // chronologically, so the max string is the latest timestamp.
@@ -223,12 +235,14 @@ export default function CompositionEditor({
           <PageDetails
             page={entry}
             byId={byId}
+            pagesBelow={countBelow(pageMap[id])}
+            onSlugChange={user?.role !== 'viewer' ? handleSaveSlug : undefined}
             onLayoutChange={(layoutId) => handleSaveFields({ layout: layoutId })}
           />
         )}
       </EntryHeader>
       <EntryActions
-        status={getCompositionStatus(entry, blocks.map((b) => b.entry))}
+        entry={entry}
         lastSavedAt={lastSavedAt}
         previewUrl={kind === 'page' ? `/preview/page/${id}` : undefined}
         previewOpen={previewOpen}
@@ -237,7 +251,7 @@ export default function CompositionEditor({
         saving={saving}
         onSave={kind === 'page' && user?.role !== 'viewer' ? handleSave : undefined}
         saveError={saveError}
-        canApprove={canApprove || dirty}
+        canApprove={dirty || getDisplayStatus(entry).letter !== 'P'}
         onApprove={isApprover ? handleApprove : undefined}
         approving={approving}
         approveError={approveError}
@@ -256,7 +270,7 @@ export default function CompositionEditor({
               onDirtyChange={setDirty}
               onEdit={() => previewRef.current?.refresh()}
               onPageSaved={setEntry}
-              onBlockSaved={updateBlock}
+              onBlockSaved={handleBlockSaved}
             />
           </div>
         ) : (
@@ -269,7 +283,10 @@ export default function CompositionEditor({
                 schema={schema}
                 byId={byId}
                 byName={byName}
-                onBlockSaved={updateBlock}
+                onBlockSaved={(blockId, updated) => {
+                  handleBlockSaved(blockId, updated);
+                  onChanged?.();
+                }}
                 onLayoutSaved={(updated) => {
                   setEntry(updated);
                   onChanged?.();

@@ -96,7 +96,6 @@ export default function EntryCard({
 
   return (
     <BlockCard
-      entry={entry}
       name={name}
       title={title}
       defaultExpanded={defaultExpanded}

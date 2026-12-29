@@ -4,12 +4,9 @@ import { useState } from 'react';
 import { useApi } from '@/hooks/useApi';
 
 /**
- * Remove a block from an entry's composition after a confirmation prompt:
- *   1. Drop the block's row from the composition field and save the entry
- *   2. Soft-delete the block entry itself
- *
- * The composition is saved first so a failed delete leaves an invisible
- * orphan (soft, still parented) rather than a dangling reference. Layouts
+ * Remove a block from an entry's composition after a confirmation prompt, by
+ * dropping its row and saving the entry. The block's own entry is kept, because
+ * the live site still shows it until the change is approved. Layouts
  * with an explicit slotPosition get it decremented when a row before the
  * slot is removed, so the page-content marker stays put visually.
  *
@@ -49,8 +46,6 @@ export function useRemoveBlock(entry, { type, field, onSaved }) {
         method: 'PUT',
         body: { fields },
       });
-
-      await api(`/editor/entries/block/${blockId}`, { method: 'DELETE' });
 
       onSaved?.(updated.data);
     } catch (err) {

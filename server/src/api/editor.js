@@ -10,6 +10,7 @@ import {
   updateEntry,
   approveEntry,
   deleteEntry,
+  isPublishable,
 } from '../models/entries.js';
 
 const router = Router();
@@ -38,7 +39,10 @@ function sendModelError(res, err) {
   if (err.message.includes('UNIQUE constraint failed')) {
     return res
       .status(409)
-      .json({ error: 'An entry with that slug already exists' });
+      .json({ error: 'That name is already used by another page or layout' });
+  }
+  if (err.name === 'LiveUrlError') {
+    return res.status(409).json({ error: err.message });
   }
   return res.status(500).json({ error: err.message });
 }
@@ -97,7 +101,8 @@ router.post('/entries/:contentType', canEdit, (req, res) => {
 });
 
 // PUT /editor/entries/:contentType/:id — update entry. contentType is the NAME of the content type
-// slug is optional — only meaningful for pages, ignored for blocks
+// slug is optional - for pages and layouts, ignored for blocks. On its own it
+// changes just the URL and keeps the fields.
 router.put('/entries/:contentType/:id', canEdit, (req, res) => {
   const { fields, slug } = req.body;
 
@@ -106,22 +111,35 @@ router.put('/entries/:contentType/:id', canEdit, (req, res) => {
   }
 
   try {
-    const updated = updateEntry(req.params.id, { fields, slug });
+    const updated = updateEntry(req.params.id, {
+      fields: fields ?? getEntry(req.params.id)?.fields,
+      slug,
+    });
     res.json({ data: updated });
   } catch (err) {
     return sendModelError(res, err);
   }
 });
 
-// POST /editor/entries/:contentType/:id/approve — approve entry
+// POST /editor/entries/:contentType/:id/approve - publish a page or layout,
+// along with its blocks
 router.post('/entries/:contentType/:id/approve', canApprove, (req, res) => {
-  const entry = approveEntry(req.params.id);
+  const entry = getEntry(req.params.id);
 
   if (!entry) {
     return res.status(404).json({ error: `Entry not found: ${req.params.id}` });
   }
+  if (!isPublishable(entry)) {
+    return res.status(400).json({
+      error: 'A block is published with its page or layout. Approve that instead.',
+    });
+  }
 
-  res.json({ data: entry });
+  try {
+    res.json({ data: approveEntry(entry) });
+  } catch (err) {
+    return sendModelError(res, err);
+  }
 });
 
 // DELETE /editor/entries/:contentType/:id — soft delete.

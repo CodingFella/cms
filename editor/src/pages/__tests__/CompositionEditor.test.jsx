@@ -29,7 +29,7 @@ const TYPES = ['page', 'layout', 'hero', 'rich-text-section', 'cta-band', 'accor
   (name) => ({ id: `ct_${name}`, name, schema: schemaFor(name) }),
 );
 
-const revs = { approved_revision_id: 'rev_1', latest_revision_id: 'rev_1' };
+const revs = { approved_revision_id: 'rev_1' };
 
 // The seeded Home page: hero + rich-text-section + cta-band, on a layout.
 const BLOCKS = {
@@ -79,6 +79,7 @@ const HOME_PAGE = {
   entry_type: 'page',
   slug: 'home',
   path: '/home',
+  live_path: '/home',
   status: 'approved',
   ...revs,
   updated_at: '2026-08-13T00:00:00.000Z',
@@ -212,10 +213,39 @@ describe('the path and layout under the title', () => {
     expect(link.getAttribute('href')).toMatch(/\/home$/);
   });
 
+  it('changes the URL, and links to the old one until approval', async () => {
+    renderHome();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit URL' }));
+    const input = screen.getByLabelText('URL');
+    const saveUrl = screen.getByRole('button', { name: 'Save URL' });
+    expect(input.value).toBe('home');
+    expect(saveUrl.disabled).toBe(true);
+    expect(screen.getByText(/This is the home page/)).toBeDefined();
+
+    // A refused name stays in the form with the reason.
+    fireEvent.change(input, { target: { value: 'about' } });
+    api.mockImplementationOnce(async () => {
+      throw new Error('That name is already used');
+    });
+    await act(async () => fireEvent.click(saveUrl));
+    expect(screen.getByText('That name is already used')).toBeDefined();
+
+    fireEvent.change(input, { target: { value: 'start' } });
+    api.mockImplementationOnce(async (url, options) => {
+      expect(options.body).toEqual({ slug: 'start' });
+      return { data: { ...HOME_PAGE, slug: 'start', path: '/start', unpublished_changes: true } };
+    });
+    await act(async () => fireEvent.click(saveUrl));
+    expect(screen.queryByLabelText('URL')).toBeNull();
+    expect(screen.getByRole('link', { name: '/home' })).toBeDefined();
+    expect(screen.getByText('/start once approved')).toBeDefined();
+    expect(screen.getByText('Modified')).toBeDefined();
+  });
+
   it("lists the layout's blocks in its menu, not around the text", async () => {
     await openMenu();
     const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
-    expect(rows).toEqual(['AboveMy CMSPublished', 'Below© 2026 My CMSPublished']);
+    expect(rows).toEqual(['AboveMy CMS', 'Below© 2026 My CMS']);
     expect(screen.getByRole('link', { name: 'Edit layout' }).getAttribute('href')).toBe(
       '/layouts/lay_main',
     );
@@ -357,16 +387,22 @@ describe('editing the page document', () => {
     expect(screen.getByText('Unsaved changes')).toBeDefined();
   });
 
-  // Regression: the refresh after approving used the block list from before the
-  // save, so a block added just then kept its old status.
-  it('refreshes blocks that were created by the save before approving', async () => {
+
+  it('marks the whole page modified when a block is saved, until it is approved', async () => {
     const editor = await openHome();
-    act(() => editor.commands.insertContentAt(editor.state.doc.content.size - 1, 'New'));
-    api.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    await waitFor(() =>
-      expect(api.mock.calls.some(([url, o]) => !o && url.endsWith('/block/blk_new'))).toBe(true),
-    );
+    const approve = () => screen.getByRole('button', { name: 'Approve' });
+    expect(screen.getAllByText('Published')).toHaveLength(1); // no block shows one
+    expect(approve().disabled).toBe(true);
+
+    act(() => editor.commands.insertContentAt(4, 'Hi! '));
+    save();
+    await waitFor(() => expect(screen.getByText('Modified')).toBeDefined());
+    await waitFor(() => expect(approve().disabled).toBe(false));
+
+    savedPage = HOME_PAGE;
+    fireEvent.click(approve());
+    await waitFor(() => expect(screen.getByText('Published')).toBeDefined());
+    expect(approve().disabled).toBe(true);
   });
 });
 

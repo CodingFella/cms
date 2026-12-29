@@ -179,3 +179,87 @@ describe('Live page lookup (ADR 001)', () => {
     );
   });
 });
+
+describe('URLs of published pages', () => {
+  const add = (title, parent) =>
+    createEntry({ contentType: 'page', fields: { title, ...(parent && { parent: parent.id }) } });
+  const publish = (title, parent) => approveEntry(add(title, parent).id);
+  const liveAt = (url) => getEntryByPath(url)?.id;
+  const edit = (page, fields, slug) =>
+    updateEntry(page.id, { fields: { ...getEntry(page.id).fields, ...fields }, slug });
+
+  it('follow the title only until the page is published', () => {
+    const page = add('First Name');
+    expect(edit(page, { title: 'Second Name' }).path).toBe('/second-name');
+    approveEntry(page.id);
+    expect(edit(page, { title: 'Third Name' }).path).toBe('/second-name');
+    approveEntry(page.id);
+    expect(liveAt('/second-name')).toBe(page.id);
+  });
+
+  it('keep a slug that was set by hand before publishing', () => {
+    const page = add('Hand Set');
+    edit(page, {}, 'My own URL');
+    expect(edit(page, { title: 'Hand Set Again' }).path).toBe('/my-own-url');
+  });
+
+  it('refuse a slug with nothing usable in it', () => {
+    expect(() => edit(add('Bad Slug'), {}, '!!!')).toThrow(/Validation/);
+  });
+
+  it('change on approval, along with live pages below', () => {
+    const top = publish('Url Top');
+    const middle = add('Url Middle', top); // never published
+    const leaf = publish('Url Leaf', middle);
+    expect(liveAt('/url-top/url-middle/url-leaf')).toBe(leaf.id);
+
+    edit(top, {}, 'url-new');
+    expect(getEntry(top.id).unpublished_changes).toBe(true);
+    expect(liveAt('/url-top')).toBe(top.id);
+    expect(liveAt('/url-new')).toBeUndefined();
+    expect(getEntryByPath('/url-top').path).toBe('/url-top');
+
+    // Approving a page below doesn't publish the change above it.
+    approveEntry(leaf.id);
+    expect(liveAt('/url-top/url-middle/url-leaf')).toBe(leaf.id);
+
+    approveEntry(top.id);
+    expect(liveAt('/url-top')).toBeUndefined();
+    expect(liveAt('/url-new')).toBe(top.id);
+    expect(liveAt('/url-new/url-middle/url-leaf')).toBe(leaf.id);
+    expect(liveAt('/url-new/url-middle')).toBeUndefined();
+  });
+
+  it('wait for approval when a page moves to another parent', () => {
+    const [from, to] = [publish('Move From'), publish('Move To')];
+    const page = publish('Mover', from);
+    edit(page, { parent: to.id });
+    expect(liveAt('/move-from/mover')).toBe(page.id);
+    approveEntry(page.id);
+    expect(liveAt('/move-from/mover')).toBeUndefined();
+    expect(liveAt('/move-to/mover')).toBe(page.id);
+  });
+
+  it("can't take over a URL that is still live", () => {
+    const old = publish('Taken');
+    edit(old, {}, 'taken-old');
+    const next = add('Taken');
+    expect(() => approveEntry(next.id)).toThrow('"Taken" is still live at /taken');
+    expect(getEntry(next.id).approved_revision_id).toBeNull(); // nothing half done
+    expect(liveAt('/taken')).toBe(old.id);
+    approveEntry(old.id);
+    approveEntry(next.id);
+    expect(liveAt('/taken')).toBe(next.id);
+  });
+
+  it('refuse half of a swap that would put two pages inside each other', () => {
+    const outer = publish('Swap Outer');
+    const inner = publish('Swap Inner', outer);
+    edit(inner, { parent: '' });
+    edit(outer, { parent: inner.id });
+    expect(() => approveEntry(outer.id)).toThrow(/Approve that page first/);
+    approveEntry(inner.id);
+    approveEntry(outer.id);
+    expect(liveAt('/swap-inner/swap-outer')).toBe(outer.id);
+  });
+});

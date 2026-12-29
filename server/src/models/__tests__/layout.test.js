@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initDatabase } from '../../db/index.js';
 import { loadAllTypes } from '../../types/loader.js';
-import { approveEntry, createEntry, deleteEntry, getEntry, getEntryByPath, updateEntry } from '../entries.js';
+import { approveEntry, createEntry, deleteEntry, getEntry, getEntryByPath, listEntries, updateEntry } from '../entries.js';
 import { resolveLayout } from '../pages.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -176,5 +176,35 @@ describe('Changing the layout of an existing page', () => {
 
     approveEntry(page.id);
     expect(live()).toBe(after.id);
+  });
+});
+
+describe('Editing a live layout', () => {
+  // Regression: a layout with unapproved edits dropped off every live page.
+  it.each([
+    ['chosen by the page', (id) => ({ layout: id }), false],
+    ['used as the default', () => ({}), true],
+  ])('keeps the approved version live when %s', (label, pageFields, isDefault) => {
+    if (isDefault) {
+      for (const other of listEntries('layout')) {
+        if (!other.fields.isDefault) continue;
+        updateEntry(other.id, { fields: { ...other.fields, isDefault: false } });
+        approveEntry(other.id);
+      }
+    }
+    const fields = { name: `Live, ${label}`, isDefault, slotPosition: 0, composition: [] };
+    const layout = createEntry({ contentType: 'layout', fields });
+    approveEntry(layout.id);
+    const page = createEntry({
+      contentType: 'page',
+      fields: { title: `Page, ${label}`, ...pageFields(layout.id) },
+    });
+    approveEntry(page.id);
+
+    // Turning off "default" is an edit like any other: not live until approved.
+    updateEntry(layout.id, { fields: { ...fields, slotPosition: 1, isDefault: false } });
+    const live = resolveLayout(getEntryByPath(page.path), 'live');
+    expect(live.id).toBe(layout.id);
+    expect(live.fields).toEqual(fields);
   });
 });

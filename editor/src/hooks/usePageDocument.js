@@ -60,13 +60,8 @@ export function usePageDocument({
   const allowedTags = textType?.schema.fields[textField].allowedTags;
 
   // Entry id -> entry. Held here, not read from `blocks`, so that undoing the
-  // removal of a block still finds it. Approval refreshes statuses via `blocks`.
+  // removal of a block still finds it.
   const [entries, setEntries] = useState(() => entriesOf(blocks));
-  const [shownBlocks, setShownBlocks] = useState(blocks);
-  if (blocks !== shownBlocks) {
-    setShownBlocks(blocks);
-    setEntries((prev) => ({ ...prev, ...entriesOf(blocks) }));
-  }
 
   const [ids, setIds] = useState({}); // key -> entry id, for content created here
   const [drafts, setDrafts] = useState({}); // key -> unsaved fields of an embed
@@ -148,8 +143,8 @@ export function usePageDocument({
     const entry = entries[ids[key] ?? key];
     const contentType = entry ? byId[entry.content_type_id] : byName[type];
     return {
-      // A block with no entry yet reads as an unpublished one.
-      entry: entry || (type ? { id: key, status: 'pending', fields: {} } : null),
+      // A block added here has no entry until it is saved.
+      entry: entry || (type ? { id: key, fields: {} } : null),
       schema: contentType?.schema,
       fields: drafts[key] || entry?.fields || {},
       errors: errors[key],
