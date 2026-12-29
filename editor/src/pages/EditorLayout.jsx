@@ -36,6 +36,7 @@ export default function EditorLayout() {
   const { layouts, refresh: refreshLayouts } = useLayoutList();
   const typeList = useTypeList();
   const canSeeTypes = TYPE_ROLES.includes(user?.role);
+  const isApprover = APPROVER_ROLES.includes(user?.role);
   const createLayout = useCreateLayout(refreshLayouts);
 
   return (
@@ -55,7 +56,8 @@ export default function EditorLayout() {
         <Sidebar
           pages={roots}
           pageMap={pageMap}
-          onReorderPages={APPROVER_ROLES.includes(user?.role) ? reorderPages : undefined}
+          onReorderPages={isApprover ? reorderPages : undefined}
+          canRestore={isApprover}
           layouts={layouts}
           selectedId={id}
           types={canSeeTypes ? typeList.types : undefined}

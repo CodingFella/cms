@@ -22,7 +22,11 @@ export function useDeleteEntry(type, id, onDeleted) {
       ? ` and the ${pagesBelow === 1 ? 'page' : `${pagesBelow} pages`} below it`
       : '';
     // ponytail: native confirm/alert; swap for a modal + toast when a design exists
-    if (!window.confirm(`Delete "${label}"${below}? This can't be undone here.`)) return;
+    const undo =
+      type === 'layout'
+        ? "This can't be undone here."
+        : 'You can bring it back from "Deleted pages".';
+    if (!window.confirm(`Delete "${label}"${below}? ${undo}`)) return;
 
     setDeleting(true);
     try {

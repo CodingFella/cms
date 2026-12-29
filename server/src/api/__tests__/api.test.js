@@ -455,6 +455,23 @@ describe('role enforcement on /editor', () => {
     ).toBe(403);
   });
 
+  it('restores a page, for those who can approve', async () => {
+    const { json } = await api('POST', '/editor/entries/page', { fields: { title: 'Restore Me' } });
+    const { id } = json.data;
+    await api('DELETE', `/editor/entries/page/${id}`);
+    const restore = `/editor/deleted/${id}/restore`;
+
+    expect(await apiAs('contributor', 'GET', '/editor/deleted')).toBe(403);
+    expect(await apiAs('contributor', 'POST', restore)).toBe(403);
+    expect((await api('GET', '/editor/deleted')).json.data[0]).toMatchObject({ id, title: 'Restore Me' });
+
+    const other = await api('POST', '/editor/entries/page', { fields: { title: 'Restore Me' } });
+    expect((await api('POST', restore)).status).toBe(409);
+    await api('DELETE', `/editor/entries/page/${other.json.data.id}`);
+    expect((await api('POST', restore)).json.data.path).toBe('/restore-me');
+    expect((await api('POST', restore)).status).toBe(404);
+  });
+
   it('contributor can create and delete blocks, but not approve or delete pages', async () => {
     expect(
       await apiAs('contributor', 'POST', '/editor/entries/hero', {

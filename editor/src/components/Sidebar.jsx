@@ -15,11 +15,12 @@ function sortTypes(types) {
 
 /**
  * Sidebar - the editor's one navigation: the page tree, layouts, content
- * types, media, docs, and log out.
+ * types, deleted pages, media, docs, and log out.
  *
  * @param {Array}    pages          - Root pages, each with nested `children`
  * @param {Object}   pageMap        - Pages keyed by id
  * @param {Function} [onReorderPages] - See PageTree
+ * @param {boolean}  [canRestore]   - Whether to link to the deleted pages
  * @param {Array}    layouts        - Layout entries
  * @param {string}   [selectedId]   - Id of the open page or layout
  * @param {Array}    [types]        - Content types; omit for roles that can't see them
@@ -32,6 +33,7 @@ export default function Sidebar({
   pages,
   pageMap,
   onReorderPages,
+  canRestore,
   layouts,
   selectedId,
   types,
@@ -116,7 +118,11 @@ export default function Sidebar({
       )}
 
       <div className="mt-auto flex flex-col items-start gap-2 text-ink-muted">
-        {[['/media', 'Media'], ['/docs', 'Docs']].map(([to, label]) => (
+        {[
+          ...(canRestore ? [['/deleted', 'Deleted pages']] : []),
+          ['/media', 'Media'],
+          ['/docs', 'Docs'],
+        ].map(([to, label]) => (
           <NavLink
             key={to}
             to={to}

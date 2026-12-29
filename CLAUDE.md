@@ -302,6 +302,9 @@ Don't show one on blocks; the approve route also refuses a block on its own.
 - **Deleting a page deletes all pages below it** (`pagesFrom`), live ones too, with their blocks and links.
   The request says how many the user was warned about (`?pagesBelow=3`), and the server answers 409 if there are others.
   It also answers 409 while a page that waits to move away is still live below.
+- **Deleted pages can be restored** at `/deleted` (`models/deleted.js`), with all that went with them and as they were: what was live is live again.
+  Everything deleted at once shares one `deleted_at`, which is how a restore finds it, so always use one timestamp for a delete.
+  Restoring waits for a deleted page above, and for a page that took the URL.
 - **Approving fails with a 409 (`LiveUrlError`) while another page is still live at the new URL**, and nothing is published.
 - **There are no redirects yet**: after approval the old URL is a 404.
 

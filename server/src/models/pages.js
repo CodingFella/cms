@@ -70,6 +70,38 @@ function computeLivePath(id) {
 }
 
 /**
+ * Check the new live URLs of pages. Do this last, when every page has its own.
+ * @param {string[]} ids
+ * @throws {LiveUrlError} If another page is live at one of them
+ */
+function assertLiveUrlsFree(ids) {
+  for (const id of ids) {
+    const { live_path: path } = getEntry(id);
+    const other = get(
+      'SELECT id FROM entries WHERE live_path = ? AND id != ? AND deleted_at IS NULL',
+      [path, id],
+    );
+    if (other) {
+      const { title } = getEntry(other.id).fields;
+      throw new LiveUrlError(`"${title}" is still live at ${path}. Approve its new URL first.`);
+    }
+  }
+}
+
+/**
+ * Work out anew where pages are live, for example after they were deleted for
+ * a while. Doesn't publish changes to their URLs.
+ * @param {string[]} ids - Pages that have an approved revision
+ * @throws {LiveUrlError} If another page is live at a resulting URL
+ */
+export function setLivePaths(ids) {
+  for (const id of ids) {
+    run('UPDATE entries SET live_path = ? WHERE id = ?', [computeLivePath(id), id]);
+  }
+  assertLiveUrlsFree(ids);
+}
+
+/**
  * Publish a page's URL: its draft slug and parent become the live ones. Live
  * pages below it move along.
  * @param {string} id - A page that has an approved revision
@@ -85,7 +117,7 @@ export function publishUrl(id) {
       const path = computeLivePath(pageId);
       if (path !== page.live_path) {
         run('UPDATE entries SET live_path = ? WHERE id = ?', [path, pageId]);
-        moved.push({ id: pageId, path });
+        moved.push(pageId);
       }
     }
     const children = all(
@@ -97,17 +129,7 @@ export function publishUrl(id) {
     for (const child of children) update(child.id);
   })(id);
 
-  // Checked at the end, when every page is at its new URL.
-  for (const { id: movedId, path } of moved) {
-    const other = get(
-      'SELECT id FROM entries WHERE live_path = ? AND id != ? AND deleted_at IS NULL',
-      [path, movedId],
-    );
-    if (other) {
-      const { title } = getEntry(other.id).fields;
-      throw new LiveUrlError(`"${title}" is still live at ${path}. Approve its new URL first.`);
-    }
-  }
+  assertLiveUrlsFree(moved);
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   deleteEntry,
   isPublishable,
 } from '../models/entries.js';
+import { listDeleted, restoreEntry } from '../models/deleted.js';
 import { listTree, pagesFrom, reorderTree } from '../models/tree.js';
 
 const router = Router();
@@ -43,7 +44,7 @@ function sendModelError(res, err) {
       : 'That name is already used by another layout';
     return res.status(409).json({ error });
   }
-  if (err.name === 'LiveUrlError' || err.name === 'TreeChangedError') {
+  if (['LiveUrlError', 'TreeChangedError', 'RestoreError'].includes(err.name)) {
     return res.status(409).json({ error: err.message });
   }
   return res.status(500).json({ error: err.message });
@@ -62,6 +63,23 @@ router.put('/tree/order', canApprove, (req, res) => {
   try {
     reorderTree(parentId || null, ids);
     res.sendStatus(204);
+  } catch (err) {
+    return sendModelError(res, err);
+  }
+});
+
+// GET /editor/deleted - deleted pages and links, latest first
+router.get('/deleted', canApprove, (req, res) => {
+  res.json({ data: listDeleted() });
+});
+
+// POST /editor/deleted/:id/restore - bring one back, with what was deleted along
+// with it. What was live is live again at once, so only for those who can approve.
+router.post('/deleted/:id/restore', canApprove, (req, res) => {
+  try {
+    const entry = restoreEntry(req.params.id);
+    if (!entry) return res.status(404).json({ error: 'This is not deleted any more' });
+    res.json({ data: entry });
   } catch (err) {
     return sendModelError(res, err);
   }
