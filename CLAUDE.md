@@ -239,6 +239,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 
 - **Keep its commits apart from CMS work**: site commits start with `SCU:`, general CMS updates don't.
 - **Its styles live in `assets/css/scu.css`**, loaded after `main.css`, which stays generic.
+- **Its color variables have the names and values of `scu.min.css`** on assets.scu.edu.
+  Use the purpose ones (`--scu-link`, `--scu-heading`, `--btn-…`) for text, links and buttons: `.bg-dark` and `.bg-brand` change them.
 - **The brand font isn't in git**, because this repo is public; `scu.css` says where to get it.
 - **Minion Pro loads from Santa Clara's Adobe Fonts kit**, linked in the layout template.
   Its files may not be copied, so offline the headlines fall back to Georgia.

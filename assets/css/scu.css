@@ -1,6 +1,7 @@
 /* assets/css/scu.css */
 /* Santa Clara University's look, loaded after main.css. Values come from
-   https://assets.scu.edu/public/scu.min.css. */
+   https://assets.scu.edu/public/scu.min.css, and the variables keep the names
+   they have there. */
 
 /* The font files are not in git. Get them from
    https://assets.scu.edu/fonts/nueva/SantaClaraNueva-{Regular,Medium,Bold}_otf.woff2
@@ -27,16 +28,102 @@
 }
 
 :root {
-  --scu-red: #a32035;
-  --scu-red-dark: #862633;
-  --scu-red-hover: #6f0133;
-  --scu-slate: #425766;
-  --scu-slate-dark: #2a373f;
-  --scu-slate-light: #d0d5d9;
-  --scu-focus: #115d6f;
+  /* Brand colors */
+  --santa-clara-red: #a32035;
+  --bronco-red: #862633;
+  --link-hover-red: #6f0133;
+  --btn-primary-red: #b30738;
+  --white: #fff;
+  --black: #000;
+  --stone: #758592;
+  --slate: #425766;
+  --slate-light: #d0d5d9;
+  --slate-dark: #2a373f;
+  --slate-xlight: #f3f5f5;
+  --fog: #e0dad3;
+  --fog-light: #efece9;
+  --fog-dark: #b5b1ac;
+  --adobe: #f1e7cc;
+  --adobe-light: #f8f3e5;
+  --adobe-dark: #cec3ae;
+  --clay: #c2a98b;
+  --clay-light: #f0e9e2;
+  --clay-dark: #8e7b66;
+  --terracotta: #d15c3b;
+  --terracotta-light: #f76d59;
+  --terracotta-dark: #b13e13;
+  --sunrise: #ffb600;
+  --sunrise-light: #ffd220;
+  --sunrise-dark: #c97900;
+  --sunrise-text: #875100;
+  --palm: #55712e;
+  --palm-light: #c6d944;
+  --palm-dark: #27540c;
+  --agave: #4d8798;
+  --agave-light: #89d6b0;
+  --agave-dark: #115d6f;
+  --sky: #4974bb;
+  --sky-light: #7bc2f9;
+  --sky-dark: #2b438f;
+  --wisteria: #7f5e9c;
+  --wisteria-light: #cf87cd;
+  --wisteria-dark: #633573;
+  --rose: #b32551;
+  --rose-light: #ff4d72;
+  --rose-dark: #810039;
+
+  /* Links */
+  --link-thickness: 0.065em;
+  --link-hover-thickness: 0.09em;
+  --link-underline-offset: 0.1em;
+
+  /* Fonts and sizes */
   /* Loaded from Adobe Fonts by the layout template. */
   --scu-serif: minion-pro, Georgia, "Times New Roman", serif;
   --page-gutter: max(15px, calc((100% - 1110px) / 2));
+}
+
+/* What the colors are for. Use these for text, links and buttons, so that they
+   change with the background they are on. */
+:root,
+.bg-light,
+.card,
+.side-card {
+  --scu-text: var(--black);
+  --scu-heading: var(--slate-dark);
+  --scu-link: var(--santa-clara-red);
+  --scu-accent-text: var(--link-hover-red);
+  --scu-focus: var(--agave-dark);
+  --btn-primary-bg: var(--btn-primary-red);
+  --btn-primary-bg-hover: var(--bronco-red);
+  --btn-primary-text: var(--white);
+  --btn-secondary-line: var(--slate-dark);
+  --btn-secondary-bg-hover: color-mix(in srgb, var(--fog) 50%, transparent);
+  --btn-focus-bg: var(--scu-focus);
+  --btn-focus-line: var(--scu-focus);
+}
+
+.bg-dark,
+.bg-brand {
+  --scu-text: var(--white);
+  --scu-heading: var(--white);
+  --scu-link: var(--white);
+  --scu-accent-text: var(--white);
+  --scu-focus: var(--white);
+  --btn-primary-bg: var(--fog-light);
+  --btn-primary-bg-hover: var(--fog);
+  --btn-primary-text: var(--slate-dark);
+  --btn-secondary-line: var(--white);
+  --btn-secondary-bg-hover: color-mix(in srgb, var(--fog) 20%, transparent);
+  --btn-focus-bg: var(--bronco-red);
+  --btn-focus-line: var(--white);
+}
+
+/* macOS draws text heavier without this. The live site has it too, except on
+   accordion headings. */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
@@ -45,8 +132,9 @@ body {
   min-height: 100vh;
   font-family: "SantaClaraNueva", system-ui, -apple-system, sans-serif;
   font-size: 18px;
+  font-variant-numeric: proportional-nums;
   line-height: 1.6;
-  color: #000;
+  color: var(--scu-text);
 }
 
 /* Keeps the footer at the bottom of short pages. */
@@ -55,11 +143,14 @@ main {
 }
 
 a {
-  color: var(--scu-red);
+  color: var(--scu-link);
+  text-decoration-thickness: var(--link-thickness);
+  text-underline-offset: var(--link-underline-offset);
 }
 
 a:hover {
-  color: var(--scu-red-hover);
+  color: var(--scu-accent-text);
+  text-decoration-thickness: var(--link-hover-thickness);
 }
 
 :focus-visible {
@@ -86,7 +177,7 @@ a:hover {
   left: 0;
   z-index: 1;
   padding: 0.5rem 1rem;
-  background: #fff;
+  background: var(--white);
   transform: translateY(-100%);
 }
 
@@ -96,7 +187,7 @@ a:hover {
 
 .site-utility {
   display: none;
-  border-bottom: 1px solid var(--scu-slate-light);
+  border-bottom: 1px solid var(--slate-light);
 }
 
 .site-utility ul {
@@ -108,13 +199,13 @@ a:hover {
   display: block;
   padding: 8px 16px;
   line-height: 27px;
-  color: var(--scu-slate-dark);
+  color: var(--slate-dark);
   text-decoration: none;
 }
 
 .site-utility a:hover,
 .site-utility .is-highlighted {
-  color: var(--scu-red);
+  color: var(--santa-clara-red);
 }
 
 .site-utility li:has(.is-highlighted) + li {
@@ -141,17 +232,17 @@ a:hover {
   width: 100%;
   height: 44px;
   padding: 0 48px 0 8px;
-  border: 1px solid var(--scu-slate-dark);
+  border: 1px solid var(--slate-dark);
   border-radius: 4px;
-  background: #fff;
+  background: var(--white);
   font: inherit;
   font-size: 16px;
-  color: var(--scu-slate-dark);
+  color: var(--slate-dark);
   appearance: none;
 }
 
 .site-search input::placeholder {
-  color: var(--scu-slate);
+  color: var(--slate);
   opacity: 1;
 }
 
@@ -170,12 +261,12 @@ a:hover {
   height: 44px;
   border: 0;
   background: none;
-  color: var(--scu-slate);
+  color: var(--slate);
   cursor: pointer;
 }
 
 .site-search button:hover {
-  color: var(--scu-red-hover);
+  color: var(--link-hover-red);
 }
 
 .site-search svg {
@@ -189,7 +280,7 @@ a:hover {
 }
 
 .site-nav {
-  background: var(--scu-red);
+  background: var(--santa-clara-red);
 }
 
 .site-nav > .site-container {
@@ -204,7 +295,7 @@ a:hover {
   border: 0;
   background: none;
   font: inherit;
-  color: #fff;
+  color: var(--white);
   cursor: pointer;
 }
 
@@ -212,7 +303,7 @@ a:hover {
 .site-nav :is(a, button):focus-visible,
 .site-footer-bar a:focus-visible,
 .site-policies a:focus-visible {
-  outline-color: #fff;
+  outline-color: var(--white);
 }
 
 .site-search button:focus-visible {
@@ -231,8 +322,8 @@ a:hover {
   padding: 16px 15px;
   border: 0;
   overflow-y: auto;
-  background: var(--scu-red);
-  color: #fff;
+  background: var(--santa-clara-red);
+  color: var(--white);
 }
 
 .site-menu::backdrop {
@@ -244,12 +335,12 @@ a:hover {
   padding: 8px 16px;
   line-height: 27px;
   font-weight: 500;
-  color: #fff;
+  color: var(--white);
   text-decoration: none;
 }
 
 .site-menu a:hover {
-  background: var(--scu-red-dark);
+  background: var(--bronco-red);
 }
 
 .site-menu-extra {
@@ -304,7 +395,7 @@ a:hover {
     position: absolute;
     top: calc(50% - 11px);
     height: 22px;
-    border-left: 1px dotted var(--scu-slate-light);
+    border-left: 1px dotted var(--slate-light);
   }
 }
 
@@ -317,7 +408,7 @@ a:hover {
 
 /* Footer */
 .site-footer {
-  border-top: 1px solid var(--scu-slate-light);
+  border-top: 1px solid var(--slate-light);
 }
 
 .site-footer-main {
@@ -331,7 +422,7 @@ a:hover {
   margin-bottom: 8px;
   font-size: 18px;
   line-height: 1.2;
-  color: var(--scu-slate-dark);
+  color: var(--scu-heading);
 }
 
 .site-footer-main a {
@@ -355,11 +446,11 @@ a:hover {
 
 .site-social a {
   display: block;
-  color: var(--scu-slate-dark);
+  color: var(--slate-dark);
 }
 
 .site-social a:hover {
-  color: #000;
+  color: var(--black);
 }
 
 .site-social svg {
@@ -369,9 +460,9 @@ a:hover {
 }
 
 .site-footer-bar {
-  background: var(--scu-red);
+  background: var(--santa-clara-red);
   font-size: 16px;
-  color: #fff;
+  color: var(--white);
 }
 
 .site-footer-bar .site-container {
@@ -388,7 +479,7 @@ a:hover {
 }
 
 .site-policies {
-  background: var(--scu-red-dark);
+  background: var(--bronco-red);
   font-size: 16px;
   line-height: 22px;
 }
@@ -401,7 +492,7 @@ a:hover {
 }
 
 .site-policies a {
-  color: #fff;
+  color: var(--white);
   text-decoration: none;
 }
 
@@ -427,7 +518,7 @@ a:hover {
 }
 
 /* Page content: line blocks up with the header and footer. */
-main > .grid > .col-span-12 > :is(.hero:not(:has(.hero-banner)), .image, .intro, .rich-text-section) {
+main > .grid > .col-span-12 > :is(.hero:not(:has(.hero-banner)), .image, .intro, .rich-text-section, .cards, .buttons, .accordion) {
   margin-inline: var(--page-gutter);
 }
 
@@ -438,7 +529,7 @@ main .hero:not(:has(.hero-banner)) {
 main .hero > h1 {
   font-size: clamp(2rem, 5vw, 3rem);
   line-height: 1.2;
-  color: var(--scu-slate-dark);
+  color: var(--scu-heading);
 }
 
 main .hero-subhead {
@@ -452,10 +543,6 @@ main .rich-text-section {
 }
 
 /* Hero with a photo */
-.hero-image {
-  object-position: 50% 20%;
-}
-
 main .hero-content {
   min-height: 324px;
   padding: 24px var(--page-gutter) 16px;
@@ -493,12 +580,12 @@ main .intro {
 }
 
 .breadcrumbs a,
-.sidebar a {
+:is(.sidebar, .side-card) a {
   text-decoration: none;
 }
 
 .breadcrumbs a:hover,
-.sidebar a:hover {
+:is(.sidebar, .side-card) a:hover {
   text-decoration: underline;
 }
 
@@ -524,10 +611,316 @@ main .intro {
   padding-bottom: 60px;
 }
 
+/* A line below cards and accordions, before whatever comes next. */
+.page-content > .grid:has(.cards, .accordion) + .grid {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(0 0 0 / 0.1);
+}
+
+.page-content > .grid:has(.buttons) + .grid {
+  margin-top: 32px;
+}
+
+/* Cards and buttons */
+.cards {
+  gap: 24px 30px;
+}
+
+.card,
+.side-card {
+  border-color: rgb(0 0 0 / 0.125);
+}
+
+.card-body {
+  padding: 20px;
+}
+
+.card-body :is(h2, h3) {
+  font-family: var(--scu-serif);
+  font-size: 28px;
+  line-height: 1.3;
+}
+
+/* The underline takes the heading's size, not the link's. */
+.card-link {
+  text-decoration: none;
+}
+
+.card-link > * {
+  text-decoration: underline;
+}
+
+.card-body p {
+  margin-top: 8px;
+}
+
+.buttons {
+  gap: 16px 30px;
+}
+
+/* Pointing at a button slides an arrow in from the left. The room for it is
+   already there, split between both sides, so the button keeps its width. */
+:is(.buttons a, .cta-band-button, .hero-cta) {
+  --arrow-width: 1.15em;
+  --arrow-shift: calc((var(--arrow-width) + 0.5rem) / 2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 10rem;
+  padding: 0.89em calc(1em - var(--arrow-shift)) 0.89em calc(1em + var(--arrow-shift));
+  border: 1.5px solid var(--btn-primary-bg);
+  border-radius: 34px;
+  background: var(--btn-primary-bg);
+  font-weight: 500;
+  line-height: calc(4 / 3);
+  color: var(--btn-primary-text);
+  text-decoration: none;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out, padding 0.35s ease;
+}
+
+:is(.buttons a, .cta-band-button, .hero-cta)::after {
+  content: "";
+  flex: none;
+  width: var(--arrow-width);
+  height: var(--arrow-width);
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 12h17M13.5 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0;
+  transform: translateX(-0.5rem);
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+:is(.buttons a, .cta-band-button, .hero-cta):is(:hover, :focus-visible) {
+  padding-inline: 1em;
+}
+
+:is(.buttons a, .cta-band-button, .hero-cta):is(:hover, :focus-visible)::after {
+  opacity: 1;
+  transform: none;
+}
+
+:is(.buttons a, .cta-band-button, .hero-cta):hover {
+  border-color: var(--btn-primary-bg-hover);
+  background: var(--btn-primary-bg-hover);
+}
+
+.buttons li > a {
+  display: flex;
+  max-width: 400px;
+  height: 100%;
+}
+
+.buttons li:only-child > a {
+  display: inline-flex;
+}
+
+.buttons .is-primary {
+  border-color: var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+}
+
+.buttons .is-secondary {
+  border-color: var(--btn-secondary-line);
+  background: none;
+  color: var(--btn-secondary-line);
+}
+
+.buttons .is-secondary:hover {
+  border-color: var(--btn-secondary-line);
+  background: var(--btn-secondary-bg-hover);
+}
+
+:is(.buttons a:not(.is-tertiary), .cta-band-button, .hero-cta):is(:focus-visible, :active) {
+  border-color: var(--btn-focus-line);
+  background: var(--btn-focus-bg);
+  color: var(--white);
+}
+
+/* A link with an arrow that is always there, and moves a little. */
+.buttons .is-tertiary,
+.buttons .is-tertiary:hover {
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0.65em 0;
+  border-color: transparent;
+  background: none;
+  line-height: 1.5;
+  color: var(--scu-link);
+  text-decoration-line: none;
+}
+
+.buttons .is-tertiary:is(:hover, :focus-visible) {
+  color: var(--scu-accent-text);
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--link-hover-thickness);
+}
+
+.buttons .is-tertiary::after {
+  opacity: 1;
+  transform: none;
+}
+
+.buttons .is-tertiary:is(:hover, :focus-visible)::after {
+  transform: translateX(0.25rem);
+}
+
+/* The arrow is always there, so nothing has to move. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.buttons a, .cta-band-button, .hero-cta) {
+    padding-inline: 1em;
+  }
+
+  :is(.buttons a, .cta-band-button, .hero-cta)::after {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .buttons .is-tertiary:is(:hover, :focus-visible)::after {
+    transform: none;
+  }
+}
+
+.hero-cta {
+  margin-top: 16px;
+}
+
+.hero-banner ~ .hero-cta {
+  margin: 24px var(--page-gutter) 0;
+}
+
+/* Containers and call to action bands */
+.bg-light {
+  background: var(--slate-xlight);
+}
+
+.bg-dark {
+  background: var(--slate-dark);
+}
+
+.bg-brand {
+  background: var(--santa-clara-red);
+}
+
+:is(.bg-light, .bg-dark, .bg-brand, .card, .side-card) {
+  color: var(--scu-text);
+}
+
+:is(.card, .side-card) {
+  background: var(--white);
+}
+
+.cta-band-headline {
+  font-family: var(--scu-serif);
+  font-size: 32px;
+  line-height: 1.3;
+  color: var(--scu-heading);
+}
+
+.page-content .rich-text-section h2 {
+  margin: 0 0 16px;
+  font-family: var(--scu-serif);
+  font-size: 32px;
+  line-height: 1.3;
+  color: var(--scu-heading);
+}
+
+/* Accordion */
+.accordion {
+  border: 0;
+  border-radius: 0;
+}
+
+.accordion-item,
+.accordion-item:last-child {
+  border-bottom: 1px solid var(--slate-light);
+}
+
+.accordion-heading {
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 16px 24px 0;
+  font-weight: 500;
+  color: var(--slate-dark);
+}
+
+.accordion-heading :is(h2, h3) {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.accordion-heading::before {
+  display: none;
+}
+
+.accordion-heading::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-3px) rotate(45deg);
+}
+
+details[open] > .accordion-heading::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.accordion-body {
+  padding: 0 0 24px;
+}
+
+/* A section that is only a list of links */
+.accordion-body > ul:only-child {
+  padding: 0;
+  list-style: none;
+}
+
+.accordion-body > ul:only-child > li {
+  padding-bottom: 12px;
+  break-inside: avoid;
+}
+
+/* Side cards */
+.side-card :is(h2, h3) {
+  font-family: var(--scu-serif);
+  font-size: 24px;
+  line-height: 1.35;
+  color: var(--scu-heading);
+}
+
+.side-card-title,
+.side-card-footer {
+  padding: 12px 20px;
+  background: rgb(0 0 0 / 0.03);
+  border-color: rgb(0 0 0 / 0.125);
+}
+
+.side-card-body {
+  padding: 20px;
+}
+
+.side-card-body > * + * {
+  margin-top: 16px;
+}
+
+.side-card-body > * + h3 {
+  padding-top: 16px;
+  border-color: rgb(0 0 0 / 0.1);
+}
+
 .sidebar-title {
   margin-bottom: 16px;
   padding: 16px 0;
-  border-bottom: 1px solid var(--scu-slate-light);
+  border-bottom: 1px solid var(--slate-light);
   font-size: 16px;
   line-height: 24px;
 }
@@ -537,7 +930,7 @@ main .intro {
   padding: 4px 0;
   font-size: 14px;
   line-height: 21px;
-  color: #000;
+  color: var(--black);
 }
 
 .sidebar-related {
@@ -552,13 +945,13 @@ main .intro {
   font-size: 16px;
   line-height: 32px;
   text-transform: uppercase;
-  color: var(--scu-slate-dark);
+  color: var(--scu-heading);
 }
 
 .sidebar-related ul {
   padding-left: 20px;
   list-style: disc;
-  color: var(--scu-red-dark);
+  color: var(--bronco-red);
 }
 
 .sidebar-related li {
@@ -568,6 +961,11 @@ main .intro {
 @media (min-width: 576px) {
   main .hero-content {
     min-height: 399px;
+  }
+
+  .accordion-body > ul:only-child {
+    columns: 2;
+    column-gap: 30px;
   }
 }
 
