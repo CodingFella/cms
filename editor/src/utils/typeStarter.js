@@ -58,6 +58,9 @@ function markup(fields, name) {
       if (def.type === 'reference') {
         return `{{!-- ${key} is an entry's ID. Load the entry in driver.js to show it. --}}`;
       }
+      if (def.type === 'terms') {
+        return `{{!-- ${key} is a list of term IDs. Load them with context.loadTerms in driver.js. --}}`;
+      }
       if (def.type === 'list') return snippetFor(field);
       const plain = ['text', 'longText', 'number'].includes(def.type);
       const body = plain

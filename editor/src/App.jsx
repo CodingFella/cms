@@ -19,6 +19,7 @@ import LayoutsSection from '@/pages/LayoutsSection';
 import TypesSection from '@/pages/TypesSection';
 import DeletedSection from '@/pages/DeletedSection';
 import MediaSection from '@/pages/MediaSection';
+import TaxonomySection from '@/pages/TaxonomySection';
 import DocsSection from '@/pages/DocsSection';
 
 // A data router, because useUnsavedGuard relies on useBlocker.
@@ -51,6 +52,7 @@ const router = createBrowserRouter(
         <Route path="types" element={<TypesSection />} />
         <Route path="types/new" element={<TypesSection create />} />
         <Route path="types/:name" element={<TypesSection />} />
+        <Route path="taxonomies/:name" element={<TaxonomySection />} />
         <Route path="deleted" element={<DeletedSection />} />
         <Route path="media" element={<MediaSection />} />
         <Route path="docs" element={<DocsSection />} />

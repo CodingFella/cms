@@ -1,6 +1,6 @@
 // editor/src/components/Sidebar.jsx
 
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import NavGroup from '@/components/nav/NavGroup';
 import NavItem from '@/components/nav/NavItem';
 import PageTree from '@/components/nav/PageTree';
@@ -26,6 +26,7 @@ function sortTypes(types) {
  * @param {boolean}  [canRestore]   - Whether to link to the deleted pages
  * @param {Array}    layouts        - Layout entries
  * @param {string}   [selectedId]   - Id of the open page or layout
+ * @param {Array}    taxonomies     - From useTaxonomies
  * @param {Array}    [types]        - Content types; omit for roles that can't see them
  * @param {string}   [selectedType] - Name of the open type, or 'new'
  * @param {boolean}  [canCreateType]
@@ -41,12 +42,15 @@ export default function Sidebar({
   canRestore,
   layouts,
   selectedId,
+  taxonomies,
   types,
   selectedType,
   canCreateType,
   onCreateLayout,
   onLogout,
 }) {
+  const { pathname } = useLocation();
+
   return (
     <nav
       aria-label="Main"
@@ -105,6 +109,13 @@ export default function Sidebar({
             )}
           </NavItem>
         ))}
+      </NavGroup>
+
+      <NavGroup label="Taxonomies">
+        {taxonomies.map(({ name, label }) => {
+          const to = `/taxonomies/${name}`;
+          return <NavItem key={name} to={to} label={label} selected={pathname === to} />;
+        })}
       </NavGroup>
 
       {types && (

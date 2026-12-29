@@ -12,6 +12,7 @@ export const FIELD_TYPES = {
   date: { name: 'Date', hint: 'A calendar date' },
   image: { name: 'Image', hint: 'A picture from the media library' },
   reference: { name: 'Reference', hint: 'Link to a page or layout' },
+  terms: { name: 'Terms', hint: 'Topics, tags or other terms' },
   list: { name: 'List', hint: 'Repeating items, each with its own fields' },
 };
 
@@ -25,6 +26,7 @@ export const NEW_FIELD = {
   heading: { levels: ['h2', 'h3'] },
   enum: { values: [''] },
   reference: { to: 'page' },
+  terms: { taxonomy: 'topics' },
   list: { of: { type: 'object' } },
 };
 

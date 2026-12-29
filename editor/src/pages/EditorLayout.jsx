@@ -8,6 +8,7 @@ import { usePageTree } from '@/hooks/usePageTree';
 import { useLayoutList } from '@/hooks/useLayoutList';
 import { useCreateLayout } from '@/hooks/useCreateLayout';
 import { useTypeList } from '@/hooks/useTypeList';
+import { useTaxonomies } from '@/hooks/useTaxonomies';
 import { usePreviewPanel } from '@/hooks/usePreviewPanel';
 import Sidebar from '@/components/Sidebar';
 import { MenuIcon } from '@/components/icons';
@@ -50,6 +51,7 @@ export default function EditorLayout() {
   } = usePageTree();
   const { layouts, refresh: refreshLayouts } = useLayoutList();
   const typeList = useTypeList();
+  const taxonomies = useTaxonomies();
   const canSeeTypes = TYPE_ROLES.includes(user?.role);
   const isApprover = APPROVER_ROLES.includes(user?.role);
   const createLayout = useCreateLayout(refreshLayouts);
@@ -77,6 +79,7 @@ export default function EditorLayout() {
           canRestore={isApprover}
           layouts={layouts}
           selectedId={id}
+          taxonomies={taxonomies}
           types={canSeeTypes ? typeList.types : undefined}
           selectedType={pathname === '/types/new' ? 'new' : name}
           canCreateType={typeList.editable}

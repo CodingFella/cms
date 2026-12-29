@@ -4,10 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import AddButton from '@/components/AddButton';
 import { FIELD_TYPES } from './fieldTypes';
 
+// Mirrors the server's schemaRules.js.
+const NOT_IN_LISTS = ['list', 'terms'];
+
 /**
  * FieldTypeMenu - the "Add field" button and the types it offers.
  *
- * @param {boolean}  [nested] - Inside a list, which can't hold another list
+ * @param {boolean}  [nested] - Inside a list, which can't hold every type
  * @param {Function} onPick   - (type) => void
  */
 export default function FieldTypeMenu({ nested = false, onPick }) {
@@ -35,7 +38,7 @@ export default function FieldTypeMenu({ nested = false, onPick }) {
             className="absolute left-0 top-9 z-20 mb-7.5 grid w-140 max-w-full scroll-mb-7.5 rounded border border-line bg-white p-1.25 shadow-lg sm:grid-cols-2"
           >
             {Object.entries(FIELD_TYPES)
-              .filter(([type]) => !nested || type !== 'list')
+              .filter(([type]) => !nested || !NOT_IN_LISTS.includes(type))
               .map(([type, { name, hint }]) => (
                 <button
                   key={type}

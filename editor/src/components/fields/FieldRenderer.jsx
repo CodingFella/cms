@@ -10,6 +10,7 @@ import { BooleanField } from './BooleanField';
 import { EnumField } from './EnumField';
 import { DateField } from './DateField';
 import { ImageField } from './ImageField';
+import { TermsField } from './TermsField';
 import { ArrayField } from './ArrayField';
 
 /**
@@ -58,6 +59,9 @@ export function FieldRenderer({ name, schema, value, onChange, error, itemErrors
 
     case 'reference':
       return <ReferenceField {...commonProps} />;
+
+    case 'terms':
+      return <TermsField {...commonProps} />;
 
     default:
       // Fallback: render as text so unmapped types remain editable

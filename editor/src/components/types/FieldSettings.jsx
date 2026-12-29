@@ -6,6 +6,7 @@ import { Field } from '@/components/fields/Field';
 import { NumberField } from '@/components/fields/NumberField';
 import { SelectInput } from '@/components/fields/SelectInput';
 import { inputClass } from '@/components/fields/styles';
+import { useTaxonomies } from '@/hooks/useTaxonomies';
 import { TrashIcon } from '@/components/icons';
 import FieldList from './FieldList';
 import { FORMATTING } from './fieldTypes';
@@ -17,6 +18,7 @@ const LIMITS = {
   heading: [['minLength', 'Minimum length'], ['maxLength', 'Maximum length']],
   number: [['min', 'Minimum'], ['max', 'Maximum']],
   list: [['minItems', 'Minimum items'], ['maxItems', 'Maximum items']],
+  terms: [['maxItems', 'Maximum terms']],
 };
 const LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 
@@ -50,6 +52,24 @@ function Options({ values, onChange }) {
         ))}
         <AddButton onClick={() => onChange([...values, ''])}>Add option</AddButton>
       </div>
+    </Field>
+  );
+}
+
+function TaxonomySelect({ id, value, disabled, onChange }) {
+  const taxonomies = useTaxonomies();
+  return (
+    <Field
+      schema={{ label: 'Taxonomy', description: disabled && 'Fixed, because saved content uses it.' }}
+      htmlFor={id}
+    >
+      <SelectInput id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        {taxonomies.map(({ name, label }) => (
+          <option key={name} value={name}>
+            {label}
+          </option>
+        ))}
+      </SelectInput>
     </Field>
   );
 }
@@ -197,6 +217,15 @@ export default function FieldSettings({ field, onChange, locked, disabled, error
               <option value="layout">Layouts</option>
             </SelectInput>
           </Field>
+        )}
+
+        {def.type === 'terms' && !locked && (
+          <TaxonomySelect
+            id={`${inputId}-taxonomy`}
+            value={def.taxonomy}
+            disabled={saved}
+            onChange={(taxonomy) => set({ taxonomy })}
+          />
         )}
 
         {def.type === 'composition' ? (
