@@ -25,7 +25,7 @@ Visitors see these changes once the page is approved.
 
 ## Changing the order
 
-Drag a page up or down by its handle in the page tree, or use "Move up" and "Move down" in the "..." menu next to "Approve".
+Drag a page up or down by its handle in the page tree.
 **Visitors see the new order right away**, so only people who can approve pages can change it.
 
 This only changes the order of pages below the same page.

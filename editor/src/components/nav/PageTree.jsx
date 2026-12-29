@@ -16,8 +16,8 @@ function SortableItem({ item, index, dropEdge, children }) {
     index,
     plugins: pinnedPlugins,
   });
-  // Not a tab stop, because it would double those of the whole tree. By
-  // keyboard, a page moves from its own screen (EntryActions).
+  // Not a tab stop, because it would double those of the whole tree. So by
+  // keyboard, only links can be moved for now, from their own screen.
   const handle = (
     <button
       type="button"

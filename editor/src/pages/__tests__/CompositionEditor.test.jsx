@@ -146,24 +146,18 @@ vi.mock('@/hooks/useApi', () => ({ useApi: () => api }));
 
 const auth = { user: { id: 'u1', role: 'admin' }, login: vi.fn(), logout: vi.fn() };
 
-function PageWithPreview({ part, pageMap = {}, onReorder }) {
+function PageWithPreview({ part, pageMap = {} }) {
   return (
-    <CompositionEditor
-      kind="page"
-      part={part}
-      pageMap={pageMap}
-      onReorder={onReorder}
-      preview={usePreviewPanel()}
-    />
+    <CompositionEditor kind="page" part={part} pageMap={pageMap} preview={usePreviewPanel()} />
   );
 }
 
 let router;
-function renderHome({ at = '/pages/pg_home', pageMap, onReorder } = {}) {
+function renderHome({ at = '/pages/pg_home', pageMap } = {}) {
   // A data router, like App.jsx: the unsaved-changes guard needs one.
   router = createMemoryRouter(
     [
-      { path: '/pages/:id', element: <PageWithPreview pageMap={pageMap} onReorder={onReorder} /> },
+      { path: '/pages/:id', element: <PageWithPreview pageMap={pageMap} /> },
       { path: '/pages/:id/sidebar', element: <PageWithPreview part="sidebar" pageMap={pageMap} /> },
     ],
     { initialEntries: [at] },
@@ -694,8 +688,6 @@ describe('a page in the section navigation', () => {
 });
 
 describe('the menu with more options', () => {
-  const sibling = (id) => ({ id, parent_id: null, entry_type: 'page', children: [], fields: {} });
-  const pageMap = { pg_home: sibling('pg_home'), pg_other: sibling('pg_other') };
   // Its own buttons only: block cards have a "Delete" too.
   const labels = () => {
     const menu = screen.getByRole('button', { name: 'More options' }).parentElement;
@@ -711,28 +703,18 @@ describe('the menu with more options', () => {
     auth.user.role = 'admin';
   });
 
-  it('moves the page and stays open', async () => {
-    const onReorder = vi.fn();
-    renderHome({ pageMap, onReorder });
+  it('offers each role only what it may do, and viewers nothing', async () => {
+    const admin = renderHome();
     await open();
-    expect(labels()).toHaveLength(4);
-    const up = screen.getByRole('button', { name: 'Move up' });
-    expect(up.getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(up);
-    expect(onReorder).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Move down' }));
-    expect(onReorder).toHaveBeenCalledWith(['pg_other', 'pg_home']);
-    expect(labels()).toHaveLength(4);
-  });
-
-  it('offers contributors only what they may do, and viewers nothing', async () => {
+    expect(labels()).toEqual(['Add link below this page', 'Delete']);
+    admin.unmount();
     auth.user.role = 'contributor';
-    const { unmount } = renderHome({ pageMap, onReorder: vi.fn() });
+    const contributor = renderHome();
     await open();
     expect(labels()).toEqual(['Add link below this page']);
-    unmount();
+    contributor.unmount();
     auth.user.role = 'viewer';
-    renderHome({ pageMap, onReorder: vi.fn() });
+    renderHome();
     await screen.findByRole('button', { name: 'Page settings' });
     expect(screen.queryByRole('button', { name: 'More options' })).toBeNull();
   });

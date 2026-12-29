@@ -23,7 +23,7 @@ import LayoutCanvas from '@/components/LayoutCanvas';
 import EntryActions from '@/components/EntryActions';
 import PreviewPanel from '@/components/preview/PreviewPanel';
 import Breadcrumb from '@/components/nav/Breadcrumb';
-import { countBelow, getPagePath, getSiblings } from '@/hooks/usePageTree';
+import { countBelow, getPagePath } from '@/hooks/usePageTree';
 import { BooleanField } from '@/components/fields/BooleanField';
 import { Field } from '@/components/fields/Field';
 import { SelectInput } from '@/components/fields/SelectInput';
@@ -56,13 +56,12 @@ const EDITOR_CONFIG = {
  * Props: kind ('page' | 'layout'), onChanged (refresh the owning list).
  * Page-only: part ('body' | 'sidebar'; a page's sidebar has its own screen, but
  * is saved and approved as part of the page), pageMap (the tree, for the breadcrumb and URL), preview (from usePreviewPanel; omit
- * for no side-by-side preview), onReorder and orderCount (from usePageTree).
+ * for no side-by-side preview), orderCount (from usePageTree).
  */
 export default function CompositionEditor({
   kind,
   part = 'body',
   onChanged,
-  onReorder,
   orderCount,
   pageMap = {},
   preview,
@@ -329,8 +328,6 @@ export default function CompositionEditor({
         onApprove={isApprover && !isSidebar ? handleApprove : undefined}
         approving={approving}
         approveError={approveError}
-        siblings={kind === 'page' ? getSiblings(id, pageMap) : undefined}
-        onReorder={isApprover && !isSidebar ? onReorder : undefined}
         onAddLink={kind === 'page' && canEdit && !isSidebar ? handleAddLink : undefined}
         onDelete={isSidebar ? undefined : onDelete}
       />

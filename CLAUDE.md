@@ -375,7 +375,8 @@ Storage is unchanged: `body` is still a list of block entries.
   The path and "Page settings" sit under the title (`PageDetails`); the blocks the layout adds are shared between pages, so they are edited on the layout.
 - **"Page settings" holds the layout, the sidebar (`SidebarSettings`) and the section navigation (`NavigationSettings`).**
   Only "Not in navigation" shows outside of it, worked out by `utils/navigation.js`, which must agree with `buildSectionMenu` on the server.
-- **Moving a page and adding a link are in the ⋯ menu** (`EntryActions`), which shows each role only what it may do.
+- **Adding a link is in the ⋯ menu** (`EntryActions`), which shows each role only what it may do.
+- **Pages are ordered only by dragging them in the page tree**; links also have Move buttons on their own screen (`MoveButtons`).
 - **The blank-line hint follows the cursor, as in Notion.**
   Blank lines elsewhere stay empty, even next to blocks; only empty headings and leads are always named (`StyleHints`).
   Tiptap's `showOnlyCurrent: false` would put the hint on every blank line.
