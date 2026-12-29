@@ -36,12 +36,13 @@ export function assertParent(parentId, collection) {
 
 /** The ids of a page and all pages below it, with its stories and people. */
 export function pagesFrom(pageId) {
+  // The + is there for the same reason as in recomputeDescendantPaths.
   return all(
     `WITH RECURSIVE tree(id) AS (
        SELECT ?
        UNION
        SELECT entries.id FROM entries JOIN tree ON entries.parent_id = tree.id
-       WHERE entry_type = 'page' AND deleted_at IS NULL)
+       WHERE +entry_type = 'page' AND deleted_at IS NULL)
      SELECT id FROM tree`,
     [pageId],
   ).map(({ id }) => id);

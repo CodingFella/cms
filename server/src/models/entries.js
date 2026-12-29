@@ -545,20 +545,23 @@ export const approveEntry = transaction((entryOrId) => {
 });
 
 /**
- * Recomputes all child paths when parent is modified
+ * Recomputes the paths of all pages below one whose own path has changed.
+ * One statement, because a section can have thousands.
  * @param {string} pageId
  */
 export function recomputeDescendantPaths(pageId) {
-  const children = all(
-    "SELECT * FROM entries WHERE parent_id = ? AND entry_type = 'page' AND deleted_at IS NULL",
-    [pageId],
+  // The + keeps SQLite from going through all pages for each one, by their type.
+  run(
+    `WITH RECURSIVE below(id, path) AS (
+       SELECT id, path FROM entries WHERE id = ?
+       UNION ALL
+       SELECT entries.id, below.path || '/' || entries.slug
+       FROM below JOIN entries ON entries.parent_id = below.id
+       WHERE +entries.entry_type = 'page' AND entries.deleted_at IS NULL)
+     UPDATE entries SET path = below.path FROM below
+     WHERE entries.id = below.id AND below.id != ?`,
+    [pageId, pageId],
   );
-  for (const child of children) {
-    const parsed = getEntry(child.id);
-    const newPath = computePath(parsed);
-    run('UPDATE entries SET path = ? WHERE id = ?', [newPath, child.id]);
-    recomputeDescendantPaths(child.id); // recurse
-  }
 }
 
 /**
