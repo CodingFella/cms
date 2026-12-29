@@ -3,6 +3,7 @@
 // schema and template; writer.js adds the ones that need files or the database.
 
 import Handlebars from 'handlebars';
+import { getTaxonomy } from '../taxonomies.js';
 
 /** Field types the editor has a control for and can configure. */
 const FIELD_TYPES = [
@@ -16,8 +17,12 @@ const FIELD_TYPES = [
   'date',
   'image',
   'reference',
+  'terms',
   'list',
 ];
+
+// Fields that an item of a list can't have.
+const NOT_IN_LISTS = ['list', 'terms'];
 
 const HEADING_LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 
@@ -170,6 +175,9 @@ function settingsError(def, hasTypeNamed) {
     }
     case 'reference':
       return hasTypeNamed(def.to) ? null : 'Choose what it links to';
+    case 'terms':
+      if (!getTaxonomy(def.taxonomy)) return 'Choose a taxonomy';
+      return rangeError(def, 'minItems', 'maxItems', isWhole, 'terms');
     case 'list':
       return rangeError(def, 'minItems', 'maxItems', isWhole, 'items');
     default:
@@ -208,7 +216,7 @@ export function checkFields(next, saved, errors, hasTypeNamed, path = 'fields') 
         errors[at] = keyError;
         continue;
       }
-      if (!FIELD_TYPES.includes(def.type) || (inList && def.type === 'list')) {
+      if (!FIELD_TYPES.includes(def.type) || (inList && NOT_IN_LISTS.includes(def.type))) {
         errors[at] = `Unsupported field type: ${def.type}`;
         continue;
       }

@@ -139,6 +139,17 @@ function validateField(fieldName, fieldDef, value, errors) {
       break;
     }
 
+    case 'terms': {
+      if (!Array.isArray(value) || !value.every((id) => typeof id === 'string')) {
+        errors[fieldName] = 'Must be a list of terms';
+      } else if (fieldDef.required && value.length === 0) {
+        errors[fieldName] = 'Required field is missing';
+      } else if (fieldDef.maxItems && value.length > fieldDef.maxItems) {
+        errors[fieldName] = `Must have at most ${plural(fieldDef.maxItems, 'term')}`;
+      }
+      break;
+    }
+
     case 'image': {
       if (typeof value !== 'string') {
         errors[fieldName] = 'Must be an image from the media library';

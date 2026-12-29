@@ -1,0 +1,30 @@
+{
+  "topics": {
+    "label": "Topics",
+    "singular": "Topic",
+    "description": "What a story or person is about.",
+    "hierarchical": true,
+    "addRole": "editor"
+  },
+  "departments": {
+    "label": "Departments",
+    "singular": "Department",
+    "description": "The school, department or office it belongs to.",
+    "hierarchical": true,
+    "addRole": "editor"
+  },
+  "groups": {
+    "label": "Groups",
+    "singular": "Group",
+    "description": "What someone is here, such as faculty or staff.",
+    "hierarchical": false,
+    "addRole": "editor"
+  },
+  "tags": {
+    "label": "Tags",
+    "singular": "Tag",
+    "description": "Free keywords, for lists that no topic fits.",
+    "hierarchical": false,
+    "addRole": "contributor"
+  }
+}

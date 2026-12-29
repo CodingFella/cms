@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import authRoutes from './api/auth.js';
 import editorRoutes from './api/editor.js';
 import mediaRoutes from './api/media.js';
+import termRoutes from './api/terms.js';
 import typeRoutes from './api/types.js';
 import createPreviewRouter from './api/preview.js';
 import createPublicRouter from './api/public.js';
@@ -47,6 +48,7 @@ export function createApp(siteConfig) {
   );
   app.use('/auth', authRoutes);
   app.use('/editor/types', requireAuth, typeRoutes);
+  app.use('/editor/terms', requireAuth, termRoutes);
   app.use('/editor/media', requireAuth, mediaRoutes);
   app.use('/editor', requireAuth, editorRoutes);
   app.use('/preview', requireAuth, createPreviewRouter(siteConfig));

@@ -5,6 +5,7 @@ import slugify from 'slugify';
 import { get, all, run, generateId, transaction } from '../db/index.js';
 import { getType, getTypeById } from '../types/registry.js';
 import { computePath, LiveUrlError, publishUrl } from './pages.js';
+import { indexTerms, keepKnownTerms } from './terms.js';
 import { assertParent, pagesFrom } from './tree.js';
 import { validateFields, ValidationError } from '../validation.js';
 import { sanitizeFields } from '../sanitize.js';
@@ -177,6 +178,7 @@ export const createEntry = transaction(
     if (!type) throw new Error(`Unknown content type: ${contentType}`);
 
     fields = sanitizeFields(type.schema, { ...defaultFields(type.schema), ...fields });
+    fields = keepKnownTerms(type.schema, fields);
 
     if (validate) {
       const { valid, errors } = validateFields(type.schema, fields);
@@ -241,6 +243,7 @@ export const createEntry = transaction(
      VALUES (?, ?, ?, ?)`,
       [generateId('rev'), id, fieldsJson, now],
     );
+    indexTerms(id);
 
     return {
       id,
@@ -335,7 +338,7 @@ export const updateEntry = transaction((id, { fields, slug }) => {
 
   if (!fields) throw new Error('updateEntry requires fields');
 
-  fields = sanitizeFields(type.schema, fields);
+  fields = keepKnownTerms(type.schema, sanitizeFields(type.schema, fields));
 
   const { valid, errors } = validateFields(type.schema, fields);
   if (!valid) throw new ValidationError(errors);
@@ -393,6 +396,7 @@ export const updateEntry = transaction((id, { fields, slug }) => {
      VALUES (?, ?, ?, ?)`,
     [generateId('rev'), id, fieldsJson, now],
   );
+  indexTerms(id);
 
   return getEntry(id);
 });
@@ -489,6 +493,7 @@ export const approveEntry = transaction((entryOrId) => {
     [latestRevision.id, now, now, id],
   );
   if (result.changes === 0) return null;
+  indexTerms(id);
 
   const entry = getEntry(id);
   if (entry.entry_type === 'page') publishUrl(id);
