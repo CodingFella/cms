@@ -4,7 +4,8 @@
 import slugify from 'slugify';
 import { get, all, run, generateId, transaction } from '../db/index.js';
 import { getType, getTypeById } from '../types/registry.js';
-import { computePath, publishUrl } from './pages.js';
+import { computePath, LiveUrlError, publishUrl } from './pages.js';
+import { assertParent, pagesFrom } from './tree.js';
 import { validateFields, ValidationError } from '../validation.js';
 import { sanitizeFields } from '../sanitize.js';
 
@@ -203,6 +204,7 @@ export const createEntry = transaction(
     let position = 0;
     if (isInTree(entryType)) {
       parentId = fields.parent || null;
+      assertParent(parentId);
       position = lastPosition(parentId);
     }
     if (isPage) {
@@ -361,7 +363,10 @@ export const updateEntry = transaction((id, { fields, slug }) => {
   let { parent_id: parentId, position } = existing;
   if (isInTree(existing.entry_type) && fields?.parent !== undefined) {
     parentId = fields.parent || null;
-    if (parentId !== existing.parent_id) position = lastPosition(parentId);
+    if (parentId !== existing.parent_id) {
+      assertParent(parentId);
+      position = lastPosition(parentId);
+    }
   }
 
   // Keep the column deleteEntry checks in step with the page's layout
@@ -391,9 +396,11 @@ export const updateEntry = transaction((id, { fields, slug }) => {
 });
 
 /**
- * Soft-delete an entry and cascading down any child pages it may have.
+ * Soft-delete an entry. A page goes with all pages below it, and with their
+ * blocks and links.
  * @param {string} id - Entry ID to delete
  * @returns {boolean} True if the entry was found and deleted
+ * @throws {LiveUrlError} If a page that is moving away is still live below it
  */
 export const deleteEntry = transaction((id) => {
   const existing = getEntry(id);
@@ -414,6 +421,22 @@ export const deleteEntry = transaction((id) => {
     }
   }
 
+  // As JSON, because a list of ids can be longer than SQLite allows parameters
+  const ids = JSON.stringify(existing.entry_type === 'page' ? pagesFrom(id) : []);
+  const staying = get(
+    `SELECT id FROM entries
+     WHERE entry_type = 'page' AND deleted_at IS NULL AND approved_revision_id IS NOT NULL
+       AND live_parent_id IN (SELECT value FROM json_each(?))
+       AND id NOT IN (SELECT value FROM json_each(?))`,
+    [ids, ids],
+  );
+  if (staying) {
+    const { fields, live_path: livePath } = getEntry(staying.id);
+    throw new LiveUrlError(
+      `"${fields.title}" is moving away, but is still live at ${livePath}. Approve that page first.`,
+    );
+  }
+
   const now = new Date().toISOString();
 
   const result = run(
@@ -422,12 +445,14 @@ export const deleteEntry = transaction((id) => {
   );
   if (result.changes === 0) return false;
 
-  // Pages: cascade soft-delete to the blocks and links belonging to this page
   if (existing.entry_type === 'page') {
     run(
       `UPDATE entries SET deleted_at = ?
-       WHERE parent_id = ? AND entry_type IN ('block', 'container', 'link') AND deleted_at IS NULL`,
-      [now, id],
+       WHERE deleted_at IS NULL
+         AND (id IN (SELECT value FROM json_each(?))
+           OR (entry_type IN ('block', 'container', 'link')
+             AND parent_id IN (SELECT value FROM json_each(?))))`,
+      [now, ids, ids],
     );
   }
 

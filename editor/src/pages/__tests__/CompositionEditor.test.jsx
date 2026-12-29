@@ -559,6 +559,30 @@ describe('the sidebar of a page', () => {
   });
 });
 
+describe('deleting a page', () => {
+  it('says how many pages go with it, and tells the server', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    const child = { entry_type: 'page', children: [] };
+    const pageMap = {
+      pg_home: { id: 'pg_home', children: [{ ...child, children: [child] }, { entry_type: 'link' }] },
+    };
+    renderHome({ pageMap });
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }));
+    api.mockImplementationOnce(async () => {
+      throw new Error('Refused');
+    });
+    await act(async () => fireEvent.click(screen.getByText('Delete')));
+    expect(confirm.mock.calls[0][0]).toContain('Delete "Home" and the 2 pages below it?');
+    expect(api).toHaveBeenLastCalledWith('/editor/entries/page/pg_home?pagesBelow=2', {
+      method: 'DELETE',
+    });
+    expect(alert).toHaveBeenCalledWith('Refused');
+    confirm.mockRestore();
+    alert.mockRestore();
+  });
+});
+
 describe('the menu settings of a page', () => {
   const pressSwitch = async (name) => {
     const toggle = screen.getByRole('switch', { name });

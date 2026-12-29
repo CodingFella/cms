@@ -13,6 +13,7 @@ import {
   getEntryByPath,
   listEntries,
   approveEntry,
+  deleteEntry,
 } from '../entries.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -252,6 +253,21 @@ describe('URLs of published pages', () => {
     expect(liveAt('/taken')).toBe(next.id);
   });
 
+  it('can end the same in different places, but not below the same page', () => {
+    const [law, arts] = [publish('Slug Law'), publish('Slug Arts')];
+    const lawContact = publish('Contact Us', law);
+    const artsContact = publish('Contact Us', arts);
+    const topContact = publish('Contact Us');
+    expect(liveAt('/slug-law/contact-us')).toBe(lawContact.id);
+    expect(liveAt('/slug-arts/contact-us')).toBe(artsContact.id);
+    expect(liveAt('/contact-us')).toBe(topContact.id);
+
+    expect(() => add('Contact Us', law)).toThrow(/UNIQUE/);
+    expect(() => add('Contact Us')).toThrow(/UNIQUE/);
+    expect(() => edit(artsContact, { parent: law.id })).toThrow(/UNIQUE/);
+    expect(getEntry(artsContact.id).path).toBe('/slug-arts/contact-us');
+  });
+
   it('refuse half of a swap that would put two pages inside each other', () => {
     const outer = publish('Swap Outer');
     const inner = publish('Swap Inner', outer);
@@ -261,5 +277,53 @@ describe('URLs of published pages', () => {
     approveEntry(inner.id);
     approveEntry(outer.id);
     expect(liveAt('/swap-inner/swap-outer')).toBe(outer.id);
+  });
+});
+
+describe('Deleting a page', () => {
+  const add = (title, parent) =>
+    approveEntry(
+      createEntry({ contentType: 'page', fields: { title, ...(parent && { parent: parent.id }) } }).id,
+    );
+  const move = (page, parent) =>
+    updateEntry(page.id, { fields: { ...getEntry(page.id).fields, parent: parent.id } });
+
+  it('takes along all pages below it, with their blocks and links, and nothing else', () => {
+    const top = add('Del Top');
+    const middle = add('Del Middle', top);
+    const leaf = add('Del Leaf', middle);
+    const block = createEntry({
+      contentType: 'rich-text-section',
+      fields: { body: '<p>Hi</p>' },
+      parentId: leaf.id,
+    });
+    const link = createEntry({
+      contentType: 'link',
+      fields: { label: 'Link', url: '/', parent: middle.id },
+    });
+    const other = add('Del Other');
+
+    expect(deleteEntry(top.id)).toBe(true);
+    for (const { id } of [top, middle, leaf, block, link]) expect(getEntry(id)).toBeNull();
+    expect(getEntryByPath('/del-top/del-middle/del-leaf')).toBeNull();
+    expect(getEntryByPath('/del-other').id).toBe(other.id);
+  });
+
+  it('waits for a page that is moving away but still live below it', () => {
+    const [from, to] = [add('Del From'), add('Del To')];
+    const page = add('Del Mover', from);
+    move(page, to);
+    expect(() => deleteEntry(from.id)).toThrow('still live at /del-from/del-mover');
+    expect(getEntry(from.id)).not.toBeNull();
+    approveEntry(page.id);
+    expect(deleteEntry(from.id)).toBe(true);
+    expect(getEntryByPath('/del-to/del-mover').id).toBe(page.id);
+  });
+
+  it('leaves no way to put a page below it', () => {
+    const [gone, page] = [add('Del Gone'), add('Del Late')];
+    deleteEntry(gone.id);
+    expect(() => add('Del New', gone)).toThrow(/was deleted/);
+    expect(() => move(page, gone)).toThrow(/was deleted/);
   });
 });

@@ -99,6 +99,19 @@ describe('placement', () => {
     expect(own).not.toContain('Shared link');
   });
 
+  it('leaves only the home page of the site out of the breadcrumbs', () => {
+    const home = makePage('Home', []);
+    const section = makePage('Housing', [], { parent: home, side: [sidebar('S')] });
+    const inner = makePage('Home', [], { parent: section });
+    makePage('Rooms', [], { parent: inner });
+    expect(crumbs(live('/home/housing/home/rooms'))).toEqual([
+      '<a href="/">Home</a>',
+      '<a href="/home/housing">Housing</a>',
+      '<a href="/home/housing/home">Home</a>',
+      'Rooms',
+    ]);
+  });
+
   it('hides a sidebar that is off, and keeps its content', () => {
     const page = makePage('Switched', [text('Words')], { side: [sidebar('Kept')] });
     const turn = (hasSidebar) => {

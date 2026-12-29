@@ -5,8 +5,8 @@ import { useApi } from '@/hooks/useApi';
 
 /**
  * Delete an entry after a confirmation prompt.
- * The server soft-deletes; page deletes cascade to owned blocks, and layout
- * deletes are refused (409) while pages still reference them.
+ * The server soft-deletes. A page goes with its blocks and all pages below it,
+ * and layout deletes are refused (409) while pages still reference them.
  *
  * @param {string} type - Content type name (e.g. 'page', 'layout')
  * @param {string} id - Entry ID
@@ -16,13 +16,18 @@ export function useDeleteEntry(type, id, onDeleted) {
   const api = useApi();
   const [deleting, setDeleting] = useState(false);
 
-  async function deleteEntry(label) {
+  /** @param {number} [pagesBelow] - The server refuses if there are others */
+  async function deleteEntry(label, pagesBelow = 0) {
+    const below = pagesBelow
+      ? ` and the ${pagesBelow === 1 ? 'page' : `${pagesBelow} pages`} below it`
+      : '';
     // ponytail: native confirm/alert; swap for a modal + toast when a design exists
-    if (!window.confirm(`Delete "${label}"? This can't be undone here.`)) return;
+    if (!window.confirm(`Delete "${label}"${below}? This can't be undone here.`)) return;
 
     setDeleting(true);
     try {
-      await api(`/editor/entries/${type}/${id}`, { method: 'DELETE' });
+      const query = pagesBelow ? `?pagesBelow=${pagesBelow}` : '';
+      await api(`/editor/entries/${type}/${id}${query}`, { method: 'DELETE' });
       onDeleted?.();
     } catch (err) {
       window.alert(err.message);

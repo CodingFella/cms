@@ -156,7 +156,7 @@ export default function CompositionEditor({
   });
   // EntryActions hides the menu when onDelete is undefined
   const onDelete = isApprover
-    ? () => deleteEntry(entry?.fields?.[cfg.titleField] || cfg.placeholder)
+    ? () => deleteEntry(entry?.fields?.[cfg.titleField] || cfg.placeholder, countBelow(pageMap[id]))
     : undefined;
 
   // Save a partial set of fields merged onto the rest. True if that worked.

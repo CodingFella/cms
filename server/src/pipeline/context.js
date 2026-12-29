@@ -4,8 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getType } from '../types/registry.js';
-import { getEntry, listEntries } from '../models/entries.js';
-import { get } from '../db/index.js';
+import { getDraftByPath, getEntry, getEntryByPath, listEntries } from '../models/entries.js';
 import { runDriver } from './driver.js';
 
 /**
@@ -27,7 +26,7 @@ import { runDriver } from './driver.js';
  * @property {string} mode - 'live' | 'preview'
  * @property {Set<string>} [components] - Types rendered so far that have a
  *   component.js; set by renderPage
- * @property {(type: string, idOrSlug: string) => Object|null} loadEntry
+ * @property {(type: string, idOrPath: string) => Object|null} loadEntry
  * @property {(type: string, options?: { status?: string, limit?: number, offset?: number }) => Object[]} loadEntries
  */
 
@@ -56,17 +55,13 @@ export function buildContext(entry, siteConfig, mode) {
     mode,
 
     // TODO: refine loadEntry and loadEntries as more content types come along
-    loadEntry(type, idOrSlug) {
+    loadEntry(type, idOrPath) {
       const typeInfo = getType(type);
       if (!typeInfo) return null;
-      // Try by ID first, then by slug (for pages)
-      let entry = getEntry(idOrSlug);
+      // By ID, or for pages by path. Pages in different places can share a slug.
+      let entry = getEntry(idOrPath);
       if (!entry && typeInfo.entryType === 'page') {
-        entry = get(
-          'SELECT * FROM entries WHERE content_type_id = ? AND slug = ? AND deleted_at IS NULL',
-          [typeInfo.id, idOrSlug],
-        );
-        if (entry) entry = getEntry(entry.id);
+        entry = mode === 'live' ? getEntryByPath(idOrPath) : getDraftByPath(idOrPath);
       }
       if (!entry) return null;
       return runDriver(type, entry, buildContext(entry, siteConfig, mode));

@@ -225,6 +225,14 @@ describe('POST /editor/entries/:type/:id/approve', () => {
     expect(approval.json.error).toContain('still live at /url-owner');
   });
 
+  it('409s when a page in the same place has the URL', async () => {
+    const add = (title) => api('POST', '/editor/entries/page', { fields: { title } });
+    await add('Same Place');
+    const { status, json } = await add('Same Place');
+    expect(status).toBe(409);
+    expect(json.error).toBe('Another page in the same place already has that URL');
+  });
+
   it('404s for an unknown entry', async () => {
     const { status } = await api('POST', '/editor/entries/page/nope/approve');
     expect(status).toBe(404);
@@ -524,6 +532,23 @@ describe('role enforcement on /editor', () => {
 // ===========================================================================
 
 describe('DELETE /editor/entries/:type/:id', () => {
+  it('deletes the pages below a page only if the user knew how many', async () => {
+    const add = async (title, parent) =>
+      (await api('POST', '/editor/entries/page', { fields: { title, parent } })).json.data;
+    const top = await add('Delete Tree');
+    const child = await add('Delete Child', top.id);
+    await add('Delete Grandchild', child.id);
+    const url = `/editor/entries/page/${top.id}`;
+
+    for (const query of ['', '?pagesBelow=1']) {
+      const refused = await api('DELETE', url + query);
+      expect(refused.status).toBe(409);
+      expect(refused.json.error).toContain('There are 2 pages below this one');
+    }
+    expect((await api('DELETE', `${url}?pagesBelow=2`)).status).toBe(204);
+    expect((await api('GET', `/editor/entries/page/${child.id}`)).status).toBe(404);
+  });
+
   it('refuses to delete a layout still referenced by a page (409)', async () => {
     const { json: layout } = await api('POST', '/editor/entries/layout', {
       fields: { name: 'Delete Test Layout' },

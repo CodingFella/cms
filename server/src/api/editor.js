@@ -12,7 +12,7 @@ import {
   deleteEntry,
   isPublishable,
 } from '../models/entries.js';
-import { listTree, reorderTree } from '../models/tree.js';
+import { listTree, pagesFrom, reorderTree } from '../models/tree.js';
 
 const router = Router();
 
@@ -38,9 +38,10 @@ function sendModelError(res, err) {
     return res.status(404).json({ error: err.message });
   }
   if (err.message.includes('UNIQUE constraint failed')) {
-    return res
-      .status(409)
-      .json({ error: 'That name is already used by another page or layout' });
+    const error = err.message.includes('idx_pages_unique_slug')
+      ? 'Another page in the same place already has that URL'
+      : 'That name is already used by another layout';
+    return res.status(409).json({ error });
   }
   if (err.name === 'LiveUrlError' || err.name === 'TreeChangedError') {
     return res.status(409).json({ error: err.message });
@@ -164,6 +165,8 @@ router.post('/entries/:contentType/:id/approve', canApprove, (req, res) => {
 // DELETE /editor/entries/:contentType/:id — soft delete.
 // Deleting a block is part of draft editing (contributor+); deleting a page
 // or layout changes site structure and stays editor+.
+// A page takes all pages below it along. The request says how many the user was
+// told about (?pagesBelow=3), so that none go without a warning.
 router.delete('/entries/:contentType/:id', canEdit, (req, res) => {
   try {
     const entry = getEntry(req.params.id);
@@ -178,6 +181,16 @@ router.delete('/entries/:contentType/:id', canEdit, (req, res) => {
       !APPROVER_ROLES.includes(req.user.role)
     ) {
       return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+
+    if (entry.entry_type === 'page') {
+      const pagesBelow = pagesFrom(entry.id).length - 1;
+      if (pagesBelow !== Number(req.query.pagesBelow || 0)) {
+        const count = pagesBelow === 1 ? 'There is 1 page' : `There are ${pagesBelow} pages`;
+        return res.status(409).json({
+          error: `${count} below this one, which would be deleted too. Reload and try again.`,
+        });
+      }
     }
 
     const deleted = deleteEntry(req.params.id);

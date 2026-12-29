@@ -96,14 +96,14 @@ describe('Context loaders', () => {
     expect(result.headline).toBe('Findable Hero');
   });
 
-  it('loadEntry fetches a page by slug', () => {
+  it('loadEntry fetches a page by path', () => {
     const page = createEntry({
       contentType: 'page',
       fields: { title: 'Context Slug Test' },
     });
 
     const context = buildContext(page, siteConfig);
-    const result = context.loadEntry('page', 'context-slug-test');
+    const result = context.loadEntry('page', '/context-slug-test');
 
     expect(result).not.toBeNull();
   });

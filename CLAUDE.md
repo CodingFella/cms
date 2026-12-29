@@ -297,6 +297,11 @@ Don't show one on blocks; the approve route also refuses a block on its own.
 - **`slug`, `path` and `parent_id` are the draft; `live_slug`, `live_path` and `live_parent_id` are what visitors get.**
   `publishUrl` (`models/pages.js`) copies them over on approval and moves the live pages below.
   Look up public pages by `live_path`; `asLive` puts the live values in the usual fields.
+- **A slug is unique among the pages below the same page**, not across the site: `/law/contact` and `/engineering/contact` can both exist.
+  So never look up a page by its slug alone; use its ID or path.
+- **Deleting a page deletes all pages below it** (`pagesFrom`), live ones too, with their blocks and links.
+  The request says how many the user was warned about (`?pagesBelow=3`), and the server answers 409 if there are others.
+  It also answers 409 while a page that waits to move away is still live below.
 - **Approving fails with a 409 (`LiveUrlError`) while another page is still live at the new URL**, and nothing is published.
 - **There are no redirects yet**: after approval the old URL is a 404.
 

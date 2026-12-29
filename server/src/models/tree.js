@@ -11,6 +11,26 @@ export class TreeChangedError extends Error {
   name = 'TreeChangedError';
 }
 
+/** @throws {TreeChangedError} If the page to put something below is gone */
+export function assertParent(parentId) {
+  if (parentId && !getEntry(parentId)) {
+    throw new TreeChangedError('The page above this one was deleted. Reload and try again.');
+  }
+}
+
+/** The ids of a page and all pages below it, as in the editor's tree. */
+export function pagesFrom(pageId) {
+  return all(
+    `WITH RECURSIVE tree(id) AS (
+       SELECT ?
+       UNION
+       SELECT entries.id FROM entries JOIN tree ON entries.parent_id = tree.id
+       WHERE entry_type = 'page' AND deleted_at IS NULL)
+     SELECT id FROM tree`,
+    [pageId],
+  ).map(({ id }) => id);
+}
+
 /** @returns {import('./entries.js').Entry[]} Every page and link, in order */
 export function listTree() {
   return all(

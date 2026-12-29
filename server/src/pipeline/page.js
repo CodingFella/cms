@@ -20,8 +20,8 @@ const renderScripts = (components) =>
 /** Home > pages above > this page. */
 function renderBreadcrumbs(page, above) {
   const links = [{ path: '/', title: 'Home' }];
-  for (const { path, slug, fields } of above.toReversed()) {
-    if (slug !== 'home') links.push({ path, title: fields.title });
+  for (const { path, fields } of above.toReversed()) {
+    if (path !== '/home') links.push({ path, title: fields.title });
   }
   const items = links.map(({ path, title }) => `<li><a href="${esc(path)}">${esc(title)}</a></li>`);
   items.push(`<li aria-current="page">${esc(page.fields.title)}</li>`);
