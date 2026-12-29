@@ -81,6 +81,9 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **Editor UI colors are neutral tokens** in `editor/src/theme.css` (`ink`, `line`, `panel`, `warning`, `danger`), modelled on Payload CMS.
   Brand colors stay out of the chrome, except `sky` for drag and selection.
   Build controls from `Field`, `inputClass`/`controlClass` (`fields/styles.js`), `SelectInput`, `Button` and `AddButton`.
+- **`setAll: true` on an enum inside a list** adds a control above the list that changes every item, after a warning (`SetAllField`).
+  Nothing is stored for it, only each item's own value; the field needs a `default` for items that have none.
+- **Ask with `ConfirmDialog`** when a warning needs details; `window.confirm` is fine for one line.
 - **Entry labels are derived, not stored.** Only documents (`page`, `layout`)
   have a real title/name field — it's content: it seeds the slug, the URL, the
   page tree, and `<title>`. Blocks store NO internal label field; their schema
@@ -290,8 +293,8 @@ A type's `placement` in its `schema.json` says where the live page puts its bloc
 The editor shows them in the order of the body.
 
 - **`"banner"` (hero): full width at the top**, but only as the first blocks of the body.
-- **`"side"` (sidebar): in a column beside the rest**, wherever it is in the body.
-- **Pages without a sidebar show the one of the nearest page above them**, so a section's links are edited once.
+- **`"side"` (sidebar, side card): in a column beside the rest**, wherever it is in the body.
+- **Pages without side blocks show those of the nearest page above them**, so a section's links are edited once.
   Live pages use the approved sidebar of a published page only.
 - **A page with a side column also gets breadcrumbs**, built from the pages above it.
   Other pages don't, so there is no setting for it.

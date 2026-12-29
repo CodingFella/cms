@@ -6,6 +6,7 @@ import AddButton from '@/components/AddButton';
 import { ChevronDown, ChevronRight, TrashIcon } from '@/components/icons';
 import { nestedErrors } from '@/utils/fieldErrors';
 import { Field } from './Field';
+import { SetAllField } from './SetAllField';
 
 // Derive a row title from the item's first text-like sub-field, else "Item N".
 function itemTitle(item, itemFields, index) {
@@ -24,8 +25,11 @@ function itemTitle(item, itemFields, index) {
   return `Item ${index + 1}`;
 }
 
+/** An item's option for a `setAll` field. Items from before the field have none. */
+const optionOf = (item, fieldName, fieldSchema) => item[fieldName] || fieldSchema.default;
+
 /** One item: a row with its title, and its fields below while it is open. */
-function ItemRow({ name, title, item, itemFields, errors, open, onToggle, onChange, onRemove }) {
+function ItemRow({ name, title, note, item, itemFields, errors, open, onToggle, onChange, onRemove }) {
   const [firstError] = Object.entries(errors);
 
   return (
@@ -46,6 +50,9 @@ function ItemRow({ name, title, item, itemFields, errors, open, onToggle, onChan
           <span className="max-w-1/2 shrink-0 truncate text-xs text-danger-ink">
             {itemFields[firstError[0]]?.label || firstError[0]}: {firstError[1]}
           </span>
+        )}
+        {note && !open && !firstError && (
+          <span className="shrink-0 text-xs text-ink-muted">{note}</span>
         )}
         <div className="-mr-2 flex shrink-0 items-center text-ink-muted">
           {onRemove && (
@@ -75,7 +82,11 @@ function ItemRow({ name, title, item, itemFields, errors, open, onToggle, onChan
               key={fieldName}
               name={`${name}-${fieldName}`}
               schema={fieldSchema}
-              value={item[fieldName] ?? ''}
+              value={
+                fieldSchema.setAll
+                  ? optionOf(item, fieldName, fieldSchema)
+                  : (item[fieldName] ?? '')
+              }
               onChange={(val) => onChange(fieldName, val)}
               error={errors[fieldName]}
             />
@@ -98,6 +109,9 @@ function ItemRow({ name, title, item, itemFields, errors, open, onToggle, onChan
  *   { type: 'list', label, minItems, maxItems,
  *     of: { type: 'object', fields: { heading: {...}, body: {...} } } }
  *
+ * An enum in the items with `setAll: true` and a default can also be set for
+ * all items at once, above the list. Closed rows then show each item's option.
+ *
  * @param {string}   name      - Field key
  * @param {Object}   schema    - Field schema (type 'list', with `of`)
  * @param {Array}    value     - Current array of item objects
@@ -111,6 +125,9 @@ export function ArrayField({ name, schema, value = [], onChange, error, itemErro
   const [openIndex, setOpenIndex] = useState(null);
 
   const items = Array.isArray(value) ? value : [];
+  const setAllFields = Object.entries(itemFields).filter(([, fs]) => fs.setAll);
+  const optionsOf = (fieldName) =>
+    items.map((item) => optionOf(item, fieldName, itemFields[fieldName]));
 
   function updateItem(index, fieldName, fieldValue) {
     const next = items.map((item, i) =>
@@ -125,6 +142,11 @@ export function ArrayField({ name, schema, value = [], onChange, error, itemErro
     const blank = {};
     for (const [fieldName, fieldSchema] of Object.entries(itemFields)) {
       if (fieldSchema.default !== undefined) blank[fieldName] = fieldSchema.default;
+    }
+    // Items that all look the same stay that way.
+    for (const [fieldName] of setAllFields) {
+      const options = new Set(optionsOf(fieldName));
+      if (options.size === 1) [blank[fieldName]] = options;
     }
     onChange([...items, blank]);
     setOpenIndex(items.length);
@@ -143,6 +165,21 @@ export function ArrayField({ name, schema, value = [], onChange, error, itemErro
 
   return (
     <Field schema={schema} name={name} error={error}>
+      {items.length > 1 &&
+        setAllFields.map(([fieldName, fieldSchema]) => (
+          <div key={fieldName} className="pt-1 pb-3">
+            <SetAllField
+              name={`${name}-all-${fieldName}`}
+              schema={fieldSchema}
+              itemsLabel={schema.label || name}
+              values={optionsOf(fieldName)}
+              onChange={(option) =>
+                onChange(items.map((item) => ({ ...item, [fieldName]: option })))
+              }
+            />
+          </div>
+        ))}
+
       {items.length > 0 && (
         // Not a <ul>: in the page document, .richtext-body would style it as content.
         <div role="list" className="mx-[calc(var(--card-inset,0px)*-1)] border-y border-line">
@@ -151,6 +188,12 @@ export function ArrayField({ name, schema, value = [], onChange, error, itemErro
               key={index}
               name={`${name}-${index}`}
               title={itemTitle(item, itemFields, index)}
+              note={setAllFields
+                .map(([fieldName, fs]) => {
+                  const option = optionOf(item, fieldName, fs);
+                  return fs.labels?.[option] || option;
+                })
+                .join(', ')}
               item={item}
               itemFields={itemFields}
               errors={nestedErrors(itemErrors, index)}

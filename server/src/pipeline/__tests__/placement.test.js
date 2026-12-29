@@ -51,6 +51,14 @@ describe('placement', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
+  it('puts side cards in the side column, below the sidebar', () => {
+    const card = ['side-card', { title: 'Hours', body: '<p>9 to 5</p>' }];
+    makePage('Hours page', [sidebar('Section'), text('Words'), card]);
+    const side = live('/hours-page').split('<aside')[1];
+    expect(side).toMatch(/Section link[\s\S]*Hours[\s\S]*9 to 5/);
+    expect(side).not.toContain('Words');
+  });
+
   it('keeps a hero further down in the content', () => {
     makePage('Late', [text('First'), hero('Later'), sidebar('S')]);
     const html = live('/late');

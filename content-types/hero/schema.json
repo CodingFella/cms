@@ -21,6 +21,13 @@
       "label": "Photo",
       "description": "Fills the width of the page, with the headline on top. Use a wide one, 2400 pixels or more."
     },
+    "photoFocus": {
+      "type": "enum",
+      "label": "Part of the photo to show",
+      "values": ["top", "center", "bottom"],
+      "default": "top",
+      "description": "Wide screens cut off the rest."
+    },
     "caption": {
       "type": "richText",
       "label": "Photo caption",

@@ -1,6 +1,6 @@
 <section class="hero">
   {{#if image}}
-    <div class="hero-banner">
+    <div class="hero-banner{{#if photoFocus}} is-{{photoFocus}}{{/if}}">
       {{{renderImage image class="hero-image" loading="eager"}}}
       <div class="hero-content">
         {{#if caption}}

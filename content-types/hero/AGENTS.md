@@ -19,6 +19,9 @@ Bold, concise, action-oriented. Headline should be 3–8 words. Subhead adds one
 The ID of a wide photo in the media library, shown behind the headline. Never make one up; leave it empty if none fits.
 - Pick one whose lower left is calm, because the headline sits there.
 
+### photoFocus
+Which part of a tall photo stays in view: `top`, `center` or `bottom`. Pick the one with the people's faces.
+
 ### caption
 One sentence about the photo, shown in its corner. Leave it empty without a photo.
 

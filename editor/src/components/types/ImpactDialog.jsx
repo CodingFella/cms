@@ -1,8 +1,6 @@
 // editor/src/components/types/ImpactDialog.jsx
 
-import { createPortal } from 'react-dom';
-import Button from '@/components/Button';
-import { useModalFocus } from '@/hooks/useModalFocus';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import { templateUses } from '@/utils/typeStarter';
 import { labelForPath } from '@/utils/typeDraft';
 
@@ -47,43 +45,27 @@ function describe({ kind, field, count, message }, { saved, next, template }) {
  * @param {string}   label    - The type's label
  */
 export default function ImpactDialog({ changes, saved, next, template, label, onConfirm, onCancel }) {
-  const modal = useModalFocus(onCancel);
-
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex overflow-y-auto bg-white/75 p-6 backdrop-blur-sm" onClick={onCancel}>
-      <div
-        {...modal}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="impact-title"
-        onClick={(e) => e.stopPropagation()}
-        className="m-auto w-full max-w-130 rounded border border-line bg-white p-7.5 shadow-2xl outline-none"
-      >
-        <h2 id="impact-title" className="mb-3 text-xl font-medium">
-          Save changes to {label}?
-        </h2>
-        <p className="text-ink-muted">
-          Content on this computer already uses this type. Other sites running it may have more.
-        </p>
-        <ul className="mt-3.5 rounded border border-line">
-          {changes.map((change) => {
-            const { title, body } = describe(change, { saved, next, template });
-            return (
-              <li key={`${change.kind} ${change.field}`} className="border-line px-4 py-3 not-first:border-t">
-                <p className="font-semibold">{title}</p>
-                <p className="text-ink-muted">{body}</p>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="mt-6 flex justify-end gap-2.5">
-          <Button variant="secondary" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button onClick={onConfirm}>Save anyway</Button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+  return (
+    <ConfirmDialog
+      title={`Save changes to ${label}?`}
+      confirmLabel="Save anyway"
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    >
+      <p className="text-ink-muted">
+        Content on this computer already uses this type. Other sites running it may have more.
+      </p>
+      <ul className="mt-3.5 rounded border border-line">
+        {changes.map((change) => {
+          const { title, body } = describe(change, { saved, next, template });
+          return (
+            <li key={`${change.kind} ${change.field}`} className="border-line px-4 py-3 not-first:border-t">
+              <p className="font-semibold">{title}</p>
+              <p className="text-ink-muted">{body}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </ConfirmDialog>
   );
 }

@@ -1,0 +1,22 @@
+# Side Card
+
+## Purpose
+Short facts a visitor looks up, beside the page: opening hours, phone numbers, who to contact.
+
+## Voice and tone
+Facts only, no introduction.
+
+## Field guidance
+
+### title
+What the facts are, 1-3 words, such as "Hours". Leave empty when the text has a single heading of its own.
+
+### body
+Use an `h3` for each place or service, followed by one short line per fact. Bold the part people scan for, such as the day.
+
+### footer
+One sentence that applies to the whole card. Optional.
+
+## Anti-patterns
+- Don't guess hours, phone numbers or addresses.
+- Don't use it for section links. Use a sidebar.

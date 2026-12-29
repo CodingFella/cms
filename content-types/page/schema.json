@@ -31,7 +31,7 @@
       "type": "composition",
       "label": "Page body",
       "textType": "rich-text-section",
-      "allowedTypes": ["hero", "intro", "rich-text-section", "image", "cta-band", "accordion", "container", "sidebar"]
+      "allowedTypes": ["hero", "intro", "rich-text-section", "image", "cards", "buttons", "cta-band", "accordion", "container", "sidebar", "side-card"]
     }
   }
 }

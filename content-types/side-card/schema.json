@@ -1,0 +1,29 @@
+{
+  "name": "side-card",
+  "label": "Side Card",
+  "entryType": "block",
+  "description": "A box with short facts beside the page, such as opening hours. Pages below this one show it too, unless they have their own side blocks.",
+  "placement": "side",
+  "display": {
+    "title": ["title", "body"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "maxLength": 60,
+      "description": "Shown in a bar at the top. Leave empty if the text starts with its own heading."
+    },
+    "body": {
+      "type": "richText",
+      "label": "Text",
+      "required": true,
+      "allowedTags": ["p", "h3", "strong", "em", "a"]
+    },
+    "footer": {
+      "type": "text",
+      "label": "Footer",
+      "maxLength": 160
+    }
+  }
+}

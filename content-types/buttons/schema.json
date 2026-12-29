@@ -1,0 +1,52 @@
+{
+  "name": "buttons",
+  "label": "Buttons",
+  "entryType": "block",
+  "description": "A group of links shown as buttons.",
+  "display": {
+    "title": ["items.0.label"]
+  },
+  "fields": {
+    "items": {
+      "type": "list",
+      "label": "Buttons",
+      "minItems": 1,
+      "maxItems": 12,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 60
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          },
+          "style": {
+            "type": "enum",
+            "label": "Style",
+            "values": ["primary", "secondary", "tertiary"],
+            "labels": {
+              "primary": "Primary",
+              "secondary": "Secondary",
+              "tertiary": "Tertiary"
+            },
+            "default": "secondary",
+            "setAll": true
+          }
+        }
+      }
+    },
+    "columns": {
+      "type": "enum",
+      "label": "Buttons per row",
+      "description": "Phones always show one per row. A single button is only as wide as its text.",
+      "values": ["1", "2", "3"],
+      "default": "2"
+    }
+  }
+}

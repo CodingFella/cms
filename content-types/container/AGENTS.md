@@ -7,7 +7,7 @@ A styling wrapper that groups blocks with consistent visual formatting. Containe
 - **padding**: Controls inner spacing. Use "medium" as default for most sections.
 - **background**: Sets the section background. "none" inherits from parent.
 - **maxWidth**: Controls content width. "wide" for most content, "narrow" for text-heavy sections, "full" for edge-to-edge.
-- **grid**: The inner composition grid. Accepts hero, rich-text-section, image and accordion blocks, and nested containers.
+- **grid**: The inner composition grid. Accepts hero, rich-text-section, image, cards, buttons and accordion blocks, and nested containers.
 
 ## Anti-patterns
 - Don't nest more than two containers deep — it creates confusing editor UX.

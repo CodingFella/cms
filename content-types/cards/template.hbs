@@ -1,0 +1,17 @@
+<div class="cards has-{{#if columns}}{{columns}}{{else}}3{{/if}}">
+  {{#each items}}
+    <div class="card">
+      {{#if image}}
+        {{{renderImage image class="card-image" sizes="(min-width: 576px) 50vw, 100vw"}}}
+      {{/if}}
+      <div class="card-body">
+        {{#if url}}
+          <a class="card-link" href="{{url}}">{{{renderHeading heading}}}</a>
+        {{else}}
+          {{{renderHeading heading}}}
+        {{/if}}
+        {{{text}}}
+      </div>
+    </div>
+  {{/each}}
+</div>

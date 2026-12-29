@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ArrayField } from '@/components/fields/ArrayField';
 
@@ -82,6 +82,78 @@ describe('ArrayField', () => {
   it("can't delete below the minimum", () => {
     render(<List initial={['Only']} />);
     expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+  });
+
+  describe('setting an option for all items', () => {
+    const styled = {
+      type: 'list',
+      label: 'Buttons',
+      of: {
+        type: 'object',
+        fields: {
+          heading: { type: 'text', label: 'Label' },
+          style: {
+            type: 'enum',
+            label: 'Style',
+            values: ['primary', 'secondary'],
+            labels: { primary: 'Primary', secondary: 'Secondary' },
+            default: 'secondary',
+            setAll: true,
+          },
+        },
+      },
+    };
+    function Buttons({ styles, onChange }) {
+      const [value, setValue] = useState(
+        styles.map((style, i) => ({ heading: `B${i}`, ...(style && { style }) })),
+      );
+      function change(next) {
+        setValue(next);
+        onChange(next.map((item) => item.style));
+      }
+      return <ArrayField name="items" schema={styled} value={value} onChange={change} />;
+    }
+    const all = () => screen.getByLabelText('Style for all');
+    const choose = (value) => fireEvent.change(all(), { target: { value } });
+
+    it('warns what will be replaced, then changes every item', () => {
+      const onChange = vi.fn();
+      render(<Buttons styles={['primary', 'secondary', undefined]} onChange={onChange} />);
+      expect(all().selectedOptions[0].textContent).toBe('Mixed');
+      choose('primary');
+      const dialog = screen.getByRole('dialog', { name: 'Make all 3 buttons Primary?' });
+      expect(dialog.textContent).toContain('This replaces what you selected for 2 Secondary.');
+      fireEvent.click(row('Change all'));
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(['primary', 'primary', 'primary']);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(all().value).toBe('primary');
+    });
+
+    it('changes nothing when cancelled', () => {
+      const onChange = vi.fn();
+      render(<Buttons styles={['primary', 'primary']} onChange={onChange} />);
+      choose('secondary');
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(onChange).not.toHaveBeenCalled();
+      expect(all().value).toBe('primary');
+    });
+
+    it('gives a new item the option the others share, or the default', () => {
+      const onChange = vi.fn();
+      const { unmount } = render(<Buttons styles={['primary', 'primary']} onChange={onChange} />);
+      fireEvent.click(row('Add item'));
+      expect(onChange).toHaveBeenLastCalledWith(['primary', 'primary', 'primary']);
+      unmount();
+      render(<Buttons styles={['primary', 'secondary']} onChange={onChange} />);
+      fireEvent.click(row('Add item'));
+      expect(onChange).toHaveBeenLastCalledWith(['primary', 'secondary', 'secondary']);
+    });
+
+    it('is left out for a single item', () => {
+      render(<Buttons styles={['primary']} />);
+      expect(screen.queryByLabelText('Style for all')).toBeNull();
+    });
   });
 
   it('shows an error on the closed row, then on the control', () => {

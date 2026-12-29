@@ -53,6 +53,7 @@ beforeAll(() => {
       fields: {
         headline: { type: 'text', required: true },
         subhead: { type: 'text' },
+        size: { type: 'enum', values: ['s', 'm'], default: 'm' },
       },
     },
   });
@@ -112,6 +113,13 @@ describe('Block entries', () => {
   });
 
   // 08-storage.md: "status TEXT NOT NULL DEFAULT 'pending'"
+  it('starts with the defaults of its type, unless given other values', () => {
+    const fields = (given) =>
+      createEntry({ contentType: 'hero', fields: { headline: 'Hi', ...given } }).fields;
+    expect(fields()).toEqual({ headline: 'Hi', size: 'm' });
+    expect(fields({ size: 's' })).toEqual({ headline: 'Hi', size: 's' });
+  });
+
   it('new entry defaults to pending status', () => {
     const entry = createEntry({
       contentType: 'hero',

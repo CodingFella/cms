@@ -1,0 +1,31 @@
+# Cards
+
+## Purpose
+A grid of boxes that send visitors to other pages, each with a heading and a short text. Use it on pages that are mostly a way to somewhere else.
+
+## Voice and tone
+Headings name the destination. Texts say what the visitor can do there.
+
+## Field guidance
+
+### items
+Two to six cards of the same kind. Give all of them a photo, or none.
+
+#### heading
+The name of the page it leads to, 1-4 words. Use `h2`, or `h3` when the cards belong to a heading above them.
+
+#### url
+A path (/about) for pages of this site, the full address for others.
+
+#### image
+The ID of an image in the media library. Never make one up.
+
+#### text
+One sentence, under 20 words.
+
+### columns
+`3` for short cards, `2` for cards with photos.
+
+## Anti-patterns
+- Don't use cards for links that need no explanation. Use buttons.
+- Don't repeat the heading in the text.

@@ -121,6 +121,14 @@ function parseEntry(row) {
 // Public API
 // =============================================================================
 
+/** The settings a new entry starts with. */
+const defaultFields = (schema) =>
+  Object.fromEntries(
+    Object.entries(schema.fields)
+      .filter(([, field]) => field.default !== undefined)
+      .map(([name, field]) => [name, field.default]),
+  );
+
 /**
  * Create a new entry and its first revision.
  * @param {CreateEntryInput} input
@@ -132,7 +140,7 @@ export const createEntry = transaction(
     const type = getType(contentType);
     if (!type) throw new Error(`Unknown content type: ${contentType}`);
 
-    fields = sanitizeFields(type.schema, fields);
+    fields = sanitizeFields(type.schema, { ...defaultFields(type.schema), ...fields });
 
     if (validate) {
       const { valid, errors } = validateFields(type.schema, fields);
