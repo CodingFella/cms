@@ -166,19 +166,7 @@ async function seed() {
     parentId: aboutPage.id,
   });
 
-  // The sidebar: the pages below About show it too
-  const aboutLinks = createEntry({
-    contentType: 'sidebar',
-    fields: {
-      title: 'About',
-      titleUrl: '/about',
-      links: [
-        { label: 'Team', url: '/about/team' },
-        { label: 'Contact', url: '/about/contact' },
-      ],
-    },
-    parentId: aboutPage.id,
-  });
+  // The sidebar: the pages below About show it too, under the section's menu
   const aboutHours = createEntry({
     contentType: 'side-card',
     fields: {
@@ -199,9 +187,9 @@ async function seed() {
       ],
       hasSidebar: true,
       sidebar: [
-        { row: [{ blockId: aboutLinks.id, span: 12 }] },
         { row: [{ blockId: aboutHours.id, span: 12 }] },
       ],
+      sectionMenu: true,
     },
   });
   console.log('✓ Step 4: About page created, path:', aboutPage.path);

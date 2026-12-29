@@ -1,0 +1,28 @@
+{
+  "name": "link",
+  "label": "Link",
+  "entryType": "link",
+  "description": "A link among the pages of a section menu, to a page that is somewhere else.",
+  "display": {
+    "title": ["label"]
+  },
+  "fields": {
+    "label": {
+      "type": "text",
+      "label": "Label",
+      "required": true,
+      "maxLength": 80
+    },
+    "url": {
+      "type": "text",
+      "label": "URL",
+      "required": true,
+      "description": "The full address, or a path like /about for a page of this site."
+    },
+    "parent": {
+      "type": "reference",
+      "to": "page",
+      "label": "Parent page"
+    }
+  }
+}

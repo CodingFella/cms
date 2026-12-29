@@ -17,8 +17,10 @@ export function initDatabase(filePath) {
   // more info: https://sqlite.org/wal.html
   db.pragma('journal_mode = WAL');
 
-  // REFERENCES clauses are not enforced by SQLite unless this is on
-  db.pragma('foreign_keys = ON');
+  // Off for migrations, or one that makes a table anew would break what refers
+  // to it. It can't be changed inside a transaction. The check below makes up
+  // for it.
+  db.pragma('foreign_keys = OFF');
 
   // Run the migration files this database hasn't had yet, in order. Its
   // user_version is the number of the last one, so never edit a released file.
@@ -34,9 +36,14 @@ export function initDatabase(filePath) {
     const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf-8');
     db.transaction(() => {
       db.exec(sql);
+      const broken = db.pragma('foreign_key_check');
+      if (broken.length) throw new Error(`${file} leaves ${broken.length} broken references`);
       db.pragma(`user_version = ${version}`);
     })();
   }
+
+  // REFERENCES clauses are not enforced by SQLite unless this is on
+  db.pragma('foreign_keys = ON');
 
   console.log(`Database initialized at ${filePath}`);
 }

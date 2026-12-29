@@ -479,6 +479,32 @@ describe('role enforcement on /editor', () => {
     ).toBe(403);
   });
 
+  it('lets only those who can approve change the order of the page tree', async () => {
+    const make = async (type, fields) =>
+      (await api('POST', `/editor/entries/${type}`, { fields })).json.data.id;
+    const parentId = await make('page', { title: 'Ordered' });
+    const child = await make('page', { title: 'Ordered child', parent: parentId });
+    const link = await make('link', { label: 'Elsewhere', url: '/x', parent: parentId });
+    const order = async () =>
+      (await api('GET', '/editor/tree')).json.data
+        .filter((entry) => entry.parent_id === parentId)
+        .map(({ id }) => id);
+    expect(await order()).toEqual([child, link]);
+
+    const swapped = { parentId, ids: [link, child] };
+    expect(await apiAs('viewer', 'GET', '/editor/tree')).toBe(200);
+    for (const role of ['viewer', 'contributor']) {
+      expect(await apiAs(role, 'PUT', '/editor/tree/order', swapped)).toBe(403);
+    }
+    expect(await order()).toEqual([child, link]);
+    expect(await apiAs('editor', 'PUT', '/editor/tree/order', swapped)).toBe(204);
+    expect(await order()).toEqual([link, child]);
+
+    expect((await api('PUT', '/editor/tree/order', { parentId, ids: [link] })).status).toBe(409);
+    expect((await api('PUT', '/editor/tree/order', { parentId })).status).toBe(400);
+    expect(await order()).toEqual([link, child]);
+  });
+
   it('editor can approve', async () => {
     const { json: created } = await api('POST', '/editor/entries/page', {
       fields: { title: 'Editor approves' },

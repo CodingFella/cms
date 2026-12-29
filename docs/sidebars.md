@@ -8,8 +8,10 @@ It has its own screen, so the main content and the sidebar never mix.
 Turn on "Sidebar" under the page's title.
 Then press "Edit sidebar" next to it to open the sidebar's screen, where you write and add blocks as you do in the main content.
 
-"Links" and "Text Box" are blocks made for sidebars.
-You can also add text, images, buttons and accordions.
+"Related Links" and "Text Box" are blocks made for sidebars.
+You can also add text, images, videos, buttons and accordions.
+
+The pages of the section don't need to be listed by hand: see "Section menus".
 
 ## Publishing
 
@@ -25,8 +27,9 @@ Visitors see the change once the page is approved.
 
 ## Pages below
 
-Pages below show the same sidebar, so you edit a section's links only once.
+Pages below show the same sidebar, so you edit what a whole section shares only once.
 Under their title you see which page it comes from.
 
 - To give a page a different sidebar, turn on "Own sidebar" there.
 - To show no sidebar on a page, turn on "Own sidebar" and leave it empty.
+  The section menu stays.

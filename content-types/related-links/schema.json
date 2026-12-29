@@ -1,0 +1,40 @@
+{
+  "name": "related-links",
+  "label": "Related Links",
+  "entryType": "block",
+  "description": "A short list of links to pages outside the section.",
+  "display": {
+    "title": ["title"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "required": true,
+      "maxLength": 60,
+      "default": "Related Links"
+    },
+    "links": {
+      "type": "list",
+      "label": "Links",
+      "minItems": 1,
+      "maxItems": 20,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 80
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
+    }
+  }
+}

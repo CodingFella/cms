@@ -4,6 +4,7 @@ import Handlebars from 'handlebars';
 import { getEntry } from '../models/entries.js';
 import { pagesAbove, resolveLayout } from '../models/pages.js';
 import { renderCompositionGrid } from './composition.js';
+import { renderSectionMenu } from './sectionMenu.js';
 import { buildContext } from './context.js';
 import { getTypeById } from '../types/registry.js';
 import { runDriver } from './driver.js';
@@ -30,10 +31,11 @@ function renderBreadcrumbs(page, above) {
 /**
  * Render a page's body, with its sidebar in a column beside it.
  *
- * Pages without a sidebar of their own (`hasSidebar`) show the one of the
- * nearest page above them, so a section shares its sidebar. One that is on but
- * empty gives a page no side column. A page with a side column is part of a
- * section, so it also gets breadcrumbs.
+ * The side column starts with the section's menu, if the page is in a section.
+ * Below it, pages without a sidebar of their own (`hasSidebar`) show the one of
+ * the nearest page above them, so a section shares its sidebar. One that is on
+ * but empty shows nothing. A page with a side column is part of a section, so it
+ * also gets breadcrumbs.
  *
  * Blocks whose type has `placement: "banner"` stay full width at the top, if
  * they are the first thing on the page.
@@ -48,7 +50,9 @@ function renderBody(page, context) {
   const content = page.fields.body || [];
   const above = pagesAbove(page, context.mode);
   const owner = [page, ...above].find((entry) => entry.fields.hasSidebar);
-  const side = renderCompositionGrid(owner?.fields.sidebar || [], context);
+  const side =
+    renderSectionMenu(page, above, context.mode) +
+    renderCompositionGrid(owner?.fields.sidebar || [], context);
   if (!side.trim()) return renderCompositionGrid(content, context);
 
   const first = content.findIndex((row) => !isBanner(row));

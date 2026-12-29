@@ -177,16 +177,41 @@ body {
   }
 }
 
-.sidebar ul {
+/* The menu of a section. Only the branch the page is in is open, and it
+   is bold down to the page itself. */
+.section-menu ul {
   list-style: none;
 }
 
-.sidebar-related {
+.section-menu ul ul {
+  padding-left: 1rem;
+  border-left: 1px solid #d0d0d0;
+}
+
+.section-menu .is-branch > a {
+  font-weight: 600;
+}
+
+/* After the rule for .grid + .grid: the menu isn't in a grid. */
+.section-menu + .grid {
   margin-top: 1.5rem;
 }
 
-.sidebar-related h2 {
+.related-links h2 {
   font-size: 1rem;
+}
+
+/* Video */
+.video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.video figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
 }
 
 /* Accordion */

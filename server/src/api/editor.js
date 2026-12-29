@@ -12,6 +12,7 @@ import {
   deleteEntry,
   isPublishable,
 } from '../models/entries.js';
+import { listTree, reorderTree } from '../models/tree.js';
 
 const router = Router();
 
@@ -41,11 +42,29 @@ function sendModelError(res, err) {
       .status(409)
       .json({ error: 'That name is already used by another page or layout' });
   }
-  if (err.name === 'LiveUrlError') {
+  if (err.name === 'LiveUrlError' || err.name === 'TreeChangedError') {
     return res.status(409).json({ error: err.message });
   }
   return res.status(500).json({ error: err.message });
 }
+
+// GET /editor/tree - every page and link, in menu order
+router.get('/tree', (req, res) => {
+  res.json({ data: listTree() });
+});
+
+// PUT /editor/tree/order - put the pages and links below one page (null: the
+// top level) in a new order. Live at once, so only for those who can approve.
+router.put('/tree/order', canApprove, (req, res) => {
+  const { parentId, ids } = req.body;
+  if (!Array.isArray(ids)) return res.status(400).json({ error: 'ids must be a list' });
+  try {
+    reorderTree(parentId || null, ids);
+    res.sendStatus(204);
+  } catch (err) {
+    return sendModelError(res, err);
+  }
+});
 
 // GET /editor/entries/:contentType — list all entries of a content type
 router.get('/entries/:contentType', (req, res) => {

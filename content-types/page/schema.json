@@ -31,7 +31,7 @@
       "type": "composition",
       "label": "Page body",
       "textType": "rich-text-section",
-      "allowedTypes": ["hero", "intro", "rich-text-section", "image", "cards", "buttons", "cta-band", "accordion", "container"]
+      "allowedTypes": ["hero", "intro", "rich-text-section", "image", "video", "cards", "buttons", "cta-band", "accordion", "container"]
     },
     "hasSidebar": {
       "type": "boolean",
@@ -42,7 +42,22 @@
       "type": "composition",
       "label": "Page sidebar",
       "textType": "rich-text-section",
-      "allowedTypes": ["sidebar", "side-card", "rich-text-section", "image", "buttons", "accordion"]
+      "allowedTypes": ["related-links", "side-card", "video", "rich-text-section", "image", "buttons", "accordion"]
+    },
+    "sectionMenu": {
+      "type": "boolean",
+      "label": "Section menu",
+      "description": "A menu of the pages below this one, beside it and all of them."
+    },
+    "hideFromMenu": {
+      "type": "boolean",
+      "label": "Hide from menu",
+      "description": "Also hides the pages below it."
+    },
+    "menuLabel": {
+      "type": "text",
+      "label": "Name in the menu",
+      "maxLength": 80
     }
   }
 }

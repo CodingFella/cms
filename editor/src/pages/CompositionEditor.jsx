@@ -11,20 +11,20 @@ import { useCompositionBlocks } from '@/hooks/useCompositionBlocks';
 import { useContentTypes } from '@/hooks/useContentTypes';
 import { useApprove } from '@/hooks/useApprove';
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
+import { useCreateLink } from '@/hooks/useCreateLink';
 import { getDisplayStatus } from '@/utils/status';
+import { APPROVER_ROLES } from '@/utils/roles';
 import EntryHeader from '@/components/EntryHeader';
 import PageDetails from '@/components/PageDetails';
+import PageMenu from '@/components/PageMenu';
 import PageSidebar, { SidebarHeader } from '@/components/PageSidebar';
 import CompositionCanvas from '@/components/CompositionCanvas';
 import LayoutCanvas from '@/components/LayoutCanvas';
 import EntryActions from '@/components/EntryActions';
 import PreviewPanel from '@/components/preview/PreviewPanel';
 import Breadcrumb from '@/components/nav/Breadcrumb';
-import { countBelow, getPagePath } from '@/hooks/usePageTree';
+import { countBelow, getPagePath, getSiblings } from '@/hooks/usePageTree';
 import { BooleanField } from '@/components/fields/BooleanField';
-
-// Mirrors the server-side requireRole gate on the approve and delete routes.
-const APPROVER_ROLES = ['admin', 'developer', 'editor'];
 
 // Everything that differs between editing a page and editing a layout.
 const EDITOR_CONFIG = {
@@ -54,12 +54,14 @@ const EDITOR_CONFIG = {
  * Props: kind ('page' | 'layout'), onChanged (refresh the owning list).
  * Page-only: part ('body' | 'sidebar'; a page's sidebar has its own screen, but
  * is saved and approved as part of the page), pageMap (the tree, for the breadcrumb and URL), preview (from usePreviewPanel; omit
- * for no side-by-side preview).
+ * for no side-by-side preview), onReorder and orderCount (from usePageTree).
  */
 export default function CompositionEditor({
   kind,
   part = 'body',
   onChanged,
+  onReorder,
+  orderCount,
   pageMap = {},
   preview,
 }) {
@@ -192,6 +194,21 @@ export default function CompositionEditor({
   // Off only hides the sidebar: its blocks stay on the page.
   const toggleSidebar = (on) => handleSaveFields({ hasSidebar: on });
 
+  const createLink = useCreateLink(onChanged);
+  async function handleAddLink() {
+    try {
+      const linkId = await createLink(id);
+      await saveAndGo(`/links/${linkId}`);
+    } catch (err) {
+      setSaveError(err.message);
+    }
+  }
+
+  // The preview has the section menu in it, which a new order changes.
+  useEffect(() => {
+    if (orderCount) previewRef.current?.refresh();
+  }, [orderCount]);
+
   // Throws if the server refuses the slug; the URL form shows why.
   async function handleSaveSlug(slug) {
     const { data } = await api(`/editor/entries/page/${id}`, { method: 'PUT', body: { slug } });
@@ -285,6 +302,14 @@ export default function CompositionEditor({
               onSlugChange={canEdit ? handleSaveSlug : undefined}
               onLayoutChange={(layoutId) => handleSaveFields({ layout: layoutId })}
             >
+              <PageMenu
+                page={entry}
+                section={above.findLast((page) => page.fields?.sectionMenu)}
+                siblings={getSiblings(id, pageMap)}
+                onChange={canEdit ? handleSaveFields : undefined}
+                onReorder={isApprover ? onReorder : undefined}
+                onAddLink={canEdit ? handleAddLink : undefined}
+              />
               <PageSidebar
                 page={entry}
                 source={above.findLast((page) => page.fields?.hasSidebar)}

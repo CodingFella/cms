@@ -5,7 +5,7 @@
  * @typedef {Object} TypeDefinition
  * @property {string} id - Stable ID from content_types table (e.g. "ct_a1b2c3")
  * @property {string} name - Folder name / content type identifier (e.g. "hero")
- * @property {string} entryType - 'page' | 'block' | 'layout' | 'container'
+ * @property {string} entryType - 'page' | 'link' | 'block' | 'layout' | 'container'
  * @property {Object} schema - Parsed schema.json
  * @property {Function} driver - The imported driver function (entry, context) => enrichedEntry
  * @property {Function} template - Compiled Handlebars template function

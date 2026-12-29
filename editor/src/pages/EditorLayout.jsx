@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Outlet, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { APPROVER_ROLES } from '@/utils/roles';
 import { usePageTree } from '@/hooks/usePageTree';
 import { useLayoutList } from '@/hooks/useLayoutList';
 import { useCreateLayout } from '@/hooks/useCreateLayout';
@@ -25,7 +26,13 @@ export default function EditorLayout() {
   const { id, name } = useParams();
   const { pathname } = useLocation();
   const { user, logout } = useAuth();
-  const { roots, pageMap, refresh: refreshPages } = usePageTree();
+  const {
+    roots,
+    pageMap,
+    refresh: refreshPages,
+    reorder: reorderPages,
+    orderCount,
+  } = usePageTree();
   const { layouts, refresh: refreshLayouts } = useLayoutList();
   const typeList = useTypeList();
   const canSeeTypes = TYPE_ROLES.includes(user?.role);
@@ -48,6 +55,7 @@ export default function EditorLayout() {
         <Sidebar
           pages={roots}
           pageMap={pageMap}
+          onReorderPages={APPROVER_ROLES.includes(user?.role) ? reorderPages : undefined}
           layouts={layouts}
           selectedId={id}
           types={canSeeTypes ? typeList.types : undefined}
@@ -62,7 +70,18 @@ export default function EditorLayout() {
         data-nav={navOpen ? 'open' : 'closed'}
         className="group/shell flex min-w-0 flex-1 flex-col"
       >
-        <Outlet context={{ pageMap, refreshPages, refreshLayouts, preview, typeList, canSeeTypes }} />
+        <Outlet
+          context={{
+            pageMap,
+            refreshPages,
+            reorderPages,
+            orderCount,
+            refreshLayouts,
+            preview,
+            typeList,
+            canSeeTypes,
+          }}
+        />
       </main>
     </div>
   );

@@ -104,7 +104,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **The page slugged `home` serves the site root `/`** (`api/public.js`). There is
   no separate "homepage" flag or config — it's a slug convention.
 - **Role gates live in `api/editor.js`**: create/update need contributor+,
-  approve/delete need editor+. `APPROVER_ROLES` in `CompositionEditor.jsx`
+  approve/delete need editor+. `APPROVER_ROLES` in `editor/src/utils/roles.js`
   mirrors the server gate — if you change one, change both.
 - **richText is sanitized on save** (`server/src/sanitize.js`, allowlist from the
   schema's `allowedTags`), unconditionally in `createEntry`/`updateEntry` —
@@ -309,11 +309,30 @@ A page's sidebar is a second list of blocks, `sidebar`, apart from `body`:
 
 - **`hasSidebar` turns it on.**
   Off only hides it: `sidebar` keeps its blocks, so never clear it.
-- **A page with it off shows the sidebar of the nearest page above that has one**, so a section's links are edited once.
+- **A page with it off shows the sidebar of the nearest page above that has one**, so what a whole section shares is edited once.
   Live pages use the approved sidebar of a published page only.
-- **On but empty means no sidebar**, which is how a page opts out of the one above it.
+- **On but empty means no sidebar blocks**, which is how a page opts out of those above it.
 - **A page with a side column also gets breadcrumbs**, built from the pages above it.
   Other pages don't, so there is no setting for it.
+
+## Section menu and page tree
+
+The side column starts with the section's menu, which `pipeline/sectionMenu.js` builds from the page tree on every request.
+Nobody types it, so don't add a block for it.
+
+- **`sectionMenu` on a page makes it the root of a menu.**
+  A page shows the menu of the nearest root, itself or above.
+- **Only the branch of the open page is open.**
+  `hideFromMenu` leaves out a page and all below it; on such a page, the pages above it are still marked as its branch.
+- **These settings and `menuLabel` are page fields**, so they go live on approval.
+- **The order doesn't: `position` has no draft**, so a new order is live at once, and only roles that can approve may change it.
+  `PUT /editor/tree/order` takes all children of one page and answers 409 when they aren't the current ones.
+- **Links to other places are entries of the type `link`** in the same tree, edited at `/links/:id`.
+  They have no slug or path, and are approved on their own.
+- **Load the tree with `GET /editor/tree`** (`listTree`), not `listEntries`, which stops at 50.
+- **For visitors, use `childrenOf(id, 'live')`**: it goes by `live_parent_id`, so a page that waits to move is listed where it still is.
+- **Migrations run with foreign keys off**, because 0007 makes the `entries` table anew.
+  `initDatabase` checks all references after each one.
 
 ## Page document
 

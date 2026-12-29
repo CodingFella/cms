@@ -23,7 +23,7 @@ afterAll(() => fs.rmSync(temp, { recursive: true, force: true }));
 
 const hero = (text) => ['hero', { headline: { text, level: 'h1' } }];
 const text = (body) => ['rich-text-section', { body: `<p>${body}</p>` }];
-const sidebar = (title) => ['sidebar', { title, links: [{ label: `${title} link`, url: '/x' }] }];
+const sidebar = (title) => ['related-links', { title, links: [{ label: `${title} link`, url: '/x' }] }];
 
 function makePage(title, blocks, { parent, side, on = !!side, approve = true } = {}) {
   const fields = { title, ...(parent && { parent: parent.id }) };

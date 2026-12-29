@@ -25,7 +25,7 @@ function schemaFor(name) {
 }
 
 // Content types as /editor/types returns them.
-const TYPES = ['page', 'layout', 'hero', 'rich-text-section', 'cta-band', 'accordion', 'sidebar', 'side-card'].map(
+const TYPES = ['page', 'layout', 'hero', 'rich-text-section', 'cta-band', 'accordion', 'related-links', 'side-card'].map(
   (name) => ({ id: `ct_${name}`, name, schema: schemaFor(name) }),
 );
 
@@ -460,7 +460,7 @@ describe('the side-by-side preview', () => {
 describe('the sidebar of a page', () => {
   const LINKS = {
     id: 'blk_links',
-    content_type_id: 'ct_sidebar',
+    content_type_id: 'ct_related-links',
     status: 'approved',
     ...revs,
     fields: { title: 'Our section' },
@@ -504,7 +504,7 @@ describe('the sidebar of a page', () => {
     const sidebar = await screen.findByLabelText('Sidebar content');
     expect(sidebar.querySelector('p').dataset.placeholder).toBe('Press / to insert blocks');
     fireEvent.click(screen.getByRole('button', { name: 'Add Block' }));
-    expect(screen.getByRole('button', { name: /^Links/ })).toBeDefined();
+    expect(screen.getByRole('button', { name: /^Related Links/ })).toBeDefined();
     expect(screen.queryByRole('button', { name: /^Hero Banner/ })).toBeNull();
   });
 
@@ -556,5 +556,29 @@ describe('the sidebar of a page', () => {
     delete HOME_PAGE.parent_id;
     expect(link.getAttribute('href')).toBe('/pages/pg_top/sidebar');
     expect(toggle('Own sidebar').getAttribute('aria-checked')).toBe('false');
+  });
+});
+
+describe('the menu settings of a page', () => {
+  const pressSwitch = async (name) => {
+    const toggle = screen.getByRole('switch', { name });
+    await act(async () => fireEvent.click(toggle));
+    return writes().at(-1)[2];
+  };
+
+  afterEach(() => delete HOME_PAGE.parent_id);
+
+  it('starts a section menu, and hides the page from the one it is in', async () => {
+    HOME_PAGE.parent_id = 'pg_top';
+    const pageMap = {
+      pg_top: { id: 'pg_top', children: [], fields: { title: 'Top', sectionMenu: true } },
+    };
+    renderHome({ pageMap });
+    fireEvent.click(await screen.findByRole('button', { name: /^Menu: shown/ }));
+
+    expect(await pressSwitch('Show in the Top menu')).toMatchObject({ title: 'Home', hideFromMenu: true });
+    expect(screen.getByRole('button', { name: /^Menu: hidden/ })).toBeDefined();
+    expect(await pressSwitch('Section menu')).toMatchObject({ hideFromMenu: true, sectionMenu: true });
+    expect(screen.getByRole('button', { name: /^Menu: starts here/ })).toBeDefined();
   });
 });

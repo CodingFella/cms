@@ -19,6 +19,7 @@ function sortTypes(types) {
  *
  * @param {Array}    pages          - Root pages, each with nested `children`
  * @param {Object}   pageMap        - Pages keyed by id
+ * @param {Function} [onReorderPages] - See PageTree
  * @param {Array}    layouts        - Layout entries
  * @param {string}   [selectedId]   - Id of the open page or layout
  * @param {Array}    [types]        - Content types; omit for roles that can't see them
@@ -30,6 +31,7 @@ function sortTypes(types) {
 export default function Sidebar({
   pages,
   pageMap,
+  onReorderPages,
   layouts,
   selectedId,
   types,
@@ -44,7 +46,12 @@ export default function Sidebar({
       className="flex w-68.75 shrink-0 flex-col overflow-y-auto border-r border-line px-5 pb-10 pt-14"
     >
       <NavGroup label="Pages">
-        <PageTree pages={pages} pageMap={pageMap} selectedId={selectedId} />
+        <PageTree
+          pages={pages}
+          pageMap={pageMap}
+          selectedId={selectedId}
+          onReorder={onReorderPages}
+        />
       </NavGroup>
 
       <NavGroup

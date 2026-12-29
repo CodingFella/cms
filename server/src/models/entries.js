@@ -22,12 +22,14 @@ import { sanitizeFields } from '../sanitize.js';
  * @typedef {Object} Entry
  * @property {string} id - Unique entry ID (e.g., "ent_a1b2c3d4e5f6")
  * @property {string} content_type_id - Stable content type ID (e.g., "ct_x7y8z9")
- * @property {string} entry_type - Entry kind: 'page' | 'block' | 'layout' | 'container'
+ * @property {string} entry_type - Entry kind: 'page' | 'link' | 'block' | 'layout' | 'container'
  * @property {string|null} slug - URL segment for pages/layouts; NULL for blocks/containers
  * @property {string} status - Lifecycle status: 'pending' | 'approved' | 'inactive'
  * @property {EntryFields} fields - Parsed field values as an object
  * @property {string|null} path - Materialized URL path (pages only)
- * @property {string|null} parent_id - Parent page in tree (pages) or owning page (blocks)
+ * @property {string|null} parent_id - Parent page in tree (pages, links) or owning page (blocks)
+ * @property {number} position - Pages and links: the place among those with the
+ *   same parent. It has no draft (models/tree.js)
  * @property {string|null} [live_slug] - Published pages: the approved slug,
  *   while `slug`, `path` and `parent_id` may hold a change waiting for approval
  * @property {string|null} [live_path]
@@ -38,7 +40,7 @@ import { sanitizeFields } from '../sanitize.js';
  * @property {string} updated_at - ISO timestamp
  * @property {string|null} approved_at - ISO timestamp of last approval
  * @property {string|null} deleted_at - ISO timestamp if soft-deleted
- * @property {boolean} [unpublished_changes] - Pages and layouts only: approving
+ * @property {boolean} [unpublished_changes] - Pages, links and layouts only: approving
  *   would change what is live, whether the edit was to the entry or its blocks
  * @property {boolean} [unpublished_sidebar] - Pages only: some of that is in the
  *   sidebar
@@ -90,10 +92,24 @@ import { sanitizeFields } from '../sanitize.js';
 // Internal Helpers
 // =============================================================================
 
-/** Pages and layouts are published as a whole; blocks only as part of one. */
-export function isPublishable(entry) {
-  return entry.entry_type === 'page' || entry.entry_type === 'layout';
+/** Pages and layouts have a slug: their name in URLs. */
+const hasSlug = (entryType) => entryType === 'page' || entryType === 'layout';
+
+/** Pages, and links to other places, make up the page tree. */
+export const isInTree = (entryType) => entryType === 'page' || entryType === 'link';
+
+/** Pages, links and layouts are published as a whole; blocks only as part of one. */
+export function isPublishable({ entry_type: entryType }) {
+  return isInTree(entryType) || entryType === 'layout';
 }
+
+/** The place after the last page or link below a page, or on the top level. */
+const lastPosition = (parentId) =>
+  get(
+    `SELECT coalesce(max(position), 0) + 1 AS position FROM entries
+     WHERE entry_type IN ('page', 'link') AND parent_id IS ? AND deleted_at IS NULL`,
+    [parentId],
+  ).position;
 
 // The unapproved blocks of a page or layout. Child pages also point at their
 // parent with parent_id, but are published on their own.
@@ -169,12 +185,11 @@ export const createEntry = transaction(
     const entryType = type.schema.entryType || 'block';
 
     // pages and layouts need a unique human readable identifier
-    const needsSlug = entryType === 'page' || entryType === 'layout';
 
     const isPage = entryType === 'page';
     let slug = null;
 
-    if (needsSlug) {
+    if (hasSlug(entryType)) {
       const sourceField = type.schema.slug?.source;
       const sourceValue = fields[sourceField];
       slug = explicitSlug
@@ -185,8 +200,12 @@ export const createEntry = transaction(
     let parentId = explicitParentId;
     let computedPath = null;
     let layoutId = null;
-    if (isPage) {
+    let position = 0;
+    if (isInTree(entryType)) {
       parentId = fields.parent || null;
+      position = lastPosition(parentId);
+    }
+    if (isPage) {
       layoutId = fields.layout || null;
       computedPath = computePath({ slug, parent_id: parentId });
     }
@@ -196,8 +215,8 @@ export const createEntry = transaction(
     const fieldsJson = JSON.stringify(fields);
 
     run(
-      `INSERT INTO entries (id, content_type_id, entry_type, slug, path, parent_id, layout_id, status, fields, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+      `INSERT INTO entries (id, content_type_id, entry_type, slug, path, parent_id, position, layout_id, status, fields, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
       [
         id,
         type.id,
@@ -205,6 +224,7 @@ export const createEntry = transaction(
         slug,
         computedPath,
         parentId,
+        position,
         layoutId,
         fieldsJson,
         now,
@@ -227,6 +247,7 @@ export const createEntry = transaction(
       fields,
       path: computedPath,
       parent_id: parentId,
+      position,
       layout_id: layoutId,
       overrides: null,
       created_at: now,
@@ -320,7 +341,7 @@ export const updateEntry = transaction((id, { fields, slug }) => {
 
   let updatedSlug = existing.slug;
 
-  if (isPublishable(existing)) {
+  if (hasSlug(existing.entry_type)) {
     const toSlug = (text) => slugify(text || '', { lower: true, strict: true });
     const source = type.schema.slug?.source;
     if (slug) {
@@ -336,10 +357,11 @@ export const updateEntry = transaction((id, { fields, slug }) => {
     }
   }
 
-  // Update parent_id if this is a page and parent changed
-  let parentId = existing.parent_id;
-  if (existing.entry_type === 'page' && fields?.parent !== undefined) {
+  // Update parent_id if this is a page or link and parent changed
+  let { parent_id: parentId, position } = existing;
+  if (isInTree(existing.entry_type) && fields?.parent !== undefined) {
     parentId = fields.parent || null;
+    if (parentId !== existing.parent_id) position = lastPosition(parentId);
   }
 
   // Keep the column deleteEntry checks in step with the page's layout
@@ -347,8 +369,8 @@ export const updateEntry = transaction((id, { fields, slug }) => {
     existing.entry_type === 'page' ? fields.layout || null : existing.layout_id;
 
   run(
-    `UPDATE entries SET fields = ?, slug = ?, parent_id = ?, layout_id = ?, status = 'pending', updated_at = ? WHERE id = ?`,
-    [fieldsJson, updatedSlug, parentId, layoutId, now, id],
+    `UPDATE entries SET fields = ?, slug = ?, parent_id = ?, position = ?, layout_id = ?, status = 'pending', updated_at = ? WHERE id = ?`,
+    [fieldsJson, updatedSlug, parentId, position, layoutId, now, id],
   );
 
   // Now recompute this entry's path and cascade to descendants
@@ -400,11 +422,11 @@ export const deleteEntry = transaction((id) => {
   );
   if (result.changes === 0) return false;
 
-  // Pages: cascade soft-delete to all blocks belonging to this page
+  // Pages: cascade soft-delete to the blocks and links belonging to this page
   if (existing.entry_type === 'page') {
     run(
       `UPDATE entries SET deleted_at = ?
-       WHERE parent_id = ? AND entry_type IN ('block', 'container') AND deleted_at IS NULL`,
+       WHERE parent_id = ? AND entry_type IN ('block', 'container', 'link') AND deleted_at IS NULL`,
       [now, id],
     );
   }

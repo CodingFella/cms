@@ -1,26 +1,36 @@
 // editor/src/hooks/usePageTree.js
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useApi } from '@/hooks/useApi';
 
-function buildTree(pages) {
+function buildTree(entries) {
   const map = {};
   const roots = [];
 
-  for (const page of pages) {
-    map[page.id] = { ...page, children: [] };
+  for (const entry of entries) {
+    map[entry.id] = { ...entry, children: [] };
   }
 
-  for (const page of pages) {
-    if (page.parent_id && map[page.parent_id]) {
-      map[page.parent_id].children.push(map[page.id]);
+  for (const entry of entries) {
+    if (entry.parent_id && map[entry.parent_id]) {
+      map[entry.parent_id].children.push(map[entry.id]);
     } else {
-      roots.push(map[page.id]);
+      roots.push(map[entry.id]);
     }
   }
 
   return { roots, map };
 }
+
+/** The tree also holds links to other places. They have no page of their own. */
+export const isLink = (entry) => entry.entry_type === 'link';
+
+/** What the tree calls a page or link. */
+export const treeLabel = ({ entry_type: type, fields }) =>
+  (type === 'link' ? fields?.label : fields?.title) || 'Untitled';
+
+/** The editor's address for a page or link. */
+export const treeUrl = (entry) => `/${isLink(entry) ? 'links' : 'pages'}/${entry.id}`;
 
 /**
  * A page and its ancestors, root first. Empty when the page isn't in the map.
@@ -37,27 +47,62 @@ export function getPagePath(id, pageMap) {
 
 /** How many pages are anywhere below a page of the tree. */
 export function countBelow(page) {
-  return (page?.children || []).reduce((n, child) => n + 1 + countBelow(child), 0);
+  return (page?.children || [])
+    .filter((child) => !isLink(child))
+    .reduce((n, child) => n + 1 + countBelow(child), 0);
+}
+
+/** The pages and links with the same parent as this one, itself included. */
+export function getSiblings(id, pageMap) {
+  const entry = pageMap[id];
+  if (!entry) return [];
+  const parent = pageMap[entry.parent_id];
+  return parent ? parent.children : Object.values(pageMap).filter((e) => !pageMap[e.parent_id]);
 }
 
 /**
- * Fetch every page as a tree, with a refresh function for after mutations.
- * Which page is open lives in the URL, not here.
+ * Fetch every page and link as a tree, with a refresh function for after
+ * mutations. Which page is open lives in the URL, not here.
  *
- * @returns {{ roots, pageMap, refresh }}
+ * @returns {{ roots, pageMap, refresh, reorder, orderCount }} reorder(ids) puts
+ *   the children of one page in that order, on the live site too; orderCount goes
+ *   up after each time it did
  */
 export function usePageTree() {
   const api = useApi();
-  const [tree, setTree] = useState({ roots: [], map: {} });
+  const [entries, setEntries] = useState([]);
+  const [orderCount, setOrderCount] = useState(0);
+  const tree = useMemo(() => buildTree(entries), [entries]);
 
   const refresh = useCallback(async () => {
     try {
-      const data = await api('/editor/entries/page');
-      if (data?.data) setTree(buildTree(data.data));
+      const data = await api('/editor/tree');
+      if (data?.data) setEntries(data.data);
     } catch (err) {
       console.error('Failed to load pages:', err);
     }
   }, [api]);
+
+  const reorder = useCallback(
+    async (ids) => {
+      const moved = ids.map((id) => entries.find((entry) => entry.id === id));
+      // Shown at once. Only the order among siblings matters, so the rest can
+      // come first.
+      setEntries([...entries.filter((entry) => !ids.includes(entry.id)), ...moved]);
+      try {
+        await api('/editor/tree/order', {
+          method: 'PUT',
+          body: { parentId: moved[0].parent_id, ids },
+        });
+        setOrderCount((n) => n + 1);
+      } catch (err) {
+        // ponytail: native alert, like useDeleteEntry; swap when a toast exists
+        window.alert(err.message);
+      }
+      await refresh();
+    },
+    [api, entries, refresh],
+  );
 
   useEffect(() => {
     // Wrapped so the state update is visibly async to the effects lint rule.
@@ -67,5 +112,5 @@ export function usePageTree() {
     load();
   }, [refresh]);
 
-  return { roots: tree.roots, pageMap: tree.map, refresh };
+  return { roots: tree.roots, pageMap: tree.map, refresh, reorder, orderCount };
 }
