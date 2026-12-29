@@ -12,6 +12,8 @@ Content is rendered server-side to HTML; the editor is a separate React SPA.
 The distinguishing idea: every content type has an `AGENTS.md` describing how AI
 should generate its content.
 
+Building or changing a content type? Read "Accessible content types" first: WCAG 2.2 AA is required.
+
 ## Repo layout
 
 ```
@@ -361,6 +363,75 @@ Saving writes the files in `content-types/<name>/`, so the files stay the source
 - **A new type's template and AI guide follow its fields until edited by hand** (`utils/typeStarter.js`).
 - **`TYPE_ROLES` in `EditorLayout.jsx` mirrors `TYPE_EDITOR_ROLES` in `api/types.js`.**
   If you change one, change both.
+
+## Accessible content types
+
+**Every content type must meet WCAG 2.2 level AA.**
+This covers its template, its CSS in `main.css` and `scu.css`, its `component.js`, and the content its schema lets editors enter.
+Follow this whenever you create or change one; numbers are WCAG success criteria.
+
+### Schema: don't let editors make it inaccessible
+
+- **Use a `heading` field for headings**, never `text`, and offer only the `levels` that make sense where the block goes (1.3.1).
+  `h1` is for the page's main headline; a list item's heading usually sits below the block's own.
+- **Use an `image` field for images**: `renderImage` prints the alt text from the media library (1.1.1).
+  Don't add an alt field, and don't ask for text inside images (1.4.5).
+- **Make a link's or button's text `required`**, so none ends up without a name (2.4.4, 4.1.2).
+- **Offer named styles, not free colors**, so every choice can be checked for contrast.
+- **Video needs captions and audio description, audio needs a transcript** (1.2.1 to 1.2.5).
+  Give them fields, so editors can't forget.
+
+### Template: plain HTML first
+
+- **Use the element that does the job**: `<a href>` to go somewhere, `<button type="button">` to do something, `<details>` to show and hide, `<ul>` for a set of items, `<nav>` with a label for navigation.
+  Never a clickable `<div>`.
+- **Add ARIA only where HTML has nothing for it**, and never let it repeat or contradict the visible text (4.1.2).
+  A button whose label changes ("Expand all" / "Collapse all") gets no `aria-expanded`.
+- **An `aria-label` on a control must contain its visible text** (2.5.3); better is to have none and let the text be the name.
+- **Mark decoration as such**: `aria-hidden="true"` on signs and icons, `content: "+" / ""` in CSS.
+  An icon that is the only content of a control needs a text name instead.
+- **Render nothing for empty fields**: no empty headings, links or lists.
+- **Keep the HTML in reading order**, and don't reorder it with CSS (1.3.2, 2.4.3).
+- **Build ids from `context.meta.id`** in the driver, because a page can hold two blocks of the same type.
+- **Form inputs need a visible `<label>`**, errors in text, and `autocomplete` for personal data (1.3.5, 3.3.1, 3.3.2).
+
+### CSS
+
+- **Contrast**: 4.5:1 for text, 3:1 for large text (24px, or 18.66px bold), and 3:1 for meaningful icons, control borders and focus outlines (1.4.3, 1.4.11).
+  Check hover and focus too, on each of `.bg-light`, `.bg-dark` and `.bg-brand`; text over a photo needs a dark layer behind it.
+- **Never show something by color alone** (1.4.1): links in running text stay underlined.
+- **Never remove the focus outline** without a replacement, and check that `overflow: hidden` doesn't cut it off (2.4.7).
+  Sticky elements must not cover what has focus (2.4.11).
+- **Controls are at least 24 by 24 CSS pixels**, or spaced as if they were; links in a sentence are exempt (2.5.8).
+- **It works at 320px wide and at 200% text size** without cut-off text or sideways scrolling (1.4.4, 1.4.10).
+  So don't give anything that holds text a fixed height.
+- **Put motion behind `prefers-reduced-motion`**, and let visitors pause anything that moves by itself for over 5 seconds (2.2.2).
+
+### Scripts
+
+- **Everything works by keyboard**, in a sensible order and without traps (2.1.1, 2.1.2).
+- **Anything done by dragging also works with a single click or tap** (2.5.7).
+- **Content shown on hover also shows on focus**, stays while pointed at, and closes with Escape (1.4.13).
+- **Don't move focus or change the page just because something got focus or input** (3.2.1, 3.2.2).
+  A dialog takes focus when opened and gives it back when closed.
+- **Announce changes that don't move focus**, such as "3 results", with `role="status"` (4.1.3).
+
+### `AGENTS.md`: cover the content
+
+Say what the code can't enforce, in the type's own terms: link text that makes sense by itself (not "Click here"), heading levels that don't skip, and no instructions like "the box on the right" (1.3.3).
+
+### Check it before calling it done
+
+Use a real browser if the session has one, and say what you couldn't check:
+
+1. Use it with the keyboard only, and watch the focus outline.
+2. Read the names and roles in Chrome's accessibility tree, not in the HTML.
+3. Look at it at 320px wide, at 200% text size, and on each background it can sit on.
+4. Measure the contrast of new color pairs instead of judging by eye.
+5. Turn JavaScript off: the content must still be reachable.
+
+Automated checkers miss many problems, so a clean report alone doesn't prove AA.
+Fix problems you find in the type you are changing, and mention those you find in others.
 
 ## Media library
 
