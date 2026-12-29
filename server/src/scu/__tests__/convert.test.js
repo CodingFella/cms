@@ -74,6 +74,31 @@ describe('convertPage', () => {
     ]);
   });
 
+  it('puts buttons two in a row, however many there are', () => {
+    const button = '<div class="grid-item"><a class="btn" href="/here/">Go</a></div>';
+    expect(blocks(button.repeat(3))[0][1]).toMatchObject({ columns: '2', items: { length: 3 } });
+  });
+
+  it('reads the photo and caption behind the headline, outside of the main content', () => {
+    const page = (style) =>
+      convertPage(
+        `<div class="jumbotron hero" style="${style}"><div class="caption"><p><strong>Note:</strong> Text</p></div>
+          <h1>Title</h1></div><main><p>Body</p></main>`,
+        URL_,
+        (link) => link,
+      );
+    expect(page('background-image:url(/media/top.jpg);')).toMatchObject({
+      title: 'Title',
+      banner: {
+        photo: { url: 'https://www.scu.edu/media/top.jpg', alt: '' },
+        caption: '<p><strong>Note:</strong> Text</p>',
+      },
+      blocks: [['rich-text-section', { body: '<p>Body</p>' }]],
+    });
+    expect(page('').banner).toBeNull();
+    expect(convert('<p>Body</p>').banner).toBeNull();
+  });
+
   it('makes cards of a carousel, named by how their text starts', () => {
     const [[type, { items }]] = blocks(`<div class="carousel"><button>Pause</button>
       <div class="carousel-item"><img src="/a.jpg" alt="A">

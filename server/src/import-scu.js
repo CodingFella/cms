@@ -43,8 +43,10 @@ const LINK_FIXES = {
 // Pages at the top whose path here isn't that of the live site
 const RENAMED = { '/aboutscu/': '/about', '/globalengagement/': '/global' };
 
-// Alt texts that say nothing about the photo on the live site, or are a credit
+// Alt texts that say nothing about the photo on the live site, are a credit, or
+// are missing because the photo is a background there
 const ALT_FIXES = {
+  'lg-1609-academics.jpg': 'A student wearing earphones taking notes next to a laptop',
   'lg-1512-npi.jpg': 'San Jose Mayor Sam Liccardo talking to two students in front of balloons',
   '42271822770_927eb47fe0_o.jpg': 'Illustration of a brain made of glowing circuits around a computer chip',
   'toby_mcchesneyDONJ9096-web-200x200.jpg': 'Toby McChesney',
@@ -168,6 +170,18 @@ async function withImages([type, { photo, items, ...fields }]) {
   return [type, fields];
 }
 
+/** The hero of a page; without its photo if that can't be fetched. */
+async function heroBlock(title, banner) {
+  const image = banner && (await importPhoto(banner.photo));
+  return [
+    'hero',
+    {
+      headline: { text: title, level: 'h1' },
+      ...(image && { image, caption: banner.caption }),
+    },
+  ];
+}
+
 /** Creates a page or replaces its content, and publishes it. */
 function savePage({ url, title, blocks, sidebar, ...menuFields }, layout) {
   const at = localPath(url);
@@ -275,7 +289,7 @@ async function importSection(section, { depth, replace }) {
   const pages = [];
   for (const [url, html] of found) {
     const at = localPath(url);
-    const { title, blocks, nav } = convertPage(html, url, linkTo);
+    const { title, banner, blocks, nav } = convertPage(html, url, linkTo);
     const isRoot = url === root;
     menus.set(at, isRoot ? nav.links : findItem(nav.links, at)?.links || []);
     sides.set(at, nav.side);
@@ -295,7 +309,7 @@ async function importSection(section, { depth, replace }) {
       url,
       title,
       blocks: [
-        ['hero', { headline: { text: title, level: 'h1' } }],
+        await heroBlock(title, banner),
         ...content.filter(Boolean),
       ],
       sidebar: inherits ? null : await withTitles(nav.side),

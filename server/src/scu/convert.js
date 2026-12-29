@@ -40,9 +40,10 @@ const isHidden = (node) =>
  * @param {string} url  - Its address
  * @param {(url: string) => string} linkTo - The address to use here for a link
  *   on the live site
- * @returns {{ title: string, blocks: [string, Object][], nav: Object }} The
- *   title, the blocks as [type, fields] with each image as `photo: { url, alt }`,
- *   and what is in the column beside them
+ * @returns {{ title: string, banner: Object|null, blocks: [string, Object][],
+ *   nav: Object }} The title, the photo behind it as { photo, caption? }, the
+ *   blocks as [type, fields] with each image as `photo: { url, alt }`, and what
+ *   is in the column beside them
  */
 export function convertPage(html, url, linkTo) {
   const doc = parseDocument(html);
@@ -282,7 +283,7 @@ export function convertPage(html, url, linkTo) {
     if (isTag(node, 'a') && hasClass(node, 'btn')) {
       const label = textOf(node);
       const to = href(attr(node, 'href') || '');
-      if (label && to) addItem('buttons', { label, url: to, style: 'primary' });
+      if (label && to) addItem('buttons', { label, url: to, style: 'primary' }, { columns: '2' });
       return;
     }
     if (hasClass(node, 'media') || hasClass(node, 'card') || hasClass(node, 'grid-item')) {
@@ -358,6 +359,19 @@ export function convertPage(html, url, linkTo) {
     else addText(`<p>${escape(text)}</p>`);
   }
 
+  /**
+   * The photo at the top of the page, which is outside of its main content.
+   * It is a background there, so it has no alt text.
+   */
+  function readBanner() {
+    const hero = first(doc, (n) => hasClass(n, 'jumbotron') && hasClass(n, 'hero'));
+    const src = hero && (attr(hero, 'style') || '').match(/background-image:\s*url\(\s*["']?([^"')]+)/)?.[1];
+    if (!src) return null;
+    const note = first(hero, (n) => hasClass(n, 'caption'));
+    const caption = note && cardText(getChildren(note));
+    return { photo: { url: new URL(src.trim(), url).href, alt: '' }, ...(caption && { caption }) };
+  }
+
   // --- Stories -------------------------------------------------------------
 
   const storyBody = first(main, (n) => attr(n, 'id') === 'storyBody');
@@ -391,12 +405,7 @@ export function convertPage(html, url, linkTo) {
     getChildren(main).forEach(walk);
   }
 
-  // More than two buttons fit three in a row.
-  for (const [type, fields] of blocks) {
-    if (type === 'buttons') fields.columns = fields.items.length > 2 ? '3' : '2';
-  }
-
-  return { title, blocks, nav: readNav(doc, url, href) };
+  return { title, banner: readBanner(), blocks, nav: readNav(doc, url, href) };
 }
 
 /**

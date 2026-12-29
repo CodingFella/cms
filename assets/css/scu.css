@@ -502,7 +502,8 @@ a:hover {
 
 @media (min-width: 768px) {
   .site-footer-main {
-    grid-template-columns: minmax(0, 2fr);
+    /* Half of the page; 2fr would leave out the gap that the other half has. */
+    grid-template-columns: calc(50% - 15px);
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     text-align: left;
