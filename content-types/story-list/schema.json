@@ -75,6 +75,12 @@
       },
       "default": "cards"
     },
+    "showDetails": {
+      "type": "boolean",
+      "label": "Show topic and date",
+      "description": "Not for links only.",
+      "default": true
+    },
     "count": {
       "type": "number",
       "label": "How many",

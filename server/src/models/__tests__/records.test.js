@@ -191,18 +191,20 @@ describe('the pages of records', () => {
         publishDate: '2026-05-10',
         authors: [{ person: author.id }, { person: hidden.id }],
         byline: 'Bo',
-        topics: [linked.id],
+        topics: [linked.id, createTerm('topics', { name: 'No page' }).id],
         hideFromSearch: true,
         body: [{ row: [{ blockId: text.id, span: 12 }] }],
       }),
     );
     approveEntry(text.id);
     const { text: html } = await request(app).get(one.live_path);
-    expect(html).toContain('<h1>A &lt;b&gt; title</h1>');
-    expect(html).toContain('By <a href="/blog/ana-silva">Ana Silva</a> and Bo');
+    expect(html).toContain('<h1 class="page-title">A &lt;b&gt; title</h1><nav class="breadcrumbs"');
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain('By </span><a href="/blog/ana-silva">Ana Silva</a> and Bo');
     expect(html).not.toContain('Not Published');
     expect(html).toContain('<time datetime="2026-05-10">May 10, 2026</time>');
     expect(html).toContain('<a href="/blog">Robots</a>');
+    expect(html).not.toContain('No page');
     expect(html).toContain('Body text');
     expect(html).toContain('aria-label="Breadcrumb"');
   });

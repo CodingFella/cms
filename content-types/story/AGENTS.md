@@ -27,6 +27,7 @@ Only for what is no longer of use after a day, such as a call for applications.
 
 ### summary
 One or two sentences, under 200 characters, that don't repeat the title.
+It shows in lists and in large type above the text, so don't start the text with it again.
 
 ### image
 The ID of an image in the media library.

@@ -77,8 +77,14 @@ function renderBody(page, context) {
 
   const first = page.collection ? 0 : content.findIndex((row) => !isBanner(row));
   const banners = first === -1 ? content.length : first;
+  // "titleAbove" puts a record's title over both columns, so its template leaves it out.
+  const title = getTypeById(page.content_type_id)?.schema.titleAbove
+    ? `<h1 class="page-title">${esc(page.fields.title)}</h1>`
+    : '';
   const top =
-    renderCompositionGrid(content.slice(0, banners), context) + renderBreadcrumbs(page, above);
+    title +
+    renderCompositionGrid(content.slice(0, banners), context) +
+    renderBreadcrumbs(page, above);
   const main = page.collection
     ? renderRecord(page, context)
     : renderCompositionGrid(content.slice(banners), context);

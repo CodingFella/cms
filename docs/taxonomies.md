@@ -17,7 +17,7 @@ Press a term to change it.
 Terms have no drafts, so **a change is live right away**, everywhere the term is used.
 
 - **Page about it:** the term links to this page on stories and people.
-  Without one, it is plain text.
+  Without one, stories don't show the term, and people show it as plain text.
 - **Merge into:** everything with this term gets the other one instead.
   Use it for doubles such as "AI" and "Artificial intelligence".
   It can't be undone.

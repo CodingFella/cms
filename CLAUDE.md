@@ -395,6 +395,8 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
   It reads `record_index` and `entry_terms`, which `indexRecord` fills on every save and approval, for the draft and for live.
 - **Before its publish date a story is a 404 and in no list; after its end date it only leaves the lists.**
   `today()` goes by `site.timezone`, so never compare with the server's own date.
+- **`"titleAbove": true` in a record type's schema puts the title above the breadcrumbs**, over both columns.
+  `renderBody` prints it then, so the type's template must not.
 - **`"private": true` on a field keeps it out of `/api/pages`.**
 - **A section can have 16,000 of them.**
   Never load all children of a page, and check the query plan of anything that looks for them (`idx_entries_parent`, `idx_entries_live_parent`, `idx_entries_pending_blocks`).

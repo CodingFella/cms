@@ -1,18 +1,4 @@
 <article class="story">
-  <header class="story-header">
-    <h1>{{title}}</h1>
-    {{#if summary}}
-      <p class="story-summary">{{summary}}</p>
-    {{/if}}
-    <p class="story-meta">
-      {{#if names}}
-        <span>By {{#each names}}{{before}}{{#if url}}<a href="{{url}}">{{name}}</a>{{else}}{{name}}{{/if}}{{/each}}</span>
-      {{/if}}
-      {{#if publishDate}}
-        <time datetime="{{publishDate}}">{{formatDate publishDate}}</time>
-      {{/if}}
-    </p>
-  </header>
   {{#if image}}
     <figure class="story-photo">
       {{{renderImage image loading="eager"}}}
@@ -21,16 +7,25 @@
       {{/if}}
     </figure>
   {{/if}}
+  {{#if names}}
+    <p class="story-byline"><span class="visually-hidden">By </span>{{#each names}}{{before}}{{#if url}}<a href="{{url}}">{{name}}</a>{{else}}{{name}}{{/if}}{{/each}}</p>
+  {{/if}}
+  {{#if summary}}
+    <p class="story-summary">{{summary}}</p>
+  {{/if}}
   {{{renderComposition "body"}}}
   {{#if externalSite}}
     <p class="story-more"><a href="{{externalUrl}}">Read the full story on {{externalSite}}</a></p>
+  {{/if}}
+  {{#if publishDate}}
+    <p class="story-date"><time datetime="{{publishDate}}">{{formatDate publishDate}}</time></p>
   {{/if}}
   {{#if topics}}
     <div class="story-topics">
       <h2 id="topics-{{id}}">Topics</h2>
       <ul aria-labelledby="topics-{{id}}">
         {{#each topics}}
-          <li>{{#if url}}<a href="{{url}}">{{name}}</a>{{else}}{{name}}{{/if}}</li>
+          <li><a href="{{url}}">{{name}}</a></li>
         {{/each}}
       </ul>
     </div>

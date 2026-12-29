@@ -4,6 +4,7 @@
   "labelPlural": "Stories",
   "entryType": "page",
   "collection": true,
+  "titleAbove": true,
   "description": "News, a blog post or a feature. It shows in lists of stories, not in the page tree.",
   "slug": {
     "source": "title",

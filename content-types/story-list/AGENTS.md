@@ -37,6 +37,10 @@ It turns off the choices above.
 `list` for an archive with summaries.
 `links` in a sidebar.
 
+### showDetails
+On for news, where the date matters.
+Off for features that stay interesting.
+
 ### count
 3, 6 or 9 for cards, 10 to 20 for an archive, 3 to 5 in a sidebar.
 

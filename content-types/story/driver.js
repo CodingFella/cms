@@ -14,7 +14,8 @@ export default function driver(entry, context) {
       ...name,
       before: i === 0 ? '' : i === names.length - 1 ? ' and ' : ', ',
     })),
-    topics: context.loadTerms(entry.topics),
+    // Without a page to go to, a topic is only there for lists.
+    topics: context.loadTerms(entry.topics).filter(({ url }) => url),
     related: load('story', (entry.related || []).map(({ story }) => story).filter(Boolean)).map(
       (story) => ({ ...story, url: story.externalUrl || story.url }),
     ),

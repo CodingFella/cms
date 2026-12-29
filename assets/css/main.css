@@ -669,21 +669,22 @@ details[open] .accordion-heading::before {
 }
 
 /* The page of a story */
-.story-header,
 .person-header {
   margin-bottom: 1.5rem;
 }
 
+.story-byline {
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+
 .story-summary {
-  margin-top: 0.75rem;
+  margin-bottom: 1rem;
   font-size: 1.25rem;
 }
 
-.story-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.5rem;
-  margin-top: 0.75rem;
+.story-date {
+  margin-top: 1rem;
 }
 
 .story-photo {
