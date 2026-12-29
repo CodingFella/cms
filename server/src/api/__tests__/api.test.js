@@ -307,6 +307,46 @@ describe('GET /preview/:type/:id', () => {
   });
 });
 
+describe('GET /preview/page/:id', () => {
+  const link = (url) => `<a href="${url}">x</a>`;
+  async function previewWithLinks(urls) {
+    const block = (await api('POST', '/editor/entries/rich-text-section', {
+      fields: { body: `<p>${urls.map(link).join('')}</p>` },
+    })).json.data;
+    const page = (await api('POST', '/editor/entries/page', {
+      fields: { title: `Links to ${urls[0]}`, body: [{ row: [{ blockId: block.id, span: 12 }] }] },
+    })).json.data;
+    const res = await fetch(`${baseUrl}/preview/page/${page.id}`, {
+      headers: { Cookie: `session=${sessionId}` },
+    });
+    return res.text();
+  }
+
+  it('links to the previews of other pages and opens the rest in a new tab', async () => {
+    const linked = (await api('POST', '/editor/entries/page', {
+      fields: { title: 'Linked draft', body: [] },
+    })).json.data;
+    const html = await previewWithLinks([
+      `${linked.path}/?a=1#b`, 'https://example.com/', '/no-such-page', '#part', 'mailto:a@b.c',
+    ]);
+    expect(html).toContain(`<a href="/preview/page/${linked.id}?a=1#b">`);
+    expect(html).toContain('<a target="_blank" rel="noopener" href="https://example.com/">');
+    expect(html).toContain('<a target="_blank" rel="noopener" href="/no-such-page">');
+    expect(html).toContain('<a href="#part">');
+    expect(html).toContain('<a href="mailto:a@b.c">');
+  });
+
+  it('finds a page that is waiting to move at its old and new URL', async () => {
+    const page = (await api('POST', '/editor/entries/page', {
+      fields: { title: 'Moving', body: [] },
+    })).json.data;
+    await api('POST', `/editor/entries/page/${page.id}/approve`);
+    await api('PUT', `/editor/entries/page/${page.id}`, { slug: 'moved' });
+    const html = await previewWithLinks([page.path, '/moved']);
+    expect(html.split(`href="/preview/page/${page.id}"`)).toHaveLength(3);
+  });
+});
+
 describe('POST /preview/page/:id', () => {
   let page, hero;
   beforeAll(async () => {

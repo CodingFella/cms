@@ -6,6 +6,7 @@ import { getEntry } from '../models/entries.js';
 import { runDriver } from '../pipeline/driver.js';
 import { renderBlock, wrapPreview } from '../pipeline/renderer.js';
 import { renderPage } from '../pipeline/page.js';
+import { linkToPreviews } from '../pipeline/previewLinks.js';
 import { buildContext } from '../pipeline/context.js';
 import { getType, getTypeById } from '../types/registry.js';
 import { sanitizeFields } from '../sanitize.js';
@@ -54,7 +55,7 @@ export default function createPreviewRouter(siteConfig) {
     }
 
     // Preview mode → renders draft fields throughout the composition
-    const html = renderPage(page, siteConfig, 'preview');
+    const html = linkToPreviews(renderPage(page, siteConfig, 'preview'));
 
     res.setHeader('Content-Type', 'text/html');
     res.send(html);
@@ -97,7 +98,7 @@ export default function createPreviewRouter(siteConfig) {
     const context = buildContext(entry, siteConfig, 'preview');
     const enriched = runDriver(type.name, entry, context);
     const fragment = renderBlock(type.name, enriched, context);
-    const html = wrapPreview(entry, enriched, fragment, siteConfig);
+    const html = linkToPreviews(wrapPreview(entry, enriched, fragment, siteConfig));
 
     res.setHeader('Content-Type', 'text/html');
     res.send(html);

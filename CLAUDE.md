@@ -393,6 +393,9 @@ The Preview button opens a live preview beside the page document (`components/pr
 - **New HTML is swapped into the open iframe**, not loaded, to keep the scroll position and avoid flashes.
   Browsers don't wait for stylesheets added that way, so `swapPage` hides the page until they load, and leaves unchanged ones alone.
   The iframe is sandboxed without scripts, so client-side block behavior (`component.js`) does not run there.
+- **In the new-tab preview, links lead to other previews.**
+  `linkToPreviews` (`pipeline/previewLinks.js`) points links to pages at `/preview/page/:id`, and makes the rest open in a new tab.
+  In the panel, clicking a link does nothing.
 - **Panel state lives in `EditorLayout`** (`usePreviewPanel`), so it survives moving between pages.
 - **The row that holds the sticky panel must not shrink** (`flex-[1_0_auto]`), or the panel scrolls away with the page.
 - **`--gutter`** is the side padding shared by the breadcrumb, title, action bar and content.

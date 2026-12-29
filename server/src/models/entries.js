@@ -463,6 +463,25 @@ export function getEntryByPath(path) {
 }
 
 /**
+ * Returns the page at `path` as the preview shows it: any page, with its draft.
+ * A page that is waiting to move is found at its old URL too, because links to
+ * it may not have been updated yet.
+ *
+ * @param {string} path
+ * @return {Entry|null}
+ */
+export function getDraftByPath(path) {
+  for (const column of ['path', 'live_path']) {
+    const row = get(
+      `SELECT id FROM entries WHERE ${column} = ? AND entry_type = 'page' AND deleted_at IS NULL`,
+      [path],
+    );
+    if (row) return getEntry(row.id);
+  }
+  return null;
+}
+
+/**
  * Get the fields that are LIVE for an entry — the snapshot from its approved
  * revision, not the current draft fields. Returns null if never approved. (ADR 001)
  * @param {Entry} entry - A parsed entry (must have approved_revision_id)
