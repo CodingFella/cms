@@ -53,6 +53,7 @@ export function renderCompositionGrid(compositionData, context) {
       rowHtml += `<div class="col-span-${cell.span}">${blockHtml}</div>`;
     }
 
+    if (!rowHtml) continue; // e.g. a block that isn't approved yet
     html += `<div class="grid grid-cols-12 gap-6">${rowHtml}</div>`;
   }
 

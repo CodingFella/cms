@@ -1,0 +1,17 @@
+{
+  "name": "intro",
+  "label": "Intro",
+  "entryType": "block",
+  "description": "A larger opening paragraph that sums up the page.",
+  "display": {
+    "title": ["text"]
+  },
+  "fields": {
+    "text": {
+      "type": "longText",
+      "label": "Text",
+      "required": true,
+      "maxLength": 400
+    }
+  }
+}

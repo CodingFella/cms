@@ -280,6 +280,18 @@ Don't show one on blocks; the approve route also refuses a block on its own.
   rendering on `status` alone.
   `getEntryByPath` and `listEntries(..., { published: true })` return approved `fields`, so an unapproved change to a page's `body` never reaches visitors.
 
+## Page structure
+
+A type's `placement` in its `schema.json` says where the live page puts its blocks (`renderBody` in `pipeline/page.js`).
+The editor shows them in the order of the body.
+
+- **`"banner"` (hero): full width at the top**, but only as the first blocks of the body.
+- **`"side"` (sidebar): in a column beside the rest**, wherever it is in the body.
+- **Pages without a sidebar show the one of the nearest page above them**, so a section's links are edited once.
+  Live pages use the approved sidebar of a published page only.
+- **A page with a side column also gets breadcrumbs**, built from the pages above it.
+  Other pages don't, so there is no setting for it.
+
 ## Page document
 
 A page's body is edited as one Tiptap document (`components/document/`, `hooks/usePageDocument.js`), Notion-style.

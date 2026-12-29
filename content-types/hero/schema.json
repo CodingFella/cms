@@ -3,6 +3,7 @@
   "label": "Hero Banner",
   "entryType": "block",
   "description": "A prominent banner with headline, subhead, and optional photo and call-to-action.",
+  "placement": "banner",
   "display": {
     "title": ["headline"],
     "list": ["subhead"]

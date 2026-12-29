@@ -87,7 +87,6 @@ describe('Composition renderer', () => {
     const context = buildContext(hero1, siteConfig);
     const html = renderCompositionGrid(grid, context);
 
-    expect(html).toContain('class="grid grid-cols-12 gap-6"');
-    expect(html).not.toContain('First Hero');
+    expect(html).toBe(''); // and leaves no empty row behind
   });
 });

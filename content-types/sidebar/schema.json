@@ -1,0 +1,66 @@
+{
+  "name": "sidebar",
+  "label": "Sidebar",
+  "entryType": "block",
+  "description": "Links beside the page. Pages below this one show it too, unless they have their own.",
+  "placement": "side",
+  "display": {
+    "title": ["title"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Section name",
+      "required": true,
+      "maxLength": 60
+    },
+    "titleUrl": {
+      "type": "text",
+      "label": "Section URL",
+      "description": "The section's main page."
+    },
+    "links": {
+      "type": "list",
+      "label": "Section links",
+      "maxItems": 20,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 80
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
+    },
+    "relatedLinks": {
+      "type": "list",
+      "label": "Related links",
+      "maxItems": 20,
+      "description": "Shown in their own list below the section links.",
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 80
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
+    }
+  }
+}

@@ -32,6 +32,26 @@ function livePage(id) {
   return page?.approved_revision_id ? asLive(page) : page;
 }
 
+/**
+ * The pages above a page, nearest first.
+ * @param {import("./entries.js").Entry} page - With its live values for live
+ * @param {string} mode - 'live' | 'preview'. Live leaves out pages that were
+ *   never published
+ * @returns {import("./entries.js").Entry[]}
+ */
+export function pagesAbove(page, mode) {
+  const live = mode !== 'preview';
+  const above = new Map();
+  let id = page.parent_id;
+  while (id && !above.has(id) && id !== page.id) {
+    const parent = live ? livePage(id) : getEntry(id);
+    if (!parent) break;
+    above.set(id, parent);
+    id = parent.parent_id;
+  }
+  return [...above.values()].filter((p) => !live || p.approved_revision_id);
+}
+
 /** Like computePath, but only with URL changes that were approved. */
 function computeLivePath(id) {
   const slugs = [];

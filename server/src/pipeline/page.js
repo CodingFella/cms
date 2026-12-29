@@ -1,11 +1,59 @@
 // src/pipeline/page.js
 
 import Handlebars from 'handlebars';
-import { resolveLayout } from '../models/pages.js';
+import { getEntry } from '../models/entries.js';
+import { pagesAbove, resolveLayout } from '../models/pages.js';
 import { renderCompositionGrid } from './composition.js';
 import { buildContext } from './context.js';
 import { getTypeById } from '../types/registry.js';
 import { runDriver } from './driver.js';
+
+const esc = Handlebars.escapeExpression;
+
+/** Home > pages above > this page. */
+function renderBreadcrumbs(page, above) {
+  const links = [{ path: '/', title: 'Home' }];
+  for (const { path, slug, fields } of above.toReversed()) {
+    if (slug !== 'home') links.push({ path, title: fields.title });
+  }
+  const items = links.map(({ path, title }) => `<li><a href="${esc(path)}">${esc(title)}</a></li>`);
+  items.push(`<li aria-current="page">${esc(page.fields.title)}</li>`);
+  return `<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>${items.join('')}</ol></nav>`;
+}
+
+/**
+ * Render a page's body. A type's `placement` in its schema says where its
+ * blocks go:
+ *   "banner" - full width at the top, if it is the first thing on the page
+ *   "side"   - in a column beside the rest. Pages without one show the one of
+ *              the nearest page above them, so a section shares its sidebar.
+ * A page with a side column is part of a section, so it also gets breadcrumbs.
+ */
+function renderBody(page, context) {
+  const placementOf = (row) => {
+    const { blockId } = row.row[0] || {};
+    const block = context.drafts?.get(blockId) ?? (blockId && getEntry(blockId));
+    return block ? getTypeById(block.content_type_id)?.schema.placement : undefined;
+  };
+  const rowsOf = (entry) => entry.fields.body || [];
+  const isSide = (row) => placementOf(row) === 'side';
+
+  const above = pagesAbove(page, context.mode);
+  const owner = [page, ...above].find((entry) => rowsOf(entry).some(isSide));
+  const side = owner ? renderCompositionGrid(rowsOf(owner).filter(isSide), context) : '';
+  const content = rowsOf(page).filter((row) => !isSide(row));
+  if (!side) return renderCompositionGrid(content, context);
+
+  const first = content.findIndex((row) => placementOf(row) !== 'banner');
+  const banners = first === -1 ? content.length : first;
+  return [
+    renderCompositionGrid(content.slice(0, banners), context),
+    renderBreadcrumbs(page, above),
+    '<div class="page-columns"><div class="page-content">',
+    renderCompositionGrid(content.slice(banners), context),
+    `</div><aside class="page-side">${side}</aside></div>`,
+  ].join('');
+}
 
 /**
  * @param {import("../models/entries").Entry} pageEntry
@@ -20,7 +68,7 @@ export function renderPage(pageEntry, siteConfig, mode, drafts) {
   const context = { ...buildContext(pageEntry, siteConfig, mode), drafts };
   const layout = resolveLayout(pageEntry, mode);
   // The id is the target for a layout's "skip to content" link.
-  const bodyHtml = `<main id="content">${renderCompositionGrid(pageEntry.fields.body || [], context)}</main>`;
+  const bodyHtml = `<main id="content">${renderBody(pageEntry, context)}</main>`;
 
   if (!layout) {
     return `<!DOCTYPE html>
@@ -28,7 +76,7 @@ export function renderPage(pageEntry, siteConfig, mode, drafts) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${Handlebars.escapeExpression(pageEntry.fields.title)}</title>
+  <title>${esc(pageEntry.fields.title)}</title>
   <link rel="stylesheet" href="/assets/css/main.css">
 </head>
 <body>

@@ -106,6 +106,56 @@ body {
   text-shadow: none;
 }
 
+.intro {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+/* A page with a side column, and the breadcrumbs above it */
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+}
+
+.breadcrumbs li + li::before {
+  content: "\203A" / "";
+  margin: 0 0.5rem;
+  opacity: 0.7;
+}
+
+.page-columns {
+  display: grid;
+  gap: 2rem;
+}
+
+.page-columns > * {
+  min-width: 0;
+}
+
+/* Too narrow for the 12-column grid: its gaps alone take 264px. */
+.page-side .grid {
+  display: block;
+}
+
+@media (min-width: 768px) {
+  .page-columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+.sidebar ul {
+  list-style: none;
+}
+
+.sidebar-related {
+  margin-top: 1.5rem;
+}
+
+.sidebar-related h2 {
+  font-size: 1rem;
+}
+
 /* Accordion */
 .accordion {
   border: 1px solid #e0e0e0;
