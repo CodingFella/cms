@@ -39,6 +39,7 @@
     "allowMultipleOpen": {
       "type": "boolean",
       "label": "Allow multiple sections open at once",
+      "description": "Also adds an \"Expand all items\" button when there are two or more.",
       "default": false
     }
   }

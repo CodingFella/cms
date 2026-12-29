@@ -180,6 +180,36 @@ body {
   border-bottom: none;
 }
 
+/* Expands or collapses all items. While any is closed, it offers to expand. */
+.accordion-toggle {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+  border: 0;
+  border-bottom: 1px solid #e0e0e0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.accordion-toggle:hover {
+  text-decoration: underline;
+}
+
+.accordion:has(> .accordion-item:not([open])) .accordion-collapse,
+.accordion:not(:has(> .accordion-item:not([open]))) .accordion-expand {
+  display: none;
+}
+
+/* The button needs its script; the items work without. */
+@media (scripting: none) {
+  .accordion-toggle {
+    display: none;
+  }
+}
+
 .accordion-heading {
   padding: 1rem 1.5rem;
   cursor: pointer;
@@ -193,14 +223,18 @@ body {
   display: none;
 }
 
+/* The empty text after the slash keeps screen readers from reading the sign.
+   Browsers that don't know it use the line before. */
 .accordion-heading::before {
   content: "+";
+  content: "+" / "";
   margin-right: 0.75rem;
   font-weight: bold;
 }
 
 details[open] .accordion-heading::before {
   content: "−";
+  content: "−" / "";
 }
 
 .accordion-body {

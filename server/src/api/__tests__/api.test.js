@@ -538,3 +538,19 @@ describe('GET /', () => {
     expect(html).toContain('<title>Home</title>');
   });
 });
+
+describe('GET /assets/components/:name.js', () => {
+  it("serves a type's client script to visitors", async () => {
+    const res = await fetch(`${baseUrl}/assets/components/accordion.js`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toMatch(/javascript/);
+    expect(await res.text()).toContain('.accordion-toggle');
+  });
+
+  it('serves nothing else', async () => {
+    for (const name of ['hero', 'nope', '..%2Faccordion%2Fdriver', 'accordion%2F..%2Faccordion%2Fdriver']) {
+      const res = await fetch(`${baseUrl}/assets/components/${name}.js`);
+      expect(res.status, name).toBe(404);
+    }
+  });
+});

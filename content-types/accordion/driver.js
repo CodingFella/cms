@@ -11,5 +11,7 @@ export default function driver(entry, context) {
     itemCount: items.length,
     // Browsers keep only one <details> open among those that share a name.
     groupName: entry.allowMultipleOpen ? null : `accordion-${context.meta.id}`,
+    // Makes no sense when only one section may be open, or there is only one.
+    showToggleAll: Boolean(entry.allowMultipleOpen) && items.length > 1,
   };
 }

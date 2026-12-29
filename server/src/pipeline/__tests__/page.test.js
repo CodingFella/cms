@@ -187,4 +187,28 @@ describe('Page renderer', () => {
     // Restore layouts for other tests
     run("UPDATE entries SET deleted_at = NULL WHERE entry_type = 'layout'");
   });
+
+  it('loads a client script once, however many blocks use it', () => {
+    const accordion = () =>
+      createEntry({
+        contentType: 'accordion',
+        fields: { items: [{ heading: { level: 'h2', text: 'A' } }] },
+      });
+    const container = createEntry({
+      contentType: 'container',
+      fields: { label: 'Box', grid: [{ row: [{ blockId: accordion().id, span: 12 }] }] },
+    });
+    const withBody = (...ids) =>
+      renderPage(
+        { ...page, fields: { ...page.fields, body: ids.map((blockId) => ({ row: [{ blockId, span: 12 }] })) } },
+        siteConfig,
+        'preview',
+      );
+    const scripts = (html) => html.match(/<script[^>]*>/g) || [];
+
+    const script = '<script type="module" src="/assets/components/accordion.js">';
+    expect(scripts(withBody(accordion().id, accordion().id))).toEqual([script]);
+    expect(scripts(withBody(container.id))).toEqual([script]);
+    expect(scripts(withBody(heroBlock.id))).toEqual([]);
+  });
 });

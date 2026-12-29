@@ -13,6 +13,8 @@ import createPublicRouter from './api/public.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { requireAuth } from './middleware/auth.js';
+import { getTypesDir } from './types/loader.js';
+import { getType } from './types/registry.js';
 import { getMediaDir } from './media/storage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -25,6 +27,12 @@ export function createApp(siteConfig) {
   app.use(cookieParser());
 
   // Mount routes
+  // A type's client script. Its other files stay private.
+  app.get('/assets/components/:name.js', (req, res, next) => {
+    const type = getType(req.params.name);
+    if (!type?.hasComponent) return next();
+    res.sendFile(`${type.name}/component.js`, { root: getTypesDir() });
+  });
   app.use('/assets', express.static(path.join(PROJECT_ROOT, 'assets')));
   // Image files never change once written, so browsers may keep them.
   app.use(

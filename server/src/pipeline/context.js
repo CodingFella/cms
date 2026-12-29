@@ -25,6 +25,8 @@ import { runDriver } from './driver.js';
  * @property {Object} siteConfig - Parsed site.config.json
  * @property {string} locale - e.g. 'en'
  * @property {string} mode - 'live' | 'preview'
+ * @property {Set<string>} [components] - Types rendered so far that have a
+ *   component.js; set by renderPage
  * @property {(type: string, idOrSlug: string) => Object|null} loadEntry
  * @property {(type: string, options?: { status?: string, limit?: number, offset?: number }) => Object[]} loadEntries
  */

@@ -26,6 +26,7 @@ Set to true for at most one item — the most important or most frequently asked
 
 ### allowMultipleOpen
 Default false. Set to true when items are independent (e.g., product specs). Keep false when items form a sequence or when only one answer is relevant at a time (e.g., FAQ).
+When true, visitors also get an "Expand all items" button, so never write one into the content.
 
 ## Anti-patterns
 - Don't repeat the heading inside the body ("Q: How long? A: How long depends on...").

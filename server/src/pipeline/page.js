@@ -10,6 +10,12 @@ import { runDriver } from './driver.js';
 
 const esc = Handlebars.escapeExpression;
 
+/** One script tag per type, however many of its blocks the page has. */
+const renderScripts = (components) =>
+  [...components]
+    .map((name) => `<script type="module" src="/assets/components/${esc(name)}.js"></script>`)
+    .join('\n');
+
 /** Home > pages above > this page. */
 function renderBreadcrumbs(page, above) {
   const links = [{ path: '/', title: 'Home' }];
@@ -65,7 +71,11 @@ function renderBody(page, context) {
  * @returns {string} Full HTML document
  */
 export function renderPage(pageEntry, siteConfig, mode, drafts) {
-  const context = { ...buildContext(pageEntry, siteConfig, mode), drafts };
+  const context = {
+    ...buildContext(pageEntry, siteConfig, mode),
+    drafts,
+    components: new Set(),
+  };
   const layout = resolveLayout(pageEntry, mode);
   // The id is the target for a layout's "skip to content" link.
   const bodyHtml = `<main id="content">${renderBody(pageEntry, context)}</main>`;
@@ -81,6 +91,7 @@ export function renderPage(pageEntry, siteConfig, mode, drafts) {
 </head>
 <body>
   ${bodyHtml}
+  ${renderScripts(context.components)}
 </body>
 </html>`;
   }
@@ -113,7 +124,7 @@ export function renderPage(pageEntry, siteConfig, mode, drafts) {
     {
       ...enrichedLayout,
       body: assembledHtml,
-      componentScripts: '',
+      componentScripts: renderScripts(context.components),
       _context: layoutContext,
     },
     {

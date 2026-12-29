@@ -1,4 +1,10 @@
 <div class="accordion">
+  {{#if showToggleAll}}
+    <button type="button" class="accordion-toggle">
+      <span class="accordion-expand">Expand all items <span aria-hidden="true">+</span></span>
+      <span class="accordion-collapse">Collapse all items <span aria-hidden="true">−</span></span>
+    </button>
+  {{/if}}
   {{#each items}}
     <details class="accordion-item"{{#if ../groupName}} name="{{../groupName}}"{{/if}}{{#if openByDefault}} open{{/if}}>
       <summary class="accordion-heading">{{{renderHeading heading}}}</summary>

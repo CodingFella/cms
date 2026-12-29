@@ -27,7 +27,7 @@ server/          Express backend, rendering pipeline, SQLite (better-sqlite3)
     cli/         create-admin
     seed.js
 content-types/   one folder per type: schema.json, driver.js, template.hbs, AGENTS.md
-                 (some also have component.js for client-side Lit behavior)
+                 (some also have component.js for client-side behavior)
 assets/css/      public-site CSS (served statically; NOT the editor's styles)
 docs/            general notes for people using the CMS, shown at /docs in the editor
 editor/          React + Vite editor SPA
@@ -154,6 +154,13 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **`@/…` import alias** maps to `editor/src/…` and needs BOTH `jsconfig.json`
   and the `resolve.alias` in `vite.config.js`.
 
+- **A type's `component.js` is its client script.**
+  A page loads it once from `/assets/components/<type>.js`, however many of its blocks it has (`context.components`).
+  So write it as a plain module that listens on `document`, never as a `<script>` in the template.
+- **Client scripts are for what HTML and CSS can't do.**
+  The accordion's items are `<details>` and work without it; the script only opens or closes them all, and CSS (`:has`) picks the button's label.
+  Hide a control that needs its script with `@media (scripting: none)`, which also covers the side-by-side preview.
+
 ## Gotchas (these have bitten us)
 
 - **Tailwind class names must be complete strings in source.** Never build them
@@ -244,7 +251,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **The brand font isn't in git**, because this repo is public; `scu.css` says where to get it.
 - **Minion Pro loads from Santa Clara's Adobe Fonts kit**, linked in the layout template.
   Its files may not be copied, so offline the headlines fall back to Georgia.
-- **The header's phone menu is a `popover`**, because layouts don't load client scripts and the preview blocks them.
+- **The header's phone menu is a `popover`**, because it needs no script and the preview blocks those.
 - **Photos aren't in git either.**
   `seed-scu.js` downloads them from scu.edu into the media library once, and makes the page without them when offline.
 - **Nav links use a path for pages that exist here** and the full scu.edu URL for the rest.
