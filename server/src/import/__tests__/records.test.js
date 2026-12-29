@@ -44,7 +44,8 @@ describe('importing a story', () => {
     expect(live.unpublished_changes).toBe(false);
     const section = getEntryByPath('/news');
     expect(section.fields.title).toBe('All news');
-    expect(section.fields.body).toHaveLength(1);
+    const blocks = section.fields.body.map(({ row }) => getEntry(row[0].blockId));
+    expect(blocks.map(({ fields }) => fields.headline?.text)).toEqual(['All news', undefined]);
   });
 
   it('updates it only when it has changed, and uses the same terms', () => {

@@ -106,6 +106,8 @@ export function planRecord(record, { replace = false } = {}) {
   return { action: 'created' };
 }
 
+const fitHeadline = (text) => (text.length > 80 ? `${text.slice(0, 77)}...` : text);
+
 /** The page at a path. Makes it, and those above it, if there is none. */
 function sectionAt(at, title, collection) {
   const page = getDraftByPath(at);
@@ -113,24 +115,26 @@ function sectionAt(at, title, collection) {
   const above = path.dirname(at);
   const slug = path.basename(at);
   const words = slug.replace(/-+/g, ' ');
+  const name = title || words[0].toUpperCase() + words.slice(1);
   const section = createEntry({
     contentType: 'page',
     slug,
     fields: {
-      title: title || words[0].toUpperCase() + words.slice(1),
+      title: name,
       ...(above !== '/' && { parent: sectionAt(above) }),
     },
   });
+  // A page shows its title only through a block.
+  const blocks = [['hero', { headline: { level: 'h1', text: fitHeadline(name) } }]];
   if (collection) {
-    const list = createEntry({
-      contentType: collection === 'story' ? 'story-list' : 'people-list',
-      fields: { section: section.id, style: 'list', count: 20, paging: true },
-      parentId: section.id,
-    });
-    updateEntry(section.id, {
-      fields: { ...section.fields, body: [{ row: [{ blockId: list.id, span: 12 }] }] },
-    });
+    const type = collection === 'story' ? 'story-list' : 'people-list';
+    blocks.push([type, { section: section.id, style: 'list', count: 20, paging: true }]);
   }
+  const body = blocks.map(([contentType, fields]) => {
+    const { id } = createEntry({ contentType, fields, parentId: section.id });
+    return { row: [{ blockId: id, span: 12 }] };
+  });
+  updateEntry(section.id, { fields: { ...section.fields, body } });
   approveEntry(section.id);
   return section.id;
 }
