@@ -132,28 +132,30 @@ const PAGES = [
     body:
       '<p>We are committed to leaving the world a better place. We pursue new technology, encourage creativity, engage with our communities, and share an entrepreneurial mindset. Our goal is to help shape the next generation of leaders and global thinkers.</p>' +
       '<p>Santa Clara’s undergraduate, graduate programs and online programs span areas ranging from psychology to sustainable-energy engineering and from theatre arts to business analytics.</p>',
-    sidebar: {
-      title: 'About',
-      titleUrl: '/about',
-      links: [
-        link('At a Glance', `${LIVE}/aboutscu/at-a-glance/`),
-        link('Our Campus', `${LIVE}/aboutscu/our-campus/`),
-        link('Jesuit Catholic Tradition', `${LIVE}/aboutscu/jesuit-catholic-tradition/`),
-        link('Community Outreach', `${LIVE}/aboutscu/outreach/`),
-        link('Inclusive Excellence', `${LIVE}/inclusive-excellence-division/`),
-        link('Leadership', `${LIVE}/aboutscu/leadership/`),
-        link('Mission, Vision, Values', `${LIVE}/aboutscu/mission-vision-values/`),
-        link('History', `${LIVE}/aboutscu/history/`),
-        link('Disclosures', `${LIVE}/aboutscu/disclosures/`),
-      ],
-      relatedLinks: [
-        link('Strategic Plan', `${LIVE}/strategicplan/`),
-        link('Majors & Minors', `${LIVE}/academics/undergraduate-programs/`),
-        link('Graduate Degrees', `${LIVE}/academics/graduate-programs/`),
-        link('Rankings & Recognition', `${LIVE}/admission/choosing-scu/rankings--accolades/`),
-        link('Graduate Outcomes', `${LIVE}/admission/choosing-scu/graduate-outcomes/`),
-      ],
-    },
+    sidebar: [
+      ['sidebar', {
+        title: 'About',
+        titleUrl: '/about',
+        links: [
+          link('At a Glance', `${LIVE}/aboutscu/at-a-glance/`),
+          link('Our Campus', `${LIVE}/aboutscu/our-campus/`),
+          link('Jesuit Catholic Tradition', `${LIVE}/aboutscu/jesuit-catholic-tradition/`),
+          link('Community Outreach', `${LIVE}/aboutscu/outreach/`),
+          link('Inclusive Excellence', `${LIVE}/inclusive-excellence-division/`),
+          link('Leadership', `${LIVE}/aboutscu/leadership/`),
+          link('Mission, Vision, Values', `${LIVE}/aboutscu/mission-vision-values/`),
+          link('History', `${LIVE}/aboutscu/history/`),
+          link('Disclosures', `${LIVE}/aboutscu/disclosures/`),
+        ],
+        relatedLinks: [
+          link('Strategic Plan', `${LIVE}/strategicplan/`),
+          link('Majors & Minors', `${LIVE}/academics/undergraduate-programs/`),
+          link('Graduate Degrees', `${LIVE}/academics/graduate-programs/`),
+          link('Rankings & Recognition', `${LIVE}/admission/choosing-scu/rankings--accolades/`),
+          link('Graduate Outcomes', `${LIVE}/admission/choosing-scu/graduate-outcomes/`),
+        ],
+      }],
+    ],
   },
   {
     title: 'Academics',
@@ -345,6 +347,8 @@ const PAGES = [
           ),
         ],
       }],
+    ],
+    sidebar: [
       ['side-card', {
         body:
           '<h3><a href="http://www.ulifeline.org/">ULifeline</a></h3>' +
@@ -448,8 +452,8 @@ async function withImages({ photo, blocks, ...page }) {
   return result;
 }
 
-/** The blocks of a page, in order: [type, fields]. */
-function blocksOf({ headline, photo, image, subhead, intro, body, blocks = [], sidebar }) {
+/** The blocks of a page's main content, in order: [type, fields]. */
+function blocksOf({ headline, photo, image, subhead, intro, body, blocks = [] }) {
   const hero = { headline: { text: headline, level: 'h1' } };
   if (subhead) hero.subhead = subhead;
   if (image) Object.assign(hero, { image, caption: photo.caption, photoFocus: photo.focus });
@@ -458,18 +462,25 @@ function blocksOf({ headline, photo, image, subhead, intro, body, blocks = [], s
     intro && ['intro', { text: intro }],
     body && ['rich-text-section', { body, maxWidth: 'narrow' }],
     ...blocks,
-    sidebar && ['sidebar', sidebar],
   ].filter(Boolean);
 }
 
 function createPage(layout, content) {
   const fields = { title: content.title, layout: layout.id };
   const page = createEntry({ contentType: 'page', fields });
-  const blocks = blocksOf(content).map(([contentType, blockFields]) =>
-    createEntry({ contentType, fields: blockFields, parentId: page.id }),
-  );
+  const rowsOf = (blocks) =>
+    blocks.map(([contentType, blockFields]) =>
+      row(createEntry({ contentType, fields: blockFields, parentId: page.id })),
+    );
 
-  updateEntry(page.id, { fields: { ...fields, body: blocks.map(row) } });
+  const { sidebar } = content;
+  updateEntry(page.id, {
+    fields: {
+      ...fields,
+      body: rowsOf(blocksOf(content)),
+      ...(sidebar && { hasSidebar: true, sidebar: rowsOf(sidebar) }),
+    },
+  });
   approveEntry(page.id);
   return page;
 }

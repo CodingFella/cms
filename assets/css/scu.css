@@ -668,7 +668,7 @@ main .intro {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-width: 10rem;
+  min-width: min(10rem, 100%);
   padding: 0.89em calc(1em - var(--arrow-shift)) 0.89em calc(1em + var(--arrow-shift));
   border: 1.5px solid var(--btn-primary-bg);
   border-radius: 34px;
@@ -903,8 +903,14 @@ details[open] > .accordion-heading::after {
   break-inside: avoid;
 }
 
-/* Side cards */
-.side-card :is(h2, h3) {
+/* The sidebar is too narrow for two columns. */
+.page-side .accordion-body > ul:only-child {
+  columns: auto;
+}
+
+/* Side cards, and text beside them */
+.side-card :is(h2, h3),
+.page-side .rich-text-section h2 {
   font-family: var(--scu-serif);
   font-size: 24px;
   line-height: 1.35;
