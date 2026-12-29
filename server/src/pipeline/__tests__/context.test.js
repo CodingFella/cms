@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { initDatabase } from '../../db/index.js';
 import { loadAllTypes } from '../../types/loader.js';
 import { register, getType } from '../../types/registry.js';
-import { approveEntry, createEntry } from '../../models/entries.js';
+import { approveEntry, createEntry, updateEntry } from '../../models/entries.js';
 import { buildContext } from '../context.js';
 import { run, generateId } from '../../db/index.js';
 
@@ -118,5 +118,26 @@ describe('Context loaders', () => {
     const result = context.loadEntry('hero', 'nonexistent_id');
 
     expect(result).toBeNull();
+  });
+
+  it('keeps showing the approved fields of an entry with an unpublished edit', () => {
+    const hero = createEntry({ contentType: 'hero', fields: { headline: 'Approved text' } });
+    approveEntry(hero.id);
+    updateEntry(hero.id, { fields: { headline: 'Draft text' } });
+
+    const live = buildContext(hero, siteConfig, 'live');
+    const listed = live.loadEntries('hero', { limit: 1000 }).map((e) => e.headline);
+    expect(listed).toContain('Approved text');
+    expect(listed).not.toContain('Draft text');
+    expect(live.loadEntry('hero', hero.id).headline).toBe('Approved text');
+
+    const preview = buildContext(hero, siteConfig, 'preview');
+    expect(preview.loadEntries('hero', { limit: 1000 }).map((e) => e.headline)).toContain('Draft text');
+    expect(preview.loadEntry('hero', hero.id).headline).toBe('Draft text');
+  });
+
+  it('loadEntry never gives visitors an entry that was not published', () => {
+    const hero = createEntry({ contentType: 'hero', fields: { headline: 'Secret' } });
+    expect(buildContext(hero, siteConfig, 'live').loadEntry('hero', hero.id)).toBeNull();
   });
 });

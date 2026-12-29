@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getType } from '../types/registry.js';
-import { getDraftByPath, getEntry, getEntryByPath, listEntries } from '../models/entries.js';
+import { asLive, getDraftByPath, getEntry, getEntryByPath, listEntries } from '../models/entries.js';
 import { runDriver } from './driver.js';
 
 /**
@@ -27,7 +27,7 @@ import { runDriver } from './driver.js';
  * @property {Set<string>} [components] - Types rendered so far that have a
  *   component.js; set by renderPage
  * @property {(type: string, idOrPath: string) => Object|null} loadEntry
- * @property {(type: string, options?: { status?: string, limit?: number, offset?: number }) => Object[]} loadEntries
+ * @property {(type: string, options?: { limit?: number, offset?: number }) => Object[]} loadEntries
  */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -54,21 +54,23 @@ export function buildContext(entry, siteConfig, mode) {
     locale: 'en',
     mode,
 
-    // TODO: refine loadEntry and loadEntries as more content types come along
+    // Visitors get what is published. A preview shows drafts.
     loadEntry(type, idOrPath) {
       const typeInfo = getType(type);
       if (!typeInfo) return null;
+      const isLive = mode === 'live';
       // By ID, or for pages by path. Pages in different places can share a slug.
       let entry = getEntry(idOrPath);
-      if (!entry && typeInfo.entryType === 'page') {
-        entry = mode === 'live' ? getEntryByPath(idOrPath) : getDraftByPath(idOrPath);
+      if (entry && isLive) entry = entry.approved_revision_id ? asLive(entry) : null;
+      else if (!entry && typeInfo.entryType === 'page') {
+        entry = isLive ? getEntryByPath(idOrPath) : getDraftByPath(idOrPath);
       }
       if (!entry) return null;
       return runDriver(type, entry, buildContext(entry, siteConfig, mode));
     },
 
-    loadEntries(type, { status = 'approved', limit = 50, offset = 0 } = {}) {
-      const entries = listEntries(type, { status, limit, offset });
+    loadEntries(type, { limit = 50, offset = 0 } = {}) {
+      const entries = listEntries(type, { published: mode !== 'preview', limit, offset });
       return entries.map((e) =>
         runDriver(type, e, buildContext(e, siteConfig, mode)),
       );
