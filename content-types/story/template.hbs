@@ -1,0 +1,48 @@
+<article class="story">
+  <header class="story-header">
+    <h1>{{title}}</h1>
+    {{#if summary}}
+      <p class="story-summary">{{summary}}</p>
+    {{/if}}
+    <p class="story-meta">
+      {{#if names}}
+        <span>By {{#each names}}{{before}}{{#if url}}<a href="{{url}}">{{name}}</a>{{else}}{{name}}{{/if}}{{/each}}</span>
+      {{/if}}
+      {{#if publishDate}}
+        <time datetime="{{publishDate}}">{{formatDate publishDate}}</time>
+      {{/if}}
+    </p>
+  </header>
+  {{#if image}}
+    <figure class="story-photo">
+      {{{renderImage image loading="eager"}}}
+      {{#if caption}}
+        <figcaption>{{caption}}</figcaption>
+      {{/if}}
+    </figure>
+  {{/if}}
+  {{{renderComposition "body"}}}
+  {{#if externalSite}}
+    <p class="story-more"><a href="{{externalUrl}}">Read the full story on {{externalSite}}</a></p>
+  {{/if}}
+  {{#if topics}}
+    <div class="story-topics">
+      <h2 id="topics-{{id}}">Topics</h2>
+      <ul aria-labelledby="topics-{{id}}">
+        {{#each topics}}
+          <li>{{#if url}}<a href="{{url}}">{{name}}</a>{{else}}{{name}}{{/if}}</li>
+        {{/each}}
+      </ul>
+    </div>
+  {{/if}}
+  {{#if related}}
+    <div class="story-related">
+      <h2 id="related-{{id}}">Related stories</h2>
+      <ul aria-labelledby="related-{{id}}">
+        {{#each related}}
+          <li><a href="{{url}}">{{title}}</a></li>
+        {{/each}}
+      </ul>
+    </div>
+  {{/if}}
+</article>

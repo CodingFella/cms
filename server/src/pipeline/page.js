@@ -2,6 +2,7 @@
 
 import Handlebars from 'handlebars';
 import { getEntry } from '../models/entries.js';
+import { getMedia } from '../models/media.js';
 import { pagesAbove, resolveLayout } from '../models/pages.js';
 import { renderCompositionGrid } from './composition.js';
 import { renderSectionMenu } from './sectionMenu.js';
@@ -29,6 +30,22 @@ function renderBreadcrumbs(page, above) {
   return `<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>${items.join('')}</ol></nav>`;
 }
 
+/** A story or person through its own template, which prints its body. */
+function renderRecord(page, context) {
+  const type = getTypeById(page.content_type_id);
+  return type.template({ ...runDriver(type.name, page, context), _context: context });
+}
+
+/** What search engines and shared links show of a page. */
+function describePage({ fields }, { site }) {
+  const image = getMedia(fields.image);
+  return {
+    description: fields.summary,
+    image: image && new URL(image.src, site.baseUrl).href,
+    noindex: !!fields.hideFromSearch,
+  };
+}
+
 /**
  * Render a page's body, with its sidebar in a column beside it.
  *
@@ -37,6 +54,9 @@ function renderBreadcrumbs(page, above) {
  *
  * Blocks whose type has `placement: "banner"` stay full width at the top, if
  * they are the first thing on the page.
+ *
+ * A story or person has a template, which puts its fields around the body. It
+ * always gets breadcrumbs, because no menu lists it.
  */
 function renderBody(page, context) {
   const isBanner = (row) => {
@@ -53,13 +73,15 @@ function renderBody(page, context) {
     type === 'menu' ? menu : '',
     ...owners.map(({ fields }) => renderCompositionGrid(fields.sidebar || [], context)),
   ].join('');
-  if (!side.trim() && !menu) return renderCompositionGrid(content, context);
+  if (!side.trim() && !menu && !page.collection) return renderCompositionGrid(content, context);
 
-  const first = content.findIndex((row) => !isBanner(row));
+  const first = page.collection ? 0 : content.findIndex((row) => !isBanner(row));
   const banners = first === -1 ? content.length : first;
   const top =
     renderCompositionGrid(content.slice(0, banners), context) + renderBreadcrumbs(page, above);
-  const main = renderCompositionGrid(content.slice(banners), context);
+  const main = page.collection
+    ? renderRecord(page, context)
+    : renderCompositionGrid(content.slice(banners), context);
   if (!side.trim()) return top + main;
   return [
     top,
@@ -142,6 +164,7 @@ export function renderPage(pageEntry, siteConfig, mode, drafts) {
           slug: pageEntry.slug,
           path: pageEntry.path,
           locale: context.locale,
+          ...describePage(pageEntry, siteConfig),
         },
         site: siteConfig,
       },

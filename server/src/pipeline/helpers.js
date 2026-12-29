@@ -4,9 +4,12 @@ import { renderCompositionGrid } from './composition.js';
 import { getMedia } from '../models/media.js';
 
 export function registerHelpers() {
-  Handlebars.registerHelper('formatDate', (dateStr) => {
-    if (!dateStr) return '';
-    return String(dateStr);
+  // {{formatDate publishDate}}, where `publishDate` is a date field: "May 31, 2026"
+  const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+  Handlebars.registerHelper('formatDate', (value) => {
+    if (!value) return '';
+    const date = new Date(String(value).slice(0, 10)); // midnight UTC, so format it there
+    return Number.isNaN(date.getTime()) ? String(value) : DATE.format(date);
   });
 
   Handlebars.registerHelper('json', (value) => {

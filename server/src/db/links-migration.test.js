@@ -30,7 +30,9 @@ it('keeps every entry and what refers to it, and then allows links', () => {
   old.close();
 
   initDatabase(file);
-  expect(all('SELECT * FROM entries ORDER BY id')).toEqual(before);
+  expect(all('SELECT * FROM entries ORDER BY id')).toEqual(
+    before.map((row) => ({ ...row, collection: null })), // since 0012
+  );
   expect(get('PRAGMA foreign_keys').foreign_keys).toBe(1);
   run("INSERT INTO entries (id, content_type_id, entry_type, parent_id) VALUES ('l', 'ct', 'link', 'a')");
   // Old revisions still point at the table, not at the one it replaced.

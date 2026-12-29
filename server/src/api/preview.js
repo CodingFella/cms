@@ -3,6 +3,7 @@
 
 import { Router } from 'express';
 import { getEntry } from '../models/entries.js';
+import { keepKnownTerms } from '../models/terms.js';
 import { runDriver } from '../pipeline/driver.js';
 import { renderBlock, wrapPreview } from '../pipeline/renderer.js';
 import { renderPage } from '../pipeline/page.js';
@@ -62,8 +63,8 @@ export default function createPreviewRouter(siteConfig) {
   });
 
   // POST /preview/page/:id - the same page with the editor's unsaved changes
-  // on top. Stores nothing. Body: { body?: rows,
-  // sidebar?: rows, drafts?: see draftEntries }
+  // on top. Stores nothing. Body: { body?: rows, sidebar?: rows,
+  // fields?: the unsaved ones of a story or person, drafts?: see draftEntries }
   router.post('/page/:id', (req, res) => {
     const page = getEntry(req.params.id);
 
@@ -74,14 +75,17 @@ export default function createPreviewRouter(siteConfig) {
     const {
       body = page.fields.body || [],
       sidebar = page.fields.sidebar || [],
+      fields = {},
       drafts = {},
     } = req.body || {};
-    if (!isRows(body) || !isRows(sidebar) || !isObject(drafts)) {
+    if (!isRows(body) || !isRows(sidebar) || !isObject(fields) || !isObject(drafts)) {
       return res.status(400).json({ error: 'Invalid preview data' });
     }
 
+    const { schema } = getTypeById(page.content_type_id);
+    const unsaved = keepKnownTerms(schema, sanitizeFields(schema, fields));
     const html = renderPage(
-      { ...page, fields: { ...page.fields, body, sidebar } },
+      { ...page, fields: { ...page.fields, ...unsaved, body, sidebar } },
       siteConfig,
       'preview',
       draftEntries(drafts),

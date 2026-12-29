@@ -1,0 +1,175 @@
+// server/src/models/records.js
+// Records: stories and people. They are pages, but in lists instead of the page
+// tree. Their content types have `"collection": true`.
+
+import { all, get, run } from '../db/index.js';
+import { getTypeById } from '../types/registry.js';
+import { today } from '../today.js';
+import { asLive, getEntry } from './entries.js';
+import { indexTerms, termsFrom } from './terms.js';
+
+const day = (value) => (typeof value === 'string' ? value.slice(0, 10) : '');
+
+/** What to sort a person by: "Lin, Jacob" for "Jacob Lin", unless it is given. */
+function sortNameOf({ title, sortName }) {
+  if (sortName?.trim()) return sortName.trim();
+  const words = (title || '').trim().split(/\s+/);
+  return words.length > 1 ? `${words.at(-1)}, ${words.slice(0, -1).join(' ')}` : words[0];
+}
+
+/**
+ * Work out anew what lists find an entry by. Call it whenever an entry's draft or
+ * approved revision has changed.
+ */
+export function indexRecord(id) {
+  indexTerms(id);
+  const row = get(
+    `SELECT entries.collection, entries.fields, revisions.fields AS live_fields FROM entries
+     LEFT JOIN revisions ON revisions.id = approved_revision_id WHERE entries.id = ?`,
+    [id],
+  );
+  if (!row.collection) return;
+  for (const [live, json] of [[0, row.fields], [1, row.live_fields]]) {
+    if (!json) continue;
+    const fields = JSON.parse(json);
+    run(
+      `INSERT OR REPLACE INTO record_index
+         (entry_id, live, collection, title, sort_name, publish_date, end_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        live,
+        row.collection,
+        fields.title || '',
+        sortNameOf(fields),
+        day(fields.publishDate),
+        day(fields.endDate),
+      ],
+    );
+  }
+}
+
+/** Whether a record's publish date is still to come, so that visitors can't see it. */
+export const isScheduled = ({ collection, fields }) =>
+  !!collection && day(fields.publishDate) > today();
+
+const ORDER = {
+  newest: 'r.publish_date DESC, e.created_at DESC, e.rowid DESC',
+  name: 'r.sort_name COLLATE NOCASE, r.title COLLATE NOCASE, e.rowid',
+  edited: 'e.updated_at DESC, e.rowid DESC',
+};
+
+const PENDING = `(e.status = 'pending' OR EXISTS (
+  SELECT 1 FROM entries block WHERE block.parent_id = e.id
+    AND block.entry_type IN ('block', 'container')
+    AND block.status = 'pending' AND block.deleted_at IS NULL))`;
+
+const STATUS = {
+  published: `e.approved_revision_id IS NOT NULL AND NOT ${PENDING}`,
+  modified: `e.approved_revision_id IS NOT NULL AND ${PENDING}`,
+  unpublished: 'e.approved_revision_id IS NULL',
+};
+
+/**
+ * Find stories or people. The only query for them, on the site and in the editor.
+ *
+ * @param {Object} options
+ * @param {string} options.collection - 'story' or 'person'
+ * @param {boolean} [options.live] - What visitors see: approved fields, and nothing
+ *   before its publish date or after its end date. Otherwise drafts
+ * @param {string[]} [options.terms] - Ids. A term includes those below it
+ * @param {'any'|'all'} [options.match='any'] - Of the terms
+ * @param {string} [options.below] - Only what is below this page, at any depth
+ * @param {string[]} [options.ids] - Only these, in this order unless `sort` is given
+ * @param {string} [options.except] - Leaves out this one
+ * @param {string} [options.search] - Part of the title
+ * @param {'published'|'modified'|'unpublished'} [options.status]
+ * @param {'newest'|'name'|'edited'} [options.sort='newest']
+ * @param {number} [options.limit=20]
+ * @param {number} [options.offset=0]
+ * @returns {{ items: import('./entries.js').Entry[], total: number }}
+ */
+export function queryRecords({
+  collection,
+  live = false,
+  terms = [],
+  match = 'any',
+  below,
+  ids,
+  except,
+  search,
+  status,
+  sort,
+  limit = 20,
+  offset = 0,
+}) {
+  const isLive = live ? 1 : 0;
+  const where = ['r.collection = ?', 'r.live = ?', 'e.deleted_at IS NULL'];
+  /** @type {any[]} */
+  const params = [collection, isLive];
+  const add = (sql, ...values) => {
+    where.push(sql);
+    params.push(...values);
+  };
+
+  if (live) {
+    add("r.publish_date <= ? AND (r.end_date = '' OR r.end_date >= ?)", today(), today());
+  }
+  // One group of ids for "any", and one for each term for "all".
+  for (const group of match === 'all' ? terms.map((id) => [id]) : terms.length ? [terms] : []) {
+    add(
+      `e.id IN (SELECT entry_id FROM entry_terms
+         WHERE live = ? AND term_id IN (SELECT value FROM json_each(?)))`,
+      isLive,
+      JSON.stringify(termsFrom(group)),
+    );
+  }
+  if (below) {
+    const column = live ? 'live_path' : 'path';
+    const path = get(`SELECT ${column} AS path FROM entries WHERE id = ? AND deleted_at IS NULL`, [
+      below,
+    ])?.path;
+    // From "/law/" up to, but not including, "/law0": the sign after the slash.
+    if (path) add(`e.${column} >= ? AND e.${column} < ?`, `${path}/`, `${path}0`);
+    else add('0');
+  }
+  if (ids) add('e.id IN (SELECT value FROM json_each(?))', JSON.stringify(ids));
+  if (except) add('e.id != ?', except);
+  if (search?.trim()) add('instr(lower(r.title), lower(?))', search.trim());
+  if (Object.hasOwn(STATUS, status || '')) add(STATUS[status]);
+
+  const from = `FROM record_index r JOIN entries e ON e.id = r.entry_id WHERE ${where.join(' AND ')}`;
+  const { total } = get(`SELECT count(*) AS total ${from}`, params);
+
+  let order = ORDER[sort] || ORDER.newest;
+  if (ids && !sort) {
+    order = '(SELECT key FROM json_each(?) WHERE value = e.id)';
+    params.push(JSON.stringify(ids));
+  }
+  const rows = all(`SELECT e.id ${from} ORDER BY ${order} LIMIT ? OFFSET ?`, [
+    ...params,
+    limit,
+    offset,
+  ]);
+  const items = rows.map(({ id }) => getEntry(id));
+  return { items: live ? items.map(asLive) : items, total };
+}
+
+/** How many records are right below each page: { [pageId]: count }. */
+export function countRecords() {
+  return Object.fromEntries(
+    all(
+      `SELECT parent_id, count(*) AS n FROM entries
+       WHERE collection IS NOT NULL AND deleted_at IS NULL GROUP BY parent_id`,
+    ).map(({ parent_id: id, n }) => [id, n]),
+  );
+}
+
+/** An entry without the fields that only editors may see (`"private": true`). */
+export function withoutPrivate(entry) {
+  const { schema } = getTypeById(entry.content_type_id);
+  const fields = Object.fromEntries(
+    Object.entries(entry.fields).filter(([name]) => !schema.fields[name]?.private),
+  );
+  return { ...entry, fields };
+}

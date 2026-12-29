@@ -4,6 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{@page.title}} - {{@site.site.name}}</title>
+  {{#if @page.description}}
+  <meta name="description" content="{{@page.description}}">
+  <meta property="og:description" content="{{@page.description}}">
+  {{/if}}
+  {{#if @page.image}}
+  <meta property="og:title" content="{{@page.title}}">
+  <meta property="og:image" content="{{@page.image}}">
+  {{/if}}
+  {{#if @page.noindex}}
+  <meta name="robots" content="noindex">
+  {{/if}}
   {{! Minion Pro, from the Adobe Fonts kit that scu.edu uses }}
   <link rel="preconnect" href="https://use.typekit.net" crossorigin>
   <link rel="stylesheet" href="https://use.typekit.net/gvd8oua.css">

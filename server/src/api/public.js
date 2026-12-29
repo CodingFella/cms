@@ -2,7 +2,8 @@
 // routes for visitors to access rendered pages
 
 import { Router } from 'express';
-import { getEntry, getEntryByPath, listEntries } from '../models/entries.js';
+import { getEntryByPath, listEntries } from '../models/entries.js';
+import { withoutPrivate } from '../models/records.js';
 import { renderPage } from '../pipeline/page.js';
 
 export default function createPublicRouter(siteConfig) {
@@ -11,7 +12,7 @@ export default function createPublicRouter(siteConfig) {
   // GET /api/pages — list all approved pages as JSON:
   router.get('/api/pages', (req, res) => {
     const pages = listEntries('page', { published: true });
-    res.json({ data: pages });
+    res.json({ data: pages.map(withoutPrivate) });
   });
 
   // GET /api/pages/* — get one page by path as JSON:
@@ -19,7 +20,7 @@ export default function createPublicRouter(siteConfig) {
     const path = '/' + req.params.path.join('/');
     const page = getEntryByPath(path);
     if (!page) return res.status(404).json({ error: 'Not found' });
-    res.json({ data: page });
+    res.json({ data: withoutPrivate(page) });
   });
 
   function sendPage(path, res) {

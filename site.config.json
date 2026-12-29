@@ -2,7 +2,8 @@
   "site": {
     "name": "Santa Clara University",
     "baseUrl": "http://localhost:3000",
-    "locale": "en"
+    "locale": "en",
+    "timezone": "America/Los_Angeles"
   },
   "server": {
     "port": 3000

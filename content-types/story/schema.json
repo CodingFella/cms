@@ -1,0 +1,152 @@
+{
+  "name": "story",
+  "label": "Story",
+  "labelPlural": "Stories",
+  "entryType": "page",
+  "collection": true,
+  "description": "News, a blog post or a feature. It shows in lists of stories, not in the page tree.",
+  "slug": {
+    "source": "title",
+    "editable": true
+  },
+  "display": {
+    "title": "title",
+    "list": ["title", "path", "status"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "required": true
+    },
+    "parent": {
+      "type": "reference",
+      "to": "page",
+      "label": "Section",
+      "description": "The page it is below. Its URL starts with the one of that page.",
+      "required": true
+    },
+    "publishDate": {
+      "type": "date",
+      "label": "Publish date",
+      "description": "Visitors can't see it before this day.",
+      "required": true,
+      "default": "today"
+    },
+    "endDate": {
+      "type": "date",
+      "label": "Last day in lists",
+      "description": "After it, only links lead to the story."
+    },
+    "summary": {
+      "type": "longText",
+      "label": "Summary",
+      "description": "For lists, search engines and shared links. Also shown below the title.",
+      "maxLength": 300
+    },
+    "image": {
+      "type": "image",
+      "label": "Photo"
+    },
+    "caption": {
+      "type": "text",
+      "label": "Photo caption",
+      "maxLength": 300
+    },
+    "authors": {
+      "type": "list",
+      "label": "Authors with a page here",
+      "maxItems": 10,
+      "of": {
+        "type": "object",
+        "fields": {
+          "person": {
+            "type": "reference",
+            "to": "person",
+            "label": "Person",
+            "required": true
+          }
+        }
+      }
+    },
+    "byline": {
+      "type": "text",
+      "label": "Other authors",
+      "description": "Names of those without a page here, without \"By\".",
+      "maxLength": 200
+    },
+    "topics": {
+      "type": "terms",
+      "taxonomy": "topics",
+      "ordered": true,
+      "label": "Topics",
+      "description": "Lists show the first one."
+    },
+    "departments": {
+      "type": "terms",
+      "taxonomy": "departments",
+      "label": "Departments"
+    },
+    "tags": {
+      "type": "terms",
+      "taxonomy": "tags",
+      "label": "Tags"
+    },
+    "related": {
+      "type": "list",
+      "label": "Related stories",
+      "maxItems": 6,
+      "of": {
+        "type": "object",
+        "fields": {
+          "story": {
+            "type": "reference",
+            "to": "story",
+            "label": "Story",
+            "required": true
+          }
+        }
+      }
+    },
+    "externalUrl": {
+      "type": "text",
+      "label": "Full story on another site",
+      "description": "Lists then link straight to it.",
+      "pattern": "^https?://\\S+$",
+      "patternError": "Enter a full address that starts with https://"
+    },
+    "hideFromSearch": {
+      "type": "boolean",
+      "label": "Hide from search engines"
+    },
+    "layout": {
+      "type": "reference",
+      "to": "layout",
+      "label": "Layout"
+    },
+    "body": {
+      "type": "composition",
+      "label": "Story text",
+      "textType": "rich-text-section",
+      "allowedTypes": ["rich-text-section", "image", "video", "cards", "buttons", "cta-band", "accordion"]
+    },
+    "sidebarType": {
+      "type": "enum",
+      "label": "Sidebar",
+      "description": "Empty follows the story's layout.",
+      "values": ["inherit", "menu", "content", "none"],
+      "labels": {
+        "inherit": "Same as the page above",
+        "menu": "Section navigation",
+        "content": "Own content only",
+        "none": "No sidebar"
+      }
+    },
+    "sidebar": {
+      "type": "composition",
+      "label": "Story sidebar",
+      "textType": "rich-text-section",
+      "allowedTypes": ["related-links", "side-card", "video", "rich-text-section", "image", "buttons", "accordion"]
+    }
+  }
+}

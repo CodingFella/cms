@@ -62,6 +62,28 @@ const LOCKED_FIELDS = {
   layout: ['name', 'isDefault', 'sidebarType', 'composition'],
 };
 
+// The same for stories and people (models/records.js, pipeline/page.js, and their
+// drivers and lists). Not every one of them has all.
+const RECORD_FIELDS = [
+  'sortName',
+  'publishDate',
+  'endDate',
+  'summary',
+  'image',
+  'hideFromSearch',
+  'externalUrl',
+  'byline',
+  'authors',
+  'related',
+  'topics',
+  'departments',
+  'groups',
+  'tags',
+  'jobTitle',
+  'email',
+  'phone',
+];
+
 const TYPE_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const FIELD_KEY = /^[a-z][a-zA-Z0-9]*$/;
 
@@ -100,7 +122,10 @@ function fieldKeyError(key) {
  */
 export function lockedFields(schema, isTextType) {
   const entries = Object.entries(schema.fields);
-  const locked = new Set(LOCKED_FIELDS[schema.entryType] || []);
+  const locked = new Set([
+    ...(LOCKED_FIELDS[schema.entryType] || []),
+    ...(schema.collection ? RECORD_FIELDS : []),
+  ]);
   for (const [key, def] of entries) {
     if (def.type === 'composition') locked.add(key);
   }

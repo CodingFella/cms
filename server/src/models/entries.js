@@ -5,10 +5,12 @@ import slugify from 'slugify';
 import { get, all, run, generateId, transaction } from '../db/index.js';
 import { getType, getTypeById } from '../types/registry.js';
 import { computePath, LiveUrlError, publishUrl } from './pages.js';
-import { indexTerms, keepKnownTerms } from './terms.js';
+import { indexRecord, isScheduled } from './records.js';
+import { keepKnownTerms } from './terms.js';
 import { assertParent, pagesFrom } from './tree.js';
 import { validateFields, ValidationError } from '../validation.js';
 import { sanitizeFields } from '../sanitize.js';
+import { today } from '../today.js';
 
 // =============================================================================
 // Type Definitions
@@ -36,6 +38,8 @@ import { sanitizeFields } from '../sanitize.js';
  *   while `slug`, `path` and `parent_id` may hold a change waiting for approval
  * @property {string|null} [live_path]
  * @property {string|null} [live_parent_id]
+ * @property {string|null} collection - Stories and people: the name of their
+ *   content type. They are pages that aren't in the page tree (models/records.js)
  * @property {string|null} layout_id - Layout entry ID (pages only)
  * @property {Object|null} overrides - Per-page field overrides on inherited layout blocks
  * @property {string} created_at - ISO timestamp
@@ -109,7 +113,8 @@ export function isPublishable({ entry_type: entryType }) {
 const lastPosition = (parentId) =>
   get(
     `SELECT coalesce(max(position), 0) + 1 AS position FROM entries
-     WHERE entry_type IN ('page', 'link') AND parent_id IS ? AND deleted_at IS NULL`,
+     WHERE entry_type IN ('page', 'link') AND collection IS NULL
+       AND parent_id IS ? AND deleted_at IS NULL`,
     [parentId],
   ).position;
 
@@ -163,7 +168,10 @@ const defaultFields = (schema) =>
   Object.fromEntries(
     Object.entries(schema.fields)
       .filter(([, field]) => field.default !== undefined)
-      .map(([name, field]) => [name, field.default]),
+      .map(([name, { type, default: value }]) => [
+        name,
+        type === 'date' && value === 'today' ? today() : value,
+      ]),
   );
 
 /**
@@ -206,10 +214,11 @@ export const createEntry = transaction(
     let computedPath = null;
     let layoutId = null;
     let position = 0;
+    const collection = type.schema.collection ? contentType : null;
     if (isInTree(entryType)) {
       parentId = fields.parent || null;
-      assertParent(parentId);
-      position = lastPosition(parentId);
+      assertParent(parentId, collection);
+      if (!collection) position = lastPosition(parentId);
     }
     if (isPage) {
       layoutId = fields.layout || null;
@@ -221,8 +230,8 @@ export const createEntry = transaction(
     const fieldsJson = JSON.stringify(fields);
 
     run(
-      `INSERT INTO entries (id, content_type_id, entry_type, slug, path, parent_id, position, layout_id, status, fields, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+      `INSERT INTO entries (id, content_type_id, entry_type, slug, path, parent_id, position, collection, layout_id, status, fields, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
       [
         id,
         type.id,
@@ -231,6 +240,7 @@ export const createEntry = transaction(
         computedPath,
         parentId,
         position,
+        collection,
         layoutId,
         fieldsJson,
         now,
@@ -243,7 +253,7 @@ export const createEntry = transaction(
      VALUES (?, ?, ?, ?)`,
       [generateId('rev'), id, fieldsJson, now],
     );
-    indexTerms(id);
+    indexRecord(id);
 
     return {
       id,
@@ -255,6 +265,7 @@ export const createEntry = transaction(
       path: computedPath,
       parent_id: parentId,
       position,
+      collection,
       layout_id: layoutId,
       overrides: null,
       created_at: now,
@@ -369,8 +380,8 @@ export const updateEntry = transaction((id, { fields, slug }) => {
   if (isInTree(existing.entry_type) && fields?.parent !== undefined) {
     parentId = fields.parent || null;
     if (parentId !== existing.parent_id) {
-      assertParent(parentId);
-      position = lastPosition(parentId);
+      assertParent(parentId, existing.collection);
+      if (!existing.collection) position = lastPosition(parentId);
     }
   }
 
@@ -396,7 +407,7 @@ export const updateEntry = transaction((id, { fields, slug }) => {
      VALUES (?, ?, ?, ?)`,
     [generateId('rev'), id, fieldsJson, now],
   );
-  indexTerms(id);
+  indexRecord(id);
 
   return getEntry(id);
 });
@@ -493,7 +504,7 @@ export const approveEntry = transaction((entryOrId) => {
     [latestRevision.id, now, now, id],
   );
   if (result.changes === 0) return null;
-  indexTerms(id);
+  indexRecord(id);
 
   const entry = getEntry(id);
   if (entry.entry_type === 'page') publishUrl(id);
@@ -530,7 +541,8 @@ export function recomputeDescendantPaths(pageId) {
  * published page offline the moment someone edits it. That's the "Modified"
  * state — live from its approved revision, with newer edits pending.
  *
- * The returned `fields` and URL are the approved ones, never the draft.
+ * The returned `fields` and URL are the approved ones, never the draft. A story
+ * isn't there before its publish date.
  *
  * @param {string} path
  * @return {Entry}
@@ -540,7 +552,8 @@ export function getEntryByPath(path) {
     "SELECT * FROM entries WHERE live_path = ? AND entry_type = 'page' AND approved_revision_id IS NOT NULL AND deleted_at IS NULL",
     [path],
   );
-  return row ? asLive(getEntry(row.id)) : null;
+  const entry = row && asLive(getEntry(row.id));
+  return entry && !isScheduled(entry) ? entry : null;
 }
 
 /**

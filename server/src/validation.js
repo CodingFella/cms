@@ -67,7 +67,7 @@ function validateField(fieldName, fieldDef, value, errors) {
         errors[fieldName] = `Must be at most ${fieldDef.maxLength} characters`;
       }
       if (fieldDef.pattern && !new RegExp(fieldDef.pattern).test(value)) {
-        errors[fieldName] = `Does not match required pattern`;
+        errors[fieldName] = fieldDef.patternError || 'Does not match required pattern';
       }
       break;
     }

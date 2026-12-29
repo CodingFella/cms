@@ -1,8 +1,11 @@
 // server/src/models/tree.js
 // The page tree: pages, and links to other places, in the order set by hand.
+// Stories and people have a page above them too, but aren't in it (records.js).
 
 import { all, run, transaction } from '../db/index.js';
+import { ValidationError } from '../validation.js';
 import { asLive, getEntry } from './entries.js';
+import { countRecords } from './records.js';
 
 const IN_ORDER = 'ORDER BY position, created_at, rowid';
 
@@ -11,14 +14,27 @@ export class TreeChangedError extends Error {
   name = 'TreeChangedError';
 }
 
-/** @throws {TreeChangedError} If the page to put something below is gone */
-export function assertParent(parentId) {
-  if (parentId && !getEntry(parentId)) {
+/**
+ * @param {string|null} parentId - The page to put something below
+ * @param {string|null} [collection] - Set for a story or person, which needs one
+ * @throws {TreeChangedError} If that page is gone
+ * @throws {ValidationError} If nothing can be below it
+ */
+export function assertParent(parentId, collection) {
+  if (!parentId) {
+    if (collection) throw new ValidationError({ parent: 'Choose a section' });
+    return;
+  }
+  const parent = getEntry(parentId);
+  if (!parent) {
     throw new TreeChangedError('The page above this one was deleted. Reload and try again.');
+  }
+  if (parent.collection) {
+    throw new ValidationError({ parent: "Stories and people can't have pages below them" });
   }
 }
 
-/** The ids of a page and all pages below it, as in the editor's tree. */
+/** The ids of a page and all pages below it, with its stories and people. */
 export function pagesFrom(pageId) {
   return all(
     `WITH RECURSIVE tree(id) AS (
@@ -31,12 +47,16 @@ export function pagesFrom(pageId) {
   ).map(({ id }) => id);
 }
 
-/** @returns {import('./entries.js').Entry[]} Every page and link, in order */
+/**
+ * @returns {(import('./entries.js').Entry & { records_below: number })[]} Every page
+ *   and link, in order, with how many stories and people are right below it
+ */
 export function listTree() {
+  const records = countRecords();
   return all(
     `SELECT id FROM entries
-     WHERE entry_type IN ('page', 'link') AND deleted_at IS NULL ${IN_ORDER}`,
-  ).map(({ id }) => getEntry(id));
+     WHERE entry_type IN ('page', 'link') AND collection IS NULL AND deleted_at IS NULL ${IN_ORDER}`,
+  ).map(({ id }) => ({ ...getEntry(id), records_below: records[id] || 0 }));
 }
 
 /**
@@ -49,13 +69,14 @@ export function childrenOf(pageId, mode) {
   if (mode === 'preview') {
     return all(
       `SELECT id FROM entries
-       WHERE entry_type IN ('page', 'link') AND parent_id = ? AND deleted_at IS NULL ${IN_ORDER}`,
+       WHERE entry_type IN ('page', 'link') AND collection IS NULL AND parent_id = ?
+         AND deleted_at IS NULL ${IN_ORDER}`,
       [pageId],
     ).map(({ id }) => getEntry(id));
   }
   return all(
     `SELECT id FROM entries
-     WHERE approved_revision_id IS NOT NULL AND deleted_at IS NULL
+     WHERE approved_revision_id IS NOT NULL AND collection IS NULL AND deleted_at IS NULL
        AND ((entry_type = 'page' AND live_parent_id = ?) OR (entry_type = 'link' AND parent_id = ?))
      ${IN_ORDER}`,
     [pageId, pageId],
@@ -71,7 +92,8 @@ export function childrenOf(pageId, mode) {
 export const reorderTree = transaction((parentId, ids) => {
   const current = all(
     `SELECT id FROM entries
-     WHERE entry_type IN ('page', 'link') AND parent_id IS ? AND deleted_at IS NULL`,
+     WHERE entry_type IN ('page', 'link') AND collection IS NULL AND parent_id IS ?
+       AND deleted_at IS NULL`,
     [parentId],
   );
   const wanted = new Set(ids);

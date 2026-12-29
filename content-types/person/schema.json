@@ -1,0 +1,174 @@
+{
+  "name": "person",
+  "label": "Person",
+  "labelPlural": "People",
+  "entryType": "page",
+  "collection": true,
+  "description": "Someone who works, teaches or studies here. They show in lists of people, not in the page tree.",
+  "slug": {
+    "source": "title",
+    "editable": true
+  },
+  "display": {
+    "title": "title",
+    "list": ["title", "path", "status"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Name",
+      "required": true
+    },
+    "sortName": {
+      "type": "text",
+      "label": "Name to sort by",
+      "description": "Last name first. Needed only for a last name of several words, such as \"de la Cruz, Ana\"."
+    },
+    "parent": {
+      "type": "reference",
+      "to": "page",
+      "label": "Section",
+      "description": "The page it is below. Its URL starts with the one of that page.",
+      "required": true
+    },
+    "pronouns": {
+      "type": "text",
+      "label": "Pronouns",
+      "maxLength": 40
+    },
+    "jobTitle": {
+      "type": "text",
+      "label": "Job title",
+      "maxLength": 200
+    },
+    "departments": {
+      "type": "terms",
+      "taxonomy": "departments",
+      "ordered": true,
+      "label": "Departments",
+      "description": "The first one goes with the job title."
+    },
+    "positions": {
+      "type": "list",
+      "label": "More positions",
+      "maxItems": 10,
+      "of": {
+        "type": "object",
+        "fields": {
+          "title": {
+            "type": "text",
+            "label": "Job title",
+            "required": true
+          },
+          "department": {
+            "type": "text",
+            "label": "Department or office"
+          }
+        }
+      }
+    },
+    "groups": {
+      "type": "terms",
+      "taxonomy": "groups",
+      "label": "Groups"
+    },
+    "image": {
+      "type": "image",
+      "label": "Photo"
+    },
+    "summary": {
+      "type": "longText",
+      "label": "Summary",
+      "description": "One or two sentences for search engines and shared links.",
+      "maxLength": 300
+    },
+    "email": {
+      "type": "text",
+      "label": "Email",
+      "pattern": "^[^\\s@]+@[^\\s@]+$",
+      "patternError": "Enter a full email address"
+    },
+    "phone": {
+      "type": "text",
+      "label": "Phone",
+      "maxLength": 40
+    },
+    "office": {
+      "type": "text",
+      "label": "Office",
+      "maxLength": 120
+    },
+    "links": {
+      "type": "list",
+      "label": "Links",
+      "maxItems": 12,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Text",
+            "required": true
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true,
+            "pattern": "^(https?://|/)\\S+$",
+            "patternError": "Enter a full address that starts with https://, or a path such as /about"
+          }
+        }
+      }
+    },
+    "topics": {
+      "type": "terms",
+      "taxonomy": "topics",
+      "label": "Topics",
+      "description": "Areas of expertise."
+    },
+    "tags": {
+      "type": "terms",
+      "taxonomy": "tags",
+      "label": "Tags"
+    },
+    "phonebookId": {
+      "type": "text",
+      "label": "Phonebook ID",
+      "description": "Only shown to editors.",
+      "private": true
+    },
+    "hideFromSearch": {
+      "type": "boolean",
+      "label": "Hide from search engines"
+    },
+    "layout": {
+      "type": "reference",
+      "to": "layout",
+      "label": "Layout"
+    },
+    "body": {
+      "type": "composition",
+      "label": "Profile text",
+      "textType": "rich-text-section",
+      "allowedTypes": ["rich-text-section", "image", "video", "cards", "buttons", "accordion"]
+    },
+    "sidebarType": {
+      "type": "enum",
+      "label": "Sidebar",
+      "description": "Empty follows the profile's layout.",
+      "values": ["inherit", "menu", "content", "none"],
+      "labels": {
+        "inherit": "Same as the page above",
+        "menu": "Section navigation",
+        "content": "Own content only",
+        "none": "No sidebar"
+      }
+    },
+    "sidebar": {
+      "type": "composition",
+      "label": "Profile sidebar",
+      "textType": "rich-text-section",
+      "allowedTypes": ["related-links", "side-card", "video", "rich-text-section", "image", "buttons", "accordion"]
+    }
+  }
+}

@@ -5,6 +5,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { getType } from '../types/registry.js';
 import { asLive, getDraftByPath, getEntry, getEntryByPath, listEntries } from '../models/entries.js';
+import { isScheduled, queryRecords, withoutPrivate } from '../models/records.js';
+import { getTerm } from '../models/terms.js';
 import { runDriver } from './driver.js';
 
 /**
@@ -28,6 +30,11 @@ import { runDriver } from './driver.js';
  *   component.js; set by renderPage
  * @property {(type: string, idOrPath: string) => Object|null} loadEntry
  * @property {(type: string, options?: { limit?: number, offset?: number }) => Object[]} loadEntries
+ * @property {(ids?: string[]) => { id: string, name: string, url?: string }[]} loadTerms -
+ *   In the order given. `url`: the page about the term, if visitors can see it
+ * @property {(options: Object) => { items: Object[], total: number }} queryRecords -
+ *   Options as in models/records.js. Items are the fields with `id` and `url`,
+ *   not run through a driver: two stories can be related to each other
  */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -61,8 +68,10 @@ export function buildContext(entry, siteConfig, mode) {
       const isLive = mode === 'live';
       // By ID, or for pages by path. Pages in different places can share a slug.
       let entry = getEntry(idOrPath);
-      if (entry && isLive) entry = entry.approved_revision_id ? asLive(entry) : null;
-      else if (!entry && typeInfo.entryType === 'page') {
+      if (entry && isLive) {
+        entry = entry.approved_revision_id ? asLive(entry) : null;
+        if (entry && isScheduled(entry)) return null;
+      } else if (!entry && typeInfo.entryType === 'page') {
         entry = isLive ? getEntryByPath(idOrPath) : getDraftByPath(idOrPath);
       }
       if (!entry) return null;
@@ -74,6 +83,29 @@ export function buildContext(entry, siteConfig, mode) {
       return entries.map((e) =>
         runDriver(type, e, buildContext(e, siteConfig, mode)),
       );
+    },
+
+    loadTerms(ids) {
+      return (Array.isArray(ids) ? ids : [])
+        .map(getTerm)
+        .filter(Boolean)
+        .map(({ id, name, page_id: pageId }) => {
+          const page = pageId && getEntry(pageId);
+          const path = page && (mode === 'preview' ? page.path : page.live_path);
+          return { id, name, ...(path && { url: path === '/home' ? '/' : path }) };
+        });
+    },
+
+    queryRecords(options) {
+      const { items, total } = queryRecords({ ...options, live: mode !== 'preview' });
+      return {
+        items: items.map((item) => ({
+          ...withoutPrivate(item).fields,
+          id: item.id,
+          url: item.path,
+        })),
+        total,
+      };
     },
   };
 }
