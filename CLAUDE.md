@@ -54,6 +54,7 @@ First-run / after a reset:
 
 ```bash
 node server/src/seed.js               # resets DB, seeds sample content
+node server/src/seed-scu.js           # or: the Santa Clara site; replaces all content, keeps users
 node server/src/cli/create-admin.js   # creates the first admin (prompts)
 ```
 
@@ -227,6 +228,17 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **Public-site CSS lives in `assets/css/`** and is served by Express; the
   editor's Tailwind styles are separate under `editor/`. Don't conflate them.
   In dev, `/assets` must be in the Vite proxy for preview CSS to load.
+
+## Santa Clara site
+
+The `scu-site` branch rebuilds scu.edu on this CMS.
+
+- **Keep its commits apart from CMS work**: site commits start with `SCU:`, general CMS updates don't.
+- **Its styles live in `assets/css/scu.css`**, loaded after `main.css`, which stays generic.
+- **The brand font isn't in git**, because this repo is public; `scu.css` says where to get it.
+- **The header's phone menu is a `popover`**, because layouts don't load client scripts and the preview blocks them.
+- **Nav links use a path for pages that exist here** and the full scu.edu URL for the rest.
+  Change the link in `seed-scu.js` when a page is added.
 
 ## Status model
 
