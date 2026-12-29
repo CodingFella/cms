@@ -34,19 +34,24 @@ export default function PageDocument({ ref, onDirtyChange, ...props }) {
 
   return (
     <PageDocumentContext value={context}>
-      <div>
-        {editable && (
-          <RichTextToolbar
-            editor={editor}
-            allowedTags={allowedTags}
-            className="sticky top-14 z-9 mb-5 rounded border border-line bg-white"
-          />
-        )}
-        <EditorContent editor={editor} />
-        <SlashMenu slash={slash} updateSlash={updateSlash} />
+      {/* A bar across the whole column, so all that is below it is the page. As
+          tall as the preview's bar beside it. The inset puts its first button's
+          letter, not its box, in line with the text. */}
+      {editable && (
+        <RichTextToolbar
+          editor={editor}
+          allowedTags={allowedTags}
+          className="sticky top-14 z-9 border-b border-line bg-white [--toolbar-inset:calc(var(--gutter)-0.5rem)] *:first:min-h-10.75"
+        />
+      )}
+      <div className="px-(--gutter) py-7.5">
+        <div className="mx-auto flex max-w-215 flex-col gap-5">
+          <EditorContent editor={editor} />
+          {editable && <AddButton onClick={() => setPickerOpen(true)}>Add Block</AddButton>}
+        </div>
       </div>
+      <SlashMenu slash={slash} updateSlash={updateSlash} />
 
-      {editable && <AddButton onClick={() => setPickerOpen(true)}>Add Block</AddButton>}
       {pickerOpen && (
         <BlockPicker
           allowedTypes={byId[page.content_type_id]?.schema.fields.body.allowedTypes || []}

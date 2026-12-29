@@ -59,6 +59,20 @@ const BLOCKS = {
   },
 };
 
+// The seeded Main layout: a header block above the page and a footer below it.
+const LAYOUT_BLOCKS = Object.fromEntries(
+  [['blk_header', 'My CMS'], ['blk_footer', '© 2026 My CMS']].map(([id, text]) => [
+    id,
+    {
+      id,
+      content_type_id: 'ct_hero',
+      status: 'approved',
+      ...revs,
+      fields: { headline: { text, level: 'h1' } },
+    },
+  ]),
+);
+
 const HOME_PAGE = {
   id: 'pg_home',
   content_type_id: 'ct_page',
@@ -85,7 +99,15 @@ const LAYOUT = {
   entry_type: 'layout',
   status: 'approved',
   ...revs,
-  fields: { name: 'Main', isDefault: true, composition: [], slotPosition: 0 },
+  fields: {
+    name: 'Main',
+    isDefault: true,
+    slotPosition: 1,
+    composition: [
+      { row: [{ blockId: 'blk_header', span: 12 }] },
+      { row: [{ blockId: 'blk_footer', span: 12 }] },
+    ],
+  },
 };
 
 let savedPage;
@@ -104,7 +126,7 @@ const api = vi.fn(async (url, options) => {
   if (url === '/editor/entries/layout/lay_main') return { data: LAYOUT };
   if (url === '/editor/entries/layout') return { data: [LAYOUT] };
   const blockMatch = url.match(/^\/editor\/entries\/block\/(.+)$/);
-  if (blockMatch) return { data: BLOCKS[blockMatch[1]] || { id: blockMatch[1], fields: {} } };
+  if (blockMatch) return { data: { ...BLOCKS, ...LAYOUT_BLOCKS }[blockMatch[1]] || { id: blockMatch[1], fields: {} } };
   throw new Error(`Unexpected request: ${url}`);
 });
 
@@ -168,9 +190,59 @@ describe('opening a page in the editor', () => {
 
     const blockCalls = api.mock.calls
       .map(([url]) => url)
-      .filter((url) => url.startsWith('/editor/entries/block/'));
+      .filter((url) => url.startsWith('/editor/entries/block/'))
+      .filter((url) => !LAYOUT_BLOCKS[url.split('/').at(-1)]);
     expect(blockCalls).toHaveLength(3);
     expect(new Set(blockCalls).size).toBe(3);
+  });
+});
+
+describe('the path and layout under the title', () => {
+  async function openMenu() {
+    renderHome();
+    await waitFor(() => expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined());
+    const trigger = await screen.findByRole('button', { name: 'Layout: Main' });
+    await act(async () => fireEvent.click(trigger)); // the layout list loads
+    return trigger;
+  }
+
+  it('links a live page to its public path', async () => {
+    renderHome();
+    const link = await screen.findByRole('link', { name: '/home' });
+    expect(link.getAttribute('href')).toMatch(/\/home$/);
+  });
+
+  it("lists the layout's blocks in its menu, not around the text", async () => {
+    await openMenu();
+    const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(rows).toEqual(['AboveMy CMSPublished', 'Below© 2026 My CMSPublished']);
+    expect(screen.getByRole('link', { name: 'Edit layout' }).getAttribute('href')).toBe(
+      '/layouts/lay_main',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Layout: Main' }));
+    expect(screen.queryByText('© 2026 My CMS')).toBeNull();
+  });
+
+  it('saves a new layout and keeps unsaved text', async () => {
+    await openMenu();
+    const { editor } = document.querySelector('.page-document');
+    act(() => editor.commands.insertContentAt(4, 'Hi! '));
+    const select = screen.getByLabelText('Layout');
+    await waitFor(() => expect(select.disabled).toBe(false));
+    fireEvent.change(select, { target: { value: '' } });
+    await screen.findByRole('button', { name: 'Layout: Default layout' });
+    expect(writes()).toEqual([
+      ['PUT', '/editor/entries/page/pg_home', { ...HOME_PAGE.fields, layout: '' }],
+    ]);
+    expect(document.querySelector('.page-document').editor).toBe(editor);
+    expect(screen.getByText('Unsaved changes')).toBeDefined();
+  });
+
+  it('closes on Escape and returns focus to its button', async () => {
+    const trigger = await openMenu();
+    fireEvent.keyDown(screen.getByLabelText('Layout'), { key: 'Escape' });
+    expect(screen.queryByText('Edit layout')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 });
 
@@ -187,6 +259,41 @@ describe('editing the page document', () => {
     const top = editor.getJSON().content.map((n) => n.type);
     expect(top).toEqual(['paragraph', 'embed', 'paragraph', 'embed', 'paragraph']);
     expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(true);
+  });
+
+  it('shows the hint only on the blank line with the cursor', async () => {
+    const editor = await openHome();
+    const hints = () =>
+      [...document.querySelectorAll('.page-document > p')].map((p) =>
+        p.classList.contains('is-empty') ? p.dataset.placeholder : null,
+      );
+    const hint = 'Press / to insert blocks';
+    const end = () => editor.state.doc.content.size - 1;
+    act(() => editor.commands.setTextSelection(1));
+    expect(hints()).toEqual([hint, null, null]);
+    act(() => editor.commands.setTextSelection(end()));
+    expect(hints()).toEqual([null, null, hint]);
+    // Within a group of blank lines, too.
+    act(() => editor.commands.splitBlock());
+    expect(hints()).toEqual([null, null, null, hint]);
+    act(() => editor.commands.setTextSelection(end() - 2));
+    expect(hints()).toEqual([null, null, hint, null]);
+    act(() => editor.commands.insertContent('Hello'));
+    expect(hints()).toEqual([null, null, null, null]);
+    expect(editor.getHTML()).not.toContain('insert blocks');
+  });
+
+  it('names an empty heading by its level, wherever the cursor is', async () => {
+    const editor = await openHome();
+    act(() => editor.chain().setTextSelection(1).toggleHeading({ level: 2 }).run());
+    const heading = () => document.querySelector('.page-document > :is(h2, h3)');
+    expect(heading().dataset.placeholder).toBe('Heading 2');
+    act(() => editor.chain().toggleHeading({ level: 3 }).run());
+    act(() => editor.commands.setTextSelection(editor.state.doc.content.size - 1));
+    expect(heading().dataset.placeholder).toBe('Heading 3');
+    expect(heading().classList.contains('is-empty')).toBe(true);
+    act(() => editor.commands.insertContentAt(1, 'Hello'));
+    expect(heading().classList.contains('is-empty')).toBe(false);
   });
 
   it('saves only the section that changed, and not the page', async () => {

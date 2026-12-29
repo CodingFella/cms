@@ -96,7 +96,7 @@ export function usePageDocument({
   const [setup] = useState(() => {
     const extensions = [
       ...buildExtensions(allowedTags, slashRender, {
-        placeholder: "Write, or type '/' for blocks…",
+        placeholder: 'Press / to insert blocks',
         starterKit: {
           document: false,
           dropcursor: { width: 2, color: 'var(--color-sky)' },

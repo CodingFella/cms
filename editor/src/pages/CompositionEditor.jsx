@@ -10,19 +10,16 @@ import { useCompositionBlocks } from '@/hooks/useCompositionBlocks';
 import { useContentTypes } from '@/hooks/useContentTypes';
 import { useApprove } from '@/hooks/useApprove';
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
-import { needsApproval, getDisplayStatus, getCompositionStatus } from '@/utils/status';
+import { needsApproval, getCompositionStatus } from '@/utils/status';
 import EntryHeader from '@/components/EntryHeader';
+import PageDetails from '@/components/PageDetails';
 import CompositionCanvas from '@/components/CompositionCanvas';
 import LayoutCanvas from '@/components/LayoutCanvas';
 import EntryActions from '@/components/EntryActions';
 import PreviewPanel from '@/components/preview/PreviewPanel';
 import Breadcrumb from '@/components/nav/Breadcrumb';
 import { getPagePath } from '@/hooks/usePageTree';
-import { ReferenceField } from '@/components/fields/ReferenceField';
 import { BooleanField } from '@/components/fields/BooleanField';
-
-// Public site origin. Empty in production (same origin); set via VITE_PUBLIC_URL in dev.
-const PUBLIC_BASE = import.meta.env.VITE_PUBLIC_URL || '';
 
 // Mirrors the server-side requireRole gate on the approve and delete routes.
 const APPROVER_ROLES = ['admin', 'developer', 'editor'];
@@ -207,7 +204,6 @@ export default function CompositionEditor({
     { label: title },
   ];
   const previewOpen = !!preview?.open;
-  const hasLive = ['P', 'M'].includes(getDisplayStatus(entry).letter);
 
   return (
     // --gutter is the side padding shared by everything in the editor column
@@ -222,7 +218,15 @@ export default function CompositionEditor({
         titleField={cfg.titleField}
         placeholder={cfg.placeholder}
         onSaveFields={handleSaveFields}
-      />
+      >
+        {kind === 'page' && (
+          <PageDetails
+            page={entry}
+            byId={byId}
+            onLayoutChange={(layoutId) => handleSaveFields({ layout: layoutId })}
+          />
+        )}
+      </EntryHeader>
       <EntryActions
         status={getCompositionStatus(entry, blocks.map((b) => b.entry))}
         lastSavedAt={lastSavedAt}
@@ -242,24 +246,22 @@ export default function CompositionEditor({
 
       {/* Must not shrink, or the sticky preview runs out of room to stick in. */}
       <div className="flex flex-[1_0_auto] items-start">
-        <div
-          className={`flex min-w-0 flex-1 flex-col self-stretch ${previewOpen ? '' : 'xl:flex-row'}`}
-        >
-          <div
-            className={`min-w-0 px-(--gutter) py-7.5 ${previewOpen ? '' : 'flex-1 xl:pr-7.5'}`}
-          >
-            {kind === 'page' ? (
-              <CompositionCanvas
-                page={entry}
-                blocks={blocks}
-                blocksLoading={blocksLoading}
-                documentRef={documentRef}
-                onDirtyChange={setDirty}
-                onEdit={() => previewRef.current?.refresh()}
-                onPageSaved={setEntry}
-                onBlockSaved={updateBlock}
-              />
-            ) : (
+        {kind === 'page' ? (
+          <div className="min-w-0 flex-1 self-stretch">
+            <CompositionCanvas
+              page={entry}
+              blocks={blocks}
+              blocksLoading={blocksLoading}
+              documentRef={documentRef}
+              onDirtyChange={setDirty}
+              onEdit={() => previewRef.current?.refresh()}
+              onPageSaved={setEntry}
+              onBlockSaved={updateBlock}
+            />
+          </div>
+        ) : (
+          <div className="flex min-w-0 flex-1 flex-col self-stretch xl:flex-row">
+            <div className="min-w-0 flex-1 px-(--gutter) py-7.5 xl:pr-7.5">
               <LayoutCanvas
                 layout={entry}
                 blocks={blocks}
@@ -276,49 +278,11 @@ export default function CompositionEditor({
                   handleSaveFields({ composition, slotPosition })
                 }
               />
-            )}
-          </div>
-
-          <aside
-            aria-label={kind === 'page' ? 'Page settings' : 'Layout settings'}
-            className={`flex shrink-0 flex-col gap-5 px-(--gutter) ${
-              previewOpen
-                ? 'pb-15'
-                : 'order-first border-b border-line py-7.5 xl:order-none xl:w-85 xl:border-b-0 xl:border-l xl:pl-7.5'
-            }`}
-          >
-            {kind === 'page' ? (
-              <>
-                <div className="flex flex-col gap-1.25">
-                  <span>Path</span>
-                  {hasLive ? (
-                    <a
-                      href={`${PUBLIC_BASE}${entry.path}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="break-all underline underline-offset-2 hover:text-ink-muted"
-                    >
-                      {entry.path}
-                    </a>
-                  ) : (
-                    <p className="break-all text-ink-muted" title="Not published yet">
-                      {entry.path}
-                    </p>
-                  )}
-                </div>
-                <ReferenceField
-                  name="layout"
-                  schema={{
-                    type: 'reference',
-                    to: 'layout',
-                    label: 'Layout',
-                    placeholder: 'Default layout',
-                  }}
-                  value={entry.fields?.layout || ''}
-                  onChange={(layoutId) => handleSaveFields({ layout: layoutId })}
-                />
-              </>
-            ) : (
+            </div>
+            <aside
+              aria-label="Layout settings"
+              className="order-first flex shrink-0 flex-col gap-5 border-b border-line px-(--gutter) py-7.5 xl:order-none xl:w-85 xl:border-b-0 xl:border-l xl:pl-7.5"
+            >
               <BooleanField
                 name="isDefault"
                 schema={{
@@ -328,9 +292,9 @@ export default function CompositionEditor({
                 value={!!entry.fields?.isDefault}
                 onChange={(val) => handleSaveFields({ isDefault: val })}
               />
-            )}
-          </aside>
-        </div>
+            </aside>
+          </div>
+        )}
         {previewOpen && (
           <PreviewPanel
             ref={previewRef}

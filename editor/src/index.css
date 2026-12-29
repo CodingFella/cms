@@ -47,11 +47,12 @@
   line-height: 1.6;
 }
 
-/* Placeholder hints (Placeholder extension): the first rule is the empty
-   field's hint, shown focused or not; the second shows on the current empty
-   block while writing, Notion-style. */
+/* Placeholder hints (Placeholder extension): `is-editor-empty` is the empty
+   field's hint, shown focused or not; `is-empty` is the current empty block's
+   while writing, Notion-style. The page document also marks every empty
+   heading, wherever the cursor is (HeadingHints in documentModel.js). */
 .richtext-body p.is-editor-empty:first-child::before,
-.richtext-body p.is-empty::before {
+.richtext-body :is(p, h1, h2, h3, h4, h5, h6).is-empty::before {
   content: attr(data-placeholder);
   float: left;
   height: 0;
@@ -180,6 +181,16 @@
 .page-document {
   font-size: 15px;
   min-height: 12rem;
+}
+
+.page-document > :is(p, h1, h2, h3, h4, h5, h6).is-empty::before {
+  color: var(--color-ink-hint);
+}
+
+/* The hint follows the cursor, so there is none until the page has focus.
+   A page with nothing on it keeps it, to say where to start. */
+.page-document:not(.ProseMirror-focused) > p.is-empty:not(.is-editor-empty)::before {
+  content: none;
 }
 
 .page-document > * + * {

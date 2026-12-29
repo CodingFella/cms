@@ -16,10 +16,6 @@ import StatusBadge from '@/components/StatusBadge';
  *   utils/displayTitle). Blocks have no separate title field to edit - the
  *   source field is edited in the card body and this follows it. Hidden while
  *   expanded, where that field is in view.
- * @param {boolean}  isPartOfLayout   - Block inherited from the page's layout:
- *   dashed border and a "Layout" note. It reads as belonging
- *   to another object, which matches the fact that it can't be dragged or
- *   deleted from here (no drag/onDelete is passed for these).
  * @param {boolean}  defaultExpanded  - Start expanded
  * @param {boolean}  [expanded]       - Set together with `onExpandedChange` when
  *   the parent holds this state
@@ -40,7 +36,6 @@ export default function BlockCard({
   defaultExpanded = false,
   expanded: controlledExpanded,
   onExpandedChange,
-  isPartOfLayout = false,
   children,
   onDelete,
   drag,
@@ -60,9 +55,7 @@ export default function BlockCard({
 
   const borderClass = isDragging
     ? 'border-dashed border-sky/60'
-    : isPartOfLayout
-      ? 'border-dashed border-line-strong'
-      : 'border-line-control';
+    : 'border-line-control';
 
   return (
     <div
@@ -79,8 +72,6 @@ export default function BlockCard({
       <DropLine edge={drag?.dropEdge} />
 
       <div className="flex min-h-10 items-center gap-3 px-4">
-        {/* Drag handle only when draggable; otherwise a spacer keeps the
-            titles aligned (layout blocks pass no drag). */}
         {drag?.native ? (
           // Not a button: Tiptap ignores drags that start on form controls.
           <span
@@ -99,9 +90,7 @@ export default function BlockCard({
           >
             <DragHandle className="h-3 w-2" />
           </button>
-        ) : (
-          isPartOfLayout && <span className="w-2 shrink-0" aria-hidden="true" />
-        )}
+        ) : null}
 
         {/* Only beside a title, so the name isn't printed twice. */}
         {showTitle && name && <span className="shrink-0 text-xs text-ink-muted">{name}</span>}
@@ -110,14 +99,6 @@ export default function BlockCard({
         {isDragging && (
           <span className="shrink-0 rounded-control bg-sky/10 px-1.5 py-0.5 text-xs font-medium text-sky">
             original spot
-          </span>
-        )}
-        {isPartOfLayout && (
-          <span
-            className="shrink-0 text-xs text-ink-muted"
-            title="This block comes from the page's layout. Edit it in the layout editor."
-          >
-            Layout
           </span>
         )}
         {entry && <StatusBadge entry={entry} />}

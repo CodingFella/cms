@@ -243,7 +243,7 @@ Approval cascades: `approveEntry` on a page or layout also approves its pending 
 - Pages: the body is one document with one Save (Cmd+S); see "Page document".
   Approve saves first.
 - Layouts: each block card saves itself (`PUT /editor/entries/block/:id`), and reordering saves the layout at once.
-- The title and the settings column save on change.
+- The title, a page's layout and the settings column on layouts save on change.
 - The live site renders **approved** revisions (`getApprovedFields`); preview
   renders drafts. Don't gate
   rendering on `status` alone.
@@ -254,6 +254,12 @@ Approval cascades: `approveEntry` on a page or layout also approves its pending 
 A page's body is edited as one Tiptap document (`components/document/`, `hooks/usePageDocument.js`), Notion-style.
 Storage is unchanged: `body` is still a list of block entries.
 
+- **Everything below the toolbar bar is the page's own content.**
+  The path and layout sit under the title (`PageDetails`), and the blocks the layout adds are only listed in its menu, read-only.
+  They are shared between pages, so they are edited on the layout.
+- **The blank-line hint follows the cursor, as in Notion.**
+  Blank lines elsewhere stay empty, even next to blocks; only empty headings are always named (`HeadingHints`).
+  Tiptap's `showOnlyCurrent: false` would put the hint on every blank line.
 - **Plain text is the page's text type.**
   `body.textType` in `content-types/page/schema.json` names it (`rich-text-section`); each stretch of text is one entry of that type.
   Every other type is an `embed` node that renders an `EntryCard`.

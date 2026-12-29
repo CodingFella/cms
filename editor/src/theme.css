@@ -20,6 +20,8 @@
   --color-ink-muted: #656565;
   --color-ink-faint: #9A9A9A;       /* counters, placeholders, disabled */
 
+  --color-ink-hint: #BCBAB6;        /* hints inside the page document, as in Notion */
+
   --color-panel: #F5F5F5;           /* fills and row hover */
   --color-panel-active: #EBEBEB;    /* selected and disabled fills */
 

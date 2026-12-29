@@ -6,9 +6,10 @@ import { titleInputClass } from '@/components/fields/styles';
 /**
  * EntryHeader - the editable title. Generic over pages and layouts.
  *
- * Props: entry, titleField ('title'|'name'), placeholder, onSaveFields(partial).
+ * Props: entry, titleField ('title'|'name'), placeholder, onSaveFields(partial),
+ * children (optional, shown under the title).
  */
-export default function EntryHeader({ entry, titleField, placeholder, onSaveFields }) {
+export default function EntryHeader({ entry, titleField, placeholder, onSaveFields, children }) {
   const [title, setTitle] = useState(entry.fields?.[titleField] || '');
 
   // Re-sync if the entry changes (e.g. after save or navigation). React's
@@ -41,7 +42,9 @@ export default function EntryHeader({ entry, titleField, placeholder, onSaveFiel
   }
 
   return (
-    <div className="shrink-0 border-b border-line px-(--gutter) pb-5 pt-1">
+    <div
+      className={`shrink-0 border-b border-line px-(--gutter) pt-1 ${children ? 'pb-4' : 'pb-5'}`}
+    >
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
@@ -51,6 +54,7 @@ export default function EntryHeader({ entry, titleField, placeholder, onSaveFiel
         aria-label="Title"
         className={titleInputClass}
       />
+      {children}
     </div>
   );
 }

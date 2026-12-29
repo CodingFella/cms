@@ -2,14 +2,12 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useLayout } from '@/hooks/useLayout';
 import { useContentTypes } from '@/hooks/useContentTypes';
-import EntryCard from '@/components/blocks/EntryCard';
 import PageDocument from '@/components/document/PageDocument';
 
 /**
- * CompositionCanvas - a page's body, between the read-only blocks its layout
- * puts around it.
+ * CompositionCanvas - a page's body, once its blocks have loaded. The blocks
+ * its layout adds are listed under the title instead (see PageDetails).
  *
  * Blocks are owned by the parent (CompositionEditor) so the action bar can read
  * their status; this component receives them as props.
@@ -35,51 +33,30 @@ export default function CompositionCanvas({
 }) {
   const { user } = useAuth();
   const { byId, byName, loading: typesLoading } = useContentTypes();
-  const { beforeSlot, afterSlot, loading: layoutLoading } = useLayout(page, byId);
 
-  // Once the document is open it holds unsaved work, so a later load (another
-  // layout, say) must not unmount it.
-  const ready = !(blocksLoading || typesLoading || layoutLoading);
+  // Once the document is open it holds unsaved work, so a later load must not
+  // unmount it.
+  const ready = !(blocksLoading || typesLoading);
   const [openedId, setOpenedId] = useState(null);
   if (ready && openedId !== page.id) setOpenedId(page.id);
   if (openedId !== page.id) {
-    return <p className="text-ink-muted">Loading blocks...</p>;
-  }
-
-  // Layout block card (marked as coming from the layout; not draggable)
-  function renderLayoutBlock(block) {
-    if (!block.entry) return null;
-    const schema = byId[block.entry.content_type_id]?.schema;
-    return (
-      <EntryCard
-        key={block.id}
-        entry={block.entry}
-        schema={schema}
-        name={schema?.label || 'Block'}
-        saveType="block"
-        isPartOfLayout
-      />
-    );
+    return <p className="px-(--gutter) py-7.5 text-ink-muted">Loading blocks...</p>;
   }
 
   return (
-    <div className="flex w-full flex-col gap-5">
-      {beforeSlot.map(renderLayoutBlock)}
-      <PageDocument
-        key={page.id}
-        ref={documentRef}
-        page={page}
-        blocks={blocks}
-        byId={byId}
-        byName={byName}
-        // Mirrors the server's canEdit gate: every role but viewer can edit.
-        editable={user?.role !== 'viewer'}
-        onDirtyChange={onDirtyChange}
-        onEdit={onEdit}
-        onPageSaved={onPageSaved}
-        onBlockSaved={onBlockSaved}
-      />
-      {afterSlot.map(renderLayoutBlock)}
-    </div>
+    <PageDocument
+      key={page.id}
+      ref={documentRef}
+      page={page}
+      blocks={blocks}
+      byId={byId}
+      byName={byName}
+      // Mirrors the server's canEdit gate: every role but viewer can edit.
+      editable={user?.role !== 'viewer'}
+      onDirtyChange={onDirtyChange}
+      onEdit={onEdit}
+      onPageSaved={onPageSaved}
+      onBlockSaved={onBlockSaved}
+    />
   );
 }

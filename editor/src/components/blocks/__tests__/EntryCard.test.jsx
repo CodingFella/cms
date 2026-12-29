@@ -123,35 +123,6 @@ describe('EntryCard renders every seeded block type', () => {
     expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined();
   });
 
-  // Layout blocks are visually indistinguishable from the page's own blocks
-  // without this: they get a dashed border and a "Layout" note.
-  it('marks a layout block with a dashed border and a Layout note', () => {
-    const { container } = render(
-      <EntryCard
-        entry={entry(SEEDED.hero)}
-        schema={schemaFor('hero')}
-        name="Hero Banner"
-        saveType="block"
-        isPartOfLayout
-      />,
-    );
-    expect(screen.getByText('Layout')).toBeDefined();
-    expect(container.querySelector('.border-dashed')).not.toBeNull();
-  });
-
-  it('leaves a page block unmarked', () => {
-    const { container } = render(
-      <EntryCard
-        entry={entry(SEEDED.hero)}
-        schema={schemaFor('hero')}
-        name="Hero Banner"
-        saveType="block"
-      />,
-    );
-    expect(screen.queryByText('Layout')).toBeNull();
-    expect(container.querySelector('.border-dashed')).toBeNull();
-  });
-
   it('falls back to the type name when there is nothing to label by', () => {
     render(
       <EntryCard

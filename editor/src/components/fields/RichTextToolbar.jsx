@@ -56,7 +56,8 @@ function ToolbarButton({ active = false, disabled = false, title, onClick, child
  *
  * @param {Object}   editor
  * @param {string[]} [allowedTags]
- * @param {string}   [className] - Classes for the toolbar's frame
+ * @param {string}   [className] - Classes for the toolbar's frame. Set
+ *   --toolbar-inset there to change the side padding of its rows
  */
 export default function RichTextToolbar({ editor, allowedTags, className = '' }) {
   const allowed = new Set(allowedTags || DEFAULT_TAGS);
@@ -150,7 +151,7 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
   return (
     <div className={className}>
       {/* Toolbar - only controls whose tags survive the sanitizer. */}
-      <div className="flex flex-wrap items-center gap-0.5 px-2 py-1">
+      <div className="flex flex-wrap items-center gap-0.5 px-(--toolbar-inset,0.5rem) py-1">
         {allowed.has('strong') && (
           <ToolbarButton
             title="Bold"
@@ -282,7 +283,7 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
       </div>
 
       {linkOpen && (
-        <div className="flex items-center gap-1.5 border-t border-line bg-panel px-2 py-1">
+        <div className="flex items-center gap-1.5 border-t border-line bg-panel px-(--toolbar-inset,0.5rem) py-1">
           <input
             type="url"
             autoFocus

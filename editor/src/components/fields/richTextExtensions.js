@@ -14,6 +14,11 @@ const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 // anything this editor can produce survives the save.)
 export const DEFAULT_TAGS = ['p', 'h2', 'h3', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote'];
 
+/** What an empty heading says, e.g. "Heading 2". */
+export function headingHint(node) {
+  return `Heading ${node.attrs.level}`;
+}
+
 /**
  * Configure StarterKit from the schema's allowedTags so the editor can only
  * produce markup the server-side sanitizer (server/src/sanitize.js) will keep.
@@ -69,11 +74,12 @@ export function buildExtensions(allowedTags, slashRender, extra = {}) {
   if (allowed.has('ul')) extensions.push(MarkerBulletList);
 
   const slashItems = [...buildSlashItems(allowed), ...(extra.slashItems || [])];
+  const hint =
+    extra.placeholder || (slashItems.length ? "Type '/' for commands…" : 'Write something…');
   extensions.push(
     Placeholder.configure({
-      placeholder:
-        extra.placeholder ||
-        (slashItems.length ? "Type '/' for commands…" : 'Write something…'),
+      placeholder: ({ node }) =>
+        node.type.name === 'heading' ? headingHint(node) : hint,
     }),
   );
   if (slashItems.length) extensions.push(slashExtension(slashItems, slashRender));

@@ -20,7 +20,6 @@ import { fieldError, nestedErrors } from '@/utils/fieldErrors';
  * @param {boolean}  defaultExpanded
  * @param {boolean}  [expanded]     - With `onExpandedChange`: see BlockCard
  * @param {Function} [onExpandedChange]
- * @param {boolean}  isPartOfLayout - Marks the card as coming from the layout
  * @param {Object}   [fields]       - Unsaved field values, when the parent holds
  *   them. With `onFieldsChange`, the card has no Save button of its own.
  * @param {Function} [onFieldsChange] - (fields) => void
@@ -38,7 +37,6 @@ export default function EntryCard({
   defaultExpanded = false,
   expanded,
   onExpandedChange,
-  isPartOfLayout = false,
   fields: controlledFields,
   onFieldsChange,
   errors = {},
@@ -104,7 +102,6 @@ export default function EntryCard({
       defaultExpanded={defaultExpanded}
       expanded={expanded}
       onExpandedChange={onExpandedChange}
-      isPartOfLayout={isPartOfLayout}
       onDelete={onDelete}
       drag={drag}
     >

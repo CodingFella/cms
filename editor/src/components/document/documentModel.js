@@ -8,6 +8,8 @@
 import { Extension, Node, generateJSON, getHTMLFromFragment } from '@tiptap/core';
 import { Fragment } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { headingHint } from '@/components/fields/richTextExtensions';
 
 const EMBED = 'embed';
 
@@ -340,5 +342,36 @@ export function documentExtensions({ nodeView, isKnown }) {
     },
   });
 
-  return [Doc, SectionKey, Embed];
+  // Placeholder marks only the line with the cursor. An empty heading is always
+  // named, or it would be an unexplained gap. (Placeholder's `showOnlyCurrent:
+  // false` could do this, but would hint on every blank line too.)
+  const HeadingHints = Extension.create({
+    name: 'headingHints',
+    addProseMirrorPlugins() {
+      const { editor } = this;
+      return [
+        new Plugin({
+          key: new PluginKey('headingHints'),
+          props: {
+            decorations({ doc }) {
+              if (!editor.isEditable) return null;
+              const hints = [];
+              doc.forEach((node, pos) => {
+                if (node.type.name !== 'heading' || node.content.size) return;
+                hints.push(
+                  Decoration.node(pos, pos + node.nodeSize, {
+                    class: 'is-empty',
+                    'data-placeholder': headingHint(node),
+                  }),
+                );
+              });
+              return DecorationSet.create(doc, hints);
+            },
+          },
+        }),
+      ];
+    },
+  });
+
+  return [Doc, SectionKey, Embed, HeadingHints];
 }
