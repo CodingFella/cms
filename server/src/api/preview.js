@@ -56,7 +56,7 @@ export default function createPreviewRouter(siteConfig) {
     }
 
     // Preview mode → renders draft fields throughout the composition
-    const html = linkToPreviews(renderPage(page, siteConfig, 'preview'));
+    const html = linkToPreviews(renderPage(page, siteConfig, 'preview', undefined, req.query));
 
     res.setHeader('Content-Type', 'text/html');
     res.send(html);

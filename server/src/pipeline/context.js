@@ -35,6 +35,12 @@ import { runDriver } from './driver.js';
  * @property {(options: Object) => { items: Object[], total: number }} queryRecords -
  *   Options as in models/records.js. Items are the fields with `id` and `url`,
  *   not run through a driver: two stories can be related to each other
+ * @property {{ list?: string, page?: number }} [request] - Which page of which
+ *   list was asked for; set by renderPage
+ * @property {(entry: Object, options: Object) => { items: Object[], pages: Object|null }} queryList -
+ *   What a list block shows. Options: collection, fields (the names of its `terms`
+ *   fields), chosen (ids), count, sort. `pages`: { current, last, previous?,
+ *   next? }, the last two as links, or null for a list with one page
  */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -105,6 +111,45 @@ export function buildContext(entry, siteConfig, mode) {
           url: item.path,
         })),
         total,
+      };
+    },
+
+    queryList(entry, { collection, fields, chosen, count: limit, sort }) {
+      const ids = chosen.filter(Boolean);
+      const options = ids.length
+        ? { ids }
+        : {
+            // Of each kind of term, a record needs one, or all of them.
+            terms: fields
+              .map((name) => entry[name] || [])
+              .filter((terms) => terms.length)
+              .flatMap((terms) => (entry.match === 'all' ? terms.map((id) => [id]) : [terms])),
+            below: entry.section || undefined,
+            sort,
+          };
+      const load = (page) =>
+        this.queryRecords({ collection, limit, offset: (page - 1) * limit, ...options });
+
+      const { id } = this.meta;
+      let current = entry.paging && this.request?.list === id ? this.request.page : 1;
+      let { items, total } = load(current);
+      const last = Math.max(1, Math.ceil(total / limit));
+      if (current > last) {
+        current = last;
+        ({ items } = load(current));
+      }
+      const linkTo = (page) => `?list=${encodeURIComponent(id)}&page=${page}#list-${id}`;
+      return {
+        items,
+        pages:
+          entry.paging && last > 1
+            ? {
+                current,
+                last,
+                previous: current > 1 && linkTo(current - 1),
+                next: current < last && linkTo(current + 1),
+              }
+            : null,
       };
     },
   };

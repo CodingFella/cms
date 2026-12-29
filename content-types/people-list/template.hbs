@@ -1,0 +1,52 @@
+{{#if items}}
+<div class="record-list people-list is-{{style}}" id="list-{{id}}">
+  {{#if heading}}
+    {{{renderHeading heading}}}
+  {{/if}}
+  <ul class="record-items">
+    {{#each items}}
+      {{#if ../isLinks}}
+        <li><a href="{{url}}">{{title}}</a></li>
+      {{else}}
+        <li class="record-item">
+          {{#if image}}
+            <div class="record-photo">{{{renderImage image sizes="(min-width: 576px) 240px, 50vw"}}}</div>
+          {{/if}}
+          <div class="record-body">
+            <{{../level}} class="record-name"><a href="{{url}}">{{title}}</a></{{../level}}>
+            {{#if jobTitle}}
+              <p>{{jobTitle}}</p>
+            {{/if}}
+            {{#if department}}
+              <p>{{department}}</p>
+            {{/if}}
+            {{#if ../isList}}
+              {{#if email}}
+                <p><a href="mailto:{{email}}">{{email}}</a></p>
+              {{/if}}
+              {{#if phone}}
+                <p>{{phone}}</p>
+              {{/if}}
+            {{/if}}
+          </div>
+        </li>
+      {{/if}}
+    {{/each}}
+  </ul>
+  {{#if pages}}
+    <nav class="list-pages" aria-label="Pages of {{name}}">
+      {{#if pages.previous}}
+        <a href="{{pages.previous}}">Previous<span class="visually-hidden"> page</span></a>
+      {{/if}}
+      <span>Page {{pages.current}} of {{pages.last}}</span>
+      {{#if pages.next}}
+        <a href="{{pages.next}}">Next<span class="visually-hidden"> page</span></a>
+      {{/if}}
+    </nav>
+  {{/if}}
+</div>
+{{else}}
+  {{#if isEmptyPreview}}
+    <p class="record-list">Nobody fits this list yet. Visitors see nothing here.</p>
+  {{/if}}
+{{/if}}

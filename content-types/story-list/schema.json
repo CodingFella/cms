@@ -1,0 +1,91 @@
+{
+  "name": "story-list",
+  "label": "Story List",
+  "entryType": "block",
+  "description": "The newest stories of a topic, department or section. New ones show up by themselves.",
+  "display": {
+    "title": ["heading"],
+    "list": ["style"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "levels": ["h2", "h3"],
+      "maxLength": 80
+    },
+    "topics": {
+      "type": "terms",
+      "taxonomy": "topics",
+      "label": "Topics",
+      "description": "Includes the topics below them. Empty: all."
+    },
+    "departments": {
+      "type": "terms",
+      "taxonomy": "departments",
+      "label": "Departments",
+      "description": "With topics as well, a story needs both."
+    },
+    "tags": {
+      "type": "terms",
+      "taxonomy": "tags",
+      "label": "Tags"
+    },
+    "match": {
+      "type": "enum",
+      "label": "With several topics, departments or tags",
+      "values": ["any", "all"],
+      "labels": {
+        "any": "A story needs one of them",
+        "all": "A story needs all of them"
+      },
+      "default": "any"
+    },
+    "section": {
+      "type": "reference",
+      "to": "page",
+      "label": "Only from this section",
+      "description": "Stories anywhere below that page."
+    },
+    "chosen": {
+      "type": "list",
+      "label": "Or choose the stories",
+      "description": "Shows only these, in this order.",
+      "maxItems": 24,
+      "of": {
+        "type": "object",
+        "fields": {
+          "story": {
+            "type": "reference",
+            "to": "story",
+            "label": "Story",
+            "required": true
+          }
+        }
+      }
+    },
+    "style": {
+      "type": "enum",
+      "label": "Style",
+      "values": ["cards", "list", "links"],
+      "labels": {
+        "cards": "Cards",
+        "list": "List with photos",
+        "links": "Links only"
+      },
+      "default": "cards"
+    },
+    "count": {
+      "type": "number",
+      "label": "How many",
+      "min": 1,
+      "max": 48,
+      "default": 6
+    },
+    "paging": {
+      "type": "boolean",
+      "label": "Links to older stories",
+      "description": "Adds pages with the rest below the list."
+    }
+  }
+}

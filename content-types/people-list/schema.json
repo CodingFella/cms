@@ -1,0 +1,97 @@
+{
+  "name": "people-list",
+  "label": "People List",
+  "entryType": "block",
+  "description": "The people of a department, group or section, by last name. New ones show up by themselves.",
+  "display": {
+    "title": ["heading"],
+    "list": ["style"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "levels": ["h2", "h3"],
+      "maxLength": 80
+    },
+    "departments": {
+      "type": "terms",
+      "taxonomy": "departments",
+      "label": "Departments",
+      "description": "Includes the departments below them. Empty: all."
+    },
+    "groups": {
+      "type": "terms",
+      "taxonomy": "groups",
+      "label": "Groups",
+      "description": "With departments as well, someone needs both."
+    },
+    "topics": {
+      "type": "terms",
+      "taxonomy": "topics",
+      "label": "Topics"
+    },
+    "tags": {
+      "type": "terms",
+      "taxonomy": "tags",
+      "label": "Tags"
+    },
+    "match": {
+      "type": "enum",
+      "label": "With several departments, groups, topics or tags",
+      "values": ["any", "all"],
+      "labels": {
+        "any": "Someone needs one of them",
+        "all": "Someone needs all of them"
+      },
+      "default": "any"
+    },
+    "section": {
+      "type": "reference",
+      "to": "page",
+      "label": "Only from this section",
+      "description": "People anywhere below that page."
+    },
+    "chosen": {
+      "type": "list",
+      "label": "Or choose the people",
+      "description": "Shows only these, in this order.",
+      "maxItems": 60,
+      "of": {
+        "type": "object",
+        "fields": {
+          "person": {
+            "type": "reference",
+            "to": "person",
+            "label": "Person",
+            "required": true
+          }
+        }
+      }
+    },
+    "style": {
+      "type": "enum",
+      "label": "Style",
+      "values": ["cards", "list", "links"],
+      "labels": {
+        "cards": "Cards",
+        "list": "List with photos and contact details",
+        "links": "Names only"
+      },
+      "default": "cards"
+    },
+    "count": {
+      "type": "number",
+      "label": "How many",
+      "min": 1,
+      "max": 100,
+      "default": 24
+    },
+    "paging": {
+      "type": "boolean",
+      "label": "Links to more people",
+      "description": "Adds pages with the rest below the list.",
+      "default": true
+    }
+  }
+}

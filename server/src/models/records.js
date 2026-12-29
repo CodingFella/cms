@@ -84,8 +84,8 @@ const STATUS = {
  * @param {string} options.collection - 'story' or 'person'
  * @param {boolean} [options.live] - What visitors see: approved fields, and nothing
  *   before its publish date or after its end date. Otherwise drafts
- * @param {string[]} [options.terms] - Ids. A term includes those below it
- * @param {'any'|'all'} [options.match='any'] - Of the terms
+ * @param {string[][]} [options.terms] - Groups of ids. A record needs at least one
+ *   term of each group; a term includes those below it
  * @param {string} [options.below] - Only what is below this page, at any depth
  * @param {string[]} [options.ids] - Only these, in this order unless `sort` is given
  * @param {string} [options.except] - Leaves out this one
@@ -100,7 +100,6 @@ export function queryRecords({
   collection,
   live = false,
   terms = [],
-  match = 'any',
   below,
   ids,
   except,
@@ -122,8 +121,7 @@ export function queryRecords({
   if (live) {
     add("r.publish_date <= ? AND (r.end_date = '' OR r.end_date >= ?)", today(), today());
   }
-  // One group of ids for "any", and one for each term for "all".
-  for (const group of match === 'all' ? terms.map((id) => [id]) : terms.length ? [terms] : []) {
+  for (const group of terms) {
     add(
       `e.id IN (SELECT entry_id FROM entry_terms
          WHERE live = ? AND term_id IN (SELECT value FROM json_each(?)))`,

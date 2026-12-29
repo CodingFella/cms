@@ -23,20 +23,20 @@ export default function createPublicRouter(siteConfig) {
     res.json({ data: withoutPrivate(page) });
   });
 
-  function sendPage(path, res) {
+  function sendPage(path, req, res) {
     const page = getEntryByPath(path);
     if (!page) return res.status(404).send('Page not found');
 
-    const html = renderPage(page, siteConfig, 'live');
+    const html = renderPage(page, siteConfig, 'live', undefined, req.query);
     res.type('html').send(html);
   }
 
   // GET / — the site root renders the page slugged "home" (CMS convention)
-  router.get('/', (req, res) => sendPage('/home', res));
+  router.get('/', (req, res) => sendPage('/home', req, res));
 
   // GET /* — returns rendered HTML (for visitors in a browser), catch-all
   router.get('/*path', (req, res) =>
-    sendPage('/' + req.params.path.join('/'), res),
+    sendPage('/' + req.params.path.join('/'), req, res),
   );
 
   return router;

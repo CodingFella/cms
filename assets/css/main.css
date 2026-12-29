@@ -549,3 +549,237 @@ details[open] .accordion-heading::before {
   font-weight: 600;
   text-decoration: none;
 }
+
+/* For screen readers only */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Lists of stories and people */
+.record-list {
+  padding: 1.5rem 0;
+}
+
+.record-items {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  list-style: none;
+}
+
+.record-items:first-child {
+  margin-top: 0;
+}
+
+.record-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.record-body > * + * {
+  margin-top: 0.25rem;
+}
+
+.record-body a {
+  overflow-wrap: anywhere;
+}
+
+.record-kicker,
+.record-date {
+  font-size: 0.875rem;
+}
+
+.is-cards .record-item {
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.is-cards .record-body {
+  padding: 1.25rem;
+}
+
+.is-links .record-items {
+  gap: 0.5rem;
+}
+
+.is-list .record-item {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.is-list .record-photo {
+  max-width: 14rem;
+  margin-bottom: 1rem;
+}
+
+/* Portraits */
+.people-list .record-photo img {
+  aspect-ratio: 1;
+  object-position: 50% 20%;
+}
+
+.people-list.is-list .record-photo {
+  max-width: 9rem;
+}
+
+.list-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1.5rem;
+}
+
+/* Big enough to tap */
+.list-pages a {
+  padding: 0.5rem 0;
+}
+
+@media (min-width: 576px) {
+  .is-list .record-item:has(.record-photo) {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .people-list.is-list .record-item:has(.record-photo) {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+
+  .is-list .record-photo {
+    margin-bottom: 0;
+  }
+
+  .is-cards .record-items {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  }
+
+  .people-list.is-links .record-items {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  }
+}
+
+/* The page of a story */
+.story-summary {
+  margin-top: 0.75rem;
+  font-size: 1.25rem;
+}
+
+.story-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.story-photo {
+  margin-top: 1.5rem;
+}
+
+.story-photo img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.story-photo figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.story-more {
+  margin: 1rem 0;
+}
+
+.story-topics,
+.story-related {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e0e0e0;
+}
+
+.story-topics h2,
+.story-related h2 {
+  font-size: 1.25rem;
+}
+
+.story-topics ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 0.5rem;
+  list-style: none;
+}
+
+.story-related ul {
+  margin-top: 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.story-related li + li {
+  margin-top: 0.5rem;
+}
+
+/* The page of a person */
+.person-header {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.person-photo {
+  max-width: 15rem;
+}
+
+.person-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.person-facts > :is(ul, dl) {
+  margin-top: 1rem;
+}
+
+.person-title {
+  font-weight: 600;
+}
+
+.person-positions,
+.person-links {
+  list-style: none;
+}
+
+.person-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
+.person-contact dt,
+.person-contact dd {
+  display: inline;
+}
+
+.person-contact dt::after {
+  content: ":";
+}
+
+.person-contact dd {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 576px) {
+  .person-header:has(.person-photo) {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: start;
+  }
+}

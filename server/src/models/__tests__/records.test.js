@@ -136,11 +136,11 @@ describe('queryRecords', () => {
     const a = add([ai.id], '2026-01-03');
     const b = add([law.id], '2026-01-02');
     const c = add([ai.id, law.id], '2026-01-01');
-    const find = (terms, match) => ids({ below: news.id, terms, match });
-    expect(find([])).toEqual([a, b, c]);
+    const find = (...terms) => ids({ below: news.id, terms });
+    expect(find()).toEqual([a, b, c]);
     expect(find([ethics.id])).toEqual([a, c]);
-    expect(find([ethics.id, law.id], 'any')).toEqual([a, b, c]);
-    expect(find([ethics.id, law.id], 'all')).toEqual([c]);
+    expect(find([ethics.id, law.id])).toEqual([a, b, c]);
+    expect(find([ethics.id], [law.id])).toEqual([c]);
     expect(ids({ below: news.id, limit: 1, offset: 1 })).toEqual([b]);
     expect(ids({ ids: [c, a] })).toEqual([c, a]);
     expect(ids({ below: news.id, except: a })).toEqual([b, c]);
@@ -223,6 +223,59 @@ describe('the pages of records', () => {
     expect(html).toContain('<meta name="description" content="What it is &quot;about&quot;">');
     expect(html).toContain('content="noindex"');
     deleteEntry(layout.id);
+  });
+});
+
+describe('list blocks', () => {
+  const put = (owner, contentType, fields) => {
+    const block = createEntry({ contentType, fields, parentId: owner.id });
+    const { fields: saved } = getEntry(owner.id);
+    updateEntry(owner.id, {
+      fields: { ...saved, body: [...(saved.body || []), { row: [{ blockId: block.id, span: 12 }] }] },
+    });
+    approveEntry(owner.id);
+    return block;
+  };
+  const load = async (url) => (await request(app).get(url)).text;
+
+  it('show the newest stories, and the others on more pages', async () => {
+    const blog = page('Listed');
+    for (const day of [1, 2, 3, 4, 5]) {
+      live(story({ title: `Day ${day}`, parent: blog.id, publishDate: `2026-01-0${day}`, externalUrl: day === 5 ? 'https://other.example/x' : '' }));
+    }
+    const heading = { text: 'All news', level: 'h2' };
+    const list = put(blog, 'story-list', { heading, section: blog.id, count: 2, paging: true });
+    const first = await load('/listed');
+    expect(first).toContain('<h3 class="record-name"><a href="https://other.example/x">Day 5</a></h3>');
+    expect(first).toContain('Day 4');
+    expect(first).not.toContain('Day 3');
+    expect(first).toContain('Page 1 of 3');
+    expect(first).not.toContain('Previous');
+    const next = `/listed?list=${list.id}&page=`;
+    expect(first).toContain(`href="?list&#x3D;${list.id}&amp;page&#x3D;2#list-${list.id}"`);
+    expect(await load(`${next}2`)).toMatch(/Day 3[\s\S]*Day 2[\s\S]*Page 2 of 3/);
+    expect(await load(`${next}99`)).toContain('Page 3 of 3');
+    expect(await load(`${next}-1`)).toContain('Page 1 of 3');
+    expect(await load('/listed?list=other&page=2')).toContain('Page 1 of 3');
+  });
+
+  it('need one term of each kind, or all of them', async () => {
+    const team = page('Staff list');
+    const [cs, math] = ['CS', 'Math'].map((name) => createTerm('departments', { name }));
+    const [faculty, staff] = ['Faculty', 'Staff'].map((name) => createTerm('groups', { name }));
+    const add = (title, departments, groups) =>
+      live(make('person', { title, parent: team.id, departments: departments.map((d) => d.id), groups: [groups.id] }));
+    add('Cs Faculty', [cs], faculty);
+    add('Math Faculty', [math], faculty);
+    add('Both Faculty', [cs, math], faculty);
+    add('Cs Staff', [cs], staff);
+    const departments = [cs.id, math.id];
+    const block = put(team, 'people-list', { departments, groups: [faculty.id] });
+    const names = async () => [...(await load('/staff-list')).matchAll(/class="record-name"><a[^>]*>([^<]*)/g)].map((m) => m[1]);
+    expect(await names()).toEqual(['Both Faculty', 'Cs Faculty', 'Math Faculty']);
+    updateEntry(block.id, { fields: { departments, groups: [faculty.id], match: 'all' } });
+    approveEntry(team.id);
+    expect(await names()).toEqual(['Both Faculty']);
   });
 });
 

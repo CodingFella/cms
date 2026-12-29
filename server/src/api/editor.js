@@ -99,8 +99,7 @@ router.get('/records/:type', (req, res) => {
   const { items, total } = queryRecords({
     collection: req.params.type,
     search: listOf(search)[0],
-    terms: listOf(term),
-    match: 'all',
+    terms: listOf(term).map((id) => [id]),
     below: listOf(below)[0],
     status: listOf(status)[0],
     sort: listOf(sort)[0],

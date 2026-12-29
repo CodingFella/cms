@@ -98,13 +98,19 @@ function renderBody(page, context) {
  * @param {Map<string, import("../models/entries").Entry>} [drafts] - Unsaved
  *   blocks by id, rendered in place of the stored ones. Preview only; their
  *   fields must already be sanitized.
+ * @param {Object} [query] - The query in the URL, which may ask for another page of
+ *   a list: { list: block id, page }
  * @returns {string} Full HTML document
  */
-export function renderPage(pageEntry, siteConfig, mode, drafts) {
+export function renderPage(pageEntry, siteConfig, mode, drafts, query = {}) {
   const context = {
     ...buildContext(pageEntry, siteConfig, mode),
     drafts,
     components: new Set(),
+    request: {
+      list: String(query.list),
+      page: Math.max(1, Number.parseInt(query.page, 10) || 1),
+    },
   };
   const layout = resolveLayout(pageEntry, mode);
   // The id is the target for a layout's "skip to content" link.
