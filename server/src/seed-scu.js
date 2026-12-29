@@ -127,7 +127,7 @@ const PAGES = [
       caption:
         '<p><strong>Campus with a mission:</strong> Founded in 1851, Santa Clara University has had an enduring lineage and legacy in the Bay Area.</p>',
     },
-    intro:
+    lead:
       'Located in the heart of Silicon Valley, Santa Clara University blends high-tech innovation with a social consciousness grounded in the Jesuit educational tradition.',
     body:
       '<p>We are committed to leaving the world a better place. We pursue new technology, encourage creativity, engage with our communities, and share an entrepreneurial mindset. Our goal is to help shape the next generation of leaders and global thinkers.</p>' +
@@ -430,14 +430,14 @@ async function withImages({ photo, blocks, ...page }) {
 }
 
 /** The blocks of a page's main content, in order: [type, fields]. */
-function blocksOf({ headline, photo, image, subhead, intro, body, blocks = [] }) {
+function blocksOf({ headline, photo, image, subhead, lead, body, blocks = [] }) {
   const hero = { headline: { text: headline, level: 'h1' } };
   if (subhead) hero.subhead = subhead;
   if (image) Object.assign(hero, { image, caption: photo.caption, photoFocus: photo.focus });
+  const text = (lead ? `<p class="lead">${lead}</p>` : '') + (body || '');
   return [
     ['hero', hero],
-    intro && ['intro', { text: intro }],
-    body && ['rich-text-section', { body, maxWidth: 'narrow' }],
+    text && ['rich-text-section', { body: text, maxWidth: 'narrow' }],
     ...blocks,
   ].filter(Boolean);
 }

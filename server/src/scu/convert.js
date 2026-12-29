@@ -82,11 +82,11 @@ export function convertPage(html, url, linkTo) {
     return `${before}<${tag}${link ? ` href="${escape(link)}"` : ''}>${text}</${tag}>${after}`;
   }
 
-  const paragraphs = (nodes) =>
+  const paragraphs = (nodes, open = '<p>') =>
     inline(nodes)
       .map((line) => tidy(line))
       .filter((line) => line.replace(/<[^>]*>/g, '').trim())
-      .map((line) => `<p>${line}</p>`)
+      .map((line) => `${open}${line}</p>`)
       .join('');
 
   /** A list, with lists that lie between its items moved into the item above. */
@@ -153,12 +153,12 @@ export function convertPage(html, url, linkTo) {
     if (caption && !fits) addText(`<p>${escape(caption)}</p>`);
   }
 
-  /** The content of a card after its heading. */
-  function cardText(nodes) {
+  /** Text of a card or lead; `open` starts its paragraphs outside of lists. */
+  function cardText(nodes, open) {
     let html = '';
     let loose = [];
     const flush = () => {
-      html += paragraphs(loose);
+      html += paragraphs(loose, open);
       loose = [];
     };
     for (const node of nodes) {
@@ -167,7 +167,7 @@ export function convertPage(html, url, linkTo) {
         flush();
         if (isTag(node, 'ul', 'ol')) html += list(node);
         else if (isHeading(node)) html += textOf(node) && `<h3>${escape(textOf(node))}</h3>`;
-        else html += cardText(getChildren(node));
+        else html += cardText(getChildren(node), open);
       } else loose.push(node);
     }
     flush();
@@ -264,11 +264,7 @@ export function convertPage(html, url, linkTo) {
     if (node.type !== 'tag' || isHidden(node)) return;
 
     if (hasClass(node, 'lead')) {
-      const text = textOf(node);
-      const hasLink = first(node, (n) => isTag(n, 'a'));
-      if (!text) return;
-      if (text.length <= 400 && !hasLink) blocks.push(['intro', { text }]);
-      else addText(cardText(getChildren(node)));
+      addText(cardText(getChildren(node), '<p class="lead">'));
       return;
     }
     if (hasClass(node, 'carousel')) {

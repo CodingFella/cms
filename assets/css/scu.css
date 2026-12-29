@@ -518,7 +518,7 @@ a:hover {
 }
 
 /* Page content: line blocks up with the header and footer. */
-main > .grid > .col-span-12 > :is(.hero:not(:has(.hero-banner)), .image, .intro, .rich-text-section, .cards, .buttons, .accordion) {
+main > .grid > .col-span-12 > :is(.hero:not(:has(.hero-banner)), .image, .rich-text-section, .cards, .buttons, .accordion) {
   margin-inline: var(--page-gutter);
 }
 
@@ -569,10 +569,6 @@ main .hero-content {
   margin: 24px var(--page-gutter) 0;
 }
 
-main .intro {
-  padding-top: 24px;
-}
-
 /* Pages of a section */
 .breadcrumbs {
   margin: 32px var(--page-gutter) 16px;
@@ -603,10 +599,6 @@ main .intro {
 
 .page-content {
   padding-bottom: 40px;
-}
-
-.page-content .intro {
-  padding-top: 0;
 }
 
 .page-content .rich-text-section {

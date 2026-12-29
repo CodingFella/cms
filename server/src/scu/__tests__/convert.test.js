@@ -14,7 +14,7 @@ const convert = (main, { aside = '', url = URL_ } = {}) =>
 const blocks = (main) => convert(main).blocks;
 
 describe('convertPage', () => {
-  it('turns the opening into an intro and the rest into clean text', () => {
+  it('turns the opening into lead text and the rest into clean text', () => {
     expect(convert('<div class="lead"><p>Hello &amp; welcome</p></div><p>&nbsp;</p>').title).toBe('The Page');
     expect(
       blocks(`<div class="lead"><p>Hello &amp; welcome</p></div>
@@ -22,22 +22,23 @@ describe('convertPage', () => {
         <h5>Below</h5><script>no()</script><p class="d-none">hidden</p>
         Loose <a href="/here/there/">link</a></div>`),
     ).toEqual([
-      ['intro', { text: 'Hello & welcome' }],
       [
         'rich-text-section',
         {
           body:
-            '<h2>First</h2><p>One <strong>bold</strong> word</p><p>Two</p>' +
+            '<p class="lead">Hello &amp; welcome</p><h2>First</h2><p>One <strong>bold</strong> word</p><p>Two</p>' +
             '<h3>Below</h3><p>Loose <a href="/here/there/">link</a></p>',
         },
       ],
     ]);
   });
 
-  it('keeps an opening with a link as text, because an intro has none', () => {
-    expect(blocks('<div class="lead"><p>See <a href="/a/">this</a></p></div>')).toEqual([
-      ['rich-text-section', { body: '<p>See <a href="https://www.scu.edu/a/">this</a></p>' }],
-    ]);
+  it('keeps links and lists in lead text, with the style on its own paragraphs only', () => {
+    expect(
+      blocks('<div class="lead"><p>See <a href="/a/">this</a></p><ul><li>One</li></ul></div>')[0][1].body,
+    ).toBe(
+      '<p class="lead">See <a href="https://www.scu.edu/a/">this</a></p><ul><li><p>One</p></li></ul>',
+    );
   });
 
   it('moves a list between two items into the one above, and joins split lists', () => {
