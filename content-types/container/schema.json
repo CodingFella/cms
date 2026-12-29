@@ -35,7 +35,7 @@
     "grid": {
       "type": "composition",
       "label": "Container content",
-      "allowedTypes": ["hero", "rich-text-section", "accordion", "container"]
+      "allowedTypes": ["hero", "rich-text-section", "image", "accordion", "container"]
     }
   }
 }

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { initDatabase } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
 import { registerHelpers } from './pipeline/helpers.js';
+import { getMediaDir } from './media/storage.js';
 import { createEntry, updateEntry, approveEntry } from './models/entries.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -17,6 +18,8 @@ async function seed() {
   for (const f of [DB_PATH, `${DB_PATH}-wal`, `${DB_PATH}-shm`]) {
     if (fs.existsSync(f)) fs.unlinkSync(f);
   }
+  // The media library is in the database, so without it the files are unreachable
+  fs.rmSync(getMediaDir(), { recursive: true, force: true });
   initDatabase(DB_PATH);
   registerHelpers();
   await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));

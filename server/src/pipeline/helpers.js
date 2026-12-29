@@ -1,6 +1,7 @@
 // server/src/pipeline/helpers.js
 import Handlebars from 'handlebars';
 import { renderCompositionGrid } from './composition.js';
+import { getMedia } from '../models/media.js';
 
 export function registerHelpers() {
   Handlebars.registerHelper('formatDate', (dateStr) => {
@@ -19,6 +20,31 @@ export function registerHelpers() {
     const level = HEADING_LEVELS.includes(val?.level) ? val.level : 'h2';
     const esc = Handlebars.escapeExpression(text || '');
     return new Handlebars.SafeString(`<${level}>${esc}</${level}>`);
+  });
+
+  // {{{renderImage photo}}}, where `photo` is an image field. Options:
+  //   sizes   - how wide it is shown, as in <img sizes>; full width by default
+  //   class
+  //   loading - "eager" for an image at the top of the page
+  // Renders nothing if there is no image, or it was deleted.
+  Handlebars.registerHelper('renderImage', (id, { hash = {} } = {}) => {
+    const media = getMedia(id);
+    if (!media) return '';
+    const attributes = {
+      class: hash.class,
+      src: media.src,
+      srcset: media.srcset,
+      sizes: media.srcset && (hash.sizes || '100vw'),
+      width: media.width,
+      height: media.height,
+      alt: media.alt,
+      loading: hash.loading || 'lazy',
+    };
+    const html = Object.entries(attributes)
+      .filter(([, value]) => value !== undefined && value !== null)
+      .map(([name, value]) => `${name}="${Handlebars.escapeExpression(value)}"`)
+      .join(' ');
+    return new Handlebars.SafeString(`<img ${html}>`);
   });
 
   Handlebars.registerHelper('renderComposition', function (fieldName) {

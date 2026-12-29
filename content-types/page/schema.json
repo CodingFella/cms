@@ -31,7 +31,7 @@
       "type": "composition",
       "label": "Page body",
       "textType": "rich-text-section",
-      "allowedTypes": ["hero", "rich-text-section", "cta-band", "accordion", "container"]
+      "allowedTypes": ["hero", "rich-text-section", "image", "cta-band", "accordion", "container"]
     }
   }
 }

@@ -178,6 +178,24 @@ details[open] .accordion-heading::before {
   color: #555;
 }
 
+/* Image */
+.image {
+  padding: 1.5rem 0;
+}
+
+.image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.image figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: #555;
+}
+
 /* Call to action band */
 .cta-band {
   padding: 3rem 2rem;

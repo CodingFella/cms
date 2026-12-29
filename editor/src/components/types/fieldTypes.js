@@ -10,6 +10,7 @@ export const FIELD_TYPES = {
   boolean: { name: 'Toggle', hint: 'On or off' },
   enum: { name: 'Choice', hint: 'One option from a fixed list' },
   date: { name: 'Date', hint: 'A calendar date' },
+  image: { name: 'Image', hint: 'A picture from the media library' },
   reference: { name: 'Reference', hint: 'Link to a page or layout' },
   list: { name: 'List', hint: 'Repeating items, each with its own fields' },
 };

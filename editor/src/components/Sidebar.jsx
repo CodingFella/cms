@@ -15,7 +15,7 @@ function sortTypes(types) {
 
 /**
  * Sidebar - the editor's one navigation: the page tree, layouts, content
- * types, docs, and log out.
+ * types, media, docs, and log out.
  *
  * @param {Array}    pages          - Root pages, each with nested `children`
  * @param {Object}   pageMap        - Pages keyed by id
@@ -109,12 +109,15 @@ export default function Sidebar({
       )}
 
       <div className="mt-auto flex flex-col items-start gap-2 text-ink-muted">
-        <NavLink
-          to="/docs"
-          className="hover:text-ink hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-        >
-          Docs
-        </NavLink>
+        {[['/media', 'Media'], ['/docs', 'Docs']].map(([to, label]) => (
+          <NavLink
+            key={to}
+            to={to}
+            className="hover:text-ink hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+          >
+            {label}
+          </NavLink>
+        ))}
         <button type="button" onClick={onLogout} className="hover:text-ink hover:underline">
           Log out
         </button>

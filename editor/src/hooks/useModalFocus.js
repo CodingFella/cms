@@ -22,7 +22,9 @@ export function useModalFocus(onClose) {
   function onKeyDown(e) {
     if (e.key === 'Escape') onClose();
     if (e.key !== 'Tab') return;
-    const stops = ref.current.querySelectorAll('button');
+    const stops = ref.current.querySelectorAll(
+      ':is(button, input:not([type="file"]), textarea, a[href]):not(:disabled)',
+    );
     const first = stops[0];
     const last = stops[stops.length - 1];
     const active = document.activeElement;

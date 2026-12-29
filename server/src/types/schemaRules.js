@@ -14,6 +14,7 @@ const FIELD_TYPES = [
   'boolean',
   'enum',
   'date',
+  'image',
   'reference',
   'list',
 ];

@@ -14,7 +14,7 @@ const indent = (code, by) =>
 
 /**
  * How to output one field. Only richText may use {{{ }}} on a raw value: it is
- * the only type the server sanitizes.
+ * the only type the server sanitizes. Helpers escape what they are given.
  */
 export function snippetFor({ key, def, items = [] }) {
   switch (def.type) {
@@ -22,6 +22,8 @@ export function snippetFor({ key, def, items = [] }) {
       return `{{{${key}}}}`;
     case 'heading':
       return `{{{renderHeading ${key}}}}`;
+    case 'image':
+      return `{{{renderImage ${key}}}}`;
     case 'composition':
       return `{{{renderComposition "${key}"}}}`;
     case 'boolean':

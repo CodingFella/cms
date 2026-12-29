@@ -1,5 +1,7 @@
 // editor/src/components/blocks/BlockThumbnail.jsx
 
+import { ImageIcon } from '@/components/icons';
+
 const LINE = 'h-1.5 rounded-[1px] bg-line-strong';
 
 // One wireframe shape per field, by field type.
@@ -19,6 +21,12 @@ function shapeFor(name, type) {
           <div className={LINE} />
           <div className={LINE} />
           <div className={`${LINE} w-2/3`} />
+        </div>
+      );
+    case 'image':
+      return (
+        <div className="flex h-14 w-4/5 items-center justify-center rounded-[1px] bg-line-strong text-white">
+          <ImageIcon className="size-6" />
         </div>
       );
     case 'list':

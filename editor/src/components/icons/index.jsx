@@ -239,6 +239,16 @@ export function FitWidthIcon({ className = '' }) {
   );
 }
 
+export function ImageIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <rect x="1.5" y="2.5" width="13" height="11" rx="1" />
+      <circle cx="5.25" cy="6" r="1.25" />
+      <path d="M1.5 11.5l3.5-3 2.5 2 3-3.5 4 4" />
+    </svg>
+  );
+}
+
 export function DesktopIcon({ className = '' }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">

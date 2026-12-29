@@ -33,6 +33,7 @@ export default defineConfig({
       '/preview': 'http://localhost:3000',
       '/api': 'http://localhost:3000',
       '/assets': 'http://localhost:3000',
+      '/uploads': 'http://localhost:3000',
     },
   },
 });

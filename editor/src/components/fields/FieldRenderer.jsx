@@ -9,6 +9,7 @@ import { NumberField } from './NumberField';
 import { BooleanField } from './BooleanField';
 import { EnumField } from './EnumField';
 import { DateField } from './DateField';
+import { ImageField } from './ImageField';
 import { ArrayField } from './ArrayField';
 
 /**
@@ -48,6 +49,9 @@ export function FieldRenderer({ name, schema, value, onChange, error, itemErrors
 
     case 'date':
       return <DateField {...commonProps} />;
+
+    case 'image':
+      return <ImageField {...commonProps} />;
 
     case 'list':
       return <ArrayField {...commonProps} itemErrors={itemErrors} />;

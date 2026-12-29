@@ -18,10 +18,11 @@ should generate its content.
 server/          Express backend, rendering pipeline, SQLite (better-sqlite3)
   src/
     db/          connection, migrations
-    models/      entries, users, sessions, pages (data access)
+    media/       image processing and file storage for the media library
+    models/      entries, users, sessions, pages, media (data access)
     pipeline/    composition, page, driver, renderer, context, helpers
     types/       content type registry, loader, and writer (saves from the type editor)
-    api/         editor, types, auth, public, preview routes
+    api/         editor, media, types, auth, public, preview routes
     middleware/  auth
     cli/         create-admin
     seed.js
@@ -46,7 +47,7 @@ Two terminals — backend and editor run separately in dev:
 # Backend (Express on :3000)
 cd server && npm run dev
 
-# Editor (Vite on :5173, proxies /auth /editor /preview /api /assets → :3000)
+# Editor (Vite on :5173, proxies /auth /editor /preview /api /assets /uploads → :3000)
 cd editor && npm run dev
 ```
 
@@ -333,6 +334,30 @@ Saving writes the files in `content-types/<name>/`, so the files stay the source
 - **`TYPE_ROLES` in `EditorLayout.jsx` mirrors `TYPE_EDITOR_ROLES` in `api/types.js`.**
   If you change one, change both.
 
+## Media library
+
+Images are uploaded at `/media` or from an image field, and stored once for the whole site.
+An `image` field (`fields/ImageField.jsx`) holds the image's ID; templates print it with `{{{renderImage photo}}}`.
+
+- **Files are in `data/media/<id>/`, rows in the `media` table.**
+  Back up and restore the two together.
+  All file access goes through `media/storage.js`, so a storage bucket would replace only that.
+- **Files are public at `/uploads/`, also before a page using them is approved.**
+  They never change once written and are cached for a year, so a changed image must be a new upload.
+  `/media` is an editor screen, so don't serve files there: Vite would proxy the screen away.
+- **The original upload is never kept.**
+  `media/process.js` re-encodes it, because phone photos carry their location.
+  GIFs are kept as they are.
+- **SVG is refused on purpose**: it can hold scripts, and the files are public.
+- **Alt text belongs to the image, not the page.**
+  It has no draft: saving it changes every live page at once.
+- **An image in use can't be deleted.**
+  `mediaUsage` walks up from the blocks that mention it to a page or layout, in drafts and approved revisions.
+  A block that was removed from its page doesn't count.
+- **The upload body is the file itself**, with its name in the `X-Filename` header, so no multipart parser is needed.
+- **The limits and roles in `editor/src/utils/media.js` mirror the server's.**
+  If you change one, change both.
+
 ## Docs
 
 Each Markdown file in `docs/` is a note in the editor's Docs section, linked above "Log out".
@@ -400,5 +425,5 @@ the classic v6 most docs describe. Sharp edges we hit:
 
 Real-time multi-user sync
 (manual refresh for now), redirects from old page URLs, tree-scoped permissions, API tokens, password reset,
-media upload UI, revision-history UI, user-management UI (CLI for now),
+image folders, cropping and replacing, revision-history UI, user-management UI (CLI for now),
 AI generation (Phase 4).

@@ -139,6 +139,13 @@ function validateField(fieldName, fieldDef, value, errors) {
       break;
     }
 
+    case 'image': {
+      if (typeof value !== 'string') {
+        errors[fieldName] = 'Must be an image from the media library';
+      }
+      break;
+    }
+
     case 'composition': {
       if (!Array.isArray(value)) {
         errors[fieldName] = 'Must be an array of rows';

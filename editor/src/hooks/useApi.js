@@ -15,9 +15,9 @@ export function useApi() {
       ...(options.headers || {}),
     };
 
-    // stringify JSON body if an object is passed
+    // stringify JSON body if an object is passed; files are sent as they are
     let body = options.body;
-    if (body && typeof body === 'object') {
+    if (body && typeof body === 'object' && !(body instanceof Blob)) {
       body = JSON.stringify(body);
     }
 

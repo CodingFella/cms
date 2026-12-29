@@ -1,0 +1,22 @@
+{
+  "name": "image",
+  "label": "Image",
+  "entryType": "block",
+  "description": "One picture from the media library, with an optional caption.",
+  "display": {
+    "title": ["caption"]
+  },
+  "fields": {
+    "image": {
+      "type": "image",
+      "label": "Image",
+      "required": true
+    },
+    "caption": {
+      "type": "text",
+      "label": "Caption",
+      "maxLength": 250,
+      "description": "Shown under the image."
+    }
+  }
+}
