@@ -58,7 +58,7 @@ export default function PreviewPanel({ ref, page, documentRef, panel }) {
     >
       <PreviewDivider panel={panel} dragging={dragging} onDraggingChange={setDragging} />
 
-      <div className="flex h-11 shrink-0 items-center gap-0.5 border-b border-line bg-white px-3 text-ink-muted">
+      <div className="flex h-12 shrink-0 items-center gap-0.5 border-b border-line bg-white px-3 text-ink-muted">
         {DEVICE_BUTTONS.map(({ device, label, Icon }) => {
           const selected = device === panel.device;
           return (

@@ -35,13 +35,14 @@ export default function PageDocument({ ref, onDirtyChange, ...props }) {
   return (
     <PageDocumentContext value={context}>
       {/* A bar across the whole column, so all that is below it is the page. As
-          tall as the preview's bar beside it. The inset puts its first button's
-          letter, not its box, in line with the text. */}
+          tall as the preview's bar beside it. The inset is the left edge of the
+          centered column below (max-w-215), and the outdent puts the first
+          button's letter, not its box, on that edge. */}
       {editable && (
         <RichTextToolbar
           editor={editor}
           allowedTags={allowedTags}
-          className="sticky top-14 z-9 border-b border-line bg-white [--toolbar-inset:calc(var(--gutter)-0.5rem)] *:first:min-h-10.75"
+          className="sticky top-14 z-9 border-b border-line bg-white [--toolbar-button:2.25rem] [--toolbar-icon:1rem] [--toolbar-inset:max(var(--gutter),(100%-53.75rem)/2)] [--toolbar-outdent:0.8125rem] [--toolbar-text:0.9375rem] *:first:min-h-11.75"
         />
       )}
       <div className="px-(--gutter) py-7.5">

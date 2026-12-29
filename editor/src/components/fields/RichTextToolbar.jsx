@@ -40,7 +40,7 @@ function ToolbarButton({ active = false, disabled = false, title, onClick, child
       // Don't steal focus (and thereby the selection) from the editor.
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`flex h-6 min-w-6 items-center justify-center rounded px-1 text-xs font-medium
+      className={`flex h-(--toolbar-button,1.5rem) min-w-(--toolbar-button,1.5rem) items-center justify-center rounded px-1 text-(length:--toolbar-text,0.75rem) font-medium
         disabled:cursor-default disabled:opacity-40
         ${active ? 'bg-panel-active' : 'text-ink-muted hover:bg-panel'}`}
     >
@@ -56,8 +56,11 @@ function ToolbarButton({ active = false, disabled = false, title, onClick, child
  *
  * @param {Object}   editor
  * @param {string[]} [allowedTags]
- * @param {string}   [className] - Classes for the toolbar's frame. Set
- *   --toolbar-inset there to change the side padding of its rows
+ * @param {string}   [className] - Classes for the toolbar's frame. These
+ *   variables can be set there (the selection bubble keeps the defaults):
+ *   --toolbar-inset    side padding of its rows
+ *   --toolbar-outdent  how far the first button sticks out past the inset
+ *   --toolbar-button, --toolbar-icon, --toolbar-text  sizes
  */
 export default function RichTextToolbar({ editor, allowedTags, className = '' }) {
   const allowed = new Set(allowedTags || DEFAULT_TAGS);
@@ -151,7 +154,7 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
   return (
     <div className={className}>
       {/* Toolbar - only controls whose tags survive the sanitizer. */}
-      <div className="flex flex-wrap items-center gap-0.5 px-(--toolbar-inset,0.5rem) py-1">
+      <div className="flex flex-wrap items-center gap-0.5 px-(--toolbar-inset,0.5rem) py-1 *:first:-ml-(--toolbar-outdent,0px)">
         {allowed.has('strong') && (
           <ToolbarButton
             title="Bold"
@@ -202,7 +205,7 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
             active={state.bulletList}
             onClick={() => editor.chain().focus().toggleBulletList().run()}
           >
-            <BulletListIcon className="h-3 w-3" />
+            <BulletListIcon className="size-(--toolbar-icon,0.75rem)" />
           </ToolbarButton>
         )}
         {allowed.has('ol') && (
@@ -211,7 +214,7 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
             active={state.orderedList}
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
           >
-            <OrderedListIcon className="h-3 w-3" />
+            <OrderedListIcon className="size-(--toolbar-icon,0.75rem)" />
           </ToolbarButton>
         )}
         {allowed.has('blockquote') && (
@@ -220,7 +223,7 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
             active={state.blockquote}
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
           >
-            <BlockquoteIcon className="h-3 w-3" />
+            <BlockquoteIcon className="size-(--toolbar-icon,0.75rem)" />
           </ToolbarButton>
         )}
 
@@ -233,7 +236,7 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
               disabled={state.linkDisabled && !linkOpen}
               onClick={toggleLinkRow}
             >
-              <LinkIcon className="h-3 w-3" />
+              <LinkIcon className="size-(--toolbar-icon,0.75rem)" />
             </ToolbarButton>
           </>
         )}
@@ -360,7 +363,7 @@ export default function RichTextToolbar({ editor, allowedTags, className = '' })
               active={state.link || linkOpen}
               onClick={toggleLinkRow}
             >
-              <LinkIcon className="h-3 w-3" />
+              <LinkIcon className="size-(--toolbar-icon,0.75rem)" />
             </ToolbarButton>
           )}
         </BubbleMenu>
