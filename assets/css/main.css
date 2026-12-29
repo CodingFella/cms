@@ -391,8 +391,22 @@ details[open] .accordion-heading::before {
   padding: 1.25rem;
 }
 
-.card-body p {
+.card-body :is(p, ul, ol) {
   margin-top: 0.5rem;
+}
+
+.card-body :is(ul, ol) {
+  padding-left: 1.25rem;
+}
+
+.card-body li > :is(p, ul, ol) {
+  margin-top: 0.25rem;
+}
+
+/* The name of a list in the card, below the card's own heading */
+.card-body > h3:not(:first-child) {
+  margin-top: 1.25rem;
+  font-size: 1.125rem;
 }
 
 /* Buttons */

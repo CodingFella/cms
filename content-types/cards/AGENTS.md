@@ -22,6 +22,8 @@ The ID of an image in the media library. Never make one up.
 
 #### text
 One sentence, under 20 words.
+A card that stands for a group of pages, such as a school with its programs, can list links to them after it.
+Name each list with an `h3` when there are several, and only in cards whose own heading is an `h2`.
 
 ### columns
 `3` for short cards, `2` for cards with photos.
