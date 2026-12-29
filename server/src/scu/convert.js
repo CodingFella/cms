@@ -1,0 +1,465 @@
+// server/src/scu/convert.js
+// Turns a page of the live scu.edu into the blocks of a page here. It knows the
+// patterns that the section pages and stories there are built from; whatever it
+// doesn't know becomes text and images, in order, so that nothing gets lost.
+
+import { parseDocument, DomUtils } from 'htmlparser2';
+
+const { findOne, findAll, getChildren, getAttributeValue: attr, textContent } = DomUtils;
+
+const INLINE = { strong: 'strong', b: 'strong', em: 'em', i: 'em', a: 'a' };
+const MAX_CARDS = 12;
+const MAX_CAPTION = 250;
+
+const escape = (text) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const tidy = (text) => text.replace(/\s+/g, ' ').trim();
+const textOf = (node) => tidy(textContent(node));
+const hasClass = (node, name) => (attr(node, 'class') || '').split(/\s+/).includes(name);
+const isTag = (node, ...names) => node.type === 'tag' && names.includes(node.name);
+const isHeading = (node) => node.type === 'tag' && /^h[1-6]$/.test(node.name);
+const isBlock = (node) => isTag(node, 'p', 'div', 'ul', 'ol') || isHeading(node);
+const first = (node, test) => findOne(test, getChildren(node), true);
+/** All the text nodes inside a node; findAll only finds tags. */
+const textNodes = (node) =>
+  getChildren(node).flatMap((n) => (n.type === 'text' ? [n] : textNodes(n)));
+const every = (node, test) => findAll(test, getChildren(node));
+
+/** Things visitors don't see, or that only work with the live site's scripts. */
+const isHidden = (node) =>
+  ['script', 'style', 'comment', 'directive'].includes(node.type) ||
+  isTag(node, 'button', 'hr', 'iframe') ||
+  (node.type === 'tag' &&
+    (hasClass(node, 'd-none') ||
+      hasClass(node, 'sr-only') ||
+      /display:\s*none/.test(attr(node, 'style') || '') ||
+      ['debug', 'altCaption', 'fulltextID'].includes(attr(node, 'id'))));
+
+/**
+ * @param {string} html - A page of the live site
+ * @param {string} url  - Its address
+ * @param {(url: string) => string} linkTo - The address to use here for a link
+ *   on the live site
+ * @returns {{ title: string, blocks: [string, Object][], nav: Object }} The
+ *   title, the blocks as [type, fields] with each image as `photo: { url, alt }`,
+ *   and what is in the column beside them
+ */
+export function convertPage(html, url, linkTo) {
+  const doc = parseDocument(html);
+  const main = first(doc, (n) => isTag(n, 'main'));
+  const href = (value) => {
+    try {
+      return linkTo(new URL(value.trim().replace(/['"]+$/, ''), url).href);
+    } catch {
+      return null; // "http://" and the like
+    }
+  };
+
+  // --- Rich text -----------------------------------------------------------
+
+  /** Inline content, as the paragraphs that its line breaks split it into. */
+  function inline(nodes) {
+    const lines = [''];
+    for (const node of nodes) {
+      if (node.type === 'text') lines[lines.length - 1] += escape(node.data.replace(/\s+/g, ' '));
+      else if (isTag(node, 'br')) lines.push('');
+      else if (node.type === 'tag' && !isHidden(node) && !isTag(node, 'img')) {
+        const [head, ...rest] = inline(getChildren(node)).map((line) => wrap(node, line));
+        lines[lines.length - 1] += head;
+        lines.push(...rest);
+      }
+    }
+    return lines;
+  }
+
+  function wrap(node, line) {
+    const tag = INLINE[node.name];
+    if (!tag || !line.trim()) return line;
+    const link = tag === 'a' && attr(node, 'href') ? href(attr(node, 'href')) : null;
+    if (tag === 'a' && !link) return line;
+    // Spaces go outside, or the underline of a link includes them.
+    const [, before, text, after] = line.match(/^(\s*)(.*?)(\s*)$/s);
+    return `${before}<${tag}${link ? ` href="${escape(link)}"` : ''}>${text}</${tag}>${after}`;
+  }
+
+  const paragraphs = (nodes) =>
+    inline(nodes)
+      .map((line) => tidy(line))
+      .filter((line) => line.replace(/<[^>]*>/g, '').trim())
+      .map((line) => `<p>${line}</p>`)
+      .join('');
+
+  /** A list, with lists that lie between its items moved into the item above. */
+  function list(node) {
+    const items = [];
+    const walk = (children) => {
+      for (const child of children) {
+        if (isTag(child, 'li')) {
+          const nested = getChildren(child).filter((n) => isTag(n, 'ul', 'ol'));
+          const own = getChildren(child).filter((n) => !nested.includes(n));
+          const text = paragraphs(own.flatMap((n) => (isTag(n, 'p') ? getChildren(n) : [n])));
+          if (text) items.push(text + nested.map(list).join(''));
+          else nested.forEach((n) => addNested(n));
+        } else if (isTag(child, 'ul', 'ol')) addNested(child);
+        else if (child.type === 'tag') walk(getChildren(child));
+      }
+    };
+    const addNested = (child) => {
+      if (items.length) items[items.length - 1] += list(child);
+      else walk(getChildren(child));
+    };
+    walk(getChildren(node));
+    if (!items.length) return '';
+    return `<${node.name}>${items.map((item) => `<li>${item}</li>`).join('')}</${node.name}>`;
+  }
+
+  // --- Blocks --------------------------------------------------------------
+
+  const blocks = [];
+  const last = () => blocks[blocks.length - 1];
+  let continues = false; // whether more of the same text, cards or buttons may follow
+
+  function addText(html) {
+    if (!html) return;
+    // A second list right after the first one belongs to it.
+    const block = last();
+    if (block?.[0] === 'rich-text-section') {
+      const { body } = block[1];
+      const joins = html.startsWith('<ul>') && body.endsWith('</ul>') && continues;
+      block[1].body = joins ? body.slice(0, -5) + html.slice(4) : body + html;
+    } else blocks.push(['rich-text-section', { body: html }]);
+    continues = true;
+  }
+
+  /** Adds to the block before if that is of the same kind, or starts one. */
+  function addItem(type, item, settings) {
+    const block = last();
+    if (block?.[0] === type && block[1].items.length < MAX_CARDS) block[1].items.push(item);
+    else blocks.push([type, { ...settings, items: [item] }]);
+  }
+
+  function photo(img) {
+    const src = attr(img, 'src') || '';
+    if (!/^(https?:)?\/|^\w.*\.\w+$/.test(src)) return null;
+    const alt = tidy(attr(img, 'alt') || '').replace(/\.? image link to story$/, '');
+    return { url: new URL(src, url).href, alt };
+  }
+
+  function addImage(img, caption = '') {
+    const file = photo(img);
+    if (!file) return;
+    const fits = caption && caption.length <= MAX_CAPTION;
+    blocks.push(['image', { photo: file, ...(fits && { caption }) }]);
+    if (caption && !fits) addText(`<p>${escape(caption)}</p>`);
+  }
+
+  /** The content of a card after its heading. */
+  function cardText(nodes) {
+    let html = '';
+    let loose = [];
+    const flush = () => {
+      html += paragraphs(loose);
+      loose = [];
+    };
+    for (const node of nodes) {
+      if (isHidden(node) || isTag(node, 'img', 'figure')) continue;
+      if (isBlock(node) || (node.type === 'tag' && first(node, isBlock))) {
+        flush();
+        if (isTag(node, 'ul', 'ol')) html += list(node);
+        else if (isHeading(node)) html += textOf(node) && `<h3>${escape(textOf(node))}</h3>`;
+        else html += cardText(getChildren(node));
+      } else loose.push(node);
+    }
+    flush();
+    return html;
+  }
+
+  function addCard(node, heading) {
+    const img = first(node, (n) => isTag(n, 'img') && !!photo(n));
+    const link = first(heading, (n) => isTag(n, 'a'));
+    // Everything beside the heading, wherever the image left it
+    const rest = getChildren(heading.parent).filter((n) => n !== heading);
+    const text = cardText(rest);
+    addItem(
+      'cards',
+      {
+        heading: { text: textOf(heading), level: 'h2' },
+        ...(link && { url: href(attr(link, 'href')) }),
+        ...(img && { photo: photo(img) }),
+        ...(text && { text }),
+      },
+      { columns: '2' },
+    );
+  }
+
+  /** A slide has no heading, but its text starts with one: "Study: You'll ..." */
+  function addSlide(slide) {
+    const img = first(slide, (n) => isTag(n, 'img'));
+    const caption = first(slide, (n) => hasClass(n, 'carousel-caption'));
+    const heading = caption && textContent(caption).match(/^\s*([^:]{1,80}?)\s*:/);
+    if (!heading) {
+      addImage(img, caption ? textOf(caption) : '');
+      return;
+    }
+    let skip = heading[0].length;
+    for (const node of textNodes(caption)) {
+      const cut = Math.min(skip, node.data.length);
+      node.data = node.data.slice(cut);
+      skip -= cut;
+      if (!skip) break;
+    }
+    addItem(
+      'cards',
+      {
+        heading: { text: tidy(heading[1]), level: 'h2' },
+        photo: photo(img),
+        text: cardText(getChildren(caption)),
+      },
+      { columns: '2' },
+    );
+  }
+
+  /** Big numbers, each with a line below that says what they count. */
+  function addNumbers(node) {
+    const items = every(node, (n) => hasClass(n, 'large-stats-numbers')).map((number) => {
+      const label = getChildren(number.parent).filter((n) => n !== number);
+      return `<li><p><strong>${escape(textOf(number))}</strong> ${escape(textOf(label))}</p></li>`;
+    });
+    const heading = first(node, isHeading);
+    if (heading) walk(heading);
+    addText(`<ul>${items.join('')}</ul>`);
+  }
+
+  function addQuote(node) {
+    const source = first(node, (n) => isTag(n, 'footer', 'cite'));
+    const quote = first(node, (n) => isTag(n, 'p')) || node;
+    const by = source
+      ? textNodes(source).map((n) => tidy(n.data)).filter(Boolean).join(', ')
+      : '';
+    addText(
+      `<blockquote>${paragraphs(getChildren(quote))}</blockquote>${by && `<p>${escape(by)}</p>`}`,
+    );
+  }
+
+  // The highest heading in the text becomes an h2, the ones below it an h3.
+  const inCard = (node) => {
+    for (let n = node.parent; n && n !== main; n = n.parent) {
+      if (['grid-item', 'media-body', 'card', 'bg-primary', 'blockquote-footer'].some((name) => hasClass(n, name))) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const levels = every(main, (n) => isHeading(n) && !!textOf(n) && !inCard(n))
+    .filter((n) => !hasClass(n, 'media-heading'))
+    .map((n) => Number(n.name[1]));
+  const top = Math.min(...levels);
+
+  function walk(node) {
+    if (node.type === 'text') {
+      // Text that isn't in a paragraph
+      if (node.data.trim()) addText(`<p>${escape(tidy(node.data))}</p>`);
+      return;
+    }
+    if (node.type !== 'tag' || isHidden(node)) return;
+
+    if (hasClass(node, 'lead')) {
+      const text = textOf(node);
+      const hasLink = first(node, (n) => isTag(n, 'a'));
+      if (!text) return;
+      if (text.length <= 400 && !hasLink) blocks.push(['intro', { text }]);
+      else addText(cardText(getChildren(node)));
+      return;
+    }
+    if (hasClass(node, 'carousel')) {
+      every(node, (n) => hasClass(n, 'carousel-item')).forEach(addSlide);
+      return;
+    }
+    if (hasClass(node, 'blockquote-footer')) {
+      // Who said it: a name isn't a heading.
+      addText(cardText(getChildren(node)).replace(/<(\/?)h3>/g, (_, end) => (end ? '</strong></p>' : '<p><strong>')));
+      return;
+    }
+    if (hasClass(node, 'large-stats')) return addNumbers(node);
+    if (isTag(node, 'blockquote') || hasClass(node, 'quote-block')) return addQuote(node);
+
+    if (isTag(node, 'a') && hasClass(node, 'btn')) {
+      const label = textOf(node);
+      const to = href(attr(node, 'href') || '');
+      if (label && to) addItem('buttons', { label, url: to, style: 'primary' });
+      return;
+    }
+    if (hasClass(node, 'media') || hasClass(node, 'card') || hasClass(node, 'grid-item')) {
+      const heading = first(
+        node,
+        (n) => !!textOf(n) && (isHeading(n) || hasClass(n, 'h4') || hasClass(n, 'card-title')),
+      );
+      if (heading) return addCard(node, heading);
+    }
+    // A colored band with a photo as its background
+    if (hasClass(node, 'bg-primary') && first(node, (n) => /background-image/.test(attr(n, 'style') || ''))) {
+      const heading = first(node, isHeading);
+      const subhead = first(node, (n) => isTag(n, 'p') && !!textOf(n));
+      blocks.push([
+        'cta-band',
+        {
+          headline: textOf(heading),
+          ...(subhead && { subhead: textOf(subhead) }),
+          background: 'brand',
+        },
+      ]);
+      return;
+    }
+    if (isTag(node, 'figure')) {
+      const img = first(node, (n) => isTag(n, 'img'));
+      const caption = first(node, (n) => isTag(n, 'figcaption') && !isHidden(n));
+      if (img) addImage(img, caption ? textOf(caption) : '');
+      else addCredit(textOf(node));
+      return;
+    }
+    if (isTag(node, 'img')) return addImage(node);
+    if (isTag(node, 'ul', 'ol')) {
+      const cards = every(node, (n) => hasClass(n, 'media'));
+      if (cards.length) cards.forEach(walk);
+      else addText(list(node));
+      return;
+    }
+    if (isHeading(node)) {
+      const text = paragraphs(getChildren(node)).replace(/<\/?p>/g, '').replace(/<\/?(strong|em)>/g, '');
+      const tag = Number(node.name[1]) === top ? 'h2' : 'h3';
+      continues = false;
+      if (text) addText(`<${tag}>${text}</${tag}>`);
+      return;
+    }
+
+    // Boxes hold other things, or are used as paragraphs.
+    const isBox = (n) =>
+      isTag(n, 'div', 'p', 'ul', 'ol', 'figure', 'blockquote', 'section', 'img') || isHeading(n) ||
+      (isTag(n, 'a') && hasClass(n, 'btn'));
+    if (first(node, isBox)) {
+      let loose = [];
+      const flush = () => {
+        addText(paragraphs(loose));
+        loose = [];
+      };
+      for (const child of getChildren(node)) {
+        if (isBox(child) || (child.type === 'tag' && first(child, isBox))) {
+          flush();
+          walk(child);
+        } else loose.push(child);
+      }
+      flush();
+      return;
+    }
+    addText(paragraphs(isTag(node, 'p', 'div', 'span') ? getChildren(node) : [node]));
+  }
+
+  /** Who made the picture above: its caption, unless it has one. */
+  function addCredit(text) {
+    const block = last();
+    if (!text) return;
+    if (block?.[0] === 'image' && !block[1].caption) block[1].caption = text.replace(/^\|\s*/, '');
+    else addText(`<p>${escape(text)}</p>`);
+  }
+
+  // --- Stories -------------------------------------------------------------
+
+  const storyBody = first(main, (n) => attr(n, 'id') === 'storyBody');
+  const storyTitle = storyBody && first(main, (n) => hasClass(n, 'media-heading'));
+  let title = textOf(first(doc, (n) => isTag(n, 'h1')));
+
+  if (storyTitle) {
+    title = textOf(storyTitle);
+    const picture = first(main, (n) => isTag(n, 'figure') && !isHidden(n));
+    if (picture && first(picture, (n) => isTag(n, 'img'))) walk(picture);
+
+    // The credit is the first line of the story.
+    const credit = first(
+      storyBody,
+      (n) =>
+        isTag(n, 'p', 'figure', 'span') &&
+        textOf(n).length < 160 &&
+        /\b(illustration|image|photos?) (by|courtesy)\b/i.test(textOf(n)),
+    );
+    if (credit && textOf(storyBody).startsWith(textOf(credit))) {
+      addCredit(textOf(credit));
+      DomUtils.removeElement(credit);
+    }
+    const line = (name) => first(main, (n) => hasClass(n, name) && !!textOf(n));
+    const author = line('story-author');
+    const date = line('story-date');
+    if (author) addText(`<p>${escape(textOf(author))}</p>`);
+    getChildren(storyBody).length && walk(storyBody);
+    if (date) addText(`<p>${escape(textOf(date))}</p>`);
+  } else {
+    getChildren(main).forEach(walk);
+  }
+
+  // More than two buttons fit three in a row.
+  for (const [type, fields] of blocks) {
+    if (type === 'buttons') fields.columns = fields.items.length > 2 ? '3' : '2';
+  }
+
+  return { title, blocks, nav: readNav(doc, url, href) };
+}
+
+/**
+ * The column beside the content.
+ * @returns {{ links: Object[], side: [string, Object][] }} links: the section
+ *   menu, as { label, url, links? }; side: the blocks below it
+ */
+function readNav(doc, url, href) {
+  const aside = first(doc, (n) => isTag(n, 'aside'));
+  if (!aside) return { links: [], side: [] };
+  // The open page isn't a link there, and for a story that is the page above it.
+  const self = new URL('.', url).href;
+
+  /** The links of a list, each with those of the list inside it. */
+  const linksIn = (list) =>
+    getChildren(list)
+      .filter((li) => isTag(li, 'li') && !hasClass(li, 'd-md-none'))
+      .flatMap((li) => {
+        const own = getChildren(li).filter((n) => !isTag(n, 'ul', 'ol'));
+        const link = findOne((n) => isTag(n, 'a'), own, true);
+        const label = tidy(textContent(link || own));
+        if (!label) return [];
+        const links = getChildren(li).filter((n) => isTag(n, 'ul')).flatMap(linksIn);
+        const to = href(link ? attr(link, 'href') : self);
+        return [{ label, url: to, ...(links.length && { links }) }];
+      });
+
+  const nav = first(aside, (n) => isTag(n, 'nav'));
+  const menu = nav && first(nav, (n) => isTag(n, 'ul'));
+  return { links: menu ? linksIn(menu) : [], side: getChildren(aside).flatMap(sideBlocks) };
+
+  function sideBlocks(node) {
+    if (node.type !== 'tag' || node.name === 'nav') return [];
+    if (isTag(node, 'h2', 'h3')) {
+      return [['rich-text-section', { body: `<h2>${escape(textOf(node))}</h2>` }]];
+    }
+    if (hasClass(node, 'related-links')) {
+      const title = first(node, (n) => hasClass(n, 'related-links-header'));
+      const links = every(node, (n) => isTag(n, 'a')).map((a) => ({
+        label: textOf(a),
+        url: href(attr(a, 'href')),
+      }));
+      return links.length ? [['related-links', { title: textOf(title), links }]] : [];
+    }
+    const frame = first(node, (n) => isTag(n, 'iframe'));
+    if (!frame) return [];
+    const id = (attr(frame, 'data-src') || attr(frame, 'src') || '').match(/embed\/([\w-]+)/)?.[1];
+    const caption = first(node, (n) => hasClass(n, 'video-caption'));
+    return id
+      ? [
+          [
+            'video',
+            {
+              url: `https://www.youtube.com/watch?v=${id}`,
+              title: tidy(attr(frame, 'title') || ''),
+              ...(caption && { caption: textOf(caption) }),
+            },
+          ],
+        ]
+      : [];
+  }
+}

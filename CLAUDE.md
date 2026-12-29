@@ -58,6 +58,7 @@ First-run / after a reset:
 ```bash
 node server/src/seed.js               # resets DB, seeds sample content
 node server/src/seed-scu.js           # or: the Santa Clara site; replaces all content, keeps users
+node server/src/import-scu.js /academics/   # then: the pages below one of its sections
 node server/src/cli/create-admin.js   # creates the first admin (prompts)
 ```
 
@@ -258,6 +259,13 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   `seed-scu.js` downloads them from scu.edu into the media library once, and makes the page without them when offline.
 - **Nav links use a path for pages that exist here** and the full scu.edu URL for the rest.
   Change the link in `seed-scu.js` when a page is added.
+- **`import-scu.js` copies a section from the live site**, e.g. `node server/src/import-scu.js /academics/`.
+  Run it after `seed-scu.js`, which removes the imported pages again.
+  It skips pages that exist unless given `--replace`, and points links across the site at the new pages.
+  `seed-scu.js` makes `/academics` itself, so that section needs `--replace`.
+- **The import takes the menu from the live site**: its order, its names, a `link` for each item that isn't a page here, and `hideFromMenu` for pages it leaves out.
+- **The imported text isn't in git**, because this repo is public.
+  `scu/convert.js` turns the live site's HTML into blocks, so add a pattern there when a section uses another one.
 
 ## Status model
 
