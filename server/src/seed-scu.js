@@ -455,7 +455,7 @@ function createPage(layout, content) {
     fields: {
       ...fields,
       body: rowsOf(blocksOf(content)),
-      ...(sidebar && { hasSidebar: true, sidebar: rowsOf(sidebar) }),
+      ...(sidebar && { sidebarType: 'menu', sidebar: rowsOf(sidebar) }),
       ...(menu && { sectionMenu: true }),
     },
   });

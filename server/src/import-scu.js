@@ -188,8 +188,8 @@ function savePage({ url, title, blocks, sidebar, ...menuFields }, layout) {
     fields: {
       ...fields,
       body: rowsOf(blocks),
-      hasSidebar: !!sidebar,
-      ...(sidebar && { sidebar: rowsOf(sidebar) }),
+      sidebarType: sidebar ? 'menu' : 'inherit',
+      sidebar: rowsOf(sidebar || []),
       ...menuFields,
     },
   });

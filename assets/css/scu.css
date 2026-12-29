@@ -606,6 +606,16 @@ main .hero-content {
   padding: 0;
 }
 
+/* A page of a section without a side column: its text reads on, without the
+   space that sets off text on other full-width pages. */
+.breadcrumbs ~ .grid:has(.rich-text-section) + .grid .rich-text-section {
+  padding-top: 0;
+}
+
+.breadcrumbs ~ .grid:has(+ .grid .rich-text-section) .rich-text-section {
+  padding-bottom: 0;
+}
+
 .page-side {
   padding-bottom: 60px;
 }
