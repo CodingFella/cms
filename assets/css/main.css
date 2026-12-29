@@ -669,6 +669,11 @@ details[open] .accordion-heading::before {
 }
 
 /* The page of a story */
+.story-header,
+.person-header {
+  margin-bottom: 1.5rem;
+}
+
 .story-summary {
   margin-top: 0.75rem;
   font-size: 1.25rem;
@@ -682,7 +687,7 @@ details[open] .accordion-heading::before {
 }
 
 .story-photo {
-  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
 }
 
 .story-photo img {

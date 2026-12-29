@@ -67,6 +67,7 @@
             "type": "reference",
             "to": "person",
             "label": "Person",
+            "placeholder": "Search by name",
             "required": true
           }
         }

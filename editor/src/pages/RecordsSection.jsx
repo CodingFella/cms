@@ -59,11 +59,11 @@ export default function RecordsSection() {
 
 /** Picks a term to filter by. Shows nothing for a taxonomy without terms. */
 function TermFilter({ name, def, value, onChange }) {
-  const { terms, taxonomy } = useTerms(def.taxonomy);
-  if (!terms.length) return null;
+  const { terms, taxonomy, loading } = useTerms(def.taxonomy);
+  if (!loading && !terms.length) return null; // while loading, it keeps its place
   return (
     <div className="w-50">
-      <Field schema={{ label: taxonomy.singular }} htmlFor={`filter-${name}`}>
+      <Field schema={{ label: taxonomy?.singular || def.label }} htmlFor={`filter-${name}`}>
         <SelectInput id={`filter-${name}`} value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">All</option>
           {terms.map((term) => (

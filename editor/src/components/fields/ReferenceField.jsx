@@ -36,11 +36,12 @@ export function ReferenceField(props) {
  */
 export function ReferenceListField({ itemField, schema, value, onChange, ...props }) {
   const items = Array.isArray(value) ? value : [];
+  const { to, placeholder } = schema.of.fields[itemField];
   return (
     <EntryPicker
       {...props}
-      schema={schema}
-      type={schema.of.fields[itemField].to}
+      schema={{ placeholder, ...schema }}
+      type={to}
       value={items.map((item) => item[itemField]).filter(Boolean)}
       max={schema.maxItems}
       onChange={(ids) => onChange(ids.map((id) => ({ [itemField]: id })))}
