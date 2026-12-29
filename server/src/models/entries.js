@@ -423,8 +423,10 @@ export const updateEntry = transaction((id, { fields, slug }) => {
   if (existing.entry_type === 'page') {
     const updated = getEntry(id);
     const newPath = computePath(updated);
-    run('UPDATE entries SET path = ? WHERE id = ?', [newPath, id]);
-    recomputeDescendantPaths(id);
+    if (newPath !== existing.path) {
+      run('UPDATE entries SET path = ? WHERE id = ?', [newPath, id]);
+      recomputeDescendantPaths(id);
+    }
   }
 
   run(

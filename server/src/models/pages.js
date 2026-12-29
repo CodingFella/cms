@@ -115,16 +115,22 @@ export function publishUrl(id) {
     const page = getEntry(pageId);
     if (page.approved_revision_id) {
       const path = computeLivePath(pageId);
-      if (path !== page.live_path) {
-        run('UPDATE entries SET live_path = ? WHERE id = ?', [path, pageId]);
-        moved.push(pageId);
-      }
+      // Then those below stay where they are too, and there can be thousands.
+      if (path === page.live_path) return;
+      run('UPDATE entries SET live_path = ? WHERE id = ?', [path, pageId]);
+      moved.push(pageId);
     }
+    if (page.collection) return; // it can't have pages below it
+    // Not one condition with OR or CASE, which would read every page.
     const children = all(
       `SELECT id FROM entries
-       WHERE entry_type = 'page' AND deleted_at IS NULL
-         AND CASE WHEN approved_revision_id IS NULL THEN parent_id ELSE live_parent_id END = ?`,
-      [pageId],
+       WHERE parent_id = ? AND approved_revision_id IS NULL
+         AND entry_type = 'page' AND deleted_at IS NULL
+       UNION ALL
+       SELECT id FROM entries
+       WHERE live_parent_id = ? AND approved_revision_id IS NOT NULL
+         AND entry_type = 'page' AND deleted_at IS NULL`,
+      [pageId, pageId],
     );
     for (const child of children) update(child.id);
   })(id);
