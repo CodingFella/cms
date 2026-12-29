@@ -9,6 +9,7 @@ export default function driver(entry, context) {
     ...entry,
     items,
     itemCount: items.length,
-    dataAttr: entry.allowMultipleOpen ? 'true' : 'false',
+    // Browsers keep only one <details> open among those that share a name.
+    groupName: entry.allowMultipleOpen ? null : `accordion-${context.meta.id}`,
   };
 }
