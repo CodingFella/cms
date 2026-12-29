@@ -1,6 +1,7 @@
 // server/src/scu/t4Map.js
 // Turns stories and profiles in Santa Clara's T4 into records to import.
 
+import { DomUtils, parseDocument } from 'htmlparser2';
 import { choices, elementsOf, plainText, sectionSlug } from '../import/t4Client.js';
 import { today } from '../today.js';
 import { convertPage } from './convert.js';
@@ -23,33 +24,77 @@ const DEPARTMENTS = {
   'University Library': 'University Library',
 };
 
-// The parts of a profile's text, in the order of the live site
-const PROFILE_TEXT = [
-  'Biography',
-  'Education',
-  'Areas of Expertise',
-  'Courses',
-  'Awards and Honors',
-  'Selected Publications',
-  'Selected Creative Works',
-  'Talks and Presentations',
-  'In the News',
-  'Services and Affiliations',
-];
+// T4 gives fields by their own names, which are not always the labels that editors
+// see: "Group_23" is "Group", and "Phonebook ID" is "Phonebook ID for import".
+
+// The parts of a profile's text and their headings, in the order of the live site
+const PROFILE_TEXT = {
+  'Full Description': '',
+  Education: 'Education',
+  'Areas of Specialization': 'Areas of Specialization',
+  'Affiliations and Honors': 'Affiliations and Honors',
+  Courses: 'Courses',
+  Publications: 'Publications',
+};
 
 const PROFILE_LINKS = {
-  'Professional Website Link': 'Website',
+  URL: 'Website',
   'CV External Link': 'Curriculum vitae',
-  'Google Scholar': 'Google Scholar',
-  LinkedIn: 'LinkedIn',
-  SSRN: 'SSRN',
-  'Digital Commons': 'Digital Commons',
+  'SSRN Link': 'SSRN',
+  'Digital Commons Links': 'Digital Commons',
 };
+
+const SOCIAL_SITES = {
+  facebook: 'Facebook',
+  twitter: 'X (Twitter)',
+  'x.com': 'X (Twitter)',
+  linkedin: 'LinkedIn',
+  instagram: 'Instagram',
+  youtube: 'YouTube',
+  vimeo: 'Vimeo',
+  pinterest: 'Pinterest',
+  flickr: 'Flickr',
+  soundcloud: 'SoundCloud',
+  bsky: 'Bluesky',
+  'scholar.google': 'Google Scholar',
+};
+
+// Fields that are read, and those that only say how T4 shows an item. Any other
+// that is filled in is reported, so that nothing is lost unnoticed.
+const TAGS = ['Primary Tag', 'SCU Tags', 'Custom Tags'];
+const KNOWN = {
+  story: new Set([
+    ...TAGS,
+    ...['Name', 'Title', 'Author Name', 'Publish Date', 'Expiry', 'Summary', 'Content', 'Image'],
+    ...['Image Caption', 'More Info', 'fulltexturl', 'Hide from Search Engines'],
+    ...['Author Email', 'Meta Keywords', 'Featured', 'Thumbnail Image', 'Suggest for Homepage', 'Type'],
+    ...['Full text Image Position', 'Captioninfulltextimage', 'Alternatecaptiontext', 'Icon'],
+    ...['Show Full Text by default', 'Enable Disqus Comments', 'ShareThis Integration'],
+    ...['Enable Related Stories', 'Enable Additional Information'],
+  ]),
+  person: new Set([
+    ...TAGS,
+    ...Object.keys(PROFILE_TEXT),
+    ...Object.keys(PROFILE_LINKS),
+    ...['Name', 'First Name', 'Middle Name', 'Last Name', 'Suffix', 'Class year', 'Title'],
+    ...['Organization', 'Group_23', 'Phonebook ID', 'Email', 'Phone', 'Location', 'Social Media'],
+    ...['Summary', 'Image', 'Spotlight Image', 'fulltexturl', 'Full content display'],
+  ]),
+};
+
+/** The names of filled fields that the import doesn't know. */
+const unknownFields = (collection, elements) =>
+  Object.entries(elements)
+    .filter(([name, value]) => !KNOWN[collection].has(name) && !/^\d+:$/.test(value.trim()))
+    .filter(([, value]) => value.includes('<t4') || plainText(stripTags(value)))
+    .map(([name]) => name);
 
 /** Something about an item that keeps it from being imported. */
 export class SkipError extends Error {}
 
 const isUrl = (value) => /^https?:\/\/\S+$/.test(value);
+/** An address as editors type it, which may start with "www." */
+const asUrl = (value) => (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(value) ? `https://${value}` : value);
 
 /** Text that fits a field, cut between words. */
 export function fit(text, max) {
@@ -98,7 +143,7 @@ async function namesOf(value, t4) {
 /** The terms that stories and profiles have alike. */
 async function termsOf(elements, t4) {
   const chosen = [];
-  for (const name of ['Primary Tag', 'SCU Tags', 'UMC Story Tags', 'Tags']) {
+  for (const name of ['Primary Tag', 'SCU Tags']) {
     chosen.push(...(await namesOf(elements[name], t4)));
   }
   const names = [...new Set(chosen)];
@@ -137,20 +182,31 @@ function sharedPhoto(html, url) {
   }
 }
 
+/** The photo on a profile's page, which comes before its text. */
+function profilePhoto(html, url) {
+  const main = html.slice(Math.max(0, html.indexOf('<main')));
+  const img = DomUtils.findOne(
+    (n) => n.name === 'img' && !!n.attribs.src,
+    parseDocument(main).children,
+    true,
+  );
+  return img ? new URL(img.attribs.src, url).href : null;
+}
+
 /**
  * Where the live page of an item may be, the likeliest first.
  * @param {Object} elements
- * @param {{ url: string }} section
+ * @param {{ url: string, isProfile?: boolean }} section - isProfile: it is the
+ *   page of one person. T4 has another address for them, but nothing is there
  * @param {string} base - The live site
  */
 export function addressesOf(collection, elements, section, base) {
   const given = plainText(elements.fulltexturl);
   const urls = [];
-  if (/^(https?:\/)?\/\S+$/.test(given)) urls.push(new URL(given, base).href);
-  // A profile has a section of its own.
-  if (collection === 'person') urls.push(new URL(section.url, base).href);
-  else urls.push(new URL(`${section.url}${sectionSlug(elements.Title || '')}.html`, base).href);
-  return [...new Set(urls)];
+  if (section.isProfile) urls.push(section.url);
+  if (/^(https?:\/)?\/\S+$/.test(given)) urls.push(given);
+  if (collection === 'story') urls.push(`${section.url}${sectionSlug(elements.Title || '')}.html`);
+  return [...new Set(urls.map((url) => new URL(url, base).href))];
 }
 
 /**
@@ -160,7 +216,8 @@ export function addressesOf(collection, elements, section, base) {
  * @param {{ url: string, html: string }|null} from.page - Its live page
  * @param {(url: string) => string} from.linkTo
  * @returns {Promise<Object>} Fields, terms and blocks as in ImportRecord, with
- *   `photo` ({ url, alt }) and `notes` about what couldn't be read
+ *   `photo` ({ url, alt }), `notes` about what couldn't be read, and `unknown`, the
+ *   fields that nothing was done with
  */
 export async function toStory(item, { t4, page, linkTo }) {
   check(item);
@@ -206,6 +263,7 @@ export async function toStory(item, { t4, page, linkTo }) {
     blocks,
     photo,
     notes,
+    unknown: unknownFields('story', elements),
   };
 }
 
@@ -227,6 +285,30 @@ function withoutT4Tags(html, notes) {
     });
 }
 
+/** Text without HTML, such as a list of degrees, has a line for each. */
+const linesToHtml = (value) =>
+  /<\w/.test(value)
+    ? value
+    : value
+        .split(/\r?\n|\r|&#1[03];/)
+        .map((line) => `<p>${line}</p>`)
+        .join('');
+
+function linksOf(elements) {
+  const links = Object.entries(PROFILE_LINKS).map(([name, label]) => ({
+    label,
+    url: asUrl(plainText(elements[name])),
+  }));
+  for (const part of plainText(elements['Social Media']).split(/[,\s]+/)) {
+    const url = asUrl(part);
+    if (!isUrl(url)) continue;
+    const { hostname } = new URL(url);
+    const site = Object.keys(SOCIAL_SITES).find((name) => hostname.includes(name));
+    links.push({ label: SOCIAL_SITES[site] || hostname.replace(/^www\./, ''), url });
+  }
+  return links.filter(({ url }) => isUrl(url)).slice(0, 12);
+}
+
 /** See toStory. */
 export async function toPerson(item, { t4, page, linkTo }) {
   check(item);
@@ -236,58 +318,46 @@ export async function toPerson(item, { t4, page, linkTo }) {
   const text = (name) => plainText(stripTags(elements[name]));
 
   const [first, middle, last] = ['First Name', 'Middle Name', 'Last Name'].map(text);
-  const prefix = (await namesOf(elements.Prefix, t4))[0] || '';
-  const suffix = text('Suffix');
-  const title = [first, middle, last].filter(Boolean).join(' ') + (suffix ? `, ${suffix}` : '');
-  if (!title) throw new SkipError('has no name');
+  const after = [text('Suffix'), text('Class year')].filter(Boolean);
+  const name = [first, middle, last].filter(Boolean).join(' ');
+  if (!name) throw new SkipError('has no name');
 
-  const html = PROFILE_TEXT.map((name) => {
-    const body = withoutT4Tags(elements[name], notes);
-    return plainText(stripTags(body)) && `<h2>${name}</h2><div>${body}</div>`;
-  }).join('');
+  const html = Object.entries(PROFILE_TEXT)
+    .map(([field, heading]) => {
+      const body = linesToHtml(withoutT4Tags(elements[field], notes));
+      if (!plainText(stripTags(body))) return '';
+      return `${heading && `<h2>${heading}</h2>`}<div>${body}</div>`;
+    })
+    .join('');
   const { blocks } = convertPage(`<main>${html}</main>`, page.url, linkTo);
 
-  const links = Object.entries(PROFILE_LINKS)
-    .map(([name, label]) => ({ label, url: text(name) }))
-    .filter(({ url }) => isUrl(url));
-  if (elements.CV && !text('CV External Link')) notes.push('has a CV file, which is not imported');
-
-  const terms = await termsOf(elements, t4);
-  const departments = await namesOf(elements['Department/Office'], t4);
-  const other = await namesOf(elements['Additional Department/Office'], t4);
-  const additional = text('Additional Title');
-  const shared = elements.Image && sharedPhoto(page.html, page.url);
   const email = text('Email');
-  if (email && !/^[^\s@]+@[^\s@]+$/.test(email)) notes.push(`"${email}" is not an email address`);
+  const hasEmail = /^[^\s@]+@[^\s@]+$/.test(email);
+  if (email && !hasEmail) notes.push(`"${email}" is not an email address`);
+  const photo =
+    (elements.Image || elements['Spotlight Image']) && profilePhoto(page.html, page.url);
 
   return {
     fields: {
-      title,
+      title: [name, ...after].join(', '),
       // Only where the last word isn't the last name
       sortName:
-        last && (suffix || last.includes(' '))
+        last && (after.length || last.includes(' '))
           ? `${last}, ${[first, middle].filter(Boolean).join(' ')}`
           : '',
-      pronouns: fit((await namesOf(elements.Pronouns, t4)).join(', '), 40),
-      jobTitle: fit(text('Title'), 200),
-      positions: additional ? [{ title: additional, department: other[0] || '' }] : [],
-      summary: fit(text('Summary description'), 300),
-      email: /^[^\s@]+@[^\s@]+$/.test(email) ? email : '',
+      jobTitle: fit([text('Title'), text('Organization')].filter(Boolean).join(', '), 200),
+      positions: [],
+      summary: fit(text('Summary'), 300),
+      email: hasEmail ? email : '',
       phone: fit(text('Phone'), 40),
       office: fit(text('Location'), 120),
-      links,
-      phonebookId: text('Phonebook ID for import'),
-      hideFromSearch: await isHidden(elements, t4),
+      links: linksOf(elements),
+      phonebookId: text('Phonebook ID').toLowerCase(),
     },
-    terms: {
-      ...terms,
-      departments: [...new Set([...departments, ...other, ...terms.departments])].map(
-        (name) => DEPARTMENTS[name] || name,
-      ),
-      groups: await namesOf(elements.Group, t4),
-    },
+    terms: { ...(await termsOf(elements, t4)), groups: await namesOf(elements.Group_23, t4) },
     blocks,
-    photo: shared ? { url: shared, alt: [prefix, title].filter(Boolean).join(' ') } : null,
+    photo: photo ? { url: photo, alt: name } : null,
     notes,
+    unknown: unknownFields('person', elements),
   };
 }

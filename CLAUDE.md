@@ -280,6 +280,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **It must never write to T4**, so `import/t4Client.js` can only send GET.
 - **`scu/t4Map.js` is all that knows Santa Clara's fields and types.**
   Another system needs only its own reader that makes an `ImportRecord` (`import/records.js`).
+- **T4 gives a field by its own name, not the label editors see**: "Group" is `Group_23`, and "Personal Web site" is `URL`.
+  The report lists filled fields that nothing was done with, so check that part when adding a type.
 - **The `imports` table remembers what came from where.**
   Importing again updates what has changed, and leaves alone what was edited or deleted here unless given `--replace`.
 - **Two profiles with the same phonebook ID become one person**, with both departments.

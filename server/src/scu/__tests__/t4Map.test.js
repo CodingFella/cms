@@ -87,44 +87,54 @@ describe('a story', () => {
 
 it('turns a profile into a person with headed text', async () => {
   const elements = {
-    Group: '88:5',
-    Prefix: '',
+    Name: 'de la Cruz, Ana',
+    Group_23: '88:5',
     'First Name': 'Ana',
     'Last Name': 'de la Cruz',
     Title: 'Professor',
-    'Department/Office': 'Computer Science',
-    'Additional Title': 'Director',
+    Organization: 'Law &amp; Ethics',
     Email: 'ana@example.edu',
-    LinkedIn: 'https://linkedin.example/ana',
-    Biography: '<p>Works on <a href="<t4 type="sslink" sslink_id="4"/>">robots</a>.</p>',
-    Education: '<ul><li>PhD</li></ul>',
-    'Phonebook ID for import': 'p1',
+    URL: 'www.ana.example/me',
+    'Social Media': 'https:&#x2F;&#x2F;www.linkedin.com&#x2F;in&#x2F;ana, https://other.example/ana',
+    'Full Description': '<p>Works on <a href="<t4 type="sslink" sslink_id="4"/>">robots</a>.</p>',
+    Education: 'PhD, Rome\nMA, Oslo',
+    Courses: '<ul><li>LAW 1</li></ul>',
+    'Phonebook ID': 'ADeLaCruz',
     Image: '123',
+    'Curriculum vitae': '456',
+    'Areas of Specialization': '',
+    'Full content display': '56:217',
   };
-  const { fields, terms, blocks, photo, notes } = await toPerson(item(elements), {
+  const { fields, terms, blocks, photo, notes, unknown } = await toPerson(item(elements), {
     t4,
-    page: page('<h1>Ana</h1>'),
+    page: page('<!--<img src="/no.jpg">--><img src="/media/ana.jpg" alt="Someone"><p>Hi</p>'),
     linkTo,
   });
   expect(fields).toMatchObject({
     title: 'Ana de la Cruz',
     sortName: 'de la Cruz, Ana',
-    jobTitle: 'Professor',
-    positions: [{ title: 'Director', department: '' }],
-    links: [{ label: 'LinkedIn', url: 'https://linkedin.example/ana' }],
-    phonebookId: 'p1',
+    jobTitle: 'Professor, Law & Ethics',
+    links: [
+      { label: 'Website', url: 'https://www.ana.example/me' },
+      { label: 'LinkedIn', url: 'https://www.linkedin.com/in/ana' },
+      { label: 'other.example', url: 'https://other.example/ana' },
+    ],
+    phonebookId: 'adelacruz',
   });
-  expect(terms).toMatchObject({ departments: ['Computer Science'], groups: ['Faculty'] });
+  expect(terms.groups).toEqual(['Faculty']);
   expect(blocks).toEqual([
     [
       'rich-text-section',
       {
-        body: '<h2>Biography</h2><p>Works on robots.</p><h2>Education</h2><ul><li><p>PhD</p></li></ul>',
+        body:
+          '<p>Works on robots.</p><h2>Education</h2><p>PhD, Rome</p><p>MA, Oslo</p>' +
+          '<h2>Courses</h2><ul><li><p>LAW 1</p></li></ul>',
       },
     ],
   ]);
-  expect(photo).toEqual({ url: 'https://www.scu.edu/media/shared.jpg', alt: 'Ana de la Cruz' });
+  expect(photo).toEqual({ url: 'https://www.scu.edu/media/ana.jpg', alt: 'Ana de la Cruz' });
   expect(notes).toEqual(['link lost: "robots"']);
+  expect(unknown).toEqual(['Curriculum vitae']);
 });
 
 it('reads dates that can only mean one day', () => {
@@ -146,6 +156,10 @@ it('finds where an item is live, and cuts text between words', () => {
     'https://www.scu.edu/news/a.html',
     'https://www.scu.edu/news/a-b.html',
   ]);
-  expect(addressesOf('person', {}, { url: '/eng/ana/' }, base)).toEqual(['https://www.scu.edu/eng/ana/']);
+  const own = { url: '/eng/ana/', isProfile: true };
+  expect(addressesOf('person', { fulltexturl: '/eng/ana/dean.html' }, own, base)).toEqual([
+    'https://www.scu.edu/eng/ana/',
+    'https://www.scu.edu/eng/ana/dean.html',
+  ]);
   expect(fit('one two three', 11)).toBe('one two...');
 });

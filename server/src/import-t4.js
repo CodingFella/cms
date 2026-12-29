@@ -46,6 +46,11 @@ async function findPage(urls) {
 /** All stories and profiles of a section as records, and what was left out. */
 async function readSection(t4, { section, url, limit }) {
   const sections = await t4.walk(section, url);
+  for (const place of sections) {
+    // Most people have a section of their own, which is their page.
+    const people = place.items.filter(({ typeId }) => TYPES[typeId] === 'person');
+    place.isProfile = !!place.parent && people.length === 1;
+  }
   const found = sections.flatMap((place) =>
     place.items
       .filter(({ typeId }) => TYPES[typeId])
@@ -74,7 +79,7 @@ async function readSection(t4, { section, url, limit }) {
   const seen = new Set();
   for (const { id, place, collection, item, page } of items) {
     try {
-      const { photo, notes, ...rest } = await (collection === 'story' ? toStory : toPerson)(item, {
+      const { photo, notes, unknown, ...rest } = await (collection === 'story' ? toStory : toPerson)(item, {
         t4,
         page,
         linkTo,
@@ -84,7 +89,7 @@ async function readSection(t4, { section, url, limit }) {
       // The same item can be in several sections.
       if (seen.has(`${id}`)) continue;
       seen.add(`${id}`);
-      const above = collection === 'person' ? place.parent : place;
+      const above = place.isProfile ? place.parent : place;
       records.push({
         record: {
           source: `t4:${id}`,
@@ -94,7 +99,8 @@ async function readSection(t4, { section, url, limit }) {
           ...rest,
         },
         photo,
-        notes,
+        notes: photo || collection === 'story' ? notes : [...notes, 'has no photo'],
+        unknown,
       });
     } catch (err) {
       if (!(err instanceof SkipError)) throw err;
@@ -148,19 +154,35 @@ function report(results, skipped, newTerms) {
   }
   skipped.forEach(({ name, why }) => console.log(`  skipped   "${name}": ${why}`));
   if (newTerms.length) console.log(`New terms:\n${newTerms.map((name) => `  ${name}`).join('\n')}`);
+  const fields = {};
+  for (const name of results.flatMap(({ unknown }) => unknown)) fields[name] = (fields[name] || 0) + 1;
+  if (Object.keys(fields).length) {
+    console.log('Filled in T4, but not imported:');
+    Object.entries(fields).forEach(([name, n]) => console.log(`  ${name} (${n})`));
+  }
   const totals = Object.entries(count).map(([action, n]) => `${n} ${action}`);
   if (skipped.length) totals.push(`${skipped.length} skipped`);
   console.log(totals.join(', ') || 'Nothing to import');
 }
 
-/** Shows how T4 stores an item, to check what t4Map.js expects. */
-function showExample(item) {
+/** Shows the first item as T4 has it and as it would be saved, to compare them. */
+function showExample(item, records) {
   if (!item) return;
-  console.log(`\nThe first item as T4 has it (item ${item.id}):`);
-  for (const [key, value] of Object.entries(item.elements || {})) {
-    const text = String(value ?? '').replace(/\s+/g, ' ');
-    if (text) console.log(`  ${key} = ${text.slice(0, 100)}${text.length > 100 ? '...' : ''}`);
-  }
+  const show = (name, value) => {
+    const text = (typeof value === 'string' ? value : JSON.stringify(value) || '').replace(/\s+/g, ' ');
+    if (text && text !== '[]' && text !== 'null') {
+      console.log(`  ${name} = ${text.slice(0, 100)}${text.length > 100 ? '...' : ''}`);
+    }
+  };
+  console.log(`\nItem ${item.id} as T4 has it:`);
+  Object.entries(item.elements || {}).forEach(([name, value]) => show(name, value));
+  const found = records.find(({ record }) => record.source === `t4:${item.id}`);
+  if (!found) return;
+  const { record, photo } = found;
+  console.log(`\nAnd as it would be saved, at ${record.path}:`);
+  Object.entries({ ...record.fields, photo, ...record.terms, text: record.blocks }).forEach(
+    ([name, value]) => show(name, value),
+  );
 }
 
 async function main() {
@@ -192,27 +214,28 @@ async function main() {
   const newTerms = () => [...termNames()].filter((name) => !before.has(name)).sort();
   if (values['dry-run']) {
     const { results, added } = dryRun(() => ({
-      results: records.map(({ record, notes }) => ({
+      results: records.map(({ record, notes, unknown }) => ({
         record,
         notes,
+        unknown,
         outcome: saveRecord(withoutPhotos(record), { replace }, record),
       })),
       added: newTerms(),
     }));
     report(results, skipped, added);
-    showExample(example);
+    showExample(example, records);
     console.log('\nThis was a dry run: nothing was changed.');
     return;
   }
 
   const results = [];
-  for (const { record, photo, notes } of records) {
+  for (const { record, photo, notes, unknown } of records) {
     // The record is recognized by how it was read, so photos can come after.
     let outcome = planRecord(record, { replace });
     if (SAVED.includes(outcome.action)) {
       outcome = saveRecord(await withPhotos(record, photo), { replace }, record);
     }
-    results.push({ record, notes, outcome });
+    results.push({ record, notes, unknown, outcome });
   }
   report(results, skipped, newTerms());
 }
