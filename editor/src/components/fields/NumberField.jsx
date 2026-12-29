@@ -1,5 +1,6 @@
 // editor/src/components/fields/NumberField.jsx
 
+import { useId } from 'react';
 import { Field } from './Field';
 import { inputClass } from './styles';
 
@@ -8,7 +9,7 @@ import { inputClass } from './styles';
  */
 export function NumberField({ name, schema, value = '', onChange, error }) {
   const { min, max } = schema;
-  const fieldId = `field-${name}`;
+  const fieldId = useId();
 
   return (
     <Field schema={schema} name={name} htmlFor={fieldId} error={error}>

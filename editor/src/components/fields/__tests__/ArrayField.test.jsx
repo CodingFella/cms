@@ -29,6 +29,18 @@ const openRows = () =>
     .map((button) => button.textContent);
 
 describe('ArrayField', () => {
+  it('labels its own controls when two lists have the same fields', () => {
+    render(
+      <>
+        <List initial={['First']} />
+        <List initial={['Second']} />
+      </>,
+    );
+    fireEvent.click(row('First'));
+    fireEvent.click(row('Second'));
+    expect(screen.getAllByLabelText('Heading').map((input) => input.value)).toEqual(['First', 'Second']);
+  });
+
   it('starts with every item closed', () => {
     render(<List />);
     expect(screen.queryByRole('button', { expanded: true })).toBeNull();

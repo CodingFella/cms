@@ -1,5 +1,6 @@
 // editor/src/components/fields/TextField.jsx
 
+import { useId } from 'react';
 import { Field } from './Field';
 import { inputClass } from './styles';
 
@@ -13,7 +14,7 @@ import { inputClass } from './styles';
  * @param {string}   error     - Validation error message (shown after save attempt)
  */
 export function TextField({ name, schema, value = '', onChange, error }) {
-  const fieldId = `field-${name}`;
+  const fieldId = useId();
 
   return (
     <Field schema={schema} name={name} htmlFor={fieldId} length={value.length} error={error}>

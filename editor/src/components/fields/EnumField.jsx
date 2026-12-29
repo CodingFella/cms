@@ -1,5 +1,6 @@
 // editor/src/components/fields/EnumField.jsx
 
+import { useId } from 'react';
 import { Field } from './Field';
 import { SelectInput } from './SelectInput';
 
@@ -12,7 +13,7 @@ import { SelectInput } from './SelectInput';
  */
 export function EnumField({ name, schema, value = '', onChange, error }) {
   const { values = [], labels = {} } = schema;
-  const fieldId = `field-${name}`;
+  const fieldId = useId();
 
   return (
     <Field schema={schema} name={name} htmlFor={fieldId} error={error}>

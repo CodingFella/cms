@@ -1,6 +1,6 @@
 // editor/src/components/fields/ReferenceField.jsx
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { useApi } from '@/hooks/useApi';
 import { Field } from './Field';
 import { SelectInput } from './SelectInput';
@@ -18,7 +18,7 @@ import { SelectInput } from './SelectInput';
 export function ReferenceField({ name, schema, value = '', onChange, error }) {
   const api = useApi();
   const { to, placeholder } = schema;
-  const fieldId = `field-${name}`;
+  const fieldId = useId();
 
   const [options, setOptions] = useState([]);
   // Start loading only when there's a type to fetch; avoids a setState-in-effect

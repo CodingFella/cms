@@ -1,6 +1,6 @@
 // editor/src/components/fields/RichTextField.jsx
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useId } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useSlashMenu } from '@/hooks/useSlashMenu';
 import { buildExtensions } from './richTextExtensions';
@@ -23,7 +23,7 @@ import { controlClass } from './styles';
  * @param {string}   error     - Validation error message
  */
 export function RichTextField({ name, schema, value = '', onChange, error }) {
-  const labelId = `field-${name}-label`;
+  const labelId = useId();
 
   // Parents pass a fresh onChange closure each render, but useEditor only
   // captures its mount-time options - read the latest through a ref.

@@ -294,6 +294,7 @@ describe('where types are read-only', () => {
     expect(screen.getByRole('link', { name: 'How to edit content types' }).getAttribute('href')).toBe('/docs/content-types');
     expect(screen.queryByRole('button', { name: 'Save' })).toBe(null);
     expect(screen.queryByRole('button', { name: 'Add field' })).toBe(null);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50))); // dnd-kit labels rows late
     fireEvent.click(screen.getByRole('button', { name: /^Accordion items/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Heading/ }));
     for (const input of screen.getAllByLabelText('Label')) {

@@ -1,6 +1,6 @@
 // editor/src/components/fields/ImageField.jsx
 
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import Button from '@/components/Button';
 import MediaDetails from '@/components/media/MediaDetails';
 import MediaPicker from '@/components/media/MediaPicker';
@@ -25,7 +25,7 @@ export function ImageField({ name, schema, value = '', onChange, error }) {
   const [latest, setLatest] = useState(null);
   const { media: loaded, error: loadError } = useMedia(value);
   const media = latest?.id === value ? latest : loaded;
-  const labelId = `field-${name}-label`;
+  const labelId = useId();
   const close = () => setOpen(null);
 
   return (

@@ -37,7 +37,8 @@ function FieldRow({
   const label = labelOf(field);
 
   return (
-    <li ref={ref} className={`relative border-line not-first:border-t ${isDragging ? 'opacity-50' : ''}`}>
+    // Without a handle, dnd-kit would announce the whole row as a draggable button.
+    <li ref={disabled ? undefined : ref} className={`relative border-line not-first:border-t ${isDragging ? 'opacity-50' : ''}`}>
       <DropLine edge={dropEdge} flush />
       <div className={`flex min-h-11 items-center gap-3 px-4 ${showSettings ? 'bg-panel' : 'hover:bg-panel'}`}>
         {!disabled && (

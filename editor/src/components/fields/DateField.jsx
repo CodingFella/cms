@@ -1,5 +1,6 @@
 // editor/src/components/fields/DateField.jsx
 
+import { useId } from 'react';
 import { Field } from './Field';
 import { inputClass } from './styles';
 
@@ -7,7 +8,7 @@ import { inputClass } from './styles';
  * DateField - native date input.
  */
 export function DateField({ name, schema, value = '', onChange, error }) {
-  const fieldId = `field-${name}`;
+  const fieldId = useId();
 
   return (
     <Field schema={schema} name={name} htmlFor={fieldId} error={error}>

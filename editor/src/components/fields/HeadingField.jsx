@@ -1,5 +1,6 @@
 // editor/src/components/fields/HeadingField.jsx
 
+import { useId } from 'react';
 import { Field } from './Field';
 import { inputClass } from './styles';
 
@@ -17,7 +18,7 @@ import { inputClass } from './styles';
  */
 export function HeadingField({ name, schema, value = '', onChange, error }) {
   const { label, maxLength, levels = ['h1'] } = schema;
-  const fieldId = `field-${name}`;
+  const fieldId = useId();
 
   const v =
     typeof value === 'string'

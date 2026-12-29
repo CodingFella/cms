@@ -1,11 +1,13 @@
 // editor/src/components/fields/BooleanField.jsx
 
+import { useId } from 'react';
+
 /**
  * BooleanField - toggle switch for true/false values.
  */
 export function BooleanField({ name, schema, value = false, onChange, error, disabled }) {
   const { label, description } = schema;
-  const fieldId = `field-${name}`;
+  const fieldId = useId();
 
   return (
     <div className="flex w-full flex-col gap-1.25">
