@@ -1,7 +1,7 @@
 # Hero Banner
 
 ## Purpose
-A prominent banner placed at the top of a page. One per page. Sets the tone for everything below it.
+A prominent banner placed at the top of a page. One per page, as its first block. Sets the tone for everything below it.
 
 ## Voice and tone
 Bold, concise, action-oriented. Headline should be 3–8 words. Subhead adds one supporting detail — not a paragraph.
@@ -14,6 +14,13 @@ Bold, concise, action-oriented. Headline should be 3–8 words. Subhead adds one
 - Good: "Your team, one shared workspace"
 - Avoid: "Welcome to our website."
 - Avoid: "Discover the amazing new features we've built for you"
+
+### image
+The ID of a wide photo in the media library, shown behind the headline. Never make one up; leave it empty if none fits.
+- Pick one whose lower left is calm, because the headline sits there.
+
+### caption
+One sentence about the photo, shown in its corner. Leave it empty without a photo.
 
 ### subhead
 One sentence. Expands on the headline with a specific detail.

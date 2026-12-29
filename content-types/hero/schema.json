@@ -2,7 +2,7 @@
   "name": "hero",
   "label": "Hero Banner",
   "entryType": "block",
-  "description": "A prominent banner with headline, subhead, and optional call-to-action.",
+  "description": "A prominent banner with headline, subhead, and optional photo and call-to-action.",
   "display": {
     "title": ["headline"],
     "list": ["subhead"]
@@ -14,6 +14,17 @@
       "required": true,
       "maxLength": 80,
       "levels": ["h1", "h2", "h3"]
+    },
+    "image": {
+      "type": "image",
+      "label": "Photo",
+      "description": "Fills the width of the page, with the headline on top. Use a wide one, 2400 pixels or more."
+    },
+    "caption": {
+      "type": "richText",
+      "label": "Photo caption",
+      "description": "A short note shown in a corner of the photo.",
+      "allowedTags": ["p", "strong", "em", "a"]
     },
     "subhead": {
       "type": "text",

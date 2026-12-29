@@ -1,13 +1,20 @@
 // editor/src/components/blocks/__tests__/EntryCard.test.jsx
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render as renderPlain, screen } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import EntryCard from '@/components/blocks/EntryCard';
+import { AuthContext } from '@/contexts/AuthContext';
 
 vi.mock('@/hooks/useApi', () => ({ useApi: () => vi.fn() }));
+
+// Image fields ask who is signed in, to know whether they may upload.
+const signedIn = ({ children }) => (
+  <AuthContext.Provider value={{ user: { role: 'admin' } }}>{children}</AuthContext.Provider>
+);
+const render = (ui) => renderPlain(ui, { wrapper: signedIn });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

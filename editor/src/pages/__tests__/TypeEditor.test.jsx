@@ -9,6 +9,7 @@ import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { AuthContext } from '@/contexts/AuthContext';
 import TypesSection from '@/pages/TypesSection';
 import { useTypeList } from '@/hooks/useTypeList';
 
@@ -83,7 +84,11 @@ function open(url, props) {
     ],
     { initialEntries: [url] },
   );
-  render(<RouterProvider router={router} />);
+  render(
+    <AuthContext.Provider value={{ user: { role: 'admin' } }}>
+      <RouterProvider router={router} />
+    </AuthContext.Provider>,
+  );
   return router;
 }
 

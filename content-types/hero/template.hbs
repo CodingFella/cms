@@ -1,5 +1,17 @@
 <section class="hero">
+  {{#if image}}
+    <div class="hero-banner">
+      {{{renderImage image class="hero-image" loading="eager"}}}
+      <div class="hero-content">
+        {{#if caption}}
+          <div class="hero-caption">{{{caption}}}</div>
+        {{/if}}
+        {{{renderHeading headline}}}
+      </div>
+    </div>
+  {{else}}
     {{{renderHeading headline}}}
+  {{/if}}
   {{#if subhead}}
     <p class="hero-subhead">{{subhead}}</p>
   {{/if}}

@@ -52,6 +52,60 @@ body {
   padding: 2rem;
 }
 
+.hero:has(.hero-banner) {
+  padding: 0;
+}
+
+/* The photo covers the banner, whatever their shapes. */
+.hero-banner {
+  position: relative;
+  isolation: isolate;
+  background: #333;
+  color: #fff;
+}
+
+.hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Darkens the photo a little, so the headline stays readable. */
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(0 0 0 / 0.2);
+}
+
+.hero-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 24rem;
+  padding: 1.5rem 2rem;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+}
+
+.hero-content > :last-child {
+  margin-top: auto;
+}
+
+.hero-caption {
+  align-self: flex-end;
+  max-width: 24rem;
+  padding: 0.75rem 1rem;
+  background: rgb(255 255 255 / 0.85);
+  color: #000;
+  font-size: 0.875rem;
+  text-shadow: none;
+}
+
 /* Accordion */
 .accordion {
   border: 1px solid #e0e0e0;
