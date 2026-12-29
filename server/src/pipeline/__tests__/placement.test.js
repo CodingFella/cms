@@ -10,6 +10,7 @@ import { approveEntry, createEntry, getEntryByPath, getEntry, updateEntry } from
 import { loadAllTypes } from '../../types/loader.js';
 import { registerHelpers } from '../helpers.js';
 import { renderPage } from '../page.js';
+import { describeSidebar } from '../sidebar.js';
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'cms-placement-'));
 const siteConfig = { site: { name: 'Test', baseUrl: 'http://localhost:3000' } };
@@ -25,8 +26,12 @@ const hero = (text) => ['hero', { headline: { text, level: 'h1' } }];
 const text = (body) => ['rich-text-section', { body: `<p>${body}</p>` }];
 const sidebar = (title) => ['related-links', { title, links: [{ label: `${title} link`, url: '/x' }] }];
 
-function makePage(title, blocks, { parent, side, on = !!side, approve = true } = {}) {
-  const fields = { title, ...(parent && { parent: parent.id }) };
+function makePage(title, blocks, { parent, side, type = side && 'menu', layout, approve = true } = {}) {
+  const fields = {
+    title,
+    ...(parent && { parent: parent.id }),
+    ...(layout && { layout: layout.id }),
+  };
   const page = createEntry({ contentType: 'page', fields });
   const rowsOf = (list) =>
     list.map(([contentType, blockFields]) => {
@@ -37,7 +42,7 @@ function makePage(title, blocks, { parent, side, on = !!side, approve = true } =
     fields: {
       ...fields,
       body: rowsOf(blocks),
-      hasSidebar: on,
+      ...(type && { sidebarType: type }),
       ...(side && { sidebar: rowsOf(side) }),
     },
   });
@@ -112,28 +117,85 @@ describe('placement', () => {
     ]);
   });
 
-  it('hides a sidebar that is off, and keeps its content', () => {
+  it('hides the sidebar of a page without one, and keeps its content', () => {
     const page = makePage('Switched', [text('Words')], { side: [sidebar('Kept')] });
-    const turn = (hasSidebar) => {
-      updateEntry(page.id, { fields: { ...getEntry(page.id).fields, hasSidebar } });
+    const turn = (sidebarType) => {
+      updateEntry(page.id, { fields: { ...getEntry(page.id).fields, sidebarType } });
     };
-    turn(false);
+    turn('none');
     expect(live('/switched')).toContain('Kept link'); // until it is approved
     expect(renderPage(getEntry(page.id), siteConfig, 'preview')).not.toContain('Kept link');
     approveEntry(page.id);
     expect(live('/switched')).not.toContain('page-columns');
-    turn(true);
+    turn('menu');
     approveEntry(page.id);
     expect(live('/switched')).toContain('Kept link');
   });
 
-  it("shows the section's sidebar while a page's own is off, and none while its own is empty", () => {
+  it("adds a page's own blocks to what it inherits, and shows none while its own is empty", () => {
     const top = makePage('Parent', [], { side: [sidebar('Shared')] });
-    makePage('Off', [text('o')], { parent: top, side: [sidebar('Mine')], on: false });
+    makePage('Off', [text('o')], { parent: top, side: [sidebar('Mine')], type: 'inherit' });
     makePage('Empty', [text('e')], { parent: top, side: [] });
-    expect(live('/parent/off')).toContain('Shared link');
-    expect(live('/parent/off')).not.toContain('Mine link');
+    expect(live('/parent/off')).toMatch(/Shared link[\s\S]*Mine link/);
     expect(live('/parent/empty')).not.toContain('page-columns');
+  });
+
+  describe('with the default of a layout', () => {
+    const makeLayout = (name, sidebarType) => {
+      const layout = createEntry({ contentType: 'layout', fields: { name, sidebarType } });
+      approveEntry(layout.id);
+      return layout;
+    };
+    const makeSection = (title, options) => {
+      const top = makePage(title, [text('t')], options);
+      updateEntry(top.id, { fields: { ...top.fields, sectionMenu: true } });
+      approveEntry(top.id);
+      return top;
+    };
+
+    it('follows it, unless the page chooses', () => {
+      const top = makeSection('Wide', { side: [sidebar('Shared')] });
+      const layout = makeLayout('Full width', 'none');
+      makePage('Follows', [text('f')], { parent: top, layout, side: [sidebar('Mine')], type: '' });
+      makePage('Chooses', [text('c')], { parent: top, layout, type: 'inherit' });
+
+      const follows = live('/wide/follows');
+      expect(follows).not.toContain('page-columns');
+      expect(follows).not.toContain('Mine link');
+      expect(crumbs(follows)).toHaveLength(3); // it is still in the section
+      expect(live('/wide/chooses')).toContain('Shared link');
+    });
+
+    it('changes live pages once the layout is approved', () => {
+      const top = makeSection('Changing', { side: [sidebar('Shared')] });
+      const layout = makeLayout('Changes', 'inherit');
+      makePage('Page', [text('p')], { parent: top, layout, side: [sidebar('Mine')], type: '' });
+      expect(live('/changing/page')).toMatch(/section-menu[\s\S]*Shared link[\s\S]*Mine link/);
+      updateEntry(layout.id, { fields: { ...layout.fields, sidebarType: 'content' } });
+      expect(live('/changing/page')).toContain('Shared link');
+      approveEntry(layout.id);
+      const html = live('/changing/page');
+      expect(html).toContain('Mine link');
+      expect(html).not.toContain('Shared link');
+      expect(html).not.toContain('section-menu');
+    });
+
+    it('tells the editor where each part comes from', () => {
+      const top = makeSection('Origin', { side: [sidebar('Shared')] });
+      const own = makeLayout('Plain one');
+      const page = makePage('Part', [text('p')], { parent: top, layout: own, side: [sidebar('Mine')], type: '' });
+      const { type, layout, parent, menu, parts } = describeSidebar(page);
+      expect({ type, layout, parent }).toEqual({
+        type: 'menu',
+        layout: { id: own.id, name: 'Plain one', sidebarType: 'inherit', hasBlocks: false },
+        parent: { id: top.id, title: 'Origin' },
+      });
+      expect(menu).toMatchObject({ label: 'Origin', items: [{ label: 'Part', current: true, items: [] }] });
+      expect(parts.map((part) => [part.page.title, part.blocks[0].fields.title])).toEqual([
+        ['Origin', 'Shared'],
+        ['Part', 'Mine'],
+      ]);
+    });
   });
 
   it('knows when what waits for approval is in the sidebar', () => {
@@ -151,7 +213,7 @@ describe('placement', () => {
     expect(state()).toEqual([true, true]);
     approveEntry(page.id);
     expect(state()).toEqual([false, false]);
-    updateEntry(page.id, { fields: { ...page.fields, hasSidebar: false } });
+    updateEntry(page.id, { fields: { ...page.fields, sidebarType: 'none' } });
     expect(state()).toEqual([true, true]);
   });
 

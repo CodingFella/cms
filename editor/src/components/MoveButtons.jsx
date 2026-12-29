@@ -4,7 +4,7 @@ import Button from '@/components/Button';
 import { arrayMove } from '@/utils/sorting';
 
 /**
- * MoveButtons - moves a page or link among those with the same parent, for
+ * MoveButtons - moves a link among the pages and links with the same parent, for
  * anyone who doesn't drag it in the page tree.
  *
  * @param {string}   id

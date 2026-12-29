@@ -40,21 +40,21 @@ const RICH_TEXT_TAGS = [
 const TEXT_STYLES = ['lead'];
 
 // Fields the code reads by name (models/entries.js, pipeline/page.js,
-// pipeline/sectionMenu.js, and the page, link and layout editors).
+// pipeline/sectionMenu.js, pipeline/sidebar.js, and the page, link and layout editors).
 const LOCKED_FIELDS = {
   page: [
     'title',
     'parent',
     'layout',
     'body',
-    'hasSidebar',
+    'sidebarType',
     'sidebar',
     'sectionMenu',
     'hideFromMenu',
     'menuLabel',
   ],
   link: ['label', 'url', 'parent'],
-  layout: ['name', 'isDefault', 'composition'],
+  layout: ['name', 'isDefault', 'sidebarType', 'composition'],
 };
 
 const TYPE_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;

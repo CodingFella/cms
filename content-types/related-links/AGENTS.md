@@ -2,7 +2,7 @@
 
 ## Purpose
 Links in a page's sidebar to pages outside the section that the same visitor may need.
-The pages of the section itself are in the section menu above it, which the site builds from the page tree.
+The pages of the section itself are in the section navigation above it, which the site builds from the page tree.
 
 ## Field guidance
 
@@ -20,5 +20,5 @@ It must make sense without any text around it, so not "Click here" or "More".
 A path (/about) for pages of this site, the full address for others.
 
 ## Anti-patterns
-- Don't list pages that are in the section menu.
+- Don't list pages that are in the section navigation.
 - Don't link to pages that don't exist yet.

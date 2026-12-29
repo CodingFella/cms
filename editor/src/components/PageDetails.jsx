@@ -1,43 +1,43 @@
 // editor/src/components/PageDetails.jsx
 
 import { Link } from 'react-router-dom';
-import { useLayout } from '@/hooks/useLayout';
 import { ReferenceField } from '@/components/fields/ReferenceField';
 import { ChevronDown } from '@/components/icons';
+import { ListedInNavigation, StartNavigation } from '@/components/NavigationSettings';
+import { SidebarDot, SidebarSettings } from '@/components/PageSidebar';
 import PageUrl from '@/components/PageUrl';
 import Popover from '@/components/Popover';
-import { getDisplayTitle } from '@/utils/displayTitle';
+import { navigationState } from '@/utils/navigation';
 
 /**
- * PageDetails - the line under a page's title: its URL, and a menu with its
- * layout and the blocks that layout puts around the page. Those blocks are
- * shared between pages, so they are listed here and edited on the layout.
+ * PageDetails - the line under a page's title: its URL, and "Page settings" with
+ * its layout, its sidebar and its place in the section navigation. What the
+ * layout puts above and below the page is shared between pages, so it is edited
+ * on the layout.
  *
  * @param {Object}   page
+ * @param {Object[]} above          - The pages above it, top first
  * @param {Object}   byId           - Content types keyed by id
+ * @param {Object}   [sidebar]      - From usePageSidebar, once loaded
+ * @param {string}   [sidebarError]
  * @param {number}   pagesBelow     - See PageUrl
  * @param {Function} [onSlugChange] - See PageUrl
- * @param {ReactNode} [children] - Shown at the end of the line
- * @param {Function} onLayoutChange - (layoutId) => void; '' is the default layout
+ * @param {Function} [onChange]     - (fields) => void; omit for roles that can't edit
+ * @param {Function} [onOpenSidebar] - See SidebarSettings
  */
 export default function PageDetails({
   page,
+  above,
   byId,
+  sidebar,
+  sidebarError,
   pagesBelow,
   onSlugChange,
-  onLayoutChange,
-  children,
+  onChange,
+  onOpenSidebar,
 }) {
-  const { beforeSlot, afterSlot, layout, loading, error } = useLayout(page, byId);
-
-  const layoutId = page.fields?.layout || '';
-  // The hook still holds the previous layout while a new one loads.
-  const ownName = layout?.id === layoutId ? layout.fields?.name || 'Untitled layout' : '...';
-
-  const blocks = [
-    ...beforeSlot.map((block) => ({ ...block, place: 'Above' })),
-    ...afterSlot.map((block) => ({ ...block, place: 'Below' })),
-  ].filter((block) => block.entry);
+  const layout = sidebar?.layout;
+  const { section, hiddenBy, listed } = navigationState(page, above);
 
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-x-4.5 gap-y-1.5">
@@ -46,8 +46,8 @@ export default function PageDetails({
       <Popover
         trigger={
           <>
-            <span className="text-ink-muted">Layout:</span>{' '}
-            {layoutId ? ownName : 'Default layout'}
+            Page settings
+            {page.unpublished_sidebar && <SidebarDot />}
             <ChevronDown className="h-1.5 w-2.5" />
           </>
         }
@@ -62,54 +62,73 @@ export default function PageDetails({
                 label: 'Layout',
                 placeholder: 'Default layout',
               }}
-              value={layoutId}
-              onChange={onLayoutChange}
+              value={page.fields?.layout || ''}
+              onChange={(layoutId) => onChange?.({ layout: layoutId })}
             />
 
-            {error && <p className="text-danger-ink">Could not load the layout: {error}</p>}
-            {!error && !loading && !layout && (
+            {sidebarError && (
+              <p className="text-danger-ink">Could not load the layout: {sidebarError}</p>
+            )}
+            {sidebar && !layout && (
               <p className="text-ink-muted">No layout is set as the default.</p>
             )}
-            {!error && layout && (
-              <div>
-                <div className="mb-1.25 flex justify-between gap-4">
-                  <span>Around this page</span>
-                  <Link
-                    to={`/layouts/${layout.id}`}
-                    className="underline underline-offset-2 hover:text-ink-muted"
-                  >
-                    Edit layout
-                  </Link>
+            {sidebar && (
+              <Group>
+                <SidebarSettings
+                  page={page}
+                  sidebar={sidebar}
+                  byId={byId}
+                  onChange={onChange && ((sidebarType) => onChange({ sidebarType }))}
+                  onOpen={onOpenSidebar}
+                >
+                  {/* A page can start one for the pages below without showing it. */}
+                  {(sidebar.type === 'menu' || page.fields?.sectionMenu) && (
+                    <StartNavigation page={page} section={section} onChange={onChange} />
+                  )}
+                </SidebarSettings>
+              </Group>
+            )}
+            {section && (
+              <Group>
+                <ListedInNavigation
+                  page={page}
+                  section={section}
+                  hiddenBy={hiddenBy}
+                  onChange={onChange}
+                />
+              </Group>
+            )}
+            {layout && (
+              <Group>
+                <div>
+                  <div className="mb-1.25 flex justify-between gap-4">
+                    <span>Around this page</span>
+                    <Link
+                      to={`/layouts/${layout.id}`}
+                      className="underline underline-offset-2 hover:text-ink-muted"
+                    >
+                      Edit layout
+                    </Link>
+                  </div>
+                  <p className="text-xs text-ink-muted">
+                    {layout.hasBlocks
+                      ? `What is above and below comes from the ${layout.name} layout.`
+                      : 'This layout adds no blocks around the page.'}
+                  </p>
                 </div>
-                {blocks.length > 0 && (
-                  <ul className="border-t border-line">
-                    {blocks.map(({ id, entry, place }) => {
-                      const schema = byId[entry.content_type_id]?.schema;
-                      return (
-                        <li
-                          key={id}
-                          className="flex min-h-11 items-center gap-2.5 border-b border-line"
-                        >
-                          <span className="w-11 shrink-0 text-xs text-ink-muted">{place}</span>
-                          <span className="min-w-0 flex-1 truncate font-semibold">
-                            {getDisplayTitle(schema, entry.fields) || schema?.label || 'Block'}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                <p className="mt-1.75 text-xs text-ink-muted">
-                  {blocks.length > 0
-                    ? `These blocks come from the ${layout.fields?.name || 'Untitled'} layout, so a change shows on every page that uses it.`
-                    : 'This layout adds no blocks around the page.'}
-                </p>
-              </div>
+              </Group>
             )}
           </>
         )}
       </Popover>
-      {children}
+      {section && !listed && <span className="text-ink-muted">Not in navigation</span>}
     </div>
+  );
+}
+
+/** Settings that belong together, with a line across the panel above them. */
+function Group({ children }) {
+  return (
+    <div className="-mx-5 flex flex-col gap-5 border-t border-line px-5 pt-5">{children}</div>
   );
 }

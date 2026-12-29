@@ -22,6 +22,18 @@
       "label": "Default layout",
       "default": false
     },
+    "sidebarType": {
+      "type": "enum",
+      "label": "Sidebar of its pages",
+      "description": "A page can choose another one.",
+      "values": ["inherit", "menu", "content", "none"],
+      "labels": {
+        "inherit": "Same as the page above",
+        "menu": "Section navigation",
+        "content": "Own content only",
+        "none": "No sidebar"
+      }
+    },
     "composition": {
       "type": "composition",
       "label": "Layout sections",

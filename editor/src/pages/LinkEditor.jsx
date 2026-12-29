@@ -20,7 +20,7 @@ import { FieldRenderer } from '@/components/fields/FieldRenderer';
 const FIELDS = ['label', 'url'];
 
 /**
- * LinkEditor - a link in the page tree: an item of a section menu that leads to
+ * LinkEditor - a link in the page tree: an item of section navigation that leads to
  * a page elsewhere. It has no content, so this is a small form.
  */
 export default function LinkEditor() {
@@ -112,8 +112,8 @@ export default function LinkEditor() {
         </h1>
         <p className="mt-1.5 text-ink-muted">
           {section
-            ? `A link in the ${treeLabel(section)} menu`
-            : 'A link that shows once a page above it has a section menu'}
+            ? `A link in the ${treeLabel(section)} navigation`
+            : 'A link that shows once a page above it starts section navigation'}
         </p>
       </div>
       <EntryActions

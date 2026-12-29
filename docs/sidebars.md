@@ -1,35 +1,43 @@
 # Sidebars
 
 A sidebar is a column beside a page's main content.
-It has its own screen, so the main content and the sidebar never mix.
+It can have two parts: the navigation of the section at the top, and content of your own below it.
 
-## Adding a sidebar
+## Choosing one
 
-Turn on "Sidebar" under the page's title.
-Then press "Edit sidebar" next to it to open the sidebar's screen, where you write and add blocks as you do in the main content.
+Press "Page settings" under the page's title and pick a sidebar:
+
+- **"Section navigation"**: links to the pages of the section, with the page's own content below it.
+  It builds itself: see "Section navigation".
+- **"Own content only"**: just what you add.
+- **"No sidebar"**: the page uses the full width.
+  Content you added is kept, and comes back when you pick another sidebar.
+
+**"Same as ..."** shows what the page above shows, with this page's own content below that.
+So what a whole section shares is edited only once.
+
+## The default of a layout
+
+A page that hasn't chosen follows its layout.
+Open the layout and set "Sidebar of its pages", for example to "No sidebar" for a layout meant for wide pages.
+It starts as "Same as the page above".
+
+Once the layout is approved, the change shows on all its pages that haven't chosen.
+To let a page follow its layout again, press "Use the default of the ... layout" in the page's settings.
+
+## Adding content
+
+"Page settings" also lists what is in the sidebar and where it comes from.
+Press "Edit" next to a part to open the sidebar's own screen, where you write and add blocks as you do in the main content.
+What is locked at the top there comes from the page tree or from pages above.
 
 "Related Links" and "Text Box" are blocks made for sidebars.
 You can also add text, images, videos, buttons and accordions.
 
-The pages of the section don't need to be listed by hand: see "Section menus".
+Pages below that use the same sidebar show your content too.
 
 ## Publishing
 
 A sidebar goes live together with its page.
 Save it, go back to the main content and press "Approve".
-An orange dot next to "Edit sidebar" means the sidebar has changes that aren't live yet.
-
-## Turning it off
-
-Turn off "Sidebar" to hide it.
-Its content is kept, and comes back when you turn it on again.
-Visitors see the change once the page is approved.
-
-## Pages below
-
-Pages below show the same sidebar, so you edit what a whole section shares only once.
-Under their title you see which page it comes from.
-
-- To give a page a different sidebar, turn on "Own sidebar" there.
-- To show no sidebar on a page, turn on "Own sidebar" and leave it empty.
-  The section menu stays.
+An orange dot next to "Page settings" means the sidebar has changes that aren't live yet.

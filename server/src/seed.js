@@ -185,7 +185,7 @@ async function seed() {
         { row: [{ blockId: hero.id, span: 12 }] },
         { row: [{ blockId: accordion.id, span: 12 }] },
       ],
-      hasSidebar: true,
+      sidebarType: 'menu',
       sidebar: [
         { row: [{ blockId: aboutHours.id, span: 12 }] },
       ],

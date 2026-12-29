@@ -118,9 +118,9 @@ const PENDING_BLOCKS = `SELECT id FROM entries
   WHERE parent_id = ? AND entry_type IN ('block', 'container')
     AND status = 'pending' AND deleted_at IS NULL`;
 
-/** Whether a page's sidebar, or its being on, differs from what is live. */
+/** Whether a page's sidebar, or the kind it is, differs from what is live. */
 function sidebarChanged({ approved_revision_id: revisionId, fields }) {
-  const partOf = ({ hasSidebar, sidebar }) => JSON.stringify([!!hasSidebar, sidebar || []]);
+  const partOf = ({ sidebarType, sidebar }) => JSON.stringify([sidebarType || '', sidebar || []]);
   const approved =
     revisionId && get('SELECT fields FROM revisions WHERE id = ?', [revisionId]);
   if (partOf(fields) !== partOf(approved ? JSON.parse(approved.fields) : {})) return true;

@@ -17,7 +17,7 @@ function SortableItem({ item, index, dropEdge, children }) {
     plugins: pinnedPlugins,
   });
   // Not a tab stop, because it would double those of the whole tree. By
-  // keyboard, a page moves from its own screen (MoveButtons).
+  // keyboard, a page moves from its own screen (EntryActions).
   const handle = (
     <button
       type="button"

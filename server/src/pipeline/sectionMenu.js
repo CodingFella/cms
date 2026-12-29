@@ -17,34 +17,47 @@ const esc = Handlebars.escapeExpression;
  * @param {import('../models/entries.js').Entry[]} above - The pages above it,
  *   nearest first
  * @param {string} mode - 'live' | 'preview'
- * @returns {string} HTML, empty for a page that is in no section
+ * @returns {{ id: string, url: string, label: string, current: boolean, items: object[] }|null}
+ *   The section's main page with its items, or null for a page that is in no
+ *   section. Items are alike, and only have `items` in the page's own branch
  */
-export function renderSectionMenu(page, above, mode) {
+export function buildSectionMenu(page, above, mode) {
   const branch = [page, ...above];
   const root = branch.find(({ fields }) => fields.sectionMenu);
-  if (!root) return '';
+  if (!root) return null;
   const inBranch = new Set(branch.map(({ id }) => id));
 
-  function renderLink({ id, entry_type: type, path, fields }) {
-    const current = id === page.id ? ' aria-current="page"' : '';
+  function toItem({ id, entry_type: type, path, fields }) {
     const [url, label] =
       type === 'link' ? [fields.url, fields.label] : [path, fields.menuLabel || fields.title];
-    return `<a href="${esc(url)}"${current}>${esc(label)}</a>`;
+    return { id, url, label, current: id === page.id };
   }
 
-  function renderList(pageId) {
-    const items = childrenOf(pageId, mode)
+  const itemsBelow = (pageId) =>
+    childrenOf(pageId, mode)
       .filter(({ fields }) => !fields.hideFromMenu)
-      .map((item) =>
-        inBranch.has(item.id)
-          ? `<li class="is-branch">${renderLink(item)}${renderList(item.id)}</li>`
-          : `<li>${renderLink(item)}</li>`,
-      );
-    return items.length ? `<ul>${items.join('')}</ul>` : '';
-  }
+      .map((entry) => ({
+        ...toItem(entry),
+        ...(inBranch.has(entry.id) && { items: itemsBelow(entry.id) }),
+      }));
 
-  const list = renderList(root.id);
-  if (!list) return '';
-  const name = esc(root.fields.menuLabel || root.fields.title);
-  return `<nav class="section-menu" aria-label="${name} section"><p class="section-menu-title">${renderLink(root)}</p>${list}</nav>`;
+  const items = itemsBelow(root.id);
+  return items.length ? { ...toItem(root), items } : null;
+}
+
+/** @returns {string} The menu as HTML, empty for a page that is in no section */
+export function renderSectionMenu(page, above, mode) {
+  const menu = buildSectionMenu(page, above, mode);
+  if (!menu) return '';
+
+  const renderLink = ({ url, label, current }) =>
+    `<a href="${esc(url)}"${current ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+  const renderList = (items) =>
+    items.length ? `<ul>${items.map(renderItem).join('')}</ul>` : '';
+  const renderItem = (item) =>
+    item.items
+      ? `<li class="is-branch">${renderLink(item)}${renderList(item.items)}</li>`
+      : `<li>${renderLink(item)}</li>`;
+
+  return `<nav class="section-menu" aria-label="${esc(menu.label)} section"><p class="section-menu-title">${renderLink(menu)}</p>${renderList(menu.items)}</nav>`;
 }

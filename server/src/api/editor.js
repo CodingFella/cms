@@ -14,6 +14,7 @@ import {
 } from '../models/entries.js';
 import { listDeleted, restoreEntry } from '../models/deleted.js';
 import { listTree, pagesFrom, reorderTree } from '../models/tree.js';
+import { describeSidebar } from '../pipeline/sidebar.js';
 
 const router = Router();
 
@@ -49,6 +50,16 @@ function sendModelError(res, err) {
   }
   return res.status(500).json({ error: err.message });
 }
+
+// GET /editor/pages/:id/sidebar - what the page's draft shows in its sidebar,
+// and which page or layout each part comes from
+router.get('/pages/:id/sidebar', (req, res) => {
+  const page = getEntry(req.params.id);
+  if (!page || page.entry_type !== 'page') {
+    return res.status(404).json({ error: `Page not found: ${req.params.id}` });
+  }
+  res.json({ data: describeSidebar(page) });
+});
 
 // GET /editor/tree - every page and link, in menu order
 router.get('/tree', (req, res) => {

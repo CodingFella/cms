@@ -6,7 +6,7 @@
 // fails here instead of blank-screening the app.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { act, render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { readFileSync } from 'fs';
 import path from 'path';
@@ -111,6 +111,16 @@ const LAYOUT = {
   },
 };
 
+// What the server says about Home's sidebar; a test may set its own.
+const HOME_SIDEBAR = {
+  type: 'menu',
+  layout: { id: 'lay_main', name: 'Main', sidebarType: 'inherit', hasBlocks: true },
+  parent: null,
+  menu: null,
+  parts: [{ page: { id: 'pg_home', title: 'Home' }, blocks: [] }],
+};
+let sidebar = HOME_SIDEBAR;
+
 let savedPage;
 const api = vi.fn(async (url, options) => {
   if (url.startsWith('/preview/')) return { data: { html: '<!doctype html><p>Rendered</p>' } };
@@ -124,6 +134,7 @@ const api = vi.fn(async (url, options) => {
   }
   if (url === '/editor/types') return { data: TYPES };
   if (url === '/editor/entries/page/pg_home') return { data: HOME_PAGE };
+  if (url === '/editor/pages/pg_home/sidebar') return { data: sidebar };
   if (url === '/editor/entries/layout/lay_main') return { data: LAYOUT };
   if (url === '/editor/entries/layout') return { data: [LAYOUT] };
   const blockMatch = url.match(/^\/editor\/entries\/block\/(.+)$/);
@@ -135,18 +146,24 @@ vi.mock('@/hooks/useApi', () => ({ useApi: () => api }));
 
 const auth = { user: { id: 'u1', role: 'admin' }, login: vi.fn(), logout: vi.fn() };
 
-function PageWithPreview({ part, pageMap = {} }) {
+function PageWithPreview({ part, pageMap = {}, onReorder }) {
   return (
-    <CompositionEditor kind="page" part={part} pageMap={pageMap} preview={usePreviewPanel()} />
+    <CompositionEditor
+      kind="page"
+      part={part}
+      pageMap={pageMap}
+      onReorder={onReorder}
+      preview={usePreviewPanel()}
+    />
   );
 }
 
 let router;
-function renderHome({ at = '/pages/pg_home', pageMap } = {}) {
+function renderHome({ at = '/pages/pg_home', pageMap, onReorder } = {}) {
   // A data router, like App.jsx: the unsaved-changes guard needs one.
   router = createMemoryRouter(
     [
-      { path: '/pages/:id', element: <PageWithPreview pageMap={pageMap} /> },
+      { path: '/pages/:id', element: <PageWithPreview pageMap={pageMap} onReorder={onReorder} /> },
       { path: '/pages/:id/sidebar', element: <PageWithPreview part="sidebar" pageMap={pageMap} /> },
     ],
     { initialEntries: [at] },
@@ -204,11 +221,11 @@ describe('opening a page in the editor', () => {
   });
 });
 
-describe('the path and layout under the title', () => {
+describe('the path and settings under the title', () => {
   async function openMenu() {
     renderHome();
     await waitFor(() => expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined());
-    const trigger = await screen.findByRole('button', { name: 'Layout: Main' });
+    const trigger = await screen.findByRole('button', { name: 'Page settings' });
     await act(async () => fireEvent.click(trigger)); // the layout list loads
     return trigger;
   }
@@ -248,15 +265,14 @@ describe('the path and layout under the title', () => {
     expect(screen.getByText('Modified')).toBeDefined();
   });
 
-  it("lists the layout's blocks in its menu, not around the text", async () => {
-    await openMenu();
-    const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
-    expect(rows).toEqual(['AboveMy CMS', 'Below© 2026 My CMS']);
+  it('links to the layout from its menu', async () => {
+    const trigger = await openMenu();
     expect(screen.getByRole('link', { name: 'Edit layout' }).getAttribute('href')).toBe(
       '/layouts/lay_main',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Layout: Main' }));
-    expect(screen.queryByText('© 2026 My CMS')).toBeNull();
+    expect(screen.getByText(/comes from the Main layout/)).toBeDefined();
+    fireEvent.click(trigger);
+    expect(screen.queryByRole('link', { name: 'Edit layout' })).toBeNull();
   });
 
   it('saves a new layout and keeps unsaved text', async () => {
@@ -265,8 +281,10 @@ describe('the path and layout under the title', () => {
     act(() => editor.commands.insertContentAt(4, 'Hi! '));
     const select = screen.getByLabelText('Layout');
     await waitFor(() => expect(select.disabled).toBe(false));
+    sidebar = { ...HOME_SIDEBAR, layout: { ...HOME_SIDEBAR.layout, name: 'Other' } };
     fireEvent.change(select, { target: { value: '' } });
-    await screen.findByRole('button', { name: 'Layout: Default layout' });
+    await screen.findByText(/comes from the Other layout/);
+    sidebar = HOME_SIDEBAR;
     expect(writes()).toEqual([
       ['PUT', '/editor/entries/page/pg_home', { ...HOME_PAGE.fields, layout: '' }],
     ]);
@@ -466,50 +484,69 @@ describe('the sidebar of a page', () => {
     fields: { title: 'Our section' },
   };
   const sidebarRows = [{ row: [{ blockId: 'blk_links', span: 12 }] }];
-  const withSidebar = (hasSidebar) => ({ ...HOME_PAGE.fields, hasSidebar, sidebar: sidebarRows });
   const original = HOME_PAGE.fields;
+  const own = (blocks = []) => ({ page: { id: 'pg_home', title: 'Home' }, blocks });
+  const fromTop = { page: { id: 'pg_top', title: 'Top' }, blocks: [LINKS] };
+  const menu = {
+    id: 'pg_top',
+    label: 'Top',
+    items: [{ id: 'pg_home', label: 'Home', current: true, items: [{ id: 'x', label: 'Below' }] }],
+  };
+  const inherited = {
+    ...HOME_SIDEBAR,
+    parent: { id: 'pg_top', title: 'Top' },
+    menu,
+    parts: [fromTop, own()],
+  };
   beforeEach(() => {
     BLOCKS.blk_links = LINKS;
   });
   afterEach(() => {
     HOME_PAGE.fields = original;
+    sidebar = HOME_SIDEBAR;
     delete BLOCKS.blk_links;
   });
 
   const onScreen = (value) => waitFor(() => expect(screen.getByDisplayValue(value)).toBeDefined());
-  const toggle = (name = 'Sidebar') => screen.getByRole('switch', { name });
+  const openMenu = async () => {
+    const trigger = await screen.findByRole('button', { name: /^Page settings/ });
+    await act(async () => fireEvent.click(trigger));
+    return trigger;
+  };
+  const radio = (name) => screen.getByRole('radio', { name });
 
-  it('turns on in place, and its link saves the page before opening it', async () => {
+  it('is chosen in the page settings, and its link saves the page before opening it', async () => {
     renderHome();
     await onScreen('Welcome to My CMS');
     const { editor } = document.querySelector('.page-document');
     act(() => editor.commands.deleteRange({ from: 2, to: 3 })); // the hero
-    expect(screen.queryByRole('link', { name: 'Edit sidebar' })).toBeNull();
-    fireEvent.click(toggle());
-
-    const link = await screen.findByRole('link', { name: 'Edit sidebar' });
-    expect(router.state.location.pathname).toBe('/pages/pg_home');
+    await openMenu();
+    expect(radio('Section navigation').checked).toBe(true);
+    expect(screen.queryByRole('switch', { name: /^Same as/ })).toBeNull(); // no page above
+    sidebar = { ...HOME_SIDEBAR, type: 'content' };
+    await act(async () => fireEvent.click(radio('Own content only')));
+    await waitFor(() => expect(radio('Own content only').checked).toBe(true));
     expect(screen.getByText('Unsaved changes')).toBeDefined();
-    fireEvent.click(link);
+    fireEvent.click(screen.getByRole('link', { name: 'Edit sidebar' }));
 
     await screen.findByRole('heading', { name: 'Home sidebar' });
     expect(router.state.location.pathname).toBe('/pages/pg_home/sidebar');
-    const [on, page, ...rest] = writes();
-    expect(on[2]).toEqual({ ...original, hasSidebar: true });
-    // Saving the document must not undo the switch.
-    expect(page[2]).toEqual({ ...original, hasSidebar: true, body: original.body.slice(1) });
+    const [choice, page, ...rest] = writes();
+    expect(choice[2]).toEqual({ ...original, sidebarType: 'content' });
+    // Saving the document must not undo the choice.
+    expect(page[2]).toEqual({ ...original, sidebarType: 'content', body: original.body.slice(1) });
     expect(rest).toEqual([]);
 
     // The same editor, empty, with the sidebar's own blocks to pick from.
-    const sidebar = await screen.findByLabelText('Sidebar content');
-    expect(sidebar.querySelector('p').dataset.placeholder).toBe('Press / to insert blocks');
+    const content = await screen.findByLabelText('Sidebar content');
+    expect(content.querySelector('p').dataset.placeholder).toBe('Press / to insert blocks');
     fireEvent.click(screen.getByRole('button', { name: 'Add Block' }));
     expect(screen.getByRole('button', { name: /^Related Links/ })).toBeDefined();
     expect(screen.queryByRole('button', { name: /^Hero Banner/ })).toBeNull();
   });
 
   it('saves to the sidebar only, and is approved with the page', async () => {
-    HOME_PAGE.fields = withSidebar(true);
+    HOME_PAGE.fields = { ...original, sidebar: sidebarRows };
     renderHome({ at: '/pages/pg_home/sidebar' });
     await onScreen('Our section');
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
@@ -525,37 +562,54 @@ describe('the sidebar of a page', () => {
         'PUT',
         '/editor/entries/page/pg_home',
         {
-          ...withSidebar(true),
+          ...original,
           sidebar: [...sidebarRows, { row: [{ blockId: 'blk_new', span: 12 }] }],
         },
       ],
     ]);
   });
 
-  it('turns off without touching the content', async () => {
-    HOME_PAGE.fields = withSidebar(true);
+  it('keeps the content of a page that shows no sidebar', async () => {
+    HOME_PAGE.fields = { ...original, sidebarType: 'none', sidebar: sidebarRows };
+    sidebar = { ...HOME_SIDEBAR, type: 'none', parts: [] };
     renderHome({ at: '/pages/pg_home/sidebar' });
     await onScreen('Our section');
-    fireEvent.click(toggle());
-    await screen.findByText(/The content is kept/);
-    expect(writes()).toEqual([['PUT', '/editor/entries/page/pg_home', withSidebar(false)]]);
+    await screen.findByText(/This page shows no sidebar/);
     expect(screen.getByDisplayValue('Our section').closest('[inert]')).not.toBeNull();
-    fireEvent.click(toggle());
-    await waitFor(() =>
-      expect(screen.getByDisplayValue('Our section').closest('[inert]')).toBeNull(),
-    );
   });
 
-  it('says which page above a sidebar comes from', async () => {
-    HOME_PAGE.parent_id = 'pg_top';
-    const pageMap = {
-      pg_top: { id: 'pg_top', children: [], fields: { title: 'Top', hasSidebar: true } },
-    };
-    renderHome({ pageMap });
-    const link = await screen.findByRole('link', { name: 'Edit on Top' });
-    delete HOME_PAGE.parent_id;
+  it('says what comes from the page above, and goes back to the default of the layout', async () => {
+    sidebar = inherited;
+    renderHome();
+    await openMenu();
+    const same = () => screen.getByRole('switch', { name: 'Same as Top' });
+    expect(same().getAttribute('aria-checked')).toBe('true');
+    expect(radio('No sidebar').disabled).toBe(true);
+    expect(screen.getByText('Set by the Main layout.')).toBeDefined();
+    expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'Section navigationBuilt from the pages in Top',
+      'Our sectionFrom TopEdit',
+      'Nothing added yetOn this pageEdit',
+    ]);
+    const link = screen.getByRole('link', { name: 'Edit sidebar of Top' });
     expect(link.getAttribute('href')).toBe('/pages/pg_top/sidebar');
-    expect(toggle('Own sidebar').getAttribute('aria-checked')).toBe('false');
+
+    // Off starts from what the page shows.
+    await act(async () => fireEvent.click(same()));
+    await waitFor(() => expect(radio('Section navigation').disabled).toBe(false));
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Use the default of the Main layout' })),
+    );
+    expect(writes().map(([, , fields]) => fields.sidebarType)).toEqual(['menu', '']);
+  });
+
+  it('shows the parts from elsewhere above its own content', async () => {
+    sidebar = inherited;
+    renderHome({ at: '/pages/pg_home/sidebar' });
+    const section = await screen.findByRole('region', { name: 'Section navigation' });
+    expect(section.textContent).toContain('TopHomeBelow');
+    expect(screen.getByRole('region', { name: 'From Top' }).textContent).toContain('Our section');
+    expect(document.querySelector('.page-document').contains(section)).toBe(false);
   });
 });
 
@@ -583,26 +637,103 @@ describe('deleting a page', () => {
   });
 });
 
-describe('the menu settings of a page', () => {
+describe('a page in the section navigation', () => {
   const pressSwitch = async (name) => {
     const toggle = screen.getByRole('switch', { name });
     await act(async () => fireEvent.click(toggle));
     return writes().at(-1)[2];
   };
+  const top = { id: 'pg_top', children: [], fields: { title: 'Top', sectionMenu: true } };
+  const note = () => screen.queryByText('Not in navigation');
+  const openSettings = async () => {
+    const trigger = await screen.findByRole('button', { name: 'Page settings' });
+    await act(async () => fireEvent.click(trigger));
+  };
 
   afterEach(() => delete HOME_PAGE.parent_id);
 
-  it('starts a section menu, and hides the page from the one it is in', async () => {
+  it('can be hidden, which its title line says, and start its own', async () => {
     HOME_PAGE.parent_id = 'pg_top';
-    const pageMap = {
-      pg_top: { id: 'pg_top', children: [], fields: { title: 'Top', sectionMenu: true } },
-    };
-    renderHome({ pageMap });
-    fireEvent.click(await screen.findByRole('button', { name: /^Menu: shown/ }));
+    renderHome({ pageMap: { pg_top: top } });
+    await openSettings();
+    expect(note()).toBeNull();
+    expect(screen.getByLabelText('Name in the navigation')).toBeDefined();
 
-    expect(await pressSwitch('Show in the Top menu')).toMatchObject({ title: 'Home', hideFromMenu: true });
-    expect(screen.getByRole('button', { name: /^Menu: hidden/ })).toBeDefined();
-    expect(await pressSwitch('Section menu')).toMatchObject({ hideFromMenu: true, sectionMenu: true });
-    expect(screen.getByRole('button', { name: /^Menu: starts here/ })).toBeDefined();
+    expect(await pressSwitch('Show in the Top navigation')).toMatchObject({
+      title: 'Home',
+      hideFromMenu: true,
+    });
+    expect(note()).not.toBeNull();
+    expect(screen.queryByLabelText('Name in the navigation')).toBeNull();
+    expect(await pressSwitch('Start new navigation from this page')).toMatchObject({
+      hideFromMenu: true,
+      sectionMenu: true,
+    });
+  });
+
+  it('says so when a page above hides it', async () => {
+    HOME_PAGE.parent_id = 'pg_stories';
+    const stories = {
+      id: 'pg_stories',
+      parent_id: 'pg_top',
+      children: [],
+      fields: { title: 'Stories', hideFromMenu: true },
+    };
+    renderHome({ pageMap: { pg_top: top, pg_stories: stories } });
+    await openSettings();
+    expect(note()).not.toBeNull();
+    expect(screen.getByText('Not shown now, because Stories above it is hidden.')).toBeDefined();
+  });
+
+  it('has no such settings outside of a section', async () => {
+    renderHome();
+    await openSettings();
+    expect(note()).toBeNull();
+    expect(screen.queryByRole('switch', { name: /^Show in/ })).toBeNull();
+  });
+});
+
+describe('the menu with more options', () => {
+  const sibling = (id) => ({ id, parent_id: null, entry_type: 'page', children: [], fields: {} });
+  const pageMap = { pg_home: sibling('pg_home'), pg_other: sibling('pg_other') };
+  // Its own buttons only: block cards have a "Delete" too.
+  const labels = () => {
+    const menu = screen.getByRole('button', { name: 'More options' }).parentElement;
+    return within(menu)
+      .getAllByRole('button')
+      .map((button) => button.textContent)
+      .filter(Boolean);
+  };
+  const open = async () =>
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }));
+
+  afterEach(() => {
+    auth.user.role = 'admin';
+  });
+
+  it('moves the page and stays open', async () => {
+    const onReorder = vi.fn();
+    renderHome({ pageMap, onReorder });
+    await open();
+    expect(labels()).toHaveLength(4);
+    const up = screen.getByRole('button', { name: 'Move up' });
+    expect(up.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(up);
+    expect(onReorder).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Move down' }));
+    expect(onReorder).toHaveBeenCalledWith(['pg_other', 'pg_home']);
+    expect(labels()).toHaveLength(4);
+  });
+
+  it('offers contributors only what they may do, and viewers nothing', async () => {
+    auth.user.role = 'contributor';
+    const { unmount } = renderHome({ pageMap, onReorder: vi.fn() });
+    await open();
+    expect(labels()).toEqual(['Add link below this page']);
+    unmount();
+    auth.user.role = 'viewer';
+    renderHome({ pageMap, onReorder: vi.fn() });
+    await screen.findByRole('button', { name: 'Page settings' });
+    expect(screen.queryByRole('button', { name: 'More options' })).toBeNull();
   });
 });

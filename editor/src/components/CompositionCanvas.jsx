@@ -21,6 +21,7 @@ import PageDocument from '@/components/document/PageDocument';
  * @param {Function} onEdit        - Called on every edit, saved or not
  * @param {Function} onPageSaved   - (updatedPage) => void
  * @param {Function} onBlockSaved  - (blockId, updatedEntry) => void
+ * @param {ReactNode} [children]    - Shown above the document, in its column
  */
 export default function CompositionCanvas({
   page,
@@ -32,6 +33,7 @@ export default function CompositionCanvas({
   onEdit,
   onPageSaved,
   onBlockSaved,
+  children,
 }) {
   const { user } = useAuth();
   const { byId, byName, loading: typesLoading } = useContentTypes();
@@ -61,6 +63,8 @@ export default function CompositionCanvas({
       onEdit={onEdit}
       onPageSaved={onPageSaved}
       onBlockSaved={onBlockSaved}
-    />
+    >
+      {children}
+    </PageDocument>
   );
 }

@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useApi } from '@/hooks/useApi';
 import { useDeleteEntry } from '@/hooks/useDeleteEntry';
 import { useEntry } from '@/hooks/useEntry';
+import { usePageSidebar } from '@/hooks/usePageSidebar';
 import { useCompositionBlocks } from '@/hooks/useCompositionBlocks';
 import { useContentTypes } from '@/hooks/useContentTypes';
 import { useApprove } from '@/hooks/useApprove';
@@ -16,8 +17,7 @@ import { getDisplayStatus } from '@/utils/status';
 import { APPROVER_ROLES } from '@/utils/roles';
 import EntryHeader from '@/components/EntryHeader';
 import PageDetails from '@/components/PageDetails';
-import PageMenu from '@/components/PageMenu';
-import PageSidebar, { SidebarHeader } from '@/components/PageSidebar';
+import { SidebarFixedParts, SidebarHeader } from '@/components/PageSidebar';
 import CompositionCanvas from '@/components/CompositionCanvas';
 import LayoutCanvas from '@/components/LayoutCanvas';
 import EntryActions from '@/components/EntryActions';
@@ -25,6 +25,8 @@ import PreviewPanel from '@/components/preview/PreviewPanel';
 import Breadcrumb from '@/components/nav/Breadcrumb';
 import { countBelow, getPagePath, getSiblings } from '@/hooks/usePageTree';
 import { BooleanField } from '@/components/fields/BooleanField';
+import { Field } from '@/components/fields/Field';
+import { SelectInput } from '@/components/fields/SelectInput';
 
 // Everything that differs between editing a page and editing a layout.
 const EDITOR_CONFIG = {
@@ -74,6 +76,10 @@ export default function CompositionEditor({
   const api = useApi();
   const { entry, setEntry, loading, error } = useEntry(cfg.type, id);
   const { byId, byName, loading: typesLoading } = useContentTypes();
+  const { sidebar, error: sidebarError } = usePageSidebar(
+    kind === 'page' ? entry : undefined,
+    orderCount,
+  );
   const {
     blocks,
     updateBlock,
@@ -191,9 +197,6 @@ export default function CompositionEditor({
     saveAndGo(to);
   };
 
-  // Off only hides the sidebar: its blocks stay on the page.
-  const toggleSidebar = (on) => handleSaveFields({ hasSidebar: on });
-
   const createLink = useCreateLink(onChanged);
   async function handleAddLink() {
     try {
@@ -204,7 +207,7 @@ export default function CompositionEditor({
     }
   }
 
-  // The preview has the section menu in it, which a new order changes.
+  // The preview has the section navigation in it, which a new order changes.
   useEffect(() => {
     if (orderCount) previewRef.current?.refresh();
   }, [orderCount]);
@@ -269,7 +272,7 @@ export default function CompositionEditor({
       : [{ label: title }]),
   ];
   const canEdit = user?.role !== 'viewer';
-  const sidebarOff = isSidebar && !entry.fields?.hasSidebar;
+  const sidebarHidden = isSidebar && sidebar?.type === 'none';
   const previewOpen = !!preview?.open;
 
   return (
@@ -284,7 +287,7 @@ export default function CompositionEditor({
         <SidebarHeader
           page={entry}
           pagesBelow={countBelow(pageMap[id])}
-          onToggle={canEdit ? toggleSidebar : undefined}
+          hidden={sidebarHidden}
           onBack={saveFirst(`/pages/${id}`)}
         />
       ) : (
@@ -296,27 +299,17 @@ export default function CompositionEditor({
         >
           {kind === 'page' && (
             <PageDetails
+              key={id}
               page={entry}
+              above={above}
               byId={byId}
+              sidebar={sidebar}
+              sidebarError={sidebarError}
               pagesBelow={countBelow(pageMap[id])}
               onSlugChange={canEdit ? handleSaveSlug : undefined}
-              onLayoutChange={(layoutId) => handleSaveFields({ layout: layoutId })}
-            >
-              <PageMenu
-                page={entry}
-                section={above.findLast((page) => page.fields?.sectionMenu)}
-                siblings={getSiblings(id, pageMap)}
-                onChange={canEdit ? handleSaveFields : undefined}
-                onReorder={isApprover ? onReorder : undefined}
-                onAddLink={canEdit ? handleAddLink : undefined}
-              />
-              <PageSidebar
-                page={entry}
-                source={above.findLast((page) => page.fields?.hasSidebar)}
-                onToggle={canEdit ? toggleSidebar : undefined}
-                onOpen={saveFirst(`/pages/${id}/sidebar`)}
-              />
-            </PageDetails>
+              onChange={canEdit ? handleSaveFields : undefined}
+              onOpenSidebar={saveFirst(`/pages/${id}/sidebar`)}
+            />
           )}
         </EntryHeader>
       )}
@@ -332,10 +325,13 @@ export default function CompositionEditor({
         onSave={kind === 'page' && canEdit ? handleSave : undefined}
         saveError={saveError}
         canApprove={dirty || getDisplayStatus(entry).letter !== 'P'}
-        // Both act on the whole page, so they are on its main screen only.
+        // These act on the whole page, so they are on its main screen only.
         onApprove={isApprover && !isSidebar ? handleApprove : undefined}
         approving={approving}
         approveError={approveError}
+        siblings={kind === 'page' ? getSiblings(id, pageMap) : undefined}
+        onReorder={isApprover && !isSidebar ? onReorder : undefined}
+        onAddLink={kind === 'page' && canEdit && !isSidebar ? handleAddLink : undefined}
         onDelete={isSidebar ? undefined : onDelete}
       />
 
@@ -343,8 +339,8 @@ export default function CompositionEditor({
       <div className="flex flex-[1_0_auto] items-start">
         {kind === 'page' ? (
           <div
-            inert={sidebarOff}
-            className={`min-w-0 flex-1 self-stretch ${sidebarOff ? 'opacity-50' : ''}`}
+            inert={sidebarHidden}
+            className={`min-w-0 flex-1 self-stretch ${sidebarHidden ? 'opacity-50' : ''}`}
           >
             <CompositionCanvas
               page={entry}
@@ -356,7 +352,11 @@ export default function CompositionEditor({
               onEdit={() => previewRef.current?.refresh()}
               onPageSaved={setEntry}
               onBlockSaved={handleBlockSaved}
-            />
+            >
+              {isSidebar && sidebar && (
+                <SidebarFixedParts page={entry} sidebar={sidebar} byId={byId} />
+              )}
+            </CompositionCanvas>
           </div>
         ) : (
           <div className="flex min-w-0 flex-1 flex-col self-stretch xl:flex-row">
@@ -394,6 +394,23 @@ export default function CompositionEditor({
                 value={!!entry.fields?.isDefault}
                 onChange={(val) => handleSaveFields({ isDefault: val })}
               />
+              <Field
+                name="sidebarType"
+                schema={schema.fields.sidebarType}
+                htmlFor="layout-sidebar"
+              >
+                <SelectInput
+                  id="layout-sidebar"
+                  value={entry.fields?.sidebarType || 'inherit'}
+                  onChange={(e) => handleSaveFields({ sidebarType: e.target.value })}
+                >
+                  {schema.fields.sidebarType.values.map((value) => (
+                    <option key={value} value={value}>
+                      {schema.fields.sidebarType.labels[value]}
+                    </option>
+                  ))}
+                </SelectInput>
+              </Field>
             </aside>
           </div>
         )}

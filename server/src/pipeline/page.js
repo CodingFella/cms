@@ -5,6 +5,7 @@ import { getEntry } from '../models/entries.js';
 import { pagesAbove, resolveLayout } from '../models/pages.js';
 import { renderCompositionGrid } from './composition.js';
 import { renderSectionMenu } from './sectionMenu.js';
+import { resolveSidebar } from './sidebar.js';
 import { buildContext } from './context.js';
 import { getTypeById } from '../types/registry.js';
 import { runDriver } from './driver.js';
@@ -31,11 +32,8 @@ function renderBreadcrumbs(page, above) {
 /**
  * Render a page's body, with its sidebar in a column beside it.
  *
- * The side column starts with the section's menu, if the page is in a section.
- * Below it, pages without a sidebar of their own (`hasSidebar`) show the one of
- * the nearest page above them, so a section shares its sidebar. One that is on
- * but empty shows nothing. A page with a side column is part of a section, so it
- * also gets breadcrumbs.
+ * See resolveSidebar for what is in it. A page that has one, or is in a section
+ * with a menu, also gets breadcrumbs.
  *
  * Blocks whose type has `placement: "banner"` stay full width at the top, if
  * they are the first thing on the page.
@@ -49,19 +47,24 @@ function renderBody(page, context) {
 
   const content = page.fields.body || [];
   const above = pagesAbove(page, context.mode);
-  const owner = [page, ...above].find((entry) => entry.fields.hasSidebar);
-  const side =
-    renderSectionMenu(page, above, context.mode) +
-    renderCompositionGrid(owner?.fields.sidebar || [], context);
-  if (!side.trim()) return renderCompositionGrid(content, context);
+  const { type, owners } = resolveSidebar(page, above, context.mode);
+  const menu = renderSectionMenu(page, above, context.mode);
+  const side = [
+    type === 'menu' ? menu : '',
+    ...owners.map(({ fields }) => renderCompositionGrid(fields.sidebar || [], context)),
+  ].join('');
+  if (!side.trim() && !menu) return renderCompositionGrid(content, context);
 
   const first = content.findIndex((row) => !isBanner(row));
   const banners = first === -1 ? content.length : first;
+  const top =
+    renderCompositionGrid(content.slice(0, banners), context) + renderBreadcrumbs(page, above);
+  const main = renderCompositionGrid(content.slice(banners), context);
+  if (!side.trim()) return top + main;
   return [
-    renderCompositionGrid(content.slice(0, banners), context),
-    renderBreadcrumbs(page, above),
+    top,
     '<div class="page-columns"><div class="page-content">',
-    renderCompositionGrid(content.slice(banners), context),
+    main,
     `</div><aside class="page-side">${side}</aside></div>`,
   ].join('');
 }

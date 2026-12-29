@@ -15,9 +15,10 @@ import BlockPicker from '@/components/blocks/BlockPicker';
  *
  * @param {Object}   ref           - Receives { save, readDraft }
  * @param {Function} onDirtyChange - (dirty) => void
+ * @param {ReactNode} [children]   - Shown above the document, in its column
  * Other props are those of usePageDocument.
  */
-export default function PageDocument({ ref, onDirtyChange, ...props }) {
+export default function PageDocument({ ref, onDirtyChange, children, ...props }) {
   const { page, field, byId, byName, editable } = props;
   const { editor, allowedTags, textStyles, slash, updateSlash, dirty, save, readDraft, addBlockAtEnd, context } =
     usePageDocument(props);
@@ -48,6 +49,7 @@ export default function PageDocument({ ref, onDirtyChange, ...props }) {
       )}
       <div className="px-(--gutter) py-7.5">
         <div className="mx-auto flex max-w-215 flex-col gap-5">
+          {children}
           <EditorContent editor={editor} />
           {editable && <AddButton onClick={() => setPickerOpen(true)}>Add Block</AddButton>}
         </div>

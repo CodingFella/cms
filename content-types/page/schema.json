@@ -33,10 +33,17 @@
       "textType": "rich-text-section",
       "allowedTypes": ["hero", "rich-text-section", "image", "video", "cards", "buttons", "cta-band", "accordion", "container"]
     },
-    "hasSidebar": {
-      "type": "boolean",
+    "sidebarType": {
+      "type": "enum",
       "label": "Sidebar",
-      "description": "Off hides the sidebar and keeps its content."
+      "description": "Empty follows the page's layout.",
+      "values": ["inherit", "menu", "content", "none"],
+      "labels": {
+        "inherit": "Same as the page above",
+        "menu": "Section navigation",
+        "content": "Own content only",
+        "none": "No sidebar"
+      }
     },
     "sidebar": {
       "type": "composition",
@@ -46,17 +53,17 @@
     },
     "sectionMenu": {
       "type": "boolean",
-      "label": "Section menu",
-      "description": "A menu of the pages below this one, beside it and all of them."
+      "label": "Start section navigation",
+      "description": "A list of the pages below this one, in the sidebar of it and all of them."
     },
     "hideFromMenu": {
       "type": "boolean",
-      "label": "Hide from menu",
+      "label": "Hide from navigation",
       "description": "Also hides the pages below it."
     },
     "menuLabel": {
       "type": "text",
-      "label": "Name in the menu",
+      "label": "Name in the navigation",
       "maxLength": 80
     }
   }

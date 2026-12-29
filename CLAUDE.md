@@ -328,17 +328,22 @@ A type's `placement` in its `schema.json` says where the live page puts its bloc
 
 A page's sidebar is a second list of blocks, `sidebar`, apart from `body`:
 
-- **`hasSidebar` turns it on.**
-  Off only hides it: `sidebar` keeps its blocks, so never clear it.
-- **A page with it off shows the sidebar of the nearest page above that has one**, so what a whole section shares is edited once.
+- **`sidebarType` says what shows**: `menu` (the section navigation, then the page's own blocks), `content` (only its own blocks), `none`, or `inherit`.
+  `none` only hides the blocks: `sidebar` keeps them, so never clear it.
+- **`inherit` adds the page's own blocks below what the page above shows**, so what a whole section shares is edited once.
   Live pages use the approved sidebar of a published page only.
-- **On but empty means no sidebar blocks**, which is how a page opts out of those above it.
-- **A page with a side column also gets breadcrumbs**, built from the pages above it.
+- **Empty means the layout decides**, with its own `sidebarType`; a layout without one means `inherit`.
+  On the top level, where there is nothing to inherit, that is `menu`.
+- **`resolveSidebar` (`pipeline/sidebar.js`) is the only place that works this out.**
+  The editor asks it through `GET /editor/pages/:id/sidebar` (`usePageSidebar`), which also says which layout the page really has; don't repeat the rules there.
+- **A page with a side column, or in a section with a menu, also gets breadcrumbs**, built from the pages above it.
   Other pages don't, so there is no setting for it.
 
-## Section menu and page tree
+## Section navigation and page tree
 
-The side column starts with the section's menu, which `pipeline/sectionMenu.js` builds from the page tree on every request.
+**The editor calls it "section navigation"; the code and stored fields say `sectionMenu`, `hideFromMenu` and `menuLabel`.**
+
+A sidebar of the type `menu` starts with the section's menu, which `pipeline/sectionMenu.js` builds from the page tree on every request.
 Nobody types it, so don't add a block for it.
 
 - **`sectionMenu` on a page makes it the root of a menu.**
@@ -363,11 +368,14 @@ Storage is unchanged: `body` is still a list of block entries.
 - **The sidebar has its own screen**, `/pages/:id/sidebar`: `CompositionEditor` with `part="sidebar"`, which passes `field="sidebar"` down to `usePageDocument`.
   It has no Approve or Delete, because those act on the whole page.
 - **Going between a page and its sidebar saves first** (`saveAndGo`) instead of asking about unsaved changes.
-- **`unpublished_sidebar`** is worked out by the server like `unpublished_changes`, and puts the dot on "Edit sidebar".
+- **What the sidebar gets from elsewhere is locked above its document** (`SidebarFixedParts`): the section navigation and inherited blocks.
+- **`unpublished_sidebar`** is worked out by the server like `unpublished_changes`, and puts the dot on "Page settings" and next to "Edit".
 
 - **Everything below the toolbar bar is the page's own content.**
-  The path and layout sit under the title (`PageDetails`), and the blocks the layout adds are only listed in its menu, read-only.
-  They are shared between pages, so they are edited on the layout.
+  The path and "Page settings" sit under the title (`PageDetails`); the blocks the layout adds are shared between pages, so they are edited on the layout.
+- **"Page settings" holds the layout, the sidebar (`SidebarSettings`) and the section navigation (`NavigationSettings`).**
+  Only "Not in navigation" shows outside of it, worked out by `utils/navigation.js`, which must agree with `buildSectionMenu` on the server.
+- **Moving a page and adding a link are in the ⋯ menu** (`EntryActions`), which shows each role only what it may do.
 - **The blank-line hint follows the cursor, as in Notion.**
   Blank lines elsewhere stay empty, even next to blocks; only empty headings and leads are always named (`StyleHints`).
   Tiptap's `showOnlyCurrent: false` would put the hint on every blank line.

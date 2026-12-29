@@ -86,7 +86,7 @@ describe('the section menu', () => {
       fields: { title: 'Related', links: [{ label: 'Elsewhere', url: '/x' }] },
       parentId: one.id,
     });
-    edit(one, { hasSidebar: true, sidebar: [{ row: [{ blockId: block.id, span: 12 }] }] });
+    edit(one, { sidebarType: 'menu', sidebar: [{ row: [{ blockId: block.id, span: 12 }] }] });
     approveEntry(one.id);
     const html = renderPage(getEntryByPath('/top/one'), siteConfig, 'live');
     const order = ['class="breadcrumbs"', '<aside', 'section-menu', 'Elsewhere'].map((s) => html.indexOf(s));

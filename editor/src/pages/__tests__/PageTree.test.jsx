@@ -85,7 +85,7 @@ describe('the page tree', () => {
     expect(shown()).toEqual(['One', 'Calendar', 'Two']);
     const link = within(screen.getAllByRole('navigation')[0]).getByRole('link', { name: /Calendar/ });
     expect(link.getAttribute('href')).toBe('/links/cal');
-    expect(screen.getByText('A link in the Top menu')).toBeDefined();
+    expect(screen.getByText('A link in the Top navigation')).toBeDefined();
   });
 
   it('moves an item by button, and stops at the end', async () => {
