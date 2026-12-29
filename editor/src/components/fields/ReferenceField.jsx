@@ -2,20 +2,54 @@
 
 import { useState, useEffect, useId } from 'react';
 import { useApi } from '@/hooks/useApi';
+import { EntryPicker } from './EntryPicker';
 import { Field } from './Field';
 import { SelectInput } from './SelectInput';
 
 /**
- * ReferenceField — a dropdown for selecting another entry by ID.
- *
- * Fetches all entries of the schema's `to` type and renders them as options.
- * Stores the selected entry's ID as the value (references hold IDs, not names).
+ * ReferenceField - picks another entry. Stores its ID, or '' for none.
+ * There are few layouts, so those are in a dropdown. The rest is found by title.
  *
  * @param {{ name: string, schema: Object, value?: string, onChange: Function, error?: string }} props
- *   schema: { label, description, required, to, placeholder } — placeholder
- *   overrides the empty option's "Select {to}..." text.
+ *   schema: { label, description, required, to, placeholder }
  */
-export function ReferenceField({ name, schema, value = '', onChange, error }) {
+export function ReferenceField(props) {
+  const { schema, value, onChange } = props;
+  if (schema.to === 'layout') return <ReferenceSelect {...props} />;
+  return (
+    <EntryPicker
+      {...props}
+      type={schema.to}
+      value={value ? [value] : []}
+      max={1}
+      onChange={([id]) => onChange(id || '')}
+    />
+  );
+}
+
+/**
+ * ReferenceListField - the same for a list whose items are just one reference,
+ * such as the authors of a story: [{ person: id }].
+ *
+ * @param {Object} props - As for ArrayField
+ * @param {string} props.itemField - The reference in each item, e.g. 'person'
+ */
+export function ReferenceListField({ itemField, schema, value, onChange, ...props }) {
+  const items = Array.isArray(value) ? value : [];
+  return (
+    <EntryPicker
+      {...props}
+      schema={schema}
+      type={schema.of.fields[itemField].to}
+      value={items.map((item) => item[itemField]).filter(Boolean)}
+      max={schema.maxItems}
+      onChange={(ids) => onChange(ids.map((id) => ({ [itemField]: id })))}
+    />
+  );
+}
+
+/** All entries of a type in a dropdown. */
+function ReferenceSelect({ name, schema, value = '', onChange, error }) {
   const api = useApi();
   const { to, placeholder } = schema;
   const fieldId = useId();

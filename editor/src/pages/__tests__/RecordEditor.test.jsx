@@ -1,0 +1,147 @@
+// editor/src/pages/__tests__/RecordEditor.test.jsx
+// A story's details are saved, checked and previewed along with its text.
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom';
+import storySchema from '../../../../content-types/story/schema.json';
+import textSchema from '../../../../content-types/rich-text-section/schema.json';
+import { AuthContext } from '@/contexts/AuthContext';
+import NewRecord from '@/pages/NewRecord';
+import RecordsSection, { RecordEditor } from '@/pages/RecordsSection';
+
+const TYPES = [storySchema, textSchema].map((schema) => ({
+  id: `ct_${schema.name}`,
+  name: schema.name,
+  entryType: schema.entryType,
+  schema,
+}));
+const STORY = {
+  id: 'st_1',
+  content_type_id: 'ct_story',
+  entry_type: 'page',
+  collection: 'story',
+  slug: 'hello',
+  path: '/news/hello',
+  parent_id: 'pg_news',
+  status: 'pending',
+  updated_at: '2026-08-13T00:00:00.000Z',
+  fields: { title: 'Hello', parent: 'pg_news', publishDate: '2026-08-13', body: [] },
+};
+
+const api = vi.fn();
+vi.mock('@/hooks/useApi', () => ({ useApi: () => api }));
+
+let refuse;
+beforeEach(() => {
+  refuse = null;
+  api.mockReset();
+  api.mockImplementation(async (url, { method, body } = {}) => {
+    if (method === 'PUT' && refuse) throw refuse;
+    if (method === 'PUT') return { data: { ...STORY, ...body } };
+    if (method === 'POST') return { data: STORY };
+    if (url === '/editor/types') return { data: TYPES };
+    if (url === '/editor/entries/story/st_1') return { data: STORY };
+    if (url === '/editor/entries/layout') return { data: [] };
+    if (url.startsWith('/editor/records/story')) {
+      return { data: [{ ...STORY, section: 'News' }], total: 120 };
+    }
+    if (url.startsWith('/editor/options/page')) {
+      return { data: [{ id: 'pg_news', label: 'News', path: '/news' }] };
+    }
+    if (url.startsWith('/editor/options/')) return { data: [] };
+    if (url.startsWith('/editor/terms/')) return { data: [], taxonomy: { canAdd: false } };
+    if (url.endsWith('/sidebar')) {
+      return { data: { type: 'none', layout: null, parent: null, menu: null, parts: [] } };
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  });
+});
+
+let router;
+async function open(at) {
+  const context = {
+    pageMap: { pg_news: { id: 'pg_news', path: '/news', fields: { title: 'News' }, children: [] } },
+    refreshPages: vi.fn(),
+    typeList: { types: TYPES, loading: false },
+  };
+  router = createMemoryRouter(
+    [
+      {
+        element: <Outlet context={context} />,
+        children: [
+          { path: '/records/:type', element: <RecordsSection /> },
+          { path: '/records/:type/new', element: <NewRecord /> },
+          { path: '/records/:type/:id', element: <RecordEditor /> },
+        ],
+      },
+    ],
+    { initialEntries: [at] },
+  );
+  await act(async () => {
+    render(
+      <AuthContext.Provider value={{ user: { id: 'u', role: 'editor' }, logout: vi.fn() }}>
+        <RouterProvider router={router} />
+      </AuthContext.Provider>,
+    );
+  });
+}
+const puts = () => api.mock.calls.filter(([, options]) => options?.method === 'PUT');
+
+describe('a story', () => {
+  it('saves its details with the rest of its fields, and nothing before that', async () => {
+    await open('/records/story/st_1');
+    fireEvent.change(await screen.findByLabelText('Summary'), { target: { value: 'Short' } });
+    expect(screen.getByText('Unsaved changes')).toBeDefined();
+    expect(puts()).toEqual([]);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+    expect(puts()).toHaveLength(1);
+    expect(puts()[0][0]).toBe('/editor/entries/story/st_1');
+    expect(puts()[0][1].body.fields).toEqual({ ...STORY.fields, summary: 'Short' });
+    expect(screen.queryByText('Unsaved changes')).toBeNull();
+  });
+
+  it('shows what is wrong at the field, and keeps the edit', async () => {
+    await open('/records/story/st_1');
+    const field = await screen.findByLabelText('Full story on another site');
+    fireEvent.change(field, { target: { value: 'nope' } });
+    refuse = Object.assign(new Error('Validation failed'), { fields: { externalUrl: 'Enter a full address' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+    expect(screen.getByText('Enter a full address')).toBeDefined();
+    expect(field.value).toBe('nope');
+    expect(screen.getByText('Unsaved changes')).toBeDefined();
+  });
+});
+
+describe('the list of stories', () => {
+  it('leads to each one, and filters by what is in the URL', async () => {
+    await open('/records/story');
+    const link = await screen.findByRole('link', { name: 'Hello' });
+    expect(link.getAttribute('href')).toBe('/records/story/st_1');
+    expect(screen.getByText('120 stories')).toBeDefined();
+    expect(screen.getByText('Page 1 of 3')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'modified' } });
+    await waitFor(() => expect(router.state.location.search).toBe('?status=modified'));
+    await waitFor(() => expect(api.mock.calls.at(-1)[0]).toContain('status=modified&offset=0'));
+  });
+});
+
+describe('a new story', () => {
+  it('needs a title and a section', async () => {
+    await open('/records/story/new');
+    const create = screen.getByRole('button', { name: 'Create story' });
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Big news' } });
+    expect(create.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('combobox', { name: /Section/ }));
+    fireEvent.mouseDown(await screen.findByRole('option', { name: /News/ }));
+    expect(screen.getByText('/news/big-news')).toBeDefined();
+    await act(async () => fireEvent.click(create));
+    const [url, { body }] = api.mock.calls.find(([, options]) => options?.method === 'POST');
+    expect([url, body.fields]).toEqual([
+      '/editor/entries/story',
+      { title: 'Big news', body: [], parent: 'pg_news' },
+    ]);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/records/story/st_1'));
+  });
+});

@@ -53,6 +53,13 @@ export function indexRecord(id) {
 export const isScheduled = ({ collection, fields }) =>
   !!collection && day(fields.publishDate) > today();
 
+/** The publish date of a record's published version, if that is still to come. */
+export const scheduledFor = (id) =>
+  get('SELECT publish_date AS day FROM record_index WHERE entry_id = ? AND live = 1 AND publish_date > ?', [
+    id,
+    today(),
+  ])?.day;
+
 const ORDER = {
   newest: 'r.publish_date DESC, e.created_at DESC, e.rowid DESC',
   name: 'r.sort_name COLLATE NOCASE, r.title COLLATE NOCASE, e.rowid',

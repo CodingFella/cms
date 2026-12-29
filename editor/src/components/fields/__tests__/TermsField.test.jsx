@@ -34,9 +34,12 @@ async function show(props = {}) {
       onChange={onChange}
     />,
   );
-  const input = screen.getByRole('combobox', { name: 'Topics' });
-  await waitFor(() => expect(input.placeholder).not.toBe('Loading...'));
-  fireEvent.focus(input);
+  const input = screen.queryByRole('combobox', { name: 'Topics' });
+  if (input) fireEvent.click(input);
+  await waitFor(() => {
+    expect(screen.queryByText('...')).toBeNull();
+    expect(screen.queryByText('Loading...')).toBeNull();
+  });
   return { onChange, input };
 }
 const options = () => screen.queryAllByRole('option').map((o) => o.textContent);
@@ -76,7 +79,7 @@ describe('TermsField', () => {
 
   it('stops at the maximum', async () => {
     const { input } = await show({ value: ['t1'], schema: { maxItems: 1 } });
-    expect(input.disabled).toBe(true);
-    expect(options()).toEqual([]);
+    expect(input).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove Ethics' })).toBeDefined();
   });
 });

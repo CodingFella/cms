@@ -1,0 +1,283 @@
+// editor/src/pages/RecordsSection.jsx
+
+import { useEffect, useState } from 'react';
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import Button from '@/components/Button';
+import { EntryPicker } from '@/components/fields/EntryPicker';
+import { Field } from '@/components/fields/Field';
+import { SelectInput } from '@/components/fields/SelectInput';
+import { inputClass } from '@/components/fields/styles';
+import Breadcrumb from '@/components/nav/Breadcrumb';
+import StatusBadge from '@/components/StatusBadge';
+import { useAuth } from '@/contexts/AuthContext';
+import { treeUrl } from '@/hooks/usePageTree';
+import { PAGE_SIZE, useRecords } from '@/hooks/useRecords';
+import { useTerms } from '@/hooks/useTerms';
+import CompositionEditor from '@/pages/CompositionEditor';
+import { formatDay, formatTimeAgo } from '@/utils/time';
+
+const SEARCH_DELAY = 250;
+
+/** The type of the records in the URL, once the types have loaded. */
+function useRecordType() {
+  const { type: name } = useParams();
+  const { typeList } = useOutletContext();
+  const type = typeList.types.find((t) => t.name === name && t.schema.collection);
+  return { type, loading: typeList.loading };
+}
+
+/** RecordEditor - one story or person. @param {{ part?: 'body'|'sidebar' }} props */
+export function RecordEditor({ part = 'body' }) {
+  const { id, type } = useParams();
+  const { type: contentType } = useRecordType();
+  const { pageMap, refreshPages, preview } = useOutletContext();
+  return (
+    <CompositionEditor
+      key={id} // its unsaved details belong to one record
+      kind="page"
+      collection={{ name: type, label: contentType?.schema.labelPlural || '' }}
+      part={part}
+      pageMap={pageMap}
+      onChanged={refreshPages}
+      preview={preview}
+    />
+  );
+}
+
+/** RecordsSection - all stories, or all people, to find one in. */
+export default function RecordsSection() {
+  const { type, loading } = useRecordType();
+  if (!type) {
+    return (
+      <div className="flex flex-1 items-center justify-center text-ink-muted">
+        {loading ? 'Loading...' : 'There is nothing here'}
+      </div>
+    );
+  }
+  return <Records key={type.name} type={type} />;
+}
+
+/** Picks a term to filter by. Shows nothing for a taxonomy without terms. */
+function TermFilter({ name, def, value, onChange }) {
+  const { terms, taxonomy } = useTerms(def.taxonomy);
+  if (!terms.length) return null;
+  return (
+    <div className="w-50">
+      <Field schema={{ label: taxonomy.singular }} htmlFor={`filter-${name}`}>
+        <SelectInput id={`filter-${name}`} value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">All</option>
+          {terms.map((term) => (
+            <option key={term.id} value={term.id}>
+              {term.path}
+            </option>
+          ))}
+        </SelectInput>
+      </Field>
+    </div>
+  );
+}
+
+function Records({ type }) {
+  const { user } = useAuth();
+  const { name, schema } = type;
+  // In the URL, so that Back from a story leads to the same list.
+  const [params, setParams] = useSearchParams();
+  const { items, total, loading, error } = useRecords(name, params);
+  const page = Math.max(1, Number(params.get('page')) || 1);
+  const pages = Math.ceil(total / PAGE_SIZE);
+  const filtered = [...params.keys()].some((key) => key !== 'page');
+  const plural = schema.labelPlural.toLowerCase();
+
+  const set = (key, value) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('page');
+        if (value) next.set(key, value);
+        else next.delete(key);
+        return next;
+      },
+      { replace: true },
+    );
+
+  // Not by tag: there can be thousands, too many for a dropdown.
+  const termFields = Object.entries(schema.fields).filter(
+    ([field, def]) => def.type === 'terms' && field !== 'tags',
+  );
+
+  const [search, setSearch] = useState(params.get('search') || '');
+  const searched = params.get('search') || '';
+  useEffect(() => {
+    if (search === searched) return;
+    const timer = setTimeout(() => set('search', search), SEARCH_DELAY);
+    return () => clearTimeout(timer);
+  });
+
+  function goTo(n) {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('page', n);
+      return next;
+    });
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [--gutter:3.75rem]">
+      <Breadcrumb items={[{ label: schema.labelPlural }]} />
+      <div className="flex shrink-0 items-start justify-between gap-5 border-b border-line px-(--gutter) pb-5 pt-1">
+        <div>
+          <h1 className="text-[32px] font-medium leading-10">{schema.labelPlural}</h1>
+          <p className="mt-1.5 text-ink-muted">{schema.description}</p>
+        </div>
+        {user?.role !== 'viewer' && (
+          <Link
+            to={`/records/${name}/new`}
+            className="mt-1 inline-flex h-8 shrink-0 items-center rounded-control bg-ink px-3 text-white hover:bg-ink-muted"
+          >
+            New {schema.label.toLowerCase()}
+          </Link>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-5 px-(--gutter) py-7.5">
+        <div className="flex flex-wrap items-start gap-3.75">
+          <div className="min-w-50 flex-1">
+            <Field schema={{ label: 'Search' }} htmlFor="filter-search">
+              <input
+                id="filter-search"
+                type="search"
+                value={search}
+                placeholder={schema.fields.title.label}
+                onChange={(e) => setSearch(e.target.value)}
+                className={inputClass()}
+              />
+            </Field>
+          </div>
+          <div className="min-w-50 flex-1">
+            <EntryPicker
+              name="below"
+              schema={{ label: 'Section', placeholder: 'All' }}
+              type="page"
+              value={params.get('below') ? [params.get('below')] : []}
+              max={1}
+              onChange={([id]) => set('below', id)}
+            />
+          </div>
+          {termFields.map(([field, def]) => (
+            <TermFilter
+              key={field}
+              name={field}
+              def={def}
+              value={params.get(`term-${field}`) || ''}
+              onChange={(id) => set(`term-${field}`, id)}
+            />
+          ))}
+          <div className="w-40">
+            <Field schema={{ label: 'Status' }} htmlFor="filter-status">
+              <SelectInput
+                id="filter-status"
+                value={params.get('status') || ''}
+                onChange={(e) => set('status', e.target.value)}
+              >
+                <option value="">All</option>
+                <option value="published">Published</option>
+                <option value="modified">Modified</option>
+                <option value="unpublished">Unpublished</option>
+              </SelectInput>
+            </Field>
+          </div>
+        </div>
+
+        {error && (
+          <p role="alert" className="text-danger-ink">
+            {error}
+          </p>
+        )}
+        <p role="status" className="text-ink-muted">
+          {loading && !items.length
+            ? 'Loading...'
+            : total === 0
+              ? filtered
+                ? 'Nothing found.'
+                : `There are no ${plural} yet.`
+              : `${total.toLocaleString('en-US')} ${total === 1 ? schema.label.toLowerCase() : plural}`}
+        </p>
+
+        {items.length > 0 && (
+          <RecordTable type={type} items={items} dimmed={loading} />
+        )}
+
+        {pages > 1 && (
+          <nav aria-label={`Pages of ${plural}`} className="flex items-center gap-2.5">
+            <Button
+              variant="secondary"
+              disabled={page <= 1}
+              onClick={() => goTo(page - 1)}
+            >
+              Previous
+            </Button>
+            <span className="tabular-nums">
+              Page {page} of {pages.toLocaleString('en-US')}
+            </span>
+            <Button
+              variant="secondary"
+              disabled={page >= pages}
+              onClick={() => goTo(page + 1)}
+            >
+              Next
+            </Button>
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function RecordTable({ type, items, dimmed }) {
+  const { schema } = type;
+  const dated = !!schema.fields.publishDate;
+  const cell = 'max-w-60 truncate py-2.75 pr-5';
+
+  return (
+    <div className="overflow-x-auto">
+      <table className={`w-full text-left ${dimmed ? 'opacity-60' : ''}`}>
+        <thead className="border-b border-line text-ink-muted">
+          <tr>
+            {[
+              schema.fields.title.label,
+              'Section',
+              dated ? 'Publish date' : schema.fields.jobTitle?.label,
+              'Status',
+              'Last saved',
+            ].map((heading) => (
+              <th key={heading} scope="col" className="py-2 pr-5 font-normal whitespace-nowrap">
+                {heading}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.id} className="border-b border-line hover:bg-panel">
+              <td className="w-1/2 max-w-0 min-w-60 truncate py-2.75 pr-5 font-semibold">
+                <Link to={treeUrl(item)} title={item.fields.title} className="hover:underline">
+                  {item.fields.title || 'Untitled'}
+                </Link>
+              </td>
+              <td className={cell} title={item.path}>
+                {item.section}
+              </td>
+              <td className={cell}>{dated ? formatDay(item.fields.publishDate) : item.fields.jobTitle}</td>
+              <td className="py-2.75 pr-5 whitespace-nowrap">
+                <StatusBadge entry={item} />
+              </td>
+              <td className="py-2.75 whitespace-nowrap" title={new Date(item.updated_at).toLocaleString()}>
+                {formatTimeAgo(item.updated_at)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

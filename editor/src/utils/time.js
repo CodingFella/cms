@@ -26,3 +26,8 @@ export function formatTimeAgo(iso, now = Date.now()) {
   const days = Math.floor(hr / 24);
   return `${days} day${days === 1 ? '' : 's'} ago`;
 }
+
+const DAY = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** "2026-05-31" as "May 31, 2026" */
+export const formatDay = (day) => (day ? DAY.format(new Date(day.slice(0, 10))) : '');

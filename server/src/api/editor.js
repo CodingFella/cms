@@ -2,17 +2,19 @@
 
 import { Router } from 'express';
 import { requireRole } from '../middleware/auth.js';
-import { hasType } from '../types/registry.js';
+import { getType, hasType } from '../types/registry.js';
 import {
   createEntry,
   getEntry,
   listEntries,
+  listOptions,
   updateEntry,
   approveEntry,
   deleteEntry,
   isPublishable,
 } from '../models/entries.js';
 import { listDeleted, restoreEntry } from '../models/deleted.js';
+import { queryRecords } from '../models/records.js';
 import { listTree, pagesFrom, reorderTree } from '../models/tree.js';
 import { describeSidebar } from '../pipeline/sidebar.js';
 
@@ -77,6 +79,60 @@ router.put('/tree/order', canApprove, (req, res) => {
   } catch (err) {
     return sendModelError(res, err);
   }
+});
+
+const wholeNumber = (value, fallback, max) => {
+  const n = Number.parseInt(value, 10);
+  return n >= 0 ? Math.min(n, max) : fallback;
+};
+/** A query parameter that may be left out, or given several times. */
+const listOf = (value) => (value === undefined ? [] : [value].flat().map(String));
+
+// GET /editor/records/:type - the stories or people, with their drafts, for a
+// table: ?search=&term=&below=&status=&sort=&limit=&offset=. Several `term`s: with
+// all of them
+router.get('/records/:type', (req, res) => {
+  if (!getType(req.params.type)?.schema.collection) {
+    return res.status(404).json({ error: `Unknown collection: ${req.params.type}` });
+  }
+  const { search, term, below, status, sort, limit, offset } = req.query;
+  const { items, total } = queryRecords({
+    collection: req.params.type,
+    search: listOf(search)[0],
+    terms: listOf(term),
+    match: 'all',
+    below: listOf(below)[0],
+    status: listOf(status)[0],
+    sort: listOf(sort)[0],
+    limit: wholeNumber(limit, 50, 100),
+    offset: wholeNumber(offset, 0, Infinity),
+  });
+  const titles = new Map();
+  const titleOf = (id) => {
+    if (!titles.has(id)) titles.set(id, getEntry(id)?.fields.title);
+    return titles.get(id);
+  };
+  // Without the whole text of each one.
+  const data = items.map(({ fields, overrides, ...entry }) => ({
+    ...entry,
+    section: titleOf(entry.parent_id),
+    fields: { title: fields.title, publishDate: fields.publishDate, jobTitle: fields.jobTitle },
+  }));
+  res.json({ data, total });
+});
+
+// GET /editor/options/:type - entries to choose from, by ?search= or ?id=&id=
+router.get('/options/:type', (req, res) => {
+  if (!hasType(req.params.type)) {
+    return res.status(404).json({ error: `Unknown content type: ${req.params.type}` });
+  }
+  const { search, id } = req.query;
+  res.json({
+    data: listOptions(req.params.type, {
+      search: listOf(search)[0],
+      ids: id === undefined ? undefined : listOf(id),
+    }),
+  });
 });
 
 // GET /editor/deleted - deleted pages and links, latest first

@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import { treeUrl } from '@/hooks/usePageTree';
 import Button from '@/components/Button';
 import { Field } from '@/components/fields/Field';
 import { controlClass } from '@/components/fields/styles';
@@ -17,7 +18,7 @@ function Usage({ usage, onClose }) {
     <ul>
       {usage.map((entry) => (
         <li key={entry.id} className="truncate">
-          <Link to={`/${entry.entry_type}s/${entry.id}`} onClick={onClose} className="underline">
+          <Link to={entry.entry_type === 'layout' ? `/layouts/${entry.id}` : treeUrl(entry)} onClick={onClose} className="underline">
             {entry.title}
           </Link>
           {entry.entry_type === 'layout' && <span className="text-ink-muted"> (layout)</span>}

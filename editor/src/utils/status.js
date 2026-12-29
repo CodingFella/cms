@@ -1,13 +1,16 @@
 // editor/src/utils/status.js
 
+import { formatDay } from '@/utils/time';
+
 /**
- * Status of a page or layout as a whole: P / M / U / D. Blocks have none of
+ * Status of a page or layout as a whole: P / S / M / U / D. Blocks have none of
  * their own, since approving a page or layout publishes everything in it.
  *
  *   - D (Deleted)     - deleted_at is set.
  *   - U (Unpublished) - never approved.
  *   - M (Modified)    - live, but it or one of its blocks has newer edits. The
  *                       public site still shows the approved version.
+ *   - S (Scheduled)   - a story that is approved, but whose publish date is to come.
  *   - P (Published)   - live, with nothing newer waiting.
  *
  * @param {Object} entry - Page or layout, with approved_revision_id,
@@ -23,5 +26,12 @@ export function getDisplayStatus(entry) {
   if (entry.unpublished_changes) {
     return { letter: 'M', label: 'Modified', text: 'text-warning', bg: 'bg-warning' };
   }
+  if (entry.scheduled_for) {
+    const label = `Scheduled for ${formatDay(entry.scheduled_for)}`;
+    return { letter: 'S', label, text: 'text-ink', bg: 'bg-sky' };
+  }
   return { letter: 'P', label: 'Published', text: 'text-ink', bg: 'bg-ink' };
 }
+
+/** Whether publishing would change anything. */
+export const canPublish = (entry) => !entry.approved_revision_id || !!entry.unpublished_changes;

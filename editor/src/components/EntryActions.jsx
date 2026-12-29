@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Button from '@/components/Button';
 import StatusBadge from '@/components/StatusBadge';
 import { MoreIcon } from '@/components/icons';
-import { getDisplayStatus } from '@/utils/status';
+import { canPublish } from '@/utils/status';
 import { formatTimeAgo } from '@/utils/time';
 
 const menuItemClass =
@@ -74,7 +74,7 @@ export default function EntryActions({
           <span className="font-semibold">{formatTimeAgo(lastSavedAt, now)}</span>
         </p>
       )}
-      {note && getDisplayStatus(entry).letter !== 'P' && (
+      {note && canPublish(entry) && (
         <p className="min-w-0 truncate text-ink-muted">{note}</p>
       )}
 

@@ -1,0 +1,53 @@
+// editor/src/components/RecordFields.jsx
+
+import { useState } from 'react';
+import BlockCard from '@/components/blocks/BlockCard';
+import { FieldRenderer } from '@/components/fields/FieldRenderer';
+import { fieldError, nestedErrors } from '@/utils/fieldErrors';
+
+// Edited elsewhere on the screen: the title above, the text below, and the layout
+// and sidebar in the page settings.
+const ELSEWHERE = ['title', 'layout', 'sidebarType'];
+
+/**
+ * RecordFields - what a story or person has besides its text, such as dates and
+ * topics. The parent holds the unsaved values and saves them with the text.
+ *
+ * @param {Object}   schema
+ * @param {Object}   fields   - Saved values with the unsaved ones over them
+ * @param {Function} onChange - (name, value) => void
+ * @param {Object}   errors   - Messages by field name or dotted path
+ * @param {boolean}  [disabled]
+ */
+export default function RecordFields({ schema, fields, onChange, errors, disabled }) {
+  const [expanded, setExpanded] = useState(true);
+  const shown = Object.entries(schema.fields).filter(
+    ([name, { type }]) => type !== 'composition' && !ELSEWHERE.includes(name),
+  );
+  const hasErrors = shown.some(([name]) => fieldError(errors, name));
+
+  return (
+    <BlockCard
+      name={`${schema.label} details`}
+      expanded={expanded || hasErrors}
+      onExpandedChange={setExpanded}
+    >
+      <fieldset disabled={disabled} inert={disabled} className="@container min-w-0">
+        <div className="grid gap-5 @lg:grid-cols-2">
+          {shown.map(([name, def]) => (
+            <div key={name} className={`min-w-0 ${def.width === 'half' ? '' : '@lg:col-span-2'}`}>
+              <FieldRenderer
+                name={name}
+                schema={def}
+                value={fields[name] ?? ''}
+                onChange={(value) => onChange(name, value)}
+                error={fieldError(errors, name)}
+                itemErrors={nestedErrors(errors, name)}
+              />
+            </div>
+          ))}
+        </div>
+      </fieldset>
+    </BlockCard>
+  );
+}

@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import NavGroup from '@/components/nav/NavGroup';
 import NavItem from '@/components/nav/NavItem';
 import PageTree from '@/components/nav/PageTree';
-import { PlusCircleIcon } from '@/components/icons';
+import { PlusCircleIcon, PlusIcon } from '@/components/icons';
 import { newEntryUrl } from '@/hooks/useCreateTreeEntry';
 
 /** Blocks first, then the built-in types, each by label. */
@@ -15,8 +15,8 @@ function sortTypes(types) {
 }
 
 /**
- * Sidebar - the editor's one navigation: the page tree, layouts, content
- * types, deleted pages, media, docs, and log out.
+ * Sidebar - the editor's one navigation: the page tree, layouts,
+ * stories and people, taxonomies, content types, deleted pages, media, docs, and log out.
  *
  * @param {Array}    pages          - Root pages, each with nested `children`
  * @param {Object}   pageMap        - Pages keyed by id
@@ -26,6 +26,7 @@ function sortTypes(types) {
  * @param {boolean}  [canRestore]   - Whether to link to the deleted pages
  * @param {Array}    layouts        - Layout entries
  * @param {string}   [selectedId]   - Id of the open page or layout
+ * @param {Array}    collections    - Content types of stories and people
  * @param {Array}    taxonomies     - From useTaxonomies
  * @param {Array}    [types]        - Content types; omit for roles that can't see them
  * @param {string}   [selectedType] - Name of the open type, or 'new'
@@ -42,6 +43,7 @@ export default function Sidebar({
   canRestore,
   layouts,
   selectedId,
+  collections,
   taxonomies,
   types,
   selectedType,
@@ -109,6 +111,33 @@ export default function Sidebar({
             )}
           </NavItem>
         ))}
+      </NavGroup>
+
+      <NavGroup label="Collections">
+        {collections.map(({ name, schema }) => {
+          const to = `/records/${name}`;
+          const label = `New ${schema.label.toLowerCase()}`;
+          return (
+            <NavItem
+              key={name}
+              to={to}
+              label={schema.labelPlural}
+              selected={pathname === to || pathname.startsWith(`${to}/`)}
+              action={
+                canAdd && (
+                  <Link
+                    to={`${to}/new`}
+                    aria-label={label}
+                    title={label}
+                    className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-panel-active hover:text-ink"
+                  >
+                    <PlusIcon className="size-3" />
+                  </Link>
+                )
+              }
+            />
+          );
+        })}
       </NavGroup>
 
       <NavGroup label="Taxonomies">

@@ -5,7 +5,7 @@ import slugify from 'slugify';
 import { get, all, run, generateId, transaction } from '../db/index.js';
 import { getType, getTypeById } from '../types/registry.js';
 import { computePath, LiveUrlError, publishUrl } from './pages.js';
-import { indexRecord, isScheduled } from './records.js';
+import { indexRecord, isScheduled, scheduledFor } from './records.js';
 import { keepKnownTerms } from './terms.js';
 import { assertParent, pagesFrom } from './tree.js';
 import { validateFields, ValidationError } from '../validation.js';
@@ -48,6 +48,8 @@ import { today } from '../today.js';
  * @property {string|null} deleted_at - ISO timestamp if soft-deleted
  * @property {boolean} [unpublished_changes] - Pages, links and layouts only: approving
  *   would change what is live, whether the edit was to the entry or its blocks
+ * @property {string} [scheduled_for] - Stories only: the published version has this
+ *   publish date, which is still to come
  * @property {boolean} [unpublished_sidebar] - Pages only: some of that is in the
  *   sidebar
  */
@@ -156,6 +158,8 @@ function parseEntry(row) {
   if (row.entry_type === 'page') {
     entry.unpublished_sidebar = entry.unpublished_changes && sidebarChanged(entry);
   }
+  const day = row.collection && scheduledFor(row.id);
+  if (day) entry.scheduled_for = day;
   return entry;
 }
 
@@ -326,6 +330,27 @@ export function listEntries(
 
   const entries = all(sql, params).map(parseEntry);
   return published ? entries.map(asLive) : entries;
+}
+
+/**
+ * Find entries of a type to choose from, by part of their title.
+ * @param {string} contentType
+ * @param {{ search?: string, ids?: string[], limit?: number }} options - `ids`:
+ *   these instead, for showing what was chosen
+ * @returns {{ id: string, label: string, path: string|null }[]}
+ */
+export function listOptions(contentType, { search = '', ids, limit = 20 } = {}) {
+  const [condition, value, order] = ids
+    ? ['id IN (SELECT value FROM json_each(?))', JSON.stringify(ids), 'label']
+    : ['instr(lower(label), lower(?))', search.trim(), 'length(label), label'];
+  return all(
+    `SELECT id, label, path FROM (
+       SELECT id, path,
+         coalesce(json_extract(fields, '$.title'), json_extract(fields, '$.name'), slug) AS label
+       FROM entries WHERE content_type_id = ? AND deleted_at IS NULL)
+     WHERE ${condition} ORDER BY ${order} COLLATE NOCASE LIMIT ?`,
+    [getType(contentType).id, value, ids ? ids.length : limit],
+  );
 }
 
 /**

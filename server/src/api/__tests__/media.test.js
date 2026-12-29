@@ -192,7 +192,7 @@ describe('deleting', () => {
     const page = pageWith('In use', media);
 
     const usage = async () => (await send('get', url)).body.data.usage;
-    expect(await usage()).toEqual([{ id: page.id, entry_type: 'page', title: 'In use' }]);
+    expect(await usage()).toEqual([{ id: page.id, entry_type: 'page', collection: null, title: 'In use' }]);
 
     const refused = await send('delete', url);
     expect(refused.status).toBe(409);

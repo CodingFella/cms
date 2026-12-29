@@ -11,10 +11,11 @@ const TYPING_PAUSE = 200; // ms
  *
  * @param {Object}   page        - The page entry; a new one renders again
  * @param {Object}   documentRef - Ref to the page document's { readDraft }
+ * @param {Object}   [fieldsRef] - Ref to other unsaved fields, of a story or person
  * @returns {{ html: string|null, error: string|null, refresh: Function }}
  *   Call `refresh` after each edit; it waits for a pause in typing.
  */
-export function usePagePreview(page, documentRef) {
+export function usePagePreview(page, documentRef, fieldsRef) {
   const api = useApi();
   const [html, setHtml] = useState(null);
   const [error, setError] = useState(null);
@@ -27,7 +28,7 @@ export function usePagePreview(page, documentRef) {
       // No document yet while its blocks load: the server uses the saved page.
       const { data } = await api(`/preview/page/${page.id}`, {
         method: 'POST',
-        body: documentRef.current?.readDraft() ?? {},
+        body: { ...documentRef.current?.readDraft(), fields: fieldsRef?.current },
       });
       if (request !== requestRef.current) return; // a newer one is on its way
       setHtml(data.html);
@@ -36,7 +37,7 @@ export function usePagePreview(page, documentRef) {
       if (request === requestRef.current) setError(err.message);
     }
     // `page` itself, not its id: saving the title or layout must render again.
-  }, [api, page, documentRef]);
+  }, [api, page, documentRef, fieldsRef]);
 
   const refresh = useCallback(() => {
     clearTimeout(timerRef.current);

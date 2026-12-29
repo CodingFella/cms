@@ -13,9 +13,11 @@ import { useContentTypes } from '@/hooks/useContentTypes';
 import { useApprove } from '@/hooks/useApprove';
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
 import { newEntryUrl } from '@/hooks/useCreateTreeEntry';
-import { getDisplayStatus } from '@/utils/status';
+import { useRecordFields } from '@/hooks/useRecordFields';
+import { canPublish } from '@/utils/status';
 import { APPROVER_ROLES } from '@/utils/roles';
 import EntryHeader from '@/components/EntryHeader';
+import RecordFields from '@/components/RecordFields';
 import PageDetails from '@/components/PageDetails';
 import { SidebarFixedParts, SidebarHeader } from '@/components/PageSidebar';
 import CompositionCanvas from '@/components/CompositionCanvas';
@@ -23,7 +25,7 @@ import LayoutCanvas from '@/components/LayoutCanvas';
 import EntryActions from '@/components/EntryActions';
 import PreviewPanel from '@/components/preview/PreviewPanel';
 import Breadcrumb from '@/components/nav/Breadcrumb';
-import { countBelow, getPagePath } from '@/hooks/usePageTree';
+import { countBelow, getPagePath, treeUrl } from '@/hooks/usePageTree';
 import { BooleanField } from '@/components/fields/BooleanField';
 import { Field } from '@/components/fields/Field';
 import { SelectInput } from '@/components/fields/SelectInput';
@@ -56,17 +58,25 @@ const EDITOR_CONFIG = {
  * Props: kind ('page' | 'layout'), onChanged (refresh the owning list).
  * Page-only: part ('body' | 'sidebar'; a page's sidebar has its own screen, but
  * is saved and approved as part of the page), pageMap (the tree, for the breadcrumb and URL), preview (from usePreviewPanel; omit
- * for no side-by-side preview), orderCount (from usePageTree).
+ * for no side-by-side preview), orderCount (from usePageTree), collection ({ name,
+ * label } for a story or person, which is a page with more fields; give it a `key`).
  */
 export default function CompositionEditor({
   kind,
+  collection,
   part = 'body',
   onChanged,
   orderCount,
   pageMap = {},
   preview,
 }) {
-  const cfg = EDITOR_CONFIG[kind];
+  const cfg = collection
+    ? {
+        ...EDITOR_CONFIG.page,
+        type: collection.name,
+        rootCrumb: { label: collection.label, to: `/records/${collection.name}` },
+      }
+    : EDITOR_CONFIG[kind];
   const isSidebar = kind === 'page' && part === 'sidebar';
   const compositionField = isSidebar ? 'sidebar' : cfg.compositionField;
   const { id } = useParams();
@@ -111,7 +121,9 @@ export default function CompositionEditor({
   // block by block, so they never set `dirty`.
   const documentRef = useRef(null);
   const previewRef = useRef(null);
-  const [dirty, setDirty] = useState(false);
+  const [textDirty, setTextDirty] = useState(false);
+  const record = useRecordFields(entry?.fields, saveFields, () => previewRef.current?.refresh());
+  const dirty = textDirty || record.dirty;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
   const allowLeave = useUnsavedGuard(dirty);
@@ -120,6 +132,7 @@ export default function CompositionEditor({
     setSaving(true);
     setSaveError(null);
     try {
+      await record.save();
       await documentRef.current.save();
       return true;
     } catch (err) {
@@ -158,24 +171,29 @@ export default function CompositionEditor({
   const { deleteEntry } = useDeleteEntry(cfg.type, id, () => {
     allowLeave();
     onChanged?.();
-    navigate(`/${kind}s`); // back to the pages tree / layouts list
+    navigate(cfg.rootCrumb.to); // back to the list it was in
   });
   // EntryActions hides the menu when onDelete is undefined
   const onDelete = isApprover
     ? () => deleteEntry(entry?.fields?.[cfg.titleField] || cfg.placeholder, countBelow(pageMap[id]))
     : undefined;
 
-  // Save a partial set of fields merged onto the rest. True if that worked.
+  // Save a partial set of fields merged onto the rest. Throws if refused.
+  async function saveFields(partial) {
+    const data = await api(`/editor/entries/${cfg.type}/${id}`, {
+      method: 'PUT',
+      body: { fields: { ...entry.fields, ...partial } },
+    });
+    // Rendered at once, so a save of the document right after this one is
+    // merged into these fields and not the ones before.
+    flushSync(() => setEntry(data.data));
+    onChanged?.();
+  }
+
+  // The same for settings that save on change. True if that worked.
   async function handleSaveFields(partial) {
     try {
-      const data = await api(`/editor/entries/${cfg.type}/${id}`, {
-        method: 'PUT',
-        body: { fields: { ...entry.fields, ...partial } },
-      });
-      // Rendered at once, so a save of the document right after this one is
-      // merged into these fields and not the ones before.
-      flushSync(() => setEntry(data.data));
-      onChanged?.();
+      await saveFields(partial);
       return true;
     } catch (err) {
       setSaveError(err.message);
@@ -248,17 +266,19 @@ export default function CompositionEditor({
   const schema = byId[entry.content_type_id]?.schema;
 
   const title = entry.fields?.[cfg.titleField] || cfg.placeholder;
+  const url = kind === 'page' && treeUrl(entry);
   // Ancestors come from the tree; the open entry's own title from the entry,
   // which is fresher right after a rename.
   const above = getPagePath(entry.parent_id, pageMap);
   const crumbs = [
     cfg.rootCrumb,
-    ...above.map((page) => ({
+    // A story or person isn't in the tree, but in a list of its own.
+    ...(collection ? [] : above).map((page) => ({
       label: page.fields?.title || 'Untitled',
       to: `/pages/${page.id}`,
     })),
     ...(isSidebar
-      ? [{ label: title, to: `/pages/${id}`, onClick: saveFirst(`/pages/${id}`) }, { label: 'Sidebar' }]
+      ? [{ label: title, to: url, onClick: saveFirst(url) }, { label: 'Sidebar' }]
       : [{ label: title }]),
   ];
   const canEdit = user?.role !== 'viewer';
@@ -278,7 +298,7 @@ export default function CompositionEditor({
           page={entry}
           pagesBelow={countBelow(pageMap[id])}
           hidden={sidebarHidden}
-          onBack={saveFirst(`/pages/${id}`)}
+          onBack={saveFirst(url)}
         />
       ) : (
         <EntryHeader
@@ -298,7 +318,7 @@ export default function CompositionEditor({
               pagesBelow={countBelow(pageMap[id])}
               onSlugChange={canEdit ? handleSaveSlug : undefined}
               onChange={canEdit ? handleSaveFields : undefined}
-              onOpenSidebar={saveFirst(`/pages/${id}/sidebar`)}
+              onOpenSidebar={saveFirst(`${url}/sidebar`)}
             />
           )}
         </EntryHeader>
@@ -314,13 +334,15 @@ export default function CompositionEditor({
         saving={saving}
         onSave={kind === 'page' && canEdit ? handleSave : undefined}
         saveError={saveError}
-        canApprove={dirty || getDisplayStatus(entry).letter !== 'P'}
+        canApprove={dirty || canPublish(entry)}
         // These act on the whole page, so they are on its main screen only.
         onApprove={isApprover && !isSidebar ? handleApprove : undefined}
         approving={approving}
         approveError={approveError}
         onAdd={
-          kind === 'page' && canEdit && !isSidebar ? () => saveAndGo(newEntryUrl(id)) : undefined
+          kind === 'page' && !collection && canEdit && !isSidebar
+            ? () => saveAndGo(newEntryUrl(id))
+            : undefined
         }
         onDelete={isSidebar ? undefined : onDelete}
       />
@@ -340,11 +362,20 @@ export default function CompositionEditor({
               documentRef={documentRef}
               // The title was just given, so writing comes next (see NewEntry).
               autoFocus={!!arrival?.startWriting}
-              onDirtyChange={setDirty}
+              onDirtyChange={setTextDirty}
               onEdit={() => previewRef.current?.refresh()}
               onPageSaved={setEntry}
               onBlockSaved={handleBlockSaved}
             >
+              {collection && !isSidebar && schema && (
+                <RecordFields
+                  schema={schema}
+                  fields={record.fields}
+                  onChange={record.change}
+                  errors={record.errors}
+                  disabled={!canEdit}
+                />
+              )}
               {isSidebar && sidebar && (
                 <SidebarFixedParts page={entry} sidebar={sidebar} byId={byId} />
               )}
@@ -411,6 +442,7 @@ export default function CompositionEditor({
             ref={previewRef}
             page={entry}
             documentRef={documentRef}
+            fieldsRef={collection && !isSidebar ? record.unsavedRef : undefined}
             panel={preview}
           />
         )}

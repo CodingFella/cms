@@ -30,10 +30,11 @@ const iconButton =
  * @param {Object} ref         - Receives { refresh }; call it after each edit
  * @param {Object} page
  * @param {Object} documentRef - Ref to the page document's { readDraft }
+ * @param {Object} [fieldsRef] - See usePagePreview
  * @param {Object} panel       - From usePreviewPanel
  */
-export default function PreviewPanel({ ref, page, documentRef, panel }) {
-  const { html, error, refresh } = usePagePreview(page, documentRef);
+export default function PreviewPanel({ ref, page, documentRef, fieldsRef, panel }) {
+  const { html, error, refresh } = usePagePreview(page, documentRef, fieldsRef);
   useImperativeHandle(ref, () => ({ refresh }), [refresh]);
 
   const [dragging, setDragging] = useState(false);

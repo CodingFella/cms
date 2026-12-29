@@ -37,7 +37,9 @@ export default function PageDetails({
   onOpenSidebar,
 }) {
   const layout = sidebar?.layout;
-  const { section, hiddenBy, listed } = navigationState(page, above);
+  // Stories and people are in no navigation, and have nothing below them.
+  const inTree = !page.collection;
+  const { section, hiddenBy, listed } = inTree ? navigationState(page, above) : {};
 
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-x-4.5 gap-y-1.5">
@@ -82,7 +84,7 @@ export default function PageDetails({
                   onOpen={onOpenSidebar}
                 >
                   {/* A page can start one for the pages below without showing it. */}
-                  {(sidebar.type === 'menu' || page.fields?.sectionMenu) && (
+                  {inTree && (sidebar.type === 'menu' || page.fields?.sectionMenu) && (
                     <StartNavigation page={page} section={section} onChange={onChange} />
                   )}
                 </SidebarSettings>

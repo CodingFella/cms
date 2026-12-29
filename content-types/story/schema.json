@@ -28,6 +28,7 @@
     },
     "publishDate": {
       "type": "date",
+      "width": "half",
       "label": "Publish date",
       "description": "Visitors can't see it before this day.",
       "required": true,
@@ -35,6 +36,7 @@
     },
     "endDate": {
       "type": "date",
+      "width": "half",
       "label": "Last day in lists",
       "description": "After it, only links lead to the story."
     },
@@ -55,6 +57,7 @@
     },
     "authors": {
       "type": "list",
+      "width": "half",
       "label": "Authors with a page here",
       "maxItems": 10,
       "of": {
@@ -71,12 +74,14 @@
     },
     "byline": {
       "type": "text",
+      "width": "half",
       "label": "Other authors",
       "description": "Names of those without a page here, without \"By\".",
       "maxLength": 200
     },
     "topics": {
       "type": "terms",
+      "width": "half",
       "taxonomy": "topics",
       "ordered": true,
       "label": "Topics",
@@ -84,16 +89,19 @@
     },
     "departments": {
       "type": "terms",
+      "width": "half",
       "taxonomy": "departments",
       "label": "Departments"
     },
     "tags": {
       "type": "terms",
+      "width": "half",
       "taxonomy": "tags",
       "label": "Tags"
     },
     "related": {
       "type": "list",
+      "width": "half",
       "label": "Related stories",
       "maxItems": 6,
       "of": {

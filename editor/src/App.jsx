@@ -17,6 +17,8 @@ import NewEntry from '@/pages/NewEntry';
 import LinkEditor from '@/pages/LinkEditor';
 import LayoutsSection from '@/pages/LayoutsSection';
 import TypesSection from '@/pages/TypesSection';
+import NewRecord from '@/pages/NewRecord';
+import RecordsSection, { RecordEditor } from '@/pages/RecordsSection';
 import DeletedSection from '@/pages/DeletedSection';
 import MediaSection from '@/pages/MediaSection';
 import TaxonomySection from '@/pages/TaxonomySection';
@@ -46,6 +48,10 @@ const router = createBrowserRouter(
         <Route path="pages/new" element={<NewEntry />} />
         <Route path="pages/:id" element={<PagesSection />} />
         <Route path="pages/:id/sidebar" element={<PagesSection part="sidebar" />} />
+        <Route path="records/:type" element={<RecordsSection />} />
+        <Route path="records/:type/new" element={<NewRecord />} />
+        <Route path="records/:type/:id" element={<RecordEditor />} />
+        <Route path="records/:type/:id/sidebar" element={<RecordEditor part="sidebar" />} />
         <Route path="links/:id" element={<LinkEditor />} />
         <Route path="layouts" element={<LayoutsSection />} />
         <Route path="layouts/:id" element={<LayoutsSection />} />

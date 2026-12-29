@@ -79,6 +79,7 @@ export default function EditorLayout() {
           canRestore={isApprover}
           layouts={layouts}
           selectedId={id}
+          collections={typeList.types.filter(({ schema }) => schema.collection)}
           taxonomies={taxonomies}
           types={canSeeTypes ? typeList.types : undefined}
           selectedType={pathname === '/types/new' ? 'new' : name}

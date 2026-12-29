@@ -137,7 +137,7 @@ export function mediaUsage(id) {
     if (seen.has(target)) continue;
     seen.add(target);
     const rows = all(
-      `SELECT e.id, e.entry_type, e.fields FROM entries e
+      `SELECT e.id, e.entry_type, e.collection, e.fields FROM entries e
        LEFT JOIN revisions r ON r.id = e.approved_revision_id
        WHERE e.deleted_at IS NULL AND (instr(e.fields, ?) OR instr(r.fields, ?))`,
       [`"${target}"`, `"${target}"`],
@@ -145,7 +145,7 @@ export function mediaUsage(id) {
     for (const row of rows) {
       if (isPublishable(row)) {
         const { title, name } = JSON.parse(row.fields);
-        found.set(row.id, { id: row.id, entry_type: row.entry_type, title: title || name || 'Untitled' });
+        found.set(row.id, { id: row.id, entry_type: row.entry_type, collection: row.collection, title: title || name || 'Untitled' });
       } else {
         queue.push(row.id);
       }

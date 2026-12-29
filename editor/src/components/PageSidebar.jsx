@@ -3,6 +3,7 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { BooleanField } from '@/components/fields/BooleanField';
+import { treeUrl } from '@/hooks/usePageTree';
 import { getDisplayTitle } from '@/utils/displayTitle';
 
 const linkClass = 'underline underline-offset-2 hover:text-ink-muted';
@@ -159,7 +160,7 @@ export function SidebarSettings({ page, sidebar, byId, onChange, onOpen, childre
               >
                 {own && page.unpublished_sidebar && <SidebarDot />}
                 <Link
-                  to={`/pages/${owner.id}/sidebar`}
+                  to={`${own ? treeUrl(page) : `/pages/${owner.id}`}/sidebar`}
                   onClick={own ? onOpen : undefined}
                   aria-label={own ? 'Edit sidebar' : `Edit sidebar of ${owner.title}`}
                   className={linkClass}
@@ -205,7 +206,7 @@ export function SidebarHeader({ page, hidden, pagesBelow, onBack }) {
         {page.fields?.title || 'Untitled'} sidebar
       </h1>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-4.5 gap-y-1.5">
-        <Link to={`/pages/${page.id}`} onClick={onBack} className={linkClass}>
+        <Link to={treeUrl(page)} onClick={onBack} className={linkClass}>
           Back to main content
         </Link>
         <p className="text-ink-muted">

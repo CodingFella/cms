@@ -10,7 +10,7 @@ import { useDeleteEntry } from '@/hooks/useDeleteEntry';
 import { useEntry } from '@/hooks/useEntry';
 import { getPagePath, getSiblings, treeLabel, treeUrl } from '@/hooks/usePageTree';
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
-import { getDisplayStatus } from '@/utils/status';
+import { canPublish } from '@/utils/status';
 import { APPROVER_ROLES } from '@/utils/roles';
 import EntryActions from '@/components/EntryActions';
 import MoveButtons from '@/components/MoveButtons';
@@ -123,7 +123,7 @@ export default function LinkEditor() {
         saving={saving}
         onSave={canEdit ? handleSave : undefined}
         saveError={saveError}
-        canApprove={complete && (dirty || getDisplayStatus(entry).letter !== 'P')}
+        canApprove={complete && (dirty || canPublish(entry))}
         onApprove={isApprover ? handleApprove : undefined}
         approving={approving}
         approveError={approveError}

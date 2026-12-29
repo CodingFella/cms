@@ -2,7 +2,7 @@
 
 import { TextField } from './TextField';
 import { HeadingField } from './HeadingField';
-import { ReferenceField } from './ReferenceField';
+import { ReferenceField, ReferenceListField } from './ReferenceField';
 import { TextArea } from './TextArea';
 import { RichTextField } from './RichTextField';
 import { NumberField } from './NumberField';
@@ -54,8 +54,14 @@ export function FieldRenderer({ name, schema, value, onChange, error, itemErrors
     case 'image':
       return <ImageField {...commonProps} />;
 
-    case 'list':
+    case 'list': {
+      const itemFields = Object.entries(schema.of?.fields || {});
+      const [itemField, item] = itemFields[0] || [];
+      if (itemFields.length === 1 && item.type === 'reference' && item.to !== 'layout') {
+        return <ReferenceListField {...commonProps} itemField={itemField} />;
+      }
       return <ArrayField {...commonProps} itemErrors={itemErrors} />;
+    }
 
     case 'reference':
       return <ReferenceField {...commonProps} />;

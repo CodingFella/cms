@@ -21,6 +21,7 @@
     },
     "sortName": {
       "type": "text",
+      "width": "half",
       "label": "Name to sort by",
       "description": "Last name first. Needed only for a last name of several words, such as \"de la Cruz, Ana\"."
     },
@@ -33,16 +34,19 @@
     },
     "pronouns": {
       "type": "text",
+      "width": "half",
       "label": "Pronouns",
       "maxLength": 40
     },
     "jobTitle": {
       "type": "text",
+      "width": "half",
       "label": "Job title",
       "maxLength": 200
     },
     "departments": {
       "type": "terms",
+      "width": "half",
       "taxonomy": "departments",
       "ordered": true,
       "label": "Departments",
@@ -69,6 +73,7 @@
     },
     "groups": {
       "type": "terms",
+      "width": "half",
       "taxonomy": "groups",
       "label": "Groups"
     },
@@ -84,17 +89,20 @@
     },
     "email": {
       "type": "text",
+      "width": "half",
       "label": "Email",
       "pattern": "^[^\\s@]+@[^\\s@]+$",
       "patternError": "Enter a full email address"
     },
     "phone": {
       "type": "text",
+      "width": "half",
       "label": "Phone",
       "maxLength": 40
     },
     "office": {
       "type": "text",
+      "width": "half",
       "label": "Office",
       "maxLength": 120
     },
@@ -122,12 +130,14 @@
     },
     "topics": {
       "type": "terms",
+      "width": "half",
       "taxonomy": "topics",
       "label": "Topics",
       "description": "Areas of expertise."
     },
     "tags": {
       "type": "terms",
+      "width": "half",
       "taxonomy": "tags",
       "label": "Tags"
     },

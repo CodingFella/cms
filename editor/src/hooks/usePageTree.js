@@ -29,8 +29,11 @@ export const isLink = (entry) => entry.entry_type === 'link';
 export const treeLabel = ({ entry_type: type, fields }) =>
   (type === 'link' ? fields?.label : fields?.title) || 'Untitled';
 
-/** The editor's address for a page or link. */
-export const treeUrl = (entry) => `/${isLink(entry) ? 'links' : 'pages'}/${entry.id}`;
+/** The editor's address for a page, link, story or person. */
+export const treeUrl = (entry) =>
+  entry.collection
+    ? `/records/${entry.collection}/${entry.id}`
+    : `/${isLink(entry) ? 'links' : 'pages'}/${entry.id}`;
 
 /**
  * A page and its ancestors, root first. Empty when the page isn't in the map.
@@ -45,11 +48,11 @@ export function getPagePath(id, pageMap) {
   return path;
 }
 
-/** How many pages are anywhere below a page of the tree. */
+/** How many pages are anywhere below a page of the tree, with stories and people. */
 export function countBelow(page) {
   return (page?.children || [])
     .filter((child) => !isLink(child))
-    .reduce((n, child) => n + 1 + countBelow(child), 0);
+    .reduce((n, child) => n + 1 + countBelow(child), page?.records_below || 0);
 }
 
 /** The pages and links with the same parent as this one, itself included. */
