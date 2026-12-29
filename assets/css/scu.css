@@ -831,8 +831,22 @@ main .intro {
 
 /* Accordion */
 .accordion {
+  overflow: visible; /* or it cuts off the focus outline */
   border: 0;
   border-radius: 0;
+}
+
+.accordion-toggle {
+  width: auto;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+  line-height: 30px;
+  color: var(--scu-link);
+}
+
+.accordion-toggle:hover {
+  color: var(--scu-accent-text);
 }
 
 .accordion-item,
@@ -845,7 +859,7 @@ main .intro {
   gap: 16px;
   padding: 24px 16px 24px 0;
   font-weight: 500;
-  color: var(--slate-dark);
+  color: var(--scu-heading);
 }
 
 .accordion-heading :is(h2, h3) {
