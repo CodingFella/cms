@@ -2,6 +2,8 @@
 // Reads content from TerminalFour's REST API. It can only send GET requests, so
 // that an import can't change anything there.
 
+import { DomUtils, parseDocument } from 'htmlparser2';
+
 const AT_ONCE = 4;
 const TRIES = 5;
 const TIMEOUT = 60_000;
@@ -115,15 +117,9 @@ export function createT4Client({
   };
 }
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-
-/** T4 escapes signs like ' and / in plain text. */
+/** Plain text as T4 stores it, which has signs like ' and / escaped. */
 export const plainText = (value) =>
-  String(value ?? '')
-    .replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (whole, dec, hex, name) => {
-      if (name) return ENTITIES[name.toLowerCase()] ?? whole;
-      return String.fromCodePoint(dec ? Number(dec) : parseInt(hex, 16));
-    })
+  DomUtils.textContent(parseDocument(String(value ?? '').replace(/</g, '&lt;')))
     .replace(/\s+/g, ' ')
     .trim();
 

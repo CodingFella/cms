@@ -64,5 +64,6 @@ it('reads the ways T4 stores values', () => {
   expect(choices('68:')).toEqual({ listId: '68', ids: [] });
   expect(choices('Law: a history')).toEqual({ listId: null, ids: [] });
   expect(plainText(' Ann&#39;s &amp; Bob&#x2F;Cy ')).toBe("Ann's & Bob/Cy");
+  expect(plainText('Ann &rsquo;15 a < b')).toBe('Ann ’15 a < b');
   expect(sectionSlug('Abbott, Michael')).toBe('abbott-michael');
 });
