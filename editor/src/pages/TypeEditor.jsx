@@ -27,11 +27,18 @@ function tabWithError(errors) {
   return null;
 }
 
-/** Where a new block could be used: every type that holds blocks. */
+/**
+ * Where a new block could be used: every field that holds blocks. Named as
+ * usageOf in server/src/types/writer.js does.
+ */
 function usageOptions(types) {
-  return types
-    .filter((t) => Object.values(t.schema.fields).some((def) => def.type === 'composition'))
-    .map((t) => ({ type: t.name, label: t.schema.label || t.name }));
+  return types.flatMap(({ name, schema }) => {
+    const fields = Object.entries(schema.fields).filter(([, def]) => def.type === 'composition');
+    return fields.map(([field, def]) => ({
+      place: `${name}.${field}`,
+      label: (fields.length > 1 && def.label) || schema.label || name,
+    }));
+  });
 }
 
 /**

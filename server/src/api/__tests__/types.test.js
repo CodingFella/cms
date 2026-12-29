@@ -79,7 +79,7 @@ const newType = (name, overrides = {}) => ({
   },
   template: '<p>{{quote}}</p>',
   guide: '# Test type\n',
-  usedIn: ['page'],
+  usedIn: ['page.body'],
   ...overrides,
 });
 
@@ -92,7 +92,7 @@ async function save(name, edit = () => {}, extra = {}) {
     schema: type.schema,
     template: type.template,
     guide: type.guide,
-    usedIn: type.usage.filter((u) => u.used).map((u) => u.type),
+    usedIn: type.usage.filter((u) => u.used).map((u) => u.place),
     ...extra,
   });
 }
@@ -288,18 +288,33 @@ describe('editing a type', () => {
   });
 
   it('turns usage on and off, but keeps the text type on pages', async () => {
-    await save('hero', undefined, { usedIn: ['layout'] });
+    await save('hero', undefined, { usedIn: ['layout.composition'] });
     expect(schemaOf('page').fields.body.allowedTypes).not.toContain('hero');
     expect(schemaOf('container').fields.grid.allowedTypes).not.toContain('hero');
     expect(schemaOf('layout').fields.composition.allowedTypes).toContain('hero');
 
     await save('rich-text-section', undefined, { usedIn: [] });
     expect(schemaOf('page').fields.body.allowedTypes).toContain('rich-text-section');
+    expect(schemaOf('page').fields.sidebar.allowedTypes).toContain('rich-text-section');
     expect(schemaOf('layout').fields.composition.allowedTypes).not.toContain('rich-text-section');
   });
 
+  it('allows a block in the body and the sidebar of a page in one save', async () => {
+    const { usage } = await read('intro');
+    const labels = Object.fromEntries(usage.map((u) => [u.place, u.label]));
+    expect(labels).toMatchObject({ 'page.body': 'Page body', 'page.sidebar': 'Page sidebar' });
+    expect(labels['layout.composition']).toBe(schemaOf('layout').label);
+
+    await save('intro', undefined, { usedIn: ['page.sidebar'] });
+    expect(schemaOf('page').fields.body.allowedTypes).not.toContain('intro');
+    expect(schemaOf('page').fields.sidebar.allowedTypes).toContain('intro');
+    await save('intro', undefined, { usedIn: ['page.body', 'page.sidebar'] });
+    expect(schemaOf('page').fields.body.allowedTypes).toContain('intro');
+    expect(schemaOf('page').fields.sidebar.allowedTypes).toContain('intro');
+  });
+
   it('saves a container that allows itself together with its own edits', async () => {
-    const res = await save('container', (s) => (s.label = 'Box'), { usedIn: ['page'] });
+    const res = await save('container', (s) => (s.label = 'Box'), { usedIn: ['page.body'] });
     expect(res.status).toBe(200);
     expect(schemaOf('container').label).toBe('Box');
     expect(schemaOf('container').fields.grid.allowedTypes).not.toContain('container');

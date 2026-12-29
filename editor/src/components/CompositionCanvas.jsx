@@ -6,14 +6,15 @@ import { useContentTypes } from '@/hooks/useContentTypes';
 import PageDocument from '@/components/document/PageDocument';
 
 /**
- * CompositionCanvas - a page's body, once its blocks have loaded. The blocks
+ * CompositionCanvas - a page's body or sidebar, once its blocks have loaded. The blocks
  * its layout adds are listed under the title instead (see PageDetails).
  *
  * Blocks are owned by the parent (CompositionEditor) so the action bar can read
  * their status; this component receives them as props.
  *
  * @param {Object}   page          - The page entry
- * @param {Array}    blocks        - Resolved body blocks [{ id, span, entry }]
+ * @param {string}   field         - The page's field to edit: 'body' or 'sidebar'
+ * @param {Array}    blocks        - Its resolved blocks [{ id, span, entry }]
  * @param {boolean}  blocksLoading
  * @param {Object}   documentRef   - Receives the document's { save, readDraft }
  * @param {Function} onDirtyChange - (dirty) => void
@@ -23,6 +24,7 @@ import PageDocument from '@/components/document/PageDocument';
  */
 export default function CompositionCanvas({
   page,
+  field,
   blocks,
   blocksLoading,
   documentRef,
@@ -37,17 +39,19 @@ export default function CompositionCanvas({
   // Once the document is open it holds unsaved work, so a later load must not
   // unmount it.
   const ready = !(blocksLoading || typesLoading);
-  const [openedId, setOpenedId] = useState(null);
-  if (ready && openedId !== page.id) setOpenedId(page.id);
-  if (openedId !== page.id) {
+  const target = `${page.id}:${field}`;
+  const [opened, setOpened] = useState(null);
+  if (ready && opened !== target) setOpened(target);
+  if (opened !== target) {
     return <p className="px-(--gutter) py-7.5 text-ink-muted">Loading blocks...</p>;
   }
 
   return (
     <PageDocument
-      key={page.id}
+      key={target}
       ref={documentRef}
       page={page}
+      field={field}
       blocks={blocks}
       byId={byId}
       byName={byName}

@@ -1,9 +1,8 @@
 {
   "name": "side-card",
-  "label": "Side Card",
+  "label": "Text Box",
   "entryType": "block",
-  "description": "A box with short facts beside the page, such as opening hours. Pages below this one show it too, unless they have their own side blocks.",
-  "placement": "side",
+  "description": "A box with short facts, such as opening hours.",
   "display": {
     "title": ["title", "body"]
   },

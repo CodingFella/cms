@@ -399,6 +399,7 @@ describe('POST /preview/page/:id', () => {
   });
 
   it('rejects malformed data and unknown pages', async () => {
+    expect((await preview({ sidebar: 'nope' })).status).toBe(400);
     expect((await preview({ body: 'nope' })).status).toBe(400);
     expect((await preview({ body: [{ row: [null] }] })).status).toBe(400);
     expect((await api('POST', `/preview/page/${hero.id}`, {})).status).toBe(404);

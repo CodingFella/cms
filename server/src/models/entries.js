@@ -40,6 +40,8 @@ import { sanitizeFields } from '../sanitize.js';
  * @property {string|null} deleted_at - ISO timestamp if soft-deleted
  * @property {boolean} [unpublished_changes] - Pages and layouts only: approving
  *   would change what is live, whether the edit was to the entry or its blocks
+ * @property {boolean} [unpublished_sidebar] - Pages only: some of that is in the
+ *   sidebar
  */
 
 /**
@@ -99,6 +101,20 @@ const PENDING_BLOCKS = `SELECT id FROM entries
   WHERE parent_id = ? AND entry_type IN ('block', 'container')
     AND status = 'pending' AND deleted_at IS NULL`;
 
+/** Whether a page's sidebar, or its being on, differs from what is live. */
+function sidebarChanged({ approved_revision_id: revisionId, fields }) {
+  const partOf = ({ hasSidebar, sidebar }) => JSON.stringify([!!hasSidebar, sidebar || []]);
+  const approved =
+    revisionId && get('SELECT fields FROM revisions WHERE id = ?', [revisionId]);
+  if (partOf(fields) !== partOf(approved ? JSON.parse(approved.fields) : {})) return true;
+  return (fields.sidebar || []).some(({ row }) =>
+    row.some(
+      ({ blockId }) =>
+        get('SELECT status FROM entries WHERE id = ?', [blockId])?.status === 'pending',
+    ),
+  );
+}
+
 /**
  * Parse JSON columns from a raw database row into JavaScript objects.
  * @param {EntryRow} row - Raw row from better-sqlite3
@@ -113,6 +129,9 @@ function parseEntry(row) {
   if (isPublishable(row)) {
     entry.unpublished_changes =
       row.status !== 'approved' || !!get(`${PENDING_BLOCKS} LIMIT 1`, [row.id]);
+  }
+  if (row.entry_type === 'page') {
+    entry.unpublished_sidebar = entry.unpublished_changes && sidebarChanged(entry);
   }
   return entry;
 }

@@ -147,6 +147,30 @@ body {
   display: block;
 }
 
+/* The same space between all blocks, instead of each block's own. */
+.page-side .grid + .grid {
+  margin-top: 2rem;
+}
+
+.page-side :is(.rich-text-section, .image) {
+  max-width: none !important; /* over the block's own width: the column sets it */
+  padding: 0;
+}
+
+.page-side .rich-text-section > :first-child {
+  margin-top: 0;
+}
+
+.page-side .rich-text-section > :last-child,
+.page-side .side-card {
+  margin-bottom: 0;
+}
+
+/* Too narrow for buttons next to each other */
+.page-side ul.buttons {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @media (min-width: 768px) {
   .page-columns {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);

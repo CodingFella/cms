@@ -25,7 +25,7 @@ function schemaFor(name) {
 }
 
 // Content types as /editor/types returns them.
-const TYPES = ['page', 'layout', 'hero', 'rich-text-section', 'cta-band', 'accordion'].map(
+const TYPES = ['page', 'layout', 'hero', 'rich-text-section', 'cta-band', 'accordion', 'sidebar', 'side-card'].map(
   (name) => ({ id: `ct_${name}`, name, schema: schemaFor(name) }),
 );
 
@@ -135,15 +135,21 @@ vi.mock('@/hooks/useApi', () => ({ useApi: () => api }));
 
 const auth = { user: { id: 'u1', role: 'admin' }, login: vi.fn(), logout: vi.fn() };
 
-function PageWithPreview() {
-  return <CompositionEditor kind="page" pageMap={{}} preview={usePreviewPanel()} />;
+function PageWithPreview({ part, pageMap = {} }) {
+  return (
+    <CompositionEditor kind="page" part={part} pageMap={pageMap} preview={usePreviewPanel()} />
+  );
 }
 
-function renderHome() {
+let router;
+function renderHome({ at = '/pages/pg_home', pageMap } = {}) {
   // A data router, like App.jsx: the unsaved-changes guard needs one.
-  const router = createMemoryRouter(
-    [{ path: '/pages/:id', element: <PageWithPreview /> }],
-    { initialEntries: ['/pages/pg_home'] },
+  router = createMemoryRouter(
+    [
+      { path: '/pages/:id', element: <PageWithPreview pageMap={pageMap} /> },
+      { path: '/pages/:id/sidebar', element: <PageWithPreview part="sidebar" pageMap={pageMap} /> },
+    ],
+    { initialEntries: [at] },
   );
   return render(
     <AuthContext.Provider value={auth}>
@@ -448,5 +454,107 @@ describe('the side-by-side preview', () => {
     toggle();
     expect(document.querySelector('.page-document').editor).toBe(editor);
     expect(editor.getText()).toContain('Hi! ');
+  });
+});
+
+describe('the sidebar of a page', () => {
+  const LINKS = {
+    id: 'blk_links',
+    content_type_id: 'ct_sidebar',
+    status: 'approved',
+    ...revs,
+    fields: { title: 'Our section' },
+  };
+  const sidebarRows = [{ row: [{ blockId: 'blk_links', span: 12 }] }];
+  const withSidebar = (hasSidebar) => ({ ...HOME_PAGE.fields, hasSidebar, sidebar: sidebarRows });
+  const original = HOME_PAGE.fields;
+  beforeEach(() => {
+    BLOCKS.blk_links = LINKS;
+  });
+  afterEach(() => {
+    HOME_PAGE.fields = original;
+    delete BLOCKS.blk_links;
+  });
+
+  const onScreen = (value) => waitFor(() => expect(screen.getByDisplayValue(value)).toBeDefined());
+  const toggle = (name = 'Sidebar') => screen.getByRole('switch', { name });
+
+  it('turns on in place, and its link saves the page before opening it', async () => {
+    renderHome();
+    await onScreen('Welcome to My CMS');
+    const { editor } = document.querySelector('.page-document');
+    act(() => editor.commands.deleteRange({ from: 2, to: 3 })); // the hero
+    expect(screen.queryByRole('link', { name: 'Edit sidebar' })).toBeNull();
+    fireEvent.click(toggle());
+
+    const link = await screen.findByRole('link', { name: 'Edit sidebar' });
+    expect(router.state.location.pathname).toBe('/pages/pg_home');
+    expect(screen.getByText('Unsaved changes')).toBeDefined();
+    fireEvent.click(link);
+
+    await screen.findByRole('heading', { name: 'Home sidebar' });
+    expect(router.state.location.pathname).toBe('/pages/pg_home/sidebar');
+    const [on, page, ...rest] = writes();
+    expect(on[2]).toEqual({ ...original, hasSidebar: true });
+    // Saving the document must not undo the switch.
+    expect(page[2]).toEqual({ ...original, hasSidebar: true, body: original.body.slice(1) });
+    expect(rest).toEqual([]);
+
+    // The same editor, empty, with the sidebar's own blocks to pick from.
+    const sidebar = await screen.findByLabelText('Sidebar content');
+    expect(sidebar.querySelector('p').dataset.placeholder).toBe('Press / to insert blocks');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Block' }));
+    expect(screen.getByRole('button', { name: /^Links/ })).toBeDefined();
+    expect(screen.queryByRole('button', { name: /^Hero Banner/ })).toBeNull();
+  });
+
+  it('saves to the sidebar only, and is approved with the page', async () => {
+    HOME_PAGE.fields = withSidebar(true);
+    renderHome({ at: '/pages/pg_home/sidebar' });
+    await onScreen('Our section');
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    const { editor } = document.querySelector('.page-document');
+    act(() => {
+      editor.commands.insertContentAt(editor.state.doc.content.size - 1, 'Call us');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull());
+    expect(writes()).toEqual([
+      ['POST', '/editor/entries/rich-text-section', { body: '<p>Call us</p>' }],
+      [
+        'PUT',
+        '/editor/entries/page/pg_home',
+        {
+          ...withSidebar(true),
+          sidebar: [...sidebarRows, { row: [{ blockId: 'blk_new', span: 12 }] }],
+        },
+      ],
+    ]);
+  });
+
+  it('turns off without touching the content', async () => {
+    HOME_PAGE.fields = withSidebar(true);
+    renderHome({ at: '/pages/pg_home/sidebar' });
+    await onScreen('Our section');
+    fireEvent.click(toggle());
+    await screen.findByText(/The content is kept/);
+    expect(writes()).toEqual([['PUT', '/editor/entries/page/pg_home', withSidebar(false)]]);
+    expect(screen.getByDisplayValue('Our section').closest('[inert]')).not.toBeNull();
+    fireEvent.click(toggle());
+    await waitFor(() =>
+      expect(screen.getByDisplayValue('Our section').closest('[inert]')).toBeNull(),
+    );
+  });
+
+  it('says which page above a sidebar comes from', async () => {
+    HOME_PAGE.parent_id = 'pg_top';
+    const pageMap = {
+      pg_top: { id: 'pg_top', children: [], fields: { title: 'Top', hasSidebar: true } },
+    };
+    renderHome({ pageMap });
+    const link = await screen.findByRole('link', { name: 'Edit on Top' });
+    delete HOME_PAGE.parent_id;
+    expect(link.getAttribute('href')).toBe('/pages/pg_top/sidebar');
+    expect(toggle('Own sidebar').getAttribute('aria-checked')).toBe('false');
   });
 });

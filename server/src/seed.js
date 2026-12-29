@@ -166,6 +166,29 @@ async function seed() {
     parentId: aboutPage.id,
   });
 
+  // The sidebar: the pages below About show it too
+  const aboutLinks = createEntry({
+    contentType: 'sidebar',
+    fields: {
+      title: 'About',
+      titleUrl: '/about',
+      links: [
+        { label: 'Team', url: '/about/team' },
+        { label: 'Contact', url: '/about/contact' },
+      ],
+    },
+    parentId: aboutPage.id,
+  });
+  const aboutHours = createEntry({
+    contentType: 'side-card',
+    fields: {
+      title: 'Office hours',
+      body: '<p><strong>Monday to Friday</strong> 9 a.m. to 5 p.m.</p>',
+      footer: 'Closed on public holidays.',
+    },
+    parentId: aboutPage.id,
+  });
+
   updateEntry(aboutPage.id, {
     fields: {
       title: 'About',
@@ -174,12 +197,17 @@ async function seed() {
         { row: [{ blockId: hero.id, span: 12 }] },
         { row: [{ blockId: accordion.id, span: 12 }] },
       ],
+      hasSidebar: true,
+      sidebar: [
+        { row: [{ blockId: aboutLinks.id, span: 12 }] },
+        { row: [{ blockId: aboutHours.id, span: 12 }] },
+      ],
     },
   });
   console.log('✓ Step 4: About page created, path:', aboutPage.path);
 
   // =========================================================================
-  // Step 5: Approve page — cascades to its pending blocks (hero, accordion)
+  // Step 5: Approve page — cascades to its pending blocks, sidebar included
   // =========================================================================
   approveEntry(aboutPage.id);
   console.log('✓ Step 5: About page approved (cascaded to blocks)');

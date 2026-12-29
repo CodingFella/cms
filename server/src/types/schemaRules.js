@@ -39,7 +39,7 @@ const RICH_TEXT_TAGS = [
 // Fields the code reads by name (models/entries.js, pipeline/page.js, and the
 // page and layout editors).
 const LOCKED_FIELDS = {
-  page: ['title', 'parent', 'layout', 'body'],
+  page: ['title', 'parent', 'layout', 'body', 'hasSidebar', 'sidebar'],
   layout: ['name', 'isDefault', 'composition'],
 };
 

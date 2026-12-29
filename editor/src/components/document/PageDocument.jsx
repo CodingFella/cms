@@ -10,7 +10,7 @@ import AddButton from '@/components/AddButton';
 import BlockPicker from '@/components/blocks/BlockPicker';
 
 /**
- * PageDocument - the page body as one rich text editor, with content-type
+ * PageDocument - a page's body or sidebar as one rich text editor, with content-type
  * blocks embedded in it. See usePageDocument for how it is stored.
  *
  * @param {Object}   ref           - Receives { save, readDraft }
@@ -18,7 +18,7 @@ import BlockPicker from '@/components/blocks/BlockPicker';
  * Other props are those of usePageDocument.
  */
 export default function PageDocument({ ref, onDirtyChange, ...props }) {
-  const { page, byId, byName, editable } = props;
+  const { page, field, byId, byName, editable } = props;
   const { editor, allowedTags, slash, updateSlash, dirty, save, readDraft, addBlockAtEnd, context } =
     usePageDocument(props);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -55,7 +55,7 @@ export default function PageDocument({ ref, onDirtyChange, ...props }) {
 
       {pickerOpen && (
         <BlockPicker
-          allowedTypes={byId[page.content_type_id]?.schema.fields.body.allowedTypes || []}
+          allowedTypes={byId[page.content_type_id]?.schema.fields[field].allowedTypes || []}
           byName={byName}
           onSelect={(type) => {
             setPickerOpen(false);

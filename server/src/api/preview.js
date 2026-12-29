@@ -14,9 +14,9 @@ import { sanitizeFields } from '../sanitize.js';
 const isObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
-const isBody = (body) =>
-  Array.isArray(body) &&
-  body.every((row) => Array.isArray(row?.row) && row.row.every(isObject));
+const isRows = (rows) =>
+  Array.isArray(rows) &&
+  rows.every((row) => Array.isArray(row?.row) && row.row.every(isObject));
 
 /**
  * Turn unsaved blocks from the editor into entries the pipeline can render.
@@ -62,7 +62,8 @@ export default function createPreviewRouter(siteConfig) {
   });
 
   // POST /preview/page/:id - the same page with the editor's unsaved changes
-  // on top. Stores nothing. Body: { body?: rows, drafts?: see draftEntries }
+  // on top. Stores nothing. Body: { body?: rows,
+  // sidebar?: rows, drafts?: see draftEntries }
   router.post('/page/:id', (req, res) => {
     const page = getEntry(req.params.id);
 
@@ -70,13 +71,17 @@ export default function createPreviewRouter(siteConfig) {
       return res.status(404).json({ error: `Page not found: ${req.params.id}` });
     }
 
-    const { body = page.fields.body || [], drafts = {} } = req.body || {};
-    if (!isBody(body) || !isObject(drafts)) {
+    const {
+      body = page.fields.body || [],
+      sidebar = page.fields.sidebar || [],
+      drafts = {},
+    } = req.body || {};
+    if (!isRows(body) || !isRows(sidebar) || !isObject(drafts)) {
       return res.status(400).json({ error: 'Invalid preview data' });
     }
 
     const html = renderPage(
-      { ...page, fields: { ...page.fields, body } },
+      { ...page, fields: { ...page.fields, body, sidebar } },
       siteConfig,
       'preview',
       draftEntries(drafts),

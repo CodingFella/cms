@@ -40,6 +40,7 @@ const router = createBrowserRouter(
         <Route index element={<Navigate to="pages" replace />} />
         <Route path="pages" element={<PagesSection />} />
         <Route path="pages/:id" element={<PagesSection />} />
+        <Route path="pages/:id/sidebar" element={<PagesSection part="sidebar" />} />
         <Route path="layouts" element={<LayoutsSection />} />
         <Route path="layouts/:id" element={<LayoutsSection />} />
         <Route path="types" element={<TypesSection />} />

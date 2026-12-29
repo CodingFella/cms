@@ -80,7 +80,7 @@ export function draftFromType(type) {
     titlePath: [type.schema.display?.title ?? []].flat()[0] || '',
     savedTitle: type.schema.display?.title,
     fields: toDraftFields(type.schema.fields),
-    usedIn: type.usage.filter((u) => u.used).map((u) => u.type),
+    usedIn: type.usage.filter((u) => u.used).map((u) => u.place),
     template: type.template,
     guide: type.guide,
   };
@@ -96,7 +96,7 @@ export function emptyDraft() {
     description: '',
     titlePath: '',
     fields: [],
-    usedIn: ['page'],
+    usedIn: ['page.body'],
     template: null,
     guide: null,
   };

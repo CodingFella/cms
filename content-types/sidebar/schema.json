@@ -1,9 +1,8 @@
 {
   "name": "sidebar",
-  "label": "Sidebar",
+  "label": "Links",
   "entryType": "block",
-  "description": "Links beside the page. Pages below this one show it too, unless they have their own.",
-  "placement": "side",
+  "description": "The pages of a section, and related links below them.",
   "display": {
     "title": ["title"]
   },

@@ -35,8 +35,8 @@ const detail = (name) => ({
     name === 'page'
       ? []
       : [
-          { type: 'page', label: 'Page', used: true, locked: false },
-          { type: 'layout', label: 'Layout', used: false, locked: false },
+          { place: 'page.body', label: 'Page body', used: true, locked: false },
+          { place: 'layout.composition', label: 'Layout', used: false, locked: false },
         ],
   lockedFields: name === 'page' ? ['title', 'parent', 'layout', 'body'] : [],
   version: 'v1',
@@ -57,7 +57,7 @@ const api = vi.fn(async (url, options) => {
         schema,
         template,
         guide,
-        usage: [{ type: 'page', label: 'Page', used: usedIn.includes('page') }],
+        usage: [{ place: 'page.body', label: 'Page body', used: usedIn.includes('page.body') }],
       },
     };
   }
@@ -134,7 +134,7 @@ describe('creating a type', () => {
         '/editor/types',
         expect.objectContaining({
           name: 'pull-quote',
-          usedIn: ['page'],
+          usedIn: ['page.body'],
           schema: {
             label: 'Pull Quote',
             description: '',
@@ -181,7 +181,7 @@ describe('creating a type', () => {
     open('/types/new');
     await screen.findByLabelText('Title');
     tab('Settings');
-    fireEvent.click(screen.getByRole('switch', { name: 'Page' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Page body' }));
     tab('Fields');
     expect(screen.getByText('Not used anywhere.')).toBeTruthy();
   });

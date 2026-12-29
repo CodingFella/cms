@@ -301,19 +301,29 @@ Don't show one on blocks; the approve route also refuses a block on its own.
 ## Page structure
 
 A type's `placement` in its `schema.json` says where the live page puts its blocks (`renderBody` in `pipeline/page.js`).
-The editor shows them in the order of the body.
 
 - **`"banner"` (hero): full width at the top**, but only as the first blocks of the body.
-- **`"side"` (sidebar, side card): in a column beside the rest**, wherever it is in the body.
-- **Pages without side blocks show those of the nearest page above them**, so a section's links are edited once.
+- **Everything else goes below it**, in the order of the body.
+
+A page's sidebar is a second list of blocks, `sidebar`, apart from `body`:
+
+- **`hasSidebar` turns it on.**
+  Off only hides it: `sidebar` keeps its blocks, so never clear it.
+- **A page with it off shows the sidebar of the nearest page above that has one**, so a section's links are edited once.
   Live pages use the approved sidebar of a published page only.
+- **On but empty means no sidebar**, which is how a page opts out of the one above it.
 - **A page with a side column also gets breadcrumbs**, built from the pages above it.
   Other pages don't, so there is no setting for it.
 
 ## Page document
 
-A page's body is edited as one Tiptap document (`components/document/`, `hooks/usePageDocument.js`), Notion-style.
+A page's body, and in the same way its sidebar, is edited as one Tiptap document (`components/document/`, `hooks/usePageDocument.js`), Notion-style.
 Storage is unchanged: `body` is still a list of block entries.
+
+- **The sidebar has its own screen**, `/pages/:id/sidebar`: `CompositionEditor` with `part="sidebar"`, which passes `field="sidebar"` down to `usePageDocument`.
+  It has no Approve or Delete, because those act on the whole page.
+- **Going between a page and its sidebar saves first** (`saveAndGo`) instead of asking about unsaved changes.
+- **`unpublished_sidebar`** is worked out by the server like `unpublished_changes`, and puts the dot on "Edit sidebar".
 
 - **Everything below the toolbar bar is the page's own content.**
   The path and layout sit under the title (`PageDetails`), and the blocks the layout adds are only listed in its menu, read-only.
@@ -349,6 +359,7 @@ Saving writes the files in `content-types/<name>/`, so the files stay the source
 - **`driver.js` is generated once and never edited in the browser**, because it is code the server runs.
 - **A block shows up in the block picker only if a parent's `allowedTypes` lists it.**
   "Used in" on the Settings tab edits those lists in the parents' `schema.json`.
+  It names places, not types (`page.body`, `page.sidebar`), because a page has two lists.
 - **A saved field's key and type are fixed, and so is a type's name.**
   Stored content is found by them.
   A new field also can't reuse a key that stored content already holds: old plain text could become richText and render unsanitized.

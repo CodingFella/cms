@@ -67,18 +67,26 @@ function compositions() {
   });
 }
 
+/** Names one composition, e.g. "page.body": a page also has a sidebar. */
+const placeOf = ({ name, field }) => `${name}.${field}`;
+
 /**
  * Where a type may be used, from the `allowedTypes` of every composition.
- * `locked` marks a page's text type, which its body can't do without.
+ * `locked` marks a page's text type, which its content can't do without.
  */
 function usageOf(name, entryType) {
   if (entryType !== 'block' && entryType !== 'container') return [];
-  return compositions().map(({ name: parent, schema, def }) => ({
-    type: parent,
-    label: schema.label || parent,
-    used: (def.allowedTypes || []).includes(name),
-    locked: def.textType === name,
-  }));
+  const all = compositions();
+  return all.map((place) => {
+    const { name: parent, schema, field, def } = place;
+    const several = all.filter((other) => other.name === parent).length > 1;
+    return {
+      place: placeOf(place),
+      label: (several && def.label) || schema.label || parent,
+      used: (def.allowedTypes || []).includes(name),
+      locked: def.textType === name,
+    };
+  });
 }
 
 /**
@@ -259,19 +267,25 @@ function throwIfAny(errors) {
 // Writing
 // ---------------------------------------------------------------------------
 
-/** Schemas of other types to change so `usedIn` holds. */
+/** Schemas of other types to change so `usedIn`, a list of places, holds. */
 function usageWrites(name, usedIn) {
   if (!Array.isArray(usedIn)) return [];
-  return compositions().flatMap(({ name: parent, schema, field, def }) => {
+  const changed = new Map(); // one schema per type, which may hold several places
+  for (const place of compositions()) {
+    const { name: parent, schema, field, def } = place;
     const allowed = def.allowedTypes || [];
-    const used = usedIn.includes(parent) || def.textType === name;
-    if (used === allowed.includes(name)) return [];
-    const next = structuredClone(schema);
-    next.fields[field].allowedTypes = used
+    const used = usedIn.includes(placeOf(place)) || def.textType === name;
+    if (used === allowed.includes(name)) continue;
+    if (!changed.has(parent)) changed.set(parent, structuredClone(schema));
+    changed.get(parent).fields[field].allowedTypes = used
       ? [...allowed, name]
       : allowed.filter((other) => other !== name);
-    return [{ type: parent, file: 'schema.json', content: `${formatSchema(next)}\n` }];
-  });
+  }
+  return [...changed].map(([type, schema]) => ({
+    type,
+    file: 'schema.json',
+    content: `${formatSchema(schema)}\n`,
+  }));
 }
 
 /** Replace a file in one step, so a crash can't leave half of it. */

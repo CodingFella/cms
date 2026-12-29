@@ -23,16 +23,17 @@ function entriesOf(blocks) {
 }
 
 /**
- * Edit a page's body as one document and save it back as block entries.
+ * Edit a page's body or sidebar as one document and save it back as block entries.
  *
  * The document is built once from `blocks` and is the source of truth from then
- * on, so mount this with `key={page.id}`. Nothing is written until save():
+ * on, so mount this with a `key` of the page and field. Nothing is written until save():
  * changed and new sections are saved as entries, then the page's list of
  * blocks. A section removed from the document only leaves that list. Its entry
  * is kept, because the live page still shows it until the page is approved.
  *
  * @param {Object}   opts
  * @param {Object}   opts.page
+ * @param {string}   opts.field        - The composition to edit: 'body' or 'sidebar'
  * @param {Array}    opts.blocks       - Fully resolved [{ id, span, entry }]
  * @param {Object}   opts.byId         - Content types by id
  * @param {Object}   opts.byName       - Content types by name
@@ -43,6 +44,7 @@ function entriesOf(blocks) {
  */
 export function usePageDocument({
   page,
+  field,
   blocks,
   byId,
   byName,
@@ -54,8 +56,8 @@ export function usePageDocument({
   const api = useApi();
   const { slash, updateSlash, slashRender } = useSlashMenu();
 
-  const bodySchema = byId[page.content_type_id]?.schema.fields.body;
-  const textType = byName[bodySchema?.textType];
+  const fieldSchema = byId[page.content_type_id]?.schema.fields[field];
+  const textType = byName[fieldSchema?.textType];
   const textField = textFieldOf(textType);
   const allowedTags = textType?.schema.fields[textField].allowedTags;
 
@@ -96,7 +98,7 @@ export function usePageDocument({
           document: false,
           dropcursor: { width: 2, color: 'var(--color-sky)' },
         },
-        slashItems: (bodySchema?.allowedTypes || [])
+        slashItems: (fieldSchema?.allowedTypes || [])
           .filter((name) => byName[name])
           .map((name) => ({
             key: name,
@@ -127,7 +129,7 @@ export function usePageDocument({
     editorProps: {
       attributes: {
         class: 'richtext-body page-document focus:outline-none',
-        'aria-label': 'Page content',
+        'aria-label': field === 'sidebar' ? 'Sidebar content' : 'Page content',
       },
     },
     onCreate: ({ editor }) => {
@@ -158,7 +160,7 @@ export function usePageDocument({
     touch();
   }
 
-  // The page as last saved, for merging `body` into; a rename may have saved it
+  // The page as last saved, for merging `field` into; a rename may have saved it
   // since save() started.
   const pageRef = useRef(page);
   useEffect(() => {
@@ -191,16 +193,16 @@ export function usePageDocument({
 
   /** The page as it stands, for the preview: rows, and unsaved blocks by id. */
   function readDraft() {
-    const currentRows = page.fields?.body || [];
-    const body = [];
+    const currentRows = page.fields?.[field] || [];
+    const rows = [];
     const unsaved = {};
     readSections(editor.state.doc).forEach((section, i) => {
       const { id, type, fields } = pendingChange(section);
       const blockId = id ?? section.key ?? `new-text-${i}`;
       if (fields) unsaved[blockId] = { type, fields };
-      body.push(rowFor(blockId, currentRows));
+      rows.push(rowFor(blockId, currentRows));
     });
-    return { body, drafts: unsaved };
+    return { [field]: rows, drafts: unsaved };
   }
 
   async function runSave() {
@@ -209,7 +211,7 @@ export function usePageDocument({
 
     const failures = {};
     const rows = [];
-    const currentRows = pageRef.current.fields?.body || [];
+    const currentRows = pageRef.current.fields?.[field] || [];
 
     for (const section of readSections(editor.state.doc)) {
       const { key } = section;
@@ -251,7 +253,7 @@ export function usePageDocument({
     if (complete && JSON.stringify(rows) !== JSON.stringify(currentRows)) {
       const { data } = await api(`/editor/entries/page/${page.id}`, {
         method: 'PUT',
-        body: { fields: { ...pageRef.current.fields, body: rows } },
+        body: { fields: { ...pageRef.current.fields, [field]: rows } },
       });
       onPageSaved(data);
     }

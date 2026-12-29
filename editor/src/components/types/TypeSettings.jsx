@@ -12,7 +12,7 @@ import { titleOptions, titlePathOf } from '@/utils/typeDraft';
  *
  * @param {Object}   draft
  * @param {Function} update   - From useTypeEditor
- * @param {{ type: string, label: string, locked?: boolean }[]} usage - Places
+ * @param {{ place: string, label: string, locked?: boolean }[]} usage - Places
  *   a block could be allowed; empty for pages and layouts
  * @param {boolean}  disabled
  * @param {Object}   errors
@@ -71,19 +71,19 @@ export default function TypeSettings({ draft, update, usage, disabled, errors })
       {usage.length > 0 && (
         <Field schema={{ label: 'Used in', description: 'Where editors can add this block.' }}>
           <div className="flex flex-col gap-2.5 pt-1">
-            {usage.map(({ type, label, locked }) => (
+            {usage.map(({ place, label, locked }) => (
               <BooleanField
-                key={type}
-                name={`used-in-${type}`}
+                key={place}
+                name={`used-in-${place}`}
                 schema={{
                   label,
                   description: locked ? 'Always on: text on a page is stored as this type.' : undefined,
                 }}
-                value={draft.usedIn.includes(type)}
+                value={draft.usedIn.includes(place)}
                 disabled={locked}
                 onChange={(on) =>
                   update({
-                    usedIn: on ? [...draft.usedIn, type] : draft.usedIn.filter((t) => t !== type),
+                    usedIn: on ? [...draft.usedIn, place] : draft.usedIn.filter((p) => p !== place),
                   })
                 }
               />

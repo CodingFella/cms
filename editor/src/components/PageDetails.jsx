@@ -17,6 +17,7 @@ import { getDisplayTitle } from '@/utils/displayTitle';
  * @param {Object}   byId           - Content types keyed by id
  * @param {number}   pagesBelow     - See PageUrl
  * @param {Function} [onSlugChange] - See PageUrl
+ * @param {ReactNode} [children] - Shown at the end of the line
  * @param {Function} onLayoutChange - (layoutId) => void; '' is the default layout
  */
 export default function PageDetails({
@@ -25,6 +26,7 @@ export default function PageDetails({
   pagesBelow,
   onSlugChange,
   onLayoutChange,
+  children,
 }) {
   const { beforeSlot, afterSlot, layout, loading, error } = useLayout(page, byId);
 
@@ -38,7 +40,7 @@ export default function PageDetails({
   ].filter((block) => block.entry);
 
   return (
-    <div className="mt-1.5 flex items-center gap-4.5">
+    <div className="mt-1.5 flex flex-wrap items-center gap-x-4.5 gap-y-1.5">
       <PageUrl page={page} pagesBelow={pagesBelow} onSlugChange={onSlugChange} />
 
       <Popover
@@ -107,6 +109,7 @@ export default function PageDetails({
           </>
         )}
       </Popover>
+      {children}
     </div>
   );
 }

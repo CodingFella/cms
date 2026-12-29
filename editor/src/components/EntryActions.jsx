@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Button from '@/components/Button';
 import StatusBadge from '@/components/StatusBadge';
 import { MoreIcon } from '@/components/icons';
+import { getDisplayStatus } from '@/utils/status';
 import { formatTimeAgo } from '@/utils/time';
 
 /**
@@ -18,6 +19,7 @@ import { formatTimeAgo } from '@/utils/time';
  *   With `onTogglePreview`, only used where the side-by-side one doesn't fit
  * @param {boolean}  [previewOpen]
  * @param {Function} [onTogglePreview] - Open or close the side-by-side preview
+ * @param {string}   [note]       - Shown while something waits for approval
  * @param {boolean}  dirty        - There are unsaved changes
  * @param {boolean}  saving
  * @param {Function} [onSave]     - Omit when nothing here is saved as a whole
@@ -34,6 +36,7 @@ export default function EntryActions({
   previewUrl,
   previewOpen,
   onTogglePreview,
+  note,
   dirty,
   saving,
   onSave,
@@ -65,6 +68,9 @@ export default function EntryActions({
           <span className="text-ink-muted">Last saved:</span>{' '}
           <span className="font-semibold">{formatTimeAgo(lastSavedAt, now)}</span>
         </p>
+      )}
+      {note && getDisplayStatus(entry).letter !== 'P' && (
+        <p className="min-w-0 truncate text-ink-muted">{note}</p>
       )}
 
       <div className="ml-auto flex min-w-0 items-center gap-2.5">

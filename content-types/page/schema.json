@@ -31,7 +31,18 @@
       "type": "composition",
       "label": "Page body",
       "textType": "rich-text-section",
-      "allowedTypes": ["hero", "intro", "rich-text-section", "image", "cards", "buttons", "cta-band", "accordion", "container", "sidebar", "side-card"]
+      "allowedTypes": ["hero", "intro", "rich-text-section", "image", "cards", "buttons", "cta-band", "accordion", "container"]
+    },
+    "hasSidebar": {
+      "type": "boolean",
+      "label": "Sidebar",
+      "description": "Off hides the sidebar and keeps its content."
+    },
+    "sidebar": {
+      "type": "composition",
+      "label": "Page sidebar",
+      "textType": "rich-text-section",
+      "allowedTypes": ["sidebar", "side-card", "rich-text-section", "image", "buttons", "accordion"]
     }
   }
 }

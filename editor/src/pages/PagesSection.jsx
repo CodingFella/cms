@@ -3,11 +3,13 @@
 import { useOutletContext } from 'react-router-dom';
 import CompositionEditor from '@/pages/CompositionEditor';
 
-export default function PagesSection() {
+/** @param {'body'|'sidebar'} [part] - What to edit of the open page */
+export default function PagesSection({ part = 'body' }) {
   const { pageMap, refreshPages, preview } = useOutletContext();
   return (
     <CompositionEditor
       kind="page"
+      part={part}
       pageMap={pageMap}
       onChanged={refreshPages}
       preview={preview}

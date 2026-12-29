@@ -8,8 +8,8 @@ import { ChevronRight } from '@/components/icons';
  * Breadcrumb - trail to the open entry. Clears the menu button, which sits in
  * the gutter while the navigation is closed.
  *
- * @param {{ label: string, to?: string }[]} items - Root first; the last is
- *   the open entry and isn't a link
+ * @param {{ label: string, to?: string, onClick?: Function }[]} items - Root
+ *   first; the last is the open entry and isn't a link
  */
 export default function Breadcrumb({ items }) {
   return (
@@ -27,7 +27,7 @@ export default function Breadcrumb({ items }) {
                 {item.label}
               </span>
             ) : (
-              <Link to={item.to} className="hover:underline">
+              <Link to={item.to} onClick={item.onClick} className="hover:underline">
                 {item.label}
               </Link>
             )}

@@ -28,29 +28,30 @@ function renderBreadcrumbs(page, above) {
 }
 
 /**
- * Render a page's body. A type's `placement` in its schema says where its
- * blocks go:
- *   "banner" - full width at the top, if it is the first thing on the page
- *   "side"   - in a column beside the rest. Pages without one show the one of
- *              the nearest page above them, so a section shares its sidebar.
- * A page with a side column is part of a section, so it also gets breadcrumbs.
+ * Render a page's body, with its sidebar in a column beside it.
+ *
+ * Pages without a sidebar of their own (`hasSidebar`) show the one of the
+ * nearest page above them, so a section shares its sidebar. One that is on but
+ * empty gives a page no side column. A page with a side column is part of a
+ * section, so it also gets breadcrumbs.
+ *
+ * Blocks whose type has `placement: "banner"` stay full width at the top, if
+ * they are the first thing on the page.
  */
 function renderBody(page, context) {
-  const placementOf = (row) => {
+  const isBanner = (row) => {
     const { blockId } = row.row[0] || {};
     const block = context.drafts?.get(blockId) ?? (blockId && getEntry(blockId));
-    return block ? getTypeById(block.content_type_id)?.schema.placement : undefined;
+    return !!block && getTypeById(block.content_type_id)?.schema.placement === 'banner';
   };
-  const rowsOf = (entry) => entry.fields.body || [];
-  const isSide = (row) => placementOf(row) === 'side';
 
+  const content = page.fields.body || [];
   const above = pagesAbove(page, context.mode);
-  const owner = [page, ...above].find((entry) => rowsOf(entry).some(isSide));
-  const side = owner ? renderCompositionGrid(rowsOf(owner).filter(isSide), context) : '';
-  const content = rowsOf(page).filter((row) => !isSide(row));
-  if (!side) return renderCompositionGrid(content, context);
+  const owner = [page, ...above].find((entry) => entry.fields.hasSidebar);
+  const side = renderCompositionGrid(owner?.fields.sidebar || [], context);
+  if (!side.trim()) return renderCompositionGrid(content, context);
 
-  const first = content.findIndex((row) => placementOf(row) !== 'banner');
+  const first = content.findIndex((row) => !isBanner(row));
   const banners = first === -1 ? content.length : first;
   return [
     renderCompositionGrid(content.slice(0, banners), context),

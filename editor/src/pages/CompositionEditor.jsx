@@ -1,6 +1,7 @@
 // editor/src/pages/CompositionEditor.jsx
 
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useApi } from '@/hooks/useApi';
@@ -13,6 +14,7 @@ import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
 import { getDisplayStatus } from '@/utils/status';
 import EntryHeader from '@/components/EntryHeader';
 import PageDetails from '@/components/PageDetails';
+import PageSidebar, { SidebarHeader } from '@/components/PageSidebar';
 import CompositionCanvas from '@/components/CompositionCanvas';
 import LayoutCanvas from '@/components/LayoutCanvas';
 import EntryActions from '@/components/EntryActions';
@@ -50,16 +52,20 @@ const EDITOR_CONFIG = {
  * domain-specific middle to CompositionCanvas (page) or LayoutCanvas (layout).
  *
  * Props: kind ('page' | 'layout'), onChanged (refresh the owning list).
- * Page-only: pageMap (the tree, for the breadcrumb and URL), preview (from usePreviewPanel; omit
+ * Page-only: part ('body' | 'sidebar'; a page's sidebar has its own screen, but
+ * is saved and approved as part of the page), pageMap (the tree, for the breadcrumb and URL), preview (from usePreviewPanel; omit
  * for no side-by-side preview).
  */
 export default function CompositionEditor({
   kind,
+  part = 'body',
   onChanged,
   pageMap = {},
   preview,
 }) {
   const cfg = EDITOR_CONFIG[kind];
+  const isSidebar = kind === 'page' && part === 'sidebar';
+  const compositionField = isSidebar ? 'sidebar' : cfg.compositionField;
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -70,7 +76,7 @@ export default function CompositionEditor({
     blocks,
     updateBlock,
     loading: blocksLoading,
-  } = useCompositionBlocks(entry?.fields?.[cfg.compositionField]);
+  } = useCompositionBlocks(entry?.fields?.[compositionField]);
   const { approve, approving, error: approveError } = useApprove(entry, (updated) => {
     setEntry(updated);
     onChanged?.();
@@ -81,7 +87,13 @@ export default function CompositionEditor({
   function handleBlockSaved(blockId, updated) {
     updateBlock(blockId, updated);
     setEntry((prev) =>
-      prev?.id === entry.id ? { ...prev, unpublished_changes: true } : prev,
+      prev?.id === entry.id
+        ? {
+            ...prev,
+            unpublished_changes: true,
+            ...(isSidebar && { unpublished_sidebar: true }),
+          }
+        : prev,
     );
   }
 
@@ -145,19 +157,40 @@ export default function CompositionEditor({
     ? () => deleteEntry(entry?.fields?.[cfg.titleField] || cfg.placeholder)
     : undefined;
 
-  // Save a partial set of fields merged onto the rest.
+  // Save a partial set of fields merged onto the rest. True if that worked.
   async function handleSaveFields(partial) {
     try {
       const data = await api(`/editor/entries/${cfg.type}/${id}`, {
         method: 'PUT',
         body: { fields: { ...entry.fields, ...partial } },
       });
-      setEntry(data.data);
+      // Rendered at once, so a save of the document right after this one is
+      // merged into these fields and not the ones before.
+      flushSync(() => setEntry(data.data));
       onChanged?.();
+      return true;
     } catch (err) {
-      console.error('Save fields failed:', err);
+      setSaveError(err.message);
+      return false;
     }
   }
+
+  // Between a page and its sidebar, unsaved work is saved instead of asking.
+  async function saveAndGo(to) {
+    if (dirty) {
+      if (!(await handleSave())) return;
+      allowLeave();
+    }
+    navigate(to);
+  }
+  const saveFirst = (to) => (event) => {
+    if (!dirty || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    saveAndGo(to);
+  };
+
+  // Off only hides the sidebar: its blocks stay on the page.
+  const toggleSidebar = (on) => handleSaveFields({ hasSidebar: on });
 
   // Throws if the server refuses the slug; the URL form shows why.
   async function handleSaveSlug(slug) {
@@ -207,14 +240,19 @@ export default function CompositionEditor({
   const title = entry.fields?.[cfg.titleField] || cfg.placeholder;
   // Ancestors come from the tree; the open entry's own title from the entry,
   // which is fresher right after a rename.
+  const above = getPagePath(entry.parent_id, pageMap);
   const crumbs = [
     cfg.rootCrumb,
-    ...getPagePath(entry.parent_id, pageMap).map((page) => ({
+    ...above.map((page) => ({
       label: page.fields?.title || 'Untitled',
       to: `/pages/${page.id}`,
     })),
-    { label: title },
+    ...(isSidebar
+      ? [{ label: title, to: `/pages/${id}`, onClick: saveFirst(`/pages/${id}`) }, { label: 'Sidebar' }]
+      : [{ label: title }]),
   ];
+  const canEdit = user?.role !== 'viewer';
+  const sidebarOff = isSidebar && !entry.fields?.hasSidebar;
   const previewOpen = !!preview?.open;
 
   return (
@@ -225,45 +263,67 @@ export default function CompositionEditor({
       }`}
     >
       <Breadcrumb items={crumbs} />
-      <EntryHeader
-        entry={entry}
-        titleField={cfg.titleField}
-        placeholder={cfg.placeholder}
-        onSaveFields={handleSaveFields}
-      >
-        {kind === 'page' && (
-          <PageDetails
-            page={entry}
-            byId={byId}
-            pagesBelow={countBelow(pageMap[id])}
-            onSlugChange={user?.role !== 'viewer' ? handleSaveSlug : undefined}
-            onLayoutChange={(layoutId) => handleSaveFields({ layout: layoutId })}
-          />
-        )}
-      </EntryHeader>
+      {isSidebar ? (
+        <SidebarHeader
+          page={entry}
+          pagesBelow={countBelow(pageMap[id])}
+          onToggle={canEdit ? toggleSidebar : undefined}
+          onBack={saveFirst(`/pages/${id}`)}
+        />
+      ) : (
+        <EntryHeader
+          entry={entry}
+          titleField={cfg.titleField}
+          placeholder={cfg.placeholder}
+          onSaveFields={handleSaveFields}
+        >
+          {kind === 'page' && (
+            <PageDetails
+              page={entry}
+              byId={byId}
+              pagesBelow={countBelow(pageMap[id])}
+              onSlugChange={canEdit ? handleSaveSlug : undefined}
+              onLayoutChange={(layoutId) => handleSaveFields({ layout: layoutId })}
+            >
+              <PageSidebar
+                page={entry}
+                source={above.findLast((page) => page.fields?.hasSidebar)}
+                onToggle={canEdit ? toggleSidebar : undefined}
+                onOpen={saveFirst(`/pages/${id}/sidebar`)}
+              />
+            </PageDetails>
+          )}
+        </EntryHeader>
+      )}
       <EntryActions
         entry={entry}
         lastSavedAt={lastSavedAt}
         previewUrl={kind === 'page' ? `/preview/page/${id}` : undefined}
         previewOpen={previewOpen}
         onTogglePreview={preview?.toggle}
+        note={isSidebar ? 'Goes live when the page is approved' : undefined}
         dirty={dirty}
         saving={saving}
-        onSave={kind === 'page' && user?.role !== 'viewer' ? handleSave : undefined}
+        onSave={kind === 'page' && canEdit ? handleSave : undefined}
         saveError={saveError}
         canApprove={dirty || getDisplayStatus(entry).letter !== 'P'}
-        onApprove={isApprover ? handleApprove : undefined}
+        // Both act on the whole page, so they are on its main screen only.
+        onApprove={isApprover && !isSidebar ? handleApprove : undefined}
         approving={approving}
         approveError={approveError}
-        onDelete={onDelete}
+        onDelete={isSidebar ? undefined : onDelete}
       />
 
       {/* Must not shrink, or the sticky preview runs out of room to stick in. */}
       <div className="flex flex-[1_0_auto] items-start">
         {kind === 'page' ? (
-          <div className="min-w-0 flex-1 self-stretch">
+          <div
+            inert={sidebarOff}
+            className={`min-w-0 flex-1 self-stretch ${sidebarOff ? 'opacity-50' : ''}`}
+          >
             <CompositionCanvas
               page={entry}
+              field={compositionField}
               blocks={blocks}
               blocksLoading={blocksLoading}
               documentRef={documentRef}
