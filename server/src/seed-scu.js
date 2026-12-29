@@ -9,8 +9,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { initDatabase, run, transaction } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
-import { createMedia, listMedia, updateMediaAlt } from './models/media.js';
 import { createEntry, updateEntry, approveEntry } from './models/entries.js';
+import { photoId } from './scu/photos.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
@@ -132,22 +132,21 @@ const PAGES = [
     body:
       '<p>We are committed to leaving the world a better place. We pursue new technology, encourage creativity, engage with our communities, and share an entrepreneurial mindset. Our goal is to help shape the next generation of leaders and global thinkers.</p>' +
       '<p>Santa Clara’s undergraduate, graduate programs and online programs span areas ranging from psychology to sustainable-energy engineering and from theatre arts to business analytics.</p>',
+    menu: [
+      link('At a Glance', `${LIVE}/aboutscu/at-a-glance/`),
+      link('Our Campus', `${LIVE}/aboutscu/our-campus/`),
+      link('Jesuit Catholic Tradition', `${LIVE}/aboutscu/jesuit-catholic-tradition/`),
+      link('Community Outreach', `${LIVE}/aboutscu/outreach/`),
+      link('Inclusive Excellence', `${LIVE}/inclusive-excellence-division/`),
+      link('Leadership', `${LIVE}/aboutscu/leadership/`),
+      link('Mission, Vision, Values', `${LIVE}/aboutscu/mission-vision-values/`),
+      link('History', `${LIVE}/aboutscu/history/`),
+      link('Disclosures', `${LIVE}/aboutscu/disclosures/`),
+    ],
     sidebar: [
-      ['sidebar', {
-        title: 'About',
-        titleUrl: '/about',
+      ['related-links', {
+        title: 'Related Links',
         links: [
-          link('At a Glance', `${LIVE}/aboutscu/at-a-glance/`),
-          link('Our Campus', `${LIVE}/aboutscu/our-campus/`),
-          link('Jesuit Catholic Tradition', `${LIVE}/aboutscu/jesuit-catholic-tradition/`),
-          link('Community Outreach', `${LIVE}/aboutscu/outreach/`),
-          link('Inclusive Excellence', `${LIVE}/inclusive-excellence-division/`),
-          link('Leadership', `${LIVE}/aboutscu/leadership/`),
-          link('Mission, Vision, Values', `${LIVE}/aboutscu/mission-vision-values/`),
-          link('History', `${LIVE}/aboutscu/history/`),
-          link('Disclosures', `${LIVE}/aboutscu/disclosures/`),
-        ],
-        relatedLinks: [
           link('Strategic Plan', `${LIVE}/strategicplan/`),
           link('Majors & Minors', `${LIVE}/academics/undergraduate-programs/`),
           link('Graduate Degrees', `${LIVE}/academics/graduate-programs/`),
@@ -410,28 +409,6 @@ function createLayout() {
   return layout;
 }
 
-/**
- * The library's copy of a photo on the live site, fetched the first time. The
- * photos aren't in git, because this repo is public. Without a connection the
- * page is made without its photo.
- * @returns {Promise<string|undefined>} The image's ID
- */
-async function photoId({ url, alt }) {
-  const filename = path.basename(url);
-  const known = listMedia({ search: filename }).items.find((m) => m.filename === filename);
-  if (known) return known.id;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const media = await createMedia({ bytes: Buffer.from(await res.arrayBuffer()), filename });
-    updateMediaAlt(media.id, alt);
-    return media.id;
-  } catch (err) {
-    console.warn(`Skipped the photo ${url}: ${err.message}`);
-    return undefined;
-  }
-}
-
 /** Swaps the photos of a page and its cards for images in the library. */
 async function withImages({ photo, blocks, ...page }) {
   const result = photo ? { ...page, photo, image: await photoId(photo) } : page;
@@ -473,14 +450,18 @@ function createPage(layout, content) {
       row(createEntry({ contentType, fields: blockFields, parentId: page.id })),
     );
 
-  const { sidebar } = content;
+  const { sidebar, menu } = content;
   updateEntry(page.id, {
     fields: {
       ...fields,
       body: rowsOf(blocksOf(content)),
       ...(sidebar && { hasSidebar: true, sidebar: rowsOf(sidebar) }),
+      ...(menu && { sectionMenu: true }),
     },
   });
+  for (const item of menu || []) {
+    approveEntry(createEntry({ contentType: 'link', fields: { ...item, parent: page.id } }).id);
+  }
   approveEntry(page.id);
   return page;
 }

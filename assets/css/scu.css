@@ -527,7 +527,9 @@ main .hero:not(:has(.hero-banner)) {
 }
 
 main .hero > h1 {
+  font-family: var(--scu-serif);
   font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 400;
   line-height: 1.2;
   color: var(--scu-heading);
 }
@@ -579,13 +581,18 @@ main .intro {
   line-height: 24px;
 }
 
+/* A headline without a photo is closer. */
+.grid:has(.hero):not(:has(.hero-banner)) + .breadcrumbs {
+  margin-top: 16px;
+}
+
 .breadcrumbs a,
-:is(.sidebar, .side-card) a {
+:is(.section-menu, .related-links, .side-card) a {
   text-decoration: none;
 }
 
 .breadcrumbs a:hover,
-:is(.sidebar, .side-card) a:hover {
+:is(.section-menu, .related-links, .side-card) a:hover {
   text-decoration: underline;
 }
 
@@ -618,7 +625,7 @@ main .intro {
   border-top: 1px solid rgb(0 0 0 / 0.1);
 }
 
-.page-content > .grid:has(.buttons) + .grid {
+.page-content > .grid:has(.buttons, .cta-band) + .grid {
   margin-top: 32px;
 }
 
@@ -653,6 +660,15 @@ main .intro {
 
 .card-body p {
   margin-top: 8px;
+}
+
+.card-body li p {
+  margin-top: 4px;
+}
+
+.card-body > h3:not(:first-child) {
+  margin-top: 24px;
+  font-size: 20px;
 }
 
 .buttons {
@@ -909,8 +925,7 @@ details[open] > .accordion-heading::after {
 }
 
 /* Side cards, and text beside them */
-.side-card :is(h2, h3),
-.page-side .rich-text-section h2 {
+.side-card :is(h2, h3) {
   font-family: var(--scu-serif);
   font-size: 24px;
   line-height: 1.35;
@@ -937,7 +952,7 @@ details[open] > .accordion-heading::after {
   border-color: rgb(0 0 0 / 0.1);
 }
 
-.sidebar-title {
+.section-menu-title {
   margin-bottom: 16px;
   padding: 16px 0;
   border-bottom: 1px solid var(--slate-light);
@@ -945,7 +960,7 @@ details[open] > .accordion-heading::after {
   line-height: 24px;
 }
 
-.sidebar-links a {
+.section-menu li a {
   display: block;
   padding: 4px 0;
   font-size: 14px;
@@ -953,13 +968,43 @@ details[open] > .accordion-heading::after {
   color: var(--black);
 }
 
-.sidebar-related {
-  margin-top: 24px;
+.section-menu li a[aria-current="page"] {
+  color: var(--scu-link);
+}
+
+.section-menu ul ul {
+  border-color: var(--slate-light);
+}
+
+/* A heading for the video below it */
+.page-side .rich-text-section h2 {
+  font-family: var(--scu-serif);
+  font-size: 32px;
+  line-height: 1.3;
+  color: var(--scu-heading);
+}
+
+.page-side .grid:has(.rich-text-section) + .grid:has(.video) {
+  margin-top: 18px;
+}
+
+.page-side .grid:has(.related-links) + .grid:has(.video) {
+  margin-top: 36px;
+}
+
+.video figcaption {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.related-links {
   font-size: 16px;
   line-height: 20px;
 }
 
-.sidebar-related h2 {
+.related-links h2 {
   margin-bottom: 12px;
   font-family: var(--scu-serif);
   font-size: 16px;
@@ -968,13 +1013,13 @@ details[open] > .accordion-heading::after {
   color: var(--scu-heading);
 }
 
-.sidebar-related ul {
+.related-links ul {
   padding-left: 20px;
   list-style: disc;
   color: var(--bronco-red);
 }
 
-.sidebar-related li {
+.related-links li {
   margin-bottom: 12px;
 }
 
