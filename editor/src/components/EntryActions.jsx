@@ -55,21 +55,25 @@ export default function EntryActions({
 
   return (
     <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-5 border-b border-line bg-white px-(--gutter) whitespace-nowrap">
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         <span className="text-ink-muted">Status:</span>
         <StatusBadge status={status} />
       </div>
-      {dirty && <p className="text-ink-muted">Unsaved changes</p>}
+      {dirty && <p className="shrink-0 text-ink-muted">Unsaved changes</p>}
       {!dirty && lastSavedAt && (
-        <p>
+        <p className="shrink-0">
           <span className="text-ink-muted">Last saved:</span>{' '}
           <span className="font-semibold">{formatTimeAgo(lastSavedAt, now)}</span>
         </p>
       )}
 
-      <div className="ml-auto flex items-center gap-2.5">
+      <div className="ml-auto flex min-w-0 items-center gap-2.5">
         {(saveError || approveError) && (
-          <p role="alert" className="text-danger-ink">
+          <p
+            role="alert"
+            title={saveError || approveError}
+            className="min-w-0 truncate text-danger-ink"
+          >
             {saveError || approveError}
           </p>
         )}
@@ -106,7 +110,7 @@ export default function EntryActions({
         )}
         {onDelete && (
           <div
-            className="relative"
+            className="relative shrink-0"
             onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
           >
             <button

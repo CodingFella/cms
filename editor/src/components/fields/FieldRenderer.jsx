@@ -19,8 +19,9 @@ import { ArrayField } from './ArrayField';
  * @param {*}        value     - Current value
  * @param {Function} onChange  - (newValue) => void
  * @param {string}   error     - Validation error message
+ * @param {Object}   [itemErrors] - For a list: see ArrayField
  */
-export function FieldRenderer({ name, schema, value, onChange, error }) {
+export function FieldRenderer({ name, schema, value, onChange, error, itemErrors }) {
   const commonProps = { name, schema, value, onChange, error };
 
   switch (schema.type) {
@@ -49,7 +50,7 @@ export function FieldRenderer({ name, schema, value, onChange, error }) {
       return <DateField {...commonProps} />;
 
     case 'list':
-      return <ArrayField {...commonProps} />;
+      return <ArrayField {...commonProps} itemErrors={itemErrors} />;
 
     case 'reference':
       return <ReferenceField {...commonProps} />;

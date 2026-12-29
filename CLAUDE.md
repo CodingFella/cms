@@ -71,6 +71,11 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   and adding one `case`.
 - **Pages and blocks share `EntryCard`** for editing. Don't fork it.
   On layouts it holds its own draft and Save button; in the page document the parent holds the draft (`fields` + `onFieldsChange`).
+- **Only blocks get a frame; list items are rows** (`ArrayField`), split by lines, one open at a time.
+  Don't put a `BlockCard` inside a `BlockCard`: a box in a box is what this replaced.
+  `BlockCard` sets `--card-inset` so the lines can reach its edges.
+- **A block's derived title shows only while it is collapsed.**
+  Expanded, the header is the type name, because the title's field is in view.
 - **Editor UI colors are neutral tokens** in `editor/src/theme.css` (`ink`, `line`, `panel`, `warning`, `danger`), modelled on Payload CMS.
   Brand colors stay out of the chrome, except `sky` for drag and selection.
   Build controls from `Field`, `inputClass`/`controlClass` (`fields/styles.js`), `SelectInput`, `Button` and `AddButton`.
@@ -193,8 +198,8 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **Validation recurses into `list` items and `object` sub-fields.** `list`
   enforces `minItems`/`maxItems` and validates each item against `of`; nested
   errors are keyed by dotted path (`items.1.heading`), matching the path syntax
-  `display.title` uses. Field controls key off flat names, so nested errors have
-  no control to attach to yet.
+  `display.title` uses. `EntryCard` passes them to `ArrayField` as `itemErrors`,
+  which shows each on its control, or on the item's row while it is closed.
 - **`createEntry` validates by default; pass `validate: false` for editor drafts.**
   Empty blocks are created unvalidated and filled in later; validation gates at
   submit/approve.

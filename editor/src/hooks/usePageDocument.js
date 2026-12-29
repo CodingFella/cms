@@ -1,15 +1,15 @@
 // editor/src/hooks/usePageDocument.js
 
 import { useEffect, useRef, useState } from 'react';
-import { ReactNodeViewRenderer, useEditor, useEditorState } from '@tiptap/react';
+import { ReactNodeViewRenderer, useEditor } from '@tiptap/react';
 import { useApi } from '@/hooks/useApi';
 import { useSlashMenu } from '@/hooks/useSlashMenu';
 import { buildExtensions } from '@/components/fields/richTextExtensions';
 import EmbeddedBlock from '@/components/document/EmbeddedBlock';
+import { dropShiftedErrors } from '@/utils/fieldErrors';
 import {
   assignSectionKeys,
   documentExtensions,
-  embedKeys,
   insertEmbed,
   newKey,
   readSections,
@@ -144,11 +144,6 @@ export function usePageDocument({
     onBlur: () => updateSlash(null),
   });
 
-  const order = useEditorState({
-    editor,
-    selector: ({ editor }) => (editor ? embedKeys(editor.state.doc) : []),
-  });
-
   function getEmbed(key, type) {
     const entry = entries[ids[key] ?? key];
     const contentType = entry ? byId[entry.content_type_id] : byName[type];
@@ -162,6 +157,8 @@ export function usePageDocument({
   }
 
   function changeEmbed(key, fields) {
+    const before = getEmbed(key).fields;
+    setErrors((prev) => ({ ...prev, [key]: dropShiftedErrors(prev[key], before, fields) }));
     setDrafts((prev) => ({ ...prev, [key]: fields }));
     touch();
   }
@@ -297,7 +294,6 @@ export function usePageDocument({
       changeEmbed,
       collapsed,
       setCollapsed: (key, value) => setCollapsedKeys((prev) => ({ ...prev, [key]: value })),
-      order,
       editable,
     },
   };

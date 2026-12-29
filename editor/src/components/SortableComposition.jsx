@@ -18,7 +18,7 @@ export const SLOT_ID = '__slot__';
 function DragGhost({ item, byId }) {
   if (item.kind === 'slot') {
     return (
-      <div className="flex items-center gap-3 rounded border border-dashed border-line-strong bg-white px-4 py-2.5 font-medium shadow-lg">
+      <div className="flex items-center gap-3 rounded-md border border-dashed border-line-strong bg-white px-4 py-2.5 font-medium shadow-lg">
         <DragHandle className="w-2 h-3 text-ink-muted" />
         <span>Page content appears here</span>
       </div>
@@ -26,7 +26,7 @@ function DragGhost({ item, byId }) {
   }
   const schema = byId[item.block.entry?.content_type_id]?.schema;
   return (
-    <div className="flex h-10 items-center gap-3 rounded border border-line-strong bg-white px-4 shadow-lg">
+    <div className="flex h-10 items-center gap-3 rounded-md border border-line-control bg-white px-4 shadow-lg">
       <DragHandle className="w-2 h-3 text-ink-muted" />
       <span className="font-semibold">
         {schema?.label || 'Block'}
@@ -47,7 +47,7 @@ function SortableSlot({ index, dragActive, dropEdge }) {
   return (
     <div
       ref={ref}
-      className={`relative flex items-center gap-3 rounded border border-dashed px-4 py-5 transition-opacity duration-200 ${
+      className={`relative flex items-center gap-3 rounded-md border border-dashed px-4 py-5 transition-opacity duration-200 ${
         isDragging
           ? 'border-sky/60 bg-sky/5 opacity-60'
           : 'border-line-strong text-ink-muted'
@@ -70,7 +70,7 @@ function SortableSlot({ index, dragActive, dropEdge }) {
 }
 
 // One sortable block: wires the dnd-kit/react/sortable hook into EntryCard's drag handle.
-function SortableBlock({ block, index, number, byId, dragActive, dropEdge, onBlockSaved, onRemoveBlock }) {
+function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved, onRemoveBlock }) {
   const { ref, handleRef, isDragging } = useSortable({
     id: block.id,
     index,
@@ -83,7 +83,7 @@ function SortableBlock({ block, index, number, byId, dragActive, dropEdge, onBlo
     return (
       <div
         ref={ref}
-        className="rounded border border-dashed border-danger/50 bg-danger/5 px-4 py-2.5 text-danger-ink"
+        className="rounded-md border border-dashed border-danger/50 bg-danger/5 px-4 py-2.5 text-danger-ink"
       >
         This block could not be loaded ({block.id}).
       </div>
@@ -97,7 +97,6 @@ function SortableBlock({ block, index, number, byId, dragActive, dropEdge, onBlo
       entry={block.entry}
       schema={blockSchema}
       name={blockSchema?.label || 'Block'}
-      number={number}
       saveType="block"
       defaultExpanded
       onSaved={(blockId, updated) => onBlockSaved?.(blockId, updated)}
@@ -189,7 +188,6 @@ export default function SortableComposition({
               key={item.id}
               block={item.block}
               index={idx}
-              number={items.slice(0, idx + 1).filter((it) => it.kind === 'block').length}
               byId={byId}
               dragActive={!!activeItem}
               dropEdge={dropEdge(idx)}

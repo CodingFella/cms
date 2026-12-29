@@ -6,14 +6,7 @@ import Button from '@/components/Button';
 import BlockCard from '@/components/blocks/BlockCard';
 import { FieldRenderer } from '@/components/fields/FieldRenderer';
 import { getDisplayTitle } from '@/utils/displayTitle';
-
-/** A field's message, or the first one inside it ("items.1.heading"). */
-function fieldError(errors, name) {
-  const key = Object.keys(errors).find((k) => k === name || k.startsWith(`${name}.`));
-  if (!key || key === name) return errors[name];
-  const [index, ...path] = key.slice(name.length + 1).split('.');
-  return `Item ${Number(index) + 1}, ${path.join(' ')}: ${errors[key]}`;
-}
+import { fieldError, nestedErrors } from '@/utils/fieldErrors';
 
 /**
  * EntryCard — renders any entry's fields (page or block) as an editable card
@@ -27,7 +20,6 @@ function fieldError(errors, name) {
  * @param {boolean}  defaultExpanded
  * @param {boolean}  [expanded]     - With `onExpandedChange`: see BlockCard
  * @param {Function} [onExpandedChange]
- * @param {number}   [number]       - 1-based position in the composition
  * @param {boolean}  isPartOfLayout - Marks the card as coming from the layout
  * @param {Object}   [fields]       - Unsaved field values, when the parent holds
  *   them. With `onFieldsChange`, the card has no Save button of its own.
@@ -41,7 +33,6 @@ export default function EntryCard({
   entry,
   schema,
   name,
-  number,
   saveType,
   excludeFields = [],
   defaultExpanded = false,
@@ -110,7 +101,6 @@ export default function EntryCard({
       entry={entry}
       name={name}
       title={title}
-      number={number}
       defaultExpanded={defaultExpanded}
       expanded={expanded}
       onExpandedChange={onExpandedChange}
@@ -128,6 +118,7 @@ export default function EntryCard({
               value={fields[fieldName] ?? ''}
               onChange={(val) => handleChange(fieldName, val)}
               error={fieldError(errors, fieldName)}
+              itemErrors={nestedErrors(errors, fieldName)}
             />
           ))
         ) : (

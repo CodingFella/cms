@@ -108,6 +108,21 @@ describe('EntryCard renders every seeded block type', () => {
     expect(screen.getByText('Hero Banner')).toBeDefined();
   });
 
+  it('hides the derived label while expanded, where its field is in view', () => {
+    render(
+      <EntryCard
+        entry={entry(SEEDED.hero)}
+        schema={schemaFor('hero')}
+        name="Hero Banner"
+        saveType="block"
+        defaultExpanded
+      />,
+    );
+    expect(screen.getByText('Hero Banner')).toBeDefined();
+    expect(screen.queryByText('Welcome to My CMS')).toBeNull();
+    expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined();
+  });
+
   // Layout blocks are visually indistinguishable from the page's own blocks
   // without this: they get a dashed border and a "Layout" note.
   it('marks a layout block with a dashed border and a Layout note', () => {

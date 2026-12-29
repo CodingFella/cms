@@ -152,18 +152,18 @@ describe('opening a page in the editor', () => {
     const { container } = renderHome();
 
     await waitFor(() =>
-      expect(screen.getByText('Welcome to My CMS')).toBeDefined(),
+      expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined(),
     );
 
     // Every block resolved and is labelled by its own content.
-    expect(screen.getByText('Want to know who builds this?')).toBeDefined();
+    expect(screen.getByDisplayValue('Want to know who builds this?')).toBeDefined();
     expect(container.textContent).toContain('This site is powered by a homegrown CMS');
   });
 
   it('fetches each composition block exactly once', async () => {
     renderHome();
     await waitFor(() =>
-      expect(screen.getByText('Welcome to My CMS')).toBeDefined(),
+      expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined(),
     );
 
     const blockCalls = api.mock.calls
@@ -177,7 +177,7 @@ describe('opening a page in the editor', () => {
 describe('editing the page document', () => {
   async function openHome() {
     renderHome();
-    await waitFor(() => expect(screen.getByText('Welcome to My CMS')).toBeDefined());
+    await waitFor(() => expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined());
     return document.querySelector('.page-document').editor;
   }
   const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -270,7 +270,7 @@ describe('the side-by-side preview', () => {
 
   async function openHome() {
     renderHome();
-    await waitFor(() => expect(screen.getByText('Welcome to My CMS')).toBeDefined());
+    await waitFor(() => expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined());
     return document.querySelector('.page-document').editor;
   }
 

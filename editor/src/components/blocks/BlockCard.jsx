@@ -9,15 +9,15 @@ import StatusBadge from '@/components/StatusBadge';
  * BlockCard — a collapsible card representing a block, container, or the page itself.
  *
  * @param {Object}   entry            - The entry (for status badge + name)
- * @param {string}   name             - Content-type label (e.g. "Hero"). Shown as
- *   a small tag before the title when there is one; used as the plain heading
- *   otherwise (array-field items, and entries with no content to label yet).
+ * @param {string}   name             - Content-type label (e.g. "Hero"). A quiet
+ *   caption before the title while collapsed, and the heading while expanded or
+ *   when there is no title.
  * @param {string}   [title]          - Derived, read-only header label (see
  *   utils/displayTitle). Blocks have no separate title field to edit - the
- *   source field is edited in the card body and this follows it.
- * @param {number}   [number]         - 1-based position, shown as "01"
+ *   source field is edited in the card body and this follows it. Hidden while
+ *   expanded, where that field is in view.
  * @param {boolean}  isPartOfLayout   - Block inherited from the page's layout:
- *   dashed border, no header fill, and a "Layout" note. It reads as belonging
+ *   dashed border and a "Layout" note. It reads as belonging
  *   to another object, which matches the fact that it can't be dragged or
  *   deleted from here (no drag/onDelete is passed for these).
  * @param {boolean}  defaultExpanded  - Start expanded
@@ -37,7 +37,6 @@ export default function BlockCard({
   entry,
   name,
   title,
-  number,
   defaultExpanded = false,
   expanded: controlledExpanded,
   onExpandedChange,
@@ -57,17 +56,18 @@ export default function BlockCard({
   // headers (the dragged "original spot" collapses too), then restore the
   // user's expanded state when the drag ends.
   const showContent = hasContent && expanded && !rearranging;
+  const showTitle = !!title && !showContent;
 
   const borderClass = isDragging
     ? 'border-dashed border-sky/60'
     : isPartOfLayout
       ? 'border-dashed border-line-strong'
-      : 'border-line-strong';
+      : 'border-line-control';
 
   return (
     <div
       ref={drag?.setNodeRef}
-      className={`relative w-full rounded border transition-[opacity,box-shadow] duration-200 ${borderClass} ${
+      className={`relative w-full rounded-md border transition-[opacity,box-shadow] duration-200 ${borderClass} ${
         isDragging
           ? 'opacity-60 bg-sky/5'
           : rearranging
@@ -78,13 +78,9 @@ export default function BlockCard({
       {/* Where the dragged block will land (see SortableComposition). */}
       <DropLine edge={drag?.dropEdge} />
 
-      <div
-        className={`flex min-h-10 items-center gap-3 px-4 ${
-          showContent ? 'rounded-t-[3px]' : 'rounded-[3px]'
-        } ${isPartOfLayout || isDragging ? '' : 'bg-panel'}`}
-      >
+      <div className="flex min-h-10 items-center gap-3 px-4">
         {/* Drag handle only when draggable; otherwise a spacer keeps the
-            titles aligned (layout blocks + array items pass no drag). */}
+            titles aligned (layout blocks pass no drag). */}
         {drag?.native ? (
           // Not a button: Tiptap ignores drags that start on form controls.
           <span
@@ -107,24 +103,9 @@ export default function BlockCard({
           isPartOfLayout && <span className="w-2 shrink-0" aria-hidden="true" />
         )}
 
-        {number !== undefined && (
-          <span className="shrink-0 tabular-nums text-ink-muted">
-            {String(number).padStart(2, '0')}
-          </span>
-        )}
-
-        {/* Content-type tag - only when the heading is the derived label, so
-            the name isn't printed twice. */}
-        {title && name && (
-          <span className="shrink-0 rounded-control bg-white px-2 py-0.5 text-xs">
-            {name}
-          </span>
-        )}
-
-        {/* Heading: the derived label when the entry has content to label by,
-            otherwise the content-type name ("Rich Text Section") as the
-            empty state. */}
-        <span className="min-w-0 flex-1 truncate font-semibold">{title || name}</span>
+        {/* Only beside a title, so the name isn't printed twice. */}
+        {showTitle && name && <span className="shrink-0 text-xs text-ink-muted">{name}</span>}
+        <span className="min-w-0 flex-1 truncate font-semibold">{showTitle ? title : name}</span>
 
         {isDragging && (
           <span className="shrink-0 rounded-control bg-sky/10 px-1.5 py-0.5 text-xs font-medium text-sky">
@@ -178,7 +159,8 @@ export default function BlockCard({
           }`}
         >
           <div className="overflow-hidden">
-            <div className="p-5">{children}</div>
+            {/* --card-inset lets a list's lines reach the card's edges. */}
+            <div className="px-(--card-inset) pb-5 pt-2 [--card-inset:1.25rem]">{children}</div>
           </div>
         </div>
       )}
