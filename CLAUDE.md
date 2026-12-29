@@ -61,6 +61,7 @@ First-run / after a reset:
 node server/src/seed.js               # resets DB, seeds sample content
 node server/src/seed-scu.js           # or: the Santa Clara site; replaces all content, keeps users
 node server/src/import-scu.js /academics/   # then: the pages below one of its sections
+T4_TOKEN=... node server/src/import-t4.js --section 13104 --url /academics/stories/ --dry-run
 node server/src/cli/create-admin.js   # creates the first admin (prompts)
 ```
 
@@ -274,11 +275,20 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **The imported text isn't in git**, because this repo is public.
   `scu/convert.js` turns the live site's HTML into blocks, so add a pattern there when a section uses another one.
 
+- **`import-t4.js` copies stories and profiles from T4's API**, as stories and people.
+  Start with `--dry-run`, which saves nothing and shows how T4 stores the first item.
+- **It must never write to T4**, so `import/t4Client.js` can only send GET.
+- **`scu/t4Map.js` is all that knows Santa Clara's fields and types.**
+  Another system needs only its own reader that makes an `ImportRecord` (`import/records.js`).
+- **The `imports` table remembers what came from where.**
+  Importing again updates what has changed, and leaves alone what was edited or deleted here unless given `--replace`.
+- **Two profiles with the same phonebook ID become one person**, with both departments.
+- **Photos of people are remembered by their full address**, never found by file name: many are called `headshot.jpg`.
+
 ## Status model
 
 **Approving and publishing are one step.**
-The editor always says "Publish"; 
-the code, the route and the stored fields say `approve`, `approved_revision_id` and `status: 'approved'`.
+The editor always says "Publish"; the code, the route and the stored fields say `approve`, `approved_revision_id` and `status: 'approved'`.
 Don't add a separate "approved" state between pending and live.
 
 **A page or layout is published as a whole, so only those two have a status.**
