@@ -40,12 +40,14 @@ const isHidden = (node) =>
  * @param {string} url  - Its address
  * @param {(url: string) => string} linkTo - The address to use here for a link
  *   on the live site
+ * @param {{ asRecord?: boolean }} [options] - Leaves the photo, author and date of
+ *   a story out of the blocks, for a story that has fields for them
  * @returns {{ title: string, banner: Object|null, blocks: [string, Object][],
- *   nav: Object }} The title, the photo behind it as { photo, caption? }, the
+ *   nav: Object, story: Object|null }} The title, the photo behind it as { photo, caption? }, the
  *   blocks as [type, fields] with each image as `photo: { url, alt }`, and what
- *   is in the column beside them
+ *   is in the column beside them. `story`: { photo?, caption?, author, date }
  */
-export function convertPage(html, url, linkTo) {
+export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
   const doc = parseDocument(html);
   const main = first(doc, (n) => isTag(n, 'main'));
   const href = (value) => {
@@ -376,7 +378,9 @@ export function convertPage(html, url, linkTo) {
 
   const storyBody = first(main, (n) => attr(n, 'id') === 'storyBody');
   const storyTitle = storyBody && first(main, (n) => hasClass(n, 'media-heading'));
-  let title = textOf(first(doc, (n) => isTag(n, 'h1')));
+  const headline = first(doc, (n) => isTag(n, 'h1'));
+  let title = headline ? textOf(headline) : '';
+  let story = null;
 
   if (storyTitle) {
     title = textOf(storyTitle);
@@ -398,14 +402,18 @@ export function convertPage(html, url, linkTo) {
     const line = (name) => first(main, (n) => hasClass(n, name) && !!textOf(n));
     const author = line('story-author');
     const date = line('story-date');
-    if (author) addText(`<p>${escape(textOf(author))}</p>`);
+    if (asRecord) {
+      const image = last()?.[0] === 'image' ? blocks.pop()[1] : {};
+      story = { ...image, author: author ? textOf(author) : '', date: date ? textOf(date) : '' };
+    }
+    if (author && !asRecord) addText(`<p>${escape(textOf(author))}</p>`);
     getChildren(storyBody).length && walk(storyBody);
-    if (date) addText(`<p>${escape(textOf(date))}</p>`);
+    if (date && !asRecord) addText(`<p>${escape(textOf(date))}</p>`);
   } else {
     getChildren(main).forEach(walk);
   }
 
-  return { title, banner: readBanner(), blocks, nav: readNav(doc, url, href) };
+  return { title, banner: readBanner(), blocks, nav: readNav(doc, url, href), story };
 }
 
 /**

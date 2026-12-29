@@ -13,7 +13,6 @@
 
 import path from 'path';
 import { fileURLToPath } from 'url';
-import slugify from 'slugify';
 import { initDatabase, all, transaction } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
 import {
@@ -26,57 +25,12 @@ import {
 } from './models/entries.js';
 import { childrenOf, reorderTree } from './models/tree.js';
 import { convertPage } from './scu/convert.js';
-import { photoId } from './scu/photos.js';
+import { importPhoto, LIVE, linkerTo, localPath, normalize, withImages } from './scu/site.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
 
-const LIVE = 'https://www.scu.edu';
 const MAX_RELATED_LINKS = 20;
-
-// Links that are broken on the live site, and where they were meant to go
-const LINK_FIXES = {
-  '/academics/undergraduate-programs/learn-from-experience/San%20Jose%20Mayor%20Sam%20Liccido%20thanks%20SCU%20business%20undergraduates%20for%20their%20work.':
-    '/academics/stories/boosting-small-businesses.html',
-};
-
-// Pages at the top whose path here isn't that of the live site
-const RENAMED = { '/aboutscu/': '/about', '/globalengagement/': '/global' };
-
-// Alt texts that say nothing about the photo on the live site, are a credit, or
-// are missing because the photo is a background there
-const ALT_FIXES = {
-  'lg-1609-academics.jpg': 'A student wearing earphones taking notes next to a laptop',
-  'lg-1512-npi.jpg': 'San Jose Mayor Sam Liccardo talking to two students in front of balloons',
-  '42271822770_927eb47fe0_o.jpg': 'Illustration of a brain made of glowing circuits around a computer chip',
-  'toby_mcchesneyDONJ9096-web-200x200.jpg': 'Toby McChesney',
-  'JL15__3755_BioLab_0028-760x258.jpg': 'A student working with cells in a tissue culture lab',
-};
-
-/** The library's copy of a photo, with what is wrong on the live site corrected. */
-const importPhoto = ({ url, alt }) =>
-  photoId({
-    // A folder that was renamed, though stories still use its old name
-    url: url.replace('/news-amp-events/', '/news--events/'),
-    alt: ALT_FIXES[path.basename(url)] || alt,
-  });
-
-/** A link on the live site as an absolute URL that is the same for each spelling. */
-function normalize(href) {
-  const url = new URL(href);
-  if (!/^(www\.)?scu\.edu$/.test(url.hostname)) return url.href;
-  let { pathname } = url;
-  pathname = LINK_FIXES[pathname] || pathname;
-  if (!/[^/]\.\w+$|\/$/.test(pathname)) pathname += '/';
-  return LIVE + pathname + url.search + url.hash;
-}
-
-/** Where a page of the live site is here: /a/story.html -> /a/story */
-function localPath(url) {
-  const { pathname } = new URL(url);
-  const slugs = pathname.replace(/\.html$/, '').split('/').filter(Boolean);
-  return `/${slugs.map((slug) => slugify(slug, { lower: true, strict: true })).join('/')}`;
-}
 
 /** @returns {Promise<string|null>} null for a file or a page that isn't there */
 async function fetchPage(url) {
@@ -152,22 +106,6 @@ async function withTitles(side) {
     } else blocks.push([type, fields]);
   }
   return blocks;
-}
-
-/** Swaps the photos of a block and its items for images in the library. */
-async function withImages([type, { photo, items, ...fields }]) {
-  if (items) {
-    fields.items = [];
-    for (const { photo: file, ...item } of items) {
-      const image = file && (await importPhoto(file));
-      fields.items.push({ ...item, ...(image && { image }) });
-    }
-  }
-  if (photo) {
-    fields.image = await importPhoto(photo);
-    if (!fields.image) return null;
-  }
-  return [type, fields];
 }
 
 /** The hero of a page; without its photo if that can't be fetched. */
@@ -273,14 +211,7 @@ async function importSection(section, { depth, replace }) {
 
   const found = await crawl(root, depth);
   const local = new Set([...found.keys()].map(localPath));
-  const linkTo = (href) => {
-    if (!/^https?:/.test(href)) return href; // mailto: and tel:
-    const url = normalize(href);
-    if (!url.startsWith(`${LIVE}/`)) return url;
-    const { pathname, hash } = new URL(url);
-    const at = RENAMED[pathname] || localPath(url);
-    return at !== '/' && (local.has(at) || getDraftByPath(at)) ? at + hash : url;
-  };
+  const linkTo = linkerTo(local);
 
   // The menu items below each page, and the blocks beside it. A page gets a
   // sidebar of its own only if it differs from that of the page above.
@@ -344,6 +275,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('Import failed:', err.message, err.errors || '');
+  console.error('Import failed:', err.message, err.fieldErrors || '');
   process.exit(1);
 });
