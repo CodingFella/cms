@@ -3,6 +3,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useApi } from '@/hooks/useApi';
 
+/** Flatten composition rows into ordered cells. */
+function cellsOf(rows) {
+  return (rows || []).flatMap((row) =>
+    (row.row || []).map(({ blockId, span }) => ({ blockId, span })),
+  );
+}
+
 /** Copy `cache` with the [id, entry] pairs in `resolved` applied. */
 function merge(cache, resolved) {
   const next = new Map(cache);
@@ -29,7 +36,7 @@ function merge(cache, resolved) {
  * @param {Array} rows - Composition rows. Pass entry.fields.body or
  *                       entry.fields.composition. A stable reference is assumed
  *                       (comes from a useState-held entry), so the effect doesn't loop.
- * @returns {{ blocks, updateBlock, refreshBlocks, loading, error }}
+ * @returns {{ blocks, updateBlock, loading, error }}
  *          blocks: [{ id, span, entry }]
  */
 export function useCompositionBlocks(rows) {
@@ -41,15 +48,7 @@ export function useCompositionBlocks(rows) {
   const [failed, setFailed] = useState(() => new Set());
 
   // Flatten the rows into ordered cells.
-  const cells = useMemo(() => {
-    const out = [];
-    for (const row of rows || []) {
-      for (const cell of row.row || []) {
-        out.push({ blockId: cell.blockId, span: cell.span });
-      }
-    }
-    return out;
-  }, [rows]);
+  const cells = useMemo(() => cellsOf(rows), [rows]);
 
   // Ids still to fetch. A pure reorder leaves this empty, so no fetch and no
   // `loading` flip. Deriving `loading` from it (rather than setting it in the
@@ -105,20 +104,5 @@ export function useCompositionBlocks(rows) {
     setCache((prev) => new Map(prev).set(id, entry));
   }, []);
 
-  // Refetch the blocks currently in the composition, in place — used after a
-  // page/layout-wide approve, which changes child statuses server-side. Doesn't
-  // flip `loading` (the ids stay cached), so the list stays mounted and card UI
-  // state survives.
-  const refreshBlocks = useCallback(async () => {
-    if (cells.length === 0) return;
-    const resolved = await Promise.all(
-      cells.map(async ({ blockId }) => {
-        const data = await api(`/editor/entries/block/${blockId}`);
-        return [blockId, data.data];
-      }),
-    );
-    setCache((prev) => merge(prev, resolved));
-  }, [api, cells]);
-
-  return { blocks, updateBlock, refreshBlocks, loading, error };
+  return { blocks, updateBlock, loading, error };
 }

@@ -1,72 +1,63 @@
 // editor/src/components/blocks/BlockCard.jsx
 
 import { useState } from 'react';
-import {
-  DragHandle,
-  ChevronRight,
-  ChevronDown,
-  TrashIcon,
-  MoreIcon,
-} from '@/components/icons';
-import StatusBadge from '@/components/StatusBadge';
+import { DragHandle, ChevronRight, ChevronDown, TrashIcon } from '@/components/icons';
+import DropLine from '@/components/DropLine';
 
 /**
  * BlockCard — a collapsible card representing a block, container, or the page itself.
  *
- * @param {Object}   entry            - The entry (for status badge + name)
- * @param {string}   name             - Content-type label (e.g. "Hero"). Shown as
- *   a small tag beside the title when there is one; used as the plain heading
- *   otherwise (array-field items, and entries with no content to label yet).
+ * @param {string}   name             - Content-type label (e.g. "Hero"). A quiet
+ *   caption before the title while collapsed, and the heading while expanded or
+ *   when there is no title.
  * @param {string}   [title]          - Derived, read-only header label (see
- *   utils/displayTitle). Blocks have no separate title field to edit — the
- *   source field is edited in the card body and this follows it.
- * @param {boolean}  isContainer      - Renders dashed border + grid icon
- * @param {boolean}  isPartOfLayout   - Block inherited from the page's layout:
- *   gets a slate spine down the left edge and a "Layout" chip. It reads as
- *   belonging to another object, which matches the fact that it can't be
- *   dragged or deleted from here (no drag/onDelete is passed for these).
+ *   utils/displayTitle). Blocks have no separate title field to edit - the
+ *   source field is edited in the card body and this follows it. Hidden while
+ *   expanded, where that field is in view.
  * @param {boolean}  defaultExpanded  - Start expanded
+ * @param {boolean}  [expanded]       - Set together with `onExpandedChange` when
+ *   the parent holds this state
+ * @param {Function} [onExpandedChange] - (expanded) => void
  * @param {ReactNode} children        - Field controls / nested blocks
  * @param {Function} onDelete         - Delete handler (omit to hide trash icon)
  * @param {Object}   [drag]           - Opt-in drag-to-reorder (dnd-kit useSortable
- *   output): { setNodeRef, setActivatorNodeRef, style, attributes, listeners,
- *   isDragging, dragActive }. The handle is the drag activator. `isDragging` is
+ *   output): { setNodeRef, setActivatorNodeRef,
+ *   isDragging, dragActive, dropEdge }. The handle is the drag activator. `isDragging` is
  *   this card; `dragActive` is true while ANY card in the list is being dragged
  *   (drives "rearrange mode": collapse expanded content so blocks shrink).
+ *   { native: true } instead leaves dragging to the page document (Tiptap).
  */
 export default function BlockCard({
-  entry,
   name,
   title,
-  isContainer = false,
   defaultExpanded = false,
-  isPartOfLayout = false,
+  expanded: controlledExpanded,
+  onExpandedChange,
   children,
   onDelete,
   drag,
 }) {
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [ownExpanded, setOwnExpanded] = useState(defaultExpanded);
+  const expanded = controlledExpanded ?? ownExpanded;
+  const setExpanded = onExpandedChange ?? setOwnExpanded;
   const hasContent = !!children;
 
   const isDragging = !!drag?.isDragging; // this card is the "original spot" being dragged
   const rearranging = !!drag?.dragActive; // some card in the list is being dragged
-  const dropEdge = drag?.dropEdge; // 'top' | 'bottom' | null — where the drop line goes
   // Collapse expanded content while rearranging so tall blocks shrink to their
   // headers (the dragged "original spot" collapses too), then restore the
   // user's expanded state when the drag ends.
   const showContent = hasContent && expanded && !rearranging;
+  const showTitle = !!title && !showContent;
 
   const borderClass = isDragging
-    ? 'border-2 border-dashed border-sky/60'
-    : isContainer
-      ? 'border border-dashed border-gray-500'
-      : 'border border-gray-300';
+    ? 'border-dashed border-sky/60'
+    : 'border-line-control';
 
   return (
     <div
       ref={drag?.setNodeRef}
-      style={drag?.style}
-      className={`relative rounded w-full transition-[opacity,box-shadow] duration-200 ${borderClass} ${
+      className={`relative w-full rounded-md border transition-[opacity,box-shadow] duration-200 ${borderClass} ${
         isDragging
           ? 'opacity-60 bg-sky/5'
           : rearranging
@@ -74,115 +65,64 @@ export default function BlockCard({
             : ''
       }`}
     >
-      {/* Layout spine: a block that comes from the page's layout gets a colored
-          rail down its left edge, so it reads as belonging to another object
-          rather than to this page. Radius is 3px — the card's 4px minus its
-          1px border — so it follows the rounded corner cleanly. The card can't
-          use overflow-hidden here; that would clip the drop line above. */}
-      {isPartOfLayout && (
-        <div
-          className="pointer-events-none absolute inset-y-0 left-0 w-1 rounded-l-[3px] bg-slate"
-          aria-hidden="true"
-        />
-      )}
+      {/* Where the dragged block will land (see SortableComposition). */}
+      <DropLine edge={drag?.dropEdge} />
 
-      {/* Drop line: marks where the dragged block will land (see LayoutCanvas). */}
-      {dropEdge && (
-        <div
-          className={`pointer-events-none absolute left-0 right-0 flex items-center ${
-            dropEdge === 'bottom' ? '-bottom-2' : '-top-2'
-          }`}
-        >
-          <div className="h-2 w-2 -ml-0.5 rounded-full bg-sky" />
-          <div className="h-0.5 flex-1 rounded-full bg-sky" />
-        </div>
-      )}
-
-      {/* Header row — extra left padding on layout blocks so the spine doesn't
-          crowd the drag-handle spacer. Full class strings, never built. */}
-      <div
-        className={
-          isPartOfLayout
-            ? 'flex items-center gap-4 pl-5 pr-4 py-2 text-gray-600'
-            : 'flex items-center gap-4 px-4 py-2 text-gray-600'
-        }
-      >
-        {/* Left group: drag + chevron + name + status */}
-        <div className="flex items-center gap-3 flex-1 min-w-0 py-0.75 h-8">
-          {/* Drag handle only when draggable; otherwise a spacer keeps the
-              chevron/title aligned (layout blocks + array items pass no drag). */}
-          {drag ? (
-            <button
-              type="button"
-              className={`shrink-0 touch-none ${isDragging ? 'cursor-grabbing text-sky' : 'cursor-grab'}`}
-              ref={drag?.setActivatorNodeRef}
-              {...drag?.attributes}
-              {...drag?.listeners}
-            >
-              <DragHandle className="w-2 h-3" />
-            </button>
-          ) : (
-            <span className="w-2 shrink-0" aria-hidden="true" />
-          )}
-
-          {/* Chevron is the only collapse toggle. */}
+      <div className="flex min-h-10 items-center gap-3 px-4">
+        {drag?.native ? (
+          // Not a button: Tiptap ignores drags that start on form controls.
+          <span
+            data-drag-handle
+            title="Drag to move"
+            className="-m-2 shrink-0 cursor-grab p-2 text-ink-muted hover:text-ink"
+          >
+            <DragHandle className="h-3 w-2" />
+          </span>
+        ) : drag ? (
           <button
             type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-expanded={expanded}
-            aria-controls={`block-content-${entry?.id}`}
-            aria-label={expanded ? 'Collapse' : 'Expand'}
-            className="shrink-0 w-3 cursor-pointer"
+            aria-label="Drag to reorder"
+            className={`-m-2 shrink-0 touch-none p-2 ${isDragging ? 'cursor-grabbing! text-sky' : 'cursor-grab! text-ink-muted hover:text-ink'}`}
+            ref={drag?.setActivatorNodeRef}
           >
-            {expanded ? (
-              <ChevronDown className="w-3 h-2 mx-auto" />
-            ) : (
-              <ChevronRight className="w-2 h-3 mx-auto" />
-            )}
+            <DragHandle className="h-3 w-2" />
           </button>
+        ) : null}
 
-          {/* Heading: the derived label when the entry has content to label by,
-              otherwise the content-type name ("Rich Text Section") as the
-              empty state. */}
-          <span className="min-w-0 flex-1 truncate text-xl font-medium leading-[1.1] text-black">
-            {title || name}
+        {/* Only beside a title, so the name isn't printed twice. */}
+        {showTitle && name && <span className="shrink-0 text-xs text-ink-muted">{name}</span>}
+        <span className="min-w-0 flex-1 truncate font-semibold">{showTitle ? title : name}</span>
+
+        {isDragging && (
+          <span className="shrink-0 rounded-control bg-sky/10 px-1.5 py-0.5 text-xs font-medium text-sky">
+            original spot
           </span>
+        )}
 
-          {/* Content-type tag — only when the heading is the derived label, so
-              the name isn't printed twice. */}
-          {title && name && (
-            <span className="shrink-0 rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
-              {name}
-            </span>
-          )}
-          {isPartOfLayout && (
-            <span
-              className="shrink-0 rounded-[3px] bg-slate px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
-              title="This block comes from the page's layout — edit it in the layout editor"
-            >
-              Layout
-            </span>
-          )}
-          {entry && <StatusBadge entry={entry} />}
-          {isDragging && (
-            <span className="shrink-0 rounded bg-sky/10 px-1.5 py-0.5 text-xs font-medium text-sky">
-              original spot
-            </span>
-          )}
-        </div>
-
-        {/* Right group: action icons */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="-mr-2 flex shrink-0 items-center text-ink-muted">
           {onDelete && (
             <button
+              type="button"
               onClick={onDelete}
-              className="group w-8 h-8 rounded-full cursor-pointer hover:bg-brand-red/10"
+              aria-label="Delete"
+              className="flex size-7 items-center justify-center rounded-control hover:bg-danger/10 hover:text-danger-ink"
             >
-              <TrashIcon className="w-4 h-4 mx-auto my-auto group-hover:text-brand-red" />
+              <TrashIcon className="h-4 w-3.5" />
             </button>
           )}
-          <button className="group w-8 h-8 rounded-full cursor-pointer hover:bg-gray-200">
-            <MoreIcon className="w-4 h-1 mx-auto my-auto group-hover:text-gray-900" />
+          {/* The chevron is the only collapse toggle. */}
+          <button
+            type="button"
+            onClick={() => setExpanded(!expanded)}
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Collapse' : 'Expand'}
+            className="flex size-7 items-center justify-center rounded-control hover:text-ink"
+          >
+            {expanded ? (
+              <ChevronDown className="h-2 w-3" />
+            ) : (
+              <ChevronRight className="h-3 w-2" />
+            )}
           </button>
         </div>
       </div>
@@ -196,7 +136,8 @@ export default function BlockCard({
           }`}
         >
           <div className="overflow-hidden">
-            <div className="flex flex-col items-start px-10 pt-4 pb-8">{children}</div>
+            {/* --card-inset lets a list's lines reach the card's edges. */}
+            <div className="px-(--card-inset) pb-5 pt-2 [--card-inset:1.25rem]">{children}</div>
           </div>
         </div>
       )}

@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useApi } from '@/hooks/useApi';
+import { Field } from './Field';
+import { SelectInput } from './SelectInput';
 
 /**
  * ReferenceField — a dropdown for selecting another entry by ID.
@@ -15,7 +17,7 @@ import { useApi } from '@/hooks/useApi';
  */
 export function ReferenceField({ name, schema, value = '', onChange, error }) {
   const api = useApi();
-  const { label, description, required, to, placeholder } = schema;
+  const { to, placeholder } = schema;
   const fieldId = `field-${name}`;
 
   const [options, setOptions] = useState([]);
@@ -51,21 +53,13 @@ export function ReferenceField({ name, schema, value = '', onChange, error }) {
   }
 
   return (
-    <div className="flex flex-col gap-1 w-full">
-      <label htmlFor={fieldId} className="text-sm font-medium leading-[1.4]">
-        {label || name}
-        {required && <span className="text-brand-red"> *</span>}
-      </label>
-
-      {description && <p className="text-xs text-gray-500">{description}</p>}
-
-      <select
+    <Field schema={schema} name={name} htmlFor={fieldId} error={error}>
+      <SelectInput
         id={fieldId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={loading}
-        className={`w-full px-2 h-8 border rounded bg-white text-sm focus:outline-none focus:ring-1 focus:ring-gray-400
-          ${error ? 'border-brand-red' : 'border-gray-500'}`}
+        error={error}
       >
         <option value="">
           {loading ? 'Loading...' : placeholder || `Select ${to}...`}
@@ -75,9 +69,7 @@ export function ReferenceField({ name, schema, value = '', onChange, error }) {
             {optionLabel(entry)}
           </option>
         ))}
-      </select>
-
-      {error && <p className="text-xs text-brand-red">{error}</p>}
-    </div>
+      </SelectInput>
+    </Field>
   );
 }

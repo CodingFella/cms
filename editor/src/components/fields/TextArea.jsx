@@ -1,39 +1,24 @@
 // editor/src/components/fields/TextArea.jsx
 
+import { Field } from './Field';
+import { controlClass } from './styles';
+
 /**
- * TextArea — multi-line text input for longText and richText (V1 uses a
- * plain textarea for richText; a full editor comes in Phase 5).
+ * TextArea - multi-line plain text input for longText fields.
  */
 export function TextArea({ name, schema, value = '', onChange, error }) {
-  const { label, description, required, maxLength } = schema;
   const fieldId = `field-${name}`;
 
   return (
-    <div className="flex flex-col gap-1 w-full">
-      <label htmlFor={fieldId} className="text-sm font-medium leading-[1.4]">
-        {label || name}
-        {required && <span className="text-brand-red"> *</span>}
-      </label>
-
-      {description && <p className="text-xs text-gray-500">{description}</p>}
-
+    <Field schema={schema} name={name} htmlFor={fieldId} length={value.length} error={error}>
       <textarea
         id={fieldId}
         value={value}
-        maxLength={maxLength}
+        maxLength={schema.maxLength}
         rows={4}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full px-2 py-1 border rounded bg-white text-sm resize-y focus:outline-none focus:ring-1 focus:ring-gray-400
-          ${error ? 'border-brand-red' : 'border-gray-500'}`}
+        className={`${controlClass(error)} resize-y px-3.75 py-2 outline-none`}
       />
-
-      {maxLength && (
-        <p className="text-xs text-gray-400 text-right">
-          {value.length} / {maxLength}
-        </p>
-      )}
-
-      {error && <p className="text-xs text-brand-red">{error}</p>}
-    </div>
+    </Field>
   );
 }

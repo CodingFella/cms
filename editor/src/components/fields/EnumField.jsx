@@ -1,40 +1,34 @@
 // editor/src/components/fields/EnumField.jsx
 
+import { Field } from './Field';
+import { SelectInput } from './SelectInput';
+
 /**
- * EnumField — dropdown for a fixed set of options.
+ * EnumField - dropdown for a fixed set of values.
  *
- * Schema shape: { options: ['a', 'b'], labels: { a: 'Label A', b: 'Label B' } }
- * `labels` is optional; falls back to the raw option value.
+ * Schema shape: { values: ['a', 'b'], labels: { a: 'Label A', b: 'Label B' } }
+ * `values` is the key the server validates against. `labels` is optional;
+ * falls back to the raw value.
  */
 export function EnumField({ name, schema, value = '', onChange, error }) {
-  const { label, description, required, options = [], labels = {} } = schema;
+  const { values = [], labels = {} } = schema;
   const fieldId = `field-${name}`;
 
   return (
-    <div className="flex flex-col gap-1 w-full">
-      <label htmlFor={fieldId} className="text-sm font-medium leading-[1.4]">
-        {label || name}
-        {required && <span className="text-brand-red"> *</span>}
-      </label>
-
-      {description && <p className="text-xs text-gray-500">{description}</p>}
-
-      <select
+    <Field schema={schema} name={name} htmlFor={fieldId} error={error}>
+      <SelectInput
         id={fieldId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full px-2 h-8 border rounded bg-white text-sm focus:outline-none focus:ring-1 focus:ring-gray-400
-          ${error ? 'border-brand-red' : 'border-gray-500'}`}
+        error={error}
       >
         <option value="">Select...</option>
-        {options.map((opt) => (
-          <option key={opt} value={opt}>
-            {labels[opt] || opt}
+        {values.map((v) => (
+          <option key={v} value={v}>
+            {labels[v] || v}
           </option>
         ))}
-      </select>
-
-      {error && <p className="text-xs text-brand-red">{error}</p>}
-    </div>
+      </SelectInput>
+    </Field>
   );
 }

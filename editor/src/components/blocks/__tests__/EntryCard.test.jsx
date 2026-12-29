@@ -26,7 +26,6 @@ const entry = (fields) => ({
   content_type_id: 'ct_test',
   status: 'approved',
   approved_revision_id: 'rev_1',
-  latest_revision_id: 'rev_1',
   fields,
 });
 
@@ -108,33 +107,31 @@ describe('EntryCard renders every seeded block type', () => {
     expect(screen.getByText('Hero Banner')).toBeDefined();
   });
 
-  // Layout blocks are visually indistinguishable from the page's own blocks
-  // without this: they carry a slate spine and a "Layout" chip.
-  it('marks a layout block with a spine and a Layout chip', () => {
-    const { container } = render(
+  it('hides the derived label while expanded, where its field is in view', () => {
+    render(
       <EntryCard
         entry={entry(SEEDED.hero)}
         schema={schemaFor('hero')}
         name="Hero Banner"
         saveType="block"
-        isPartOfLayout
+        defaultExpanded
       />,
     );
-    expect(screen.getByText('Layout')).toBeDefined();
-    expect(container.querySelector('.bg-slate')).not.toBeNull();
+    expect(screen.getByText('Hero Banner')).toBeDefined();
+    expect(screen.queryByText('Welcome to My CMS')).toBeNull();
+    expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined();
   });
 
-  it('leaves a page block unmarked', () => {
+  it('shows no status, even for an unpublished edit', () => {
     const { container } = render(
       <EntryCard
-        entry={entry(SEEDED.hero)}
+        entry={{ ...entry(SEEDED.hero), status: 'pending' }}
         schema={schemaFor('hero')}
         name="Hero Banner"
         saveType="block"
       />,
     );
-    expect(screen.queryByText('Layout')).toBeNull();
-    expect(container.querySelector('.bg-slate')).toBeNull();
+    expect(container.textContent).not.toMatch(/published|modified/i);
   });
 
   it('falls back to the type name when there is nothing to label by', () => {

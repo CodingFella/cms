@@ -108,6 +108,38 @@ describe('sanitizeFields', () => {
     const fields = { title: '<script>not html field</script>' };
     expect(sanitizeFields(RICH_SCHEMA, fields).title).toBe(fields.title);
   });
+
+  // List style variants produced by the editor's toolbar picker
+  // (RichTextField): <ol type> and start survive, ul markers ride on an
+  // allowlisted class. Anything else on a list tag is stripped.
+  it('keeps ol type/start and allowlisted ul marker classes', () => {
+    const out = sanitizeFields(RICH_SCHEMA, {
+      title: 't',
+      body:
+        '<ol type="i" start="3"><li><p>one</p></li></ol>' +
+        '<ul class="list-square"><li><p>two</p></li></ul>' +
+        '<ul class="list-disc"><li><p>three</p></li></ul>',
+    });
+    expect(out.body).toBe(
+      '<ol type="i" start="3"><li><p>one</p></li></ol>' +
+        '<ul class="list-square"><li><p>two</p></li></ul>' +
+        '<ul class="list-disc"><li><p>three</p></li></ul>',
+    );
+  });
+
+  it('strips invalid ol types and unknown ul classes', () => {
+    const out = sanitizeFields(RICH_SCHEMA, {
+      title: 't',
+      body:
+        '<ol type="banana"><li><p>one</p></li></ol>' +
+        '<ul class="evil-class"><li><p>two</p></li></ul>',
+    });
+    // sanitize-html empties an out-of-enum value but leaves the bare
+    // attribute; browsers ignore <ol type> and Tiptap parses it as unset.
+    expect(out.body).toBe(
+      '<ol type><li><p>one</p></li></ol><ul><li><p>two</p></li></ul>',
+    );
+  });
 });
 
 describe('sanitization on save', () => {

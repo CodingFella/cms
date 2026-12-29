@@ -4,10 +4,9 @@ import { useState } from 'react';
 import { useApi } from '@/hooks/useApi';
 
 /**
- * Approve a page (page-wide approval — cascades to pending child blocks
- * on the server via approveEntry). Refreshes page state on success.
+ * Approve a page or layout, which publishes it whole, blocks included.
  *
- * @param {Object}   page        - The page entry
+ * @param {Object}   page        - The page or layout entry
  * @param {Function} onApproved  - (updatedPage) => void
  * @returns {{ approve, approving, error }}
  */

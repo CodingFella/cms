@@ -1,30 +1,124 @@
 // editor/src/components/Sidebar.jsx
 
-import { NavLink } from 'react-router-dom';
-import { FolderIcon, LayoutIcon } from '@/components/icons';
+import { Link, NavLink } from 'react-router-dom';
+import NavGroup from '@/components/nav/NavGroup';
+import NavItem from '@/components/nav/NavItem';
+import PageTree from '@/components/nav/PageTree';
+import { PlusCircleIcon } from '@/components/icons';
 
-export default function Sidebar({ onPagesToggle, isPagesActive }) {
+/** Blocks first, then the built-in types, each by label. */
+function sortTypes(types) {
+  const rank = (t) => (t.entryType === 'block' ? 0 : 1);
+  const label = (t) => t.schema.label || t.name;
+  return [...types].sort((a, b) => rank(a) - rank(b) || label(a).localeCompare(label(b)));
+}
+
+/**
+ * Sidebar - the editor's one navigation: the page tree, layouts, content
+ * types, docs, and log out.
+ *
+ * @param {Array}    pages          - Root pages, each with nested `children`
+ * @param {Object}   pageMap        - Pages keyed by id
+ * @param {Array}    layouts        - Layout entries
+ * @param {string}   [selectedId]   - Id of the open page or layout
+ * @param {Array}    [types]        - Content types; omit for roles that can't see them
+ * @param {string}   [selectedType] - Name of the open type, or 'new'
+ * @param {boolean}  [canCreateType]
+ * @param {Function} onCreateLayout
+ * @param {Function} onLogout
+ */
+export default function Sidebar({
+  pages,
+  pageMap,
+  layouts,
+  selectedId,
+  types,
+  selectedType,
+  canCreateType,
+  onCreateLayout,
+  onLogout,
+}) {
   return (
-    <nav className="w-16 shrink-0 border-r border-gray-300 flex flex-col items-center pt-4 gap-4">
-      <button
-        onClick={onPagesToggle}
-        title="Pages"
-        className={`w-10 h-10 flex items-center justify-center rounded cursor-pointer
-          ${isPagesActive ? 'bg-gray-200' : 'hover:bg-gray-100'}`}
-      >
-        <FolderIcon className="w-5 h-5 text-gray-700" />
-      </button>
+    <nav
+      aria-label="Main"
+      className="flex w-68.75 shrink-0 flex-col overflow-y-auto border-r border-line px-5 pb-10 pt-14"
+    >
+      <NavGroup label="Pages">
+        <PageTree pages={pages} pageMap={pageMap} selectedId={selectedId} />
+      </NavGroup>
 
-      <NavLink
-        to="/layouts"
-        title="Layouts"
-        className={({ isActive }) =>
-          `w-10 h-10 flex items-center justify-center rounded
-          ${isActive ? 'bg-gray-200' : 'hover:bg-gray-100'}`
+      <NavGroup
+        label="Layouts"
+        action={
+          <button
+            type="button"
+            onClick={onCreateLayout}
+            aria-label="New layout"
+            title="New layout"
+            className="hover:text-ink"
+          >
+            <PlusCircleIcon className="size-4" />
+          </button>
         }
       >
-        <LayoutIcon className="w-5 h-5 text-gray-700" />
-      </NavLink>
+        {layouts.map((layout) => (
+          <NavItem
+            key={layout.id}
+            to={`/layouts/${layout.id}`}
+            entry={layout}
+            label={layout.fields?.name || 'Untitled layout'}
+            selected={layout.id === selectedId}
+          >
+            {layout.fields?.isDefault && (
+              <span className="shrink-0 text-xs font-normal text-ink-muted">default</span>
+            )}
+          </NavItem>
+        ))}
+      </NavGroup>
+
+      {types && (
+        <NavGroup
+          label="Content types"
+          action={
+            canCreateType && (
+              <Link
+                to="/types/new"
+                aria-label="New content type"
+                title="New content type"
+                className="hover:text-ink"
+              >
+                <PlusCircleIcon className="size-4" />
+              </Link>
+            )
+          }
+        >
+          {selectedType === 'new' && <NavItem to="/types/new" label="New block" selected />}
+          {sortTypes(types).map((type) => (
+            <NavItem
+              key={type.name}
+              to={`/types/${type.name}`}
+              label={type.schema.label || type.name}
+              selected={type.name === selectedType}
+            >
+              {type.entryType !== 'block' && (
+                <span className="shrink-0 text-xs font-normal text-ink-muted">built in</span>
+              )}
+            </NavItem>
+          ))}
+        </NavGroup>
+      )}
+
+      <div className="mt-auto flex flex-col items-start gap-2 text-ink-muted">
+        <NavLink
+          to="/docs"
+          className="hover:text-ink hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+        >
+          Docs
+        </NavLink>
+        <button type="button" onClick={onLogout} className="hover:text-ink hover:underline">
+          Log out
+        </button>
+      </div>
     </nav>
   );
 }

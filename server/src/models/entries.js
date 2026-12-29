@@ -4,7 +4,7 @@
 import slugify from 'slugify';
 import { get, all, run, generateId, transaction } from '../db/index.js';
 import { getType, getTypeById } from '../types/registry.js';
-import { computePath } from './pages.js';
+import { computePath, publishUrl } from './pages.js';
 import { validateFields, ValidationError } from '../validation.js';
 import { sanitizeFields } from '../sanitize.js';
 
@@ -28,12 +28,18 @@ import { sanitizeFields } from '../sanitize.js';
  * @property {EntryFields} fields - Parsed field values as an object
  * @property {string|null} path - Materialized URL path (pages only)
  * @property {string|null} parent_id - Parent page in tree (pages) or owning page (blocks)
+ * @property {string|null} [live_slug] - Published pages: the approved slug,
+ *   while `slug`, `path` and `parent_id` may hold a change waiting for approval
+ * @property {string|null} [live_path]
+ * @property {string|null} [live_parent_id]
  * @property {string|null} layout_id - Layout entry ID (pages only)
  * @property {Object|null} overrides - Per-page field overrides on inherited layout blocks
  * @property {string} created_at - ISO timestamp
  * @property {string} updated_at - ISO timestamp
  * @property {string|null} approved_at - ISO timestamp of last approval
  * @property {string|null} deleted_at - ISO timestamp if soft-deleted
+ * @property {boolean} [unpublished_changes] - Pages and layouts only: approving
+ *   would change what is live, whether the edit was to the entry or its blocks
  */
 
 /**
@@ -73,6 +79,7 @@ import { sanitizeFields } from '../sanitize.js';
  * @property {string} [status] - Filter by status: 'pending' | 'approved' | 'inactive'
  * @property {boolean} [published] - Only entries with an approved revision to
  *   render. Use this, not `status`, for public-facing lists (ADR 001).
+ *   Entries come back with their approved fields, not the draft.
  * @property {number} [limit=50] - Max entries to return
  * @property {number} [offset=0] - Number of entries to skip
  */
@@ -81,23 +88,33 @@ import { sanitizeFields } from '../sanitize.js';
 // Internal Helpers
 // =============================================================================
 
+/** Pages and layouts are published as a whole; blocks only as part of one. */
+export function isPublishable(entry) {
+  return entry.entry_type === 'page' || entry.entry_type === 'layout';
+}
+
+// The unapproved blocks of a page or layout. Child pages also point at their
+// parent with parent_id, but are published on their own.
+const PENDING_BLOCKS = `SELECT id FROM entries
+  WHERE parent_id = ? AND entry_type IN ('block', 'container')
+    AND status = 'pending' AND deleted_at IS NULL`;
+
 /**
  * Parse JSON columns from a raw database row into JavaScript objects.
  * @param {EntryRow} row - Raw row from better-sqlite3
  * @returns {Entry} Entry with parsed fields and overrides
  */
 function parseEntry(row) {
-  const latest = get(
-    'SELECT id FROM revisions WHERE entry_id = ? ORDER BY created_at DESC LIMIT 1',
-    [row.id],
-  );
-
-  return {
+  const entry = {
     ...row,
     fields: JSON.parse(row.fields),
     overrides: row.overrides ? JSON.parse(row.overrides) : null,
-    latest_revision_id: latest?.id || null,
   };
+  if (isPublishable(row)) {
+    entry.unpublished_changes =
+      row.status !== 'approved' || !!get(`${PENDING_BLOCKS} LIMIT 1`, [row.id]);
+  }
+  return entry;
 }
 
 // =============================================================================
@@ -241,8 +258,8 @@ export function listEntries(
   sql += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
   params.push(limit, offset);
 
-  const rows = all(sql, params);
-  return rows.map(parseEntry);
+  const entries = all(sql, params).map(parseEntry);
+  return published ? entries.map(asLive) : entries;
 }
 
 /**
@@ -250,7 +267,9 @@ export function listEntries(
  * set, including unchanged values. Sets status back to 'pending' (ADR 001)
  * and creates a new revision.
  * @param {string} id - Entry ID to update
- * @param {UpdateEntryInput} updates - Fields (required) and optional slug
+ * @param {UpdateEntryInput} updates - Fields (required) and optional slug.
+ *   Without a slug, a page's slug follows its title only until the page is
+ *   published, and only if it wasn't set by hand.
  * @returns {Entry|null} The updated entry
  * @throws {Error} If the entry does not exist or fields is missing
  */
@@ -274,18 +293,19 @@ export const updateEntry = transaction((id, { fields, slug }) => {
 
   let updatedSlug = existing.slug;
 
-  // TODO: blocks can't update their slug, but make sure pages can
-  if (existing.entry_type !== 'block') {
+  if (isPublishable(existing)) {
+    const toSlug = (text) => slugify(text || '', { lower: true, strict: true });
+    const source = type.schema.slug?.source;
     if (slug) {
-      updatedSlug = slugify(slug, { lower: true, strict: true });
-    } else {
-      const sourceField = type?.schema.slug?.source;
-      if (sourceField && fields[sourceField]) {
-        updatedSlug = slugify(fields[sourceField], {
-          lower: true,
-          strict: true,
-        });
+      updatedSlug = toSlug(slug);
+      if (!updatedSlug) {
+        throw new ValidationError({ slug: 'Use at least one letter or number' });
       }
+    } else if (
+      existing.entry_type === 'layout' ||
+      (!existing.approved_revision_id && existing.slug === toSlug(existing.fields[source]))
+    ) {
+      updatedSlug = toSlug(fields[source]) || existing.slug;
     }
   }
 
@@ -295,9 +315,13 @@ export const updateEntry = transaction((id, { fields, slug }) => {
     parentId = fields.parent || null;
   }
 
+  // Keep the column deleteEntry checks in step with the page's layout
+  const layoutId =
+    existing.entry_type === 'page' ? fields.layout || null : existing.layout_id;
+
   run(
-    `UPDATE entries SET fields = ?, slug = ?, parent_id = ?, status = 'pending', updated_at = ? WHERE id = ?`,
-    [fieldsJson, updatedSlug, parentId, now, id],
+    `UPDATE entries SET fields = ?, slug = ?, parent_id = ?, layout_id = ?, status = 'pending', updated_at = ? WHERE id = ?`,
+    [fieldsJson, updatedSlug, parentId, layoutId, now, id],
   );
 
   // Now recompute this entry's path and cascade to descendants
@@ -362,9 +386,11 @@ export const deleteEntry = transaction((id) => {
 });
 
 /**
- * Approve an entry (set status to 'approved').
+ * Approve an entry (set status to 'approved'). A page or layout is published
+ * whole: this approves its pending blocks too, and a page's URL.
  * @param {string} entryOrId - Entry or ID to approve
  * @returns {Entry|null} The updated entry, or null if not found
+ * @throws {LiveUrlError} If the page's URL is still taken on the live site
  */
 export const approveEntry = transaction((entryOrId) => {
   const id = typeof entryOrId === 'string' ? entryOrId : entryOrId.id;
@@ -388,16 +414,10 @@ export const approveEntry = transaction((entryOrId) => {
   );
   if (result.changes === 0) return null;
 
-  // Page/layout approval cascades to their pending child blocks (both own
-  // blocks via parent_id).
   const entry = getEntry(id);
-  if (entry.entry_type === 'page' || entry.entry_type === 'layout') {
-    const pendingBlocks = all(
-      `SELECT id FROM entries
-       WHERE parent_id = ? AND status = 'pending' AND deleted_at IS NULL`,
-      [id],
-    );
-    for (const block of pendingBlocks) {
+  if (entry.entry_type === 'page') publishUrl(id);
+  if (isPublishable(entry)) {
+    for (const block of all(PENDING_BLOCKS, [id])) {
       approveEntry(block.id); // recurse — nested transactions are safe in better-sqlite3
     }
   }
@@ -429,15 +449,17 @@ export function recomputeDescendantPaths(pageId) {
  * published page offline the moment someone edits it. That's the "Modified"
  * state — live from its approved revision, with newer edits pending.
  *
+ * The returned `fields` and URL are the approved ones, never the draft.
+ *
  * @param {string} path
  * @return {Entry}
  */
 export function getEntryByPath(path) {
   const row = get(
-    "SELECT * FROM entries WHERE path = ? AND entry_type = 'page' AND approved_revision_id IS NOT NULL AND deleted_at IS NULL",
+    "SELECT * FROM entries WHERE live_path = ? AND entry_type = 'page' AND approved_revision_id IS NOT NULL AND deleted_at IS NULL",
     [path],
   );
-  return row ? getEntry(row.id) : null;
+  return row ? asLive(getEntry(row.id)) : null;
 }
 
 /**
@@ -455,4 +477,15 @@ export function getApprovedFields(entry) {
   if (!revision) return null;
 
   return JSON.parse(revision.fields);
+}
+
+/** An entry as visitors see it: approved fields and URL in place of the draft. */
+export function asLive(entry) {
+  const live = { ...entry, fields: getApprovedFields(entry) };
+  if (entry.entry_type === 'page') {
+    live.slug = entry.live_slug;
+    live.path = entry.live_path;
+    live.parent_id = entry.live_parent_id;
+  }
+  return live;
 }

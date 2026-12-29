@@ -181,20 +181,53 @@ describe('PUT /editor/entries/:type/:id', () => {
 // ===========================================================================
 
 describe('POST /editor/entries/:type/:id/approve', () => {
-  // 06-api.md: "POST .../approve — approve a pending entry. Sets status to approved."
-  it('sets status to approved', async () => {
-    const { json: created } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'Approve Test' },
+  it('publishes a page with its blocks, and never a block by itself', async () => {
+    const { json: page } = await api('POST', '/editor/entries/page', {
+      fields: { title: 'Approve Test' },
     });
-    const id = created.data.id;
+    const { json: block } = await api('POST', '/editor/entries/hero', {
+      fields: { headline: { text: 'Approve Test', level: 'h1' } },
+      parentId: page.data.id,
+    });
 
-    const { status, json } = await api(
-      'POST',
-      `/editor/entries/hero/${id}/approve`,
-    );
+    const alone = await api('POST', `/editor/entries/block/${block.data.id}/approve`);
+    expect(alone.status).toBe(400);
+
+    const { status, json } = await api('POST', `/editor/entries/page/${page.data.id}/approve`);
     expect(status).toBe(200);
     expect(json.data.status).toBe('approved');
     expect(json.data.approved_at).toBeTruthy();
+    expect(json.data.unpublished_changes).toBe(false);
+
+    const { json: after } = await api('GET', `/editor/entries/block/${block.data.id}`);
+    expect(after.data.status).toBe('approved');
+  });
+
+  it('changes a URL by itself, and 409s while the new one is still taken', async () => {
+    const add = async (title) =>
+      (await api('POST', '/editor/entries/page', { fields: { title } })).json.data;
+    const first = await add('Url Owner');
+    await api('POST', `/editor/entries/page/${first.id}/approve`);
+    const put = (slug) => api('PUT', `/editor/entries/page/${first.id}`, { slug });
+
+    expect((await put('???')).json.fields).toHaveProperty('slug');
+    const { status, json } = await put('url-owner-2');
+    expect(status).toBe(200);
+    expect(json.data).toMatchObject({
+      fields: { title: 'Url Owner' },
+      path: '/url-owner-2',
+      live_path: '/url-owner',
+    });
+
+    const second = await add('Url Owner');
+    const approval = await api('POST', `/editor/entries/page/${second.id}/approve`);
+    expect(approval.status).toBe(409);
+    expect(approval.json.error).toContain('still live at /url-owner');
+  });
+
+  it('404s for an unknown entry', async () => {
+    const { status } = await api('POST', '/editor/entries/page/nope/approve');
+    expect(status).toBe(404);
   });
 });
 
@@ -233,7 +266,9 @@ describe('GET /preview/:type/:id', () => {
     });
     const id = created.data.id;
 
-    const res = await fetch(`${baseUrl}/preview/hero/${id}`);
+    const res = await fetch(`${baseUrl}/preview/hero/${id}`, {
+      headers: { Cookie: `session=${sessionId}` },
+    });
     expect(res.status).toBe(200);
 
     const html = await res.text();
@@ -251,7 +286,9 @@ describe('GET /preview/:type/:id', () => {
     const id = created.data.id;
     // Entry is pending (not approved) — preview should still work
 
-    const res = await fetch(`${baseUrl}/preview/hero/${id}`);
+    const res = await fetch(`${baseUrl}/preview/hero/${id}`, {
+      headers: { Cookie: `session=${sessionId}` },
+    });
     expect(res.status).toBe(200);
 
     const html = await res.text();
@@ -267,6 +304,64 @@ describe('GET /preview/:type/:id', () => {
 
     expect(status).toBe(201);
     expect(json.data.status).toBe('pending');
+  });
+});
+
+describe('POST /preview/page/:id', () => {
+  let page, hero;
+  beforeAll(async () => {
+    hero = (await api('POST', '/editor/entries/hero', {
+      fields: { headline: { text: 'Saved headline', level: 'h1' } },
+    })).json.data;
+    page = (await api('POST', '/editor/entries/page', {
+      fields: { title: 'Preview me', body: [{ row: [{ blockId: hero.id, span: 12 }] }] },
+    })).json.data;
+  });
+  const preview = (body) => api('POST', `/preview/page/${page.id}`, body);
+
+  it('renders the saved draft when nothing is unsaved', async () => {
+    const { status, json } = await preview({});
+    expect(status).toBe(200);
+    expect(json.data.html).toContain('Saved headline');
+  });
+
+  it('renders unsaved edits and new blocks without storing them', async () => {
+    const { json } = await preview({
+      body: [
+        { row: [{ blockId: 'new-1', span: 12 }] },
+        { row: [{ blockId: hero.id, span: 12 }] },
+      ],
+      drafts: {
+        [hero.id]: { fields: { headline: { text: 'Unsaved headline', level: 'h1' } } },
+        'new-1': { type: 'rich-text-section', fields: { body: '<p>Brand new</p>' } },
+      },
+    });
+    expect(json.data.html).toMatch(/Brand new[\s\S]*Unsaved headline/);
+    expect(json.data.html).not.toContain('Saved headline');
+
+    const { json: stored } = await api('GET', `/editor/entries/hero/${hero.id}`);
+    expect(stored.data.fields.headline.text).toBe('Saved headline');
+    expect((await preview({})).json.data.html).not.toContain('Brand new');
+  });
+
+  it('sanitizes unsaved rich text like a save does', async () => {
+    const { json } = await preview({
+      body: [{ row: [{ blockId: 'new-1', span: 12 }] }],
+      drafts: {
+        'new-1': {
+          type: 'rich-text-section',
+          fields: { body: '<p onclick="x()">Hi</p><script>alert(1)</script>' },
+        },
+      },
+    });
+    expect(json.data.html).toContain('<p>Hi</p>');
+    expect(json.data.html).not.toMatch(/alert|onclick/);
+  });
+
+  it('rejects malformed data and unknown pages', async () => {
+    expect((await preview({ body: 'nope' })).status).toBe(400);
+    expect((await preview({ body: [{ row: [null] }] })).status).toBe(400);
+    expect((await api('POST', `/preview/page/${hero.id}`, {})).status).toBe(404);
   });
 });
 
@@ -344,14 +439,14 @@ describe('role enforcement on /editor', () => {
   });
 
   it('editor can approve', async () => {
-    const { json: created } = await api('POST', '/editor/entries/hero', {
-      fields: { headline: 'editor approves' },
+    const { json: created } = await api('POST', '/editor/entries/page', {
+      fields: { title: 'Editor approves' },
     });
     expect(
       await apiAs(
         'editor',
         'POST',
-        `/editor/entries/hero/${created.data.id}/approve`,
+        `/editor/entries/page/${created.data.id}/approve`,
       ),
     ).toBe(200);
   });

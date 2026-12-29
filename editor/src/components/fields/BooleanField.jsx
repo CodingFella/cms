@@ -1,38 +1,35 @@
 // editor/src/components/fields/BooleanField.jsx
 
 /**
- * BooleanField — toggle switch for true/false values.
+ * BooleanField - toggle switch for true/false values.
  */
-export function BooleanField({ name, schema, value = false, onChange, error }) {
+export function BooleanField({ name, schema, value = false, onChange, error, disabled }) {
   const { label, description } = schema;
   const fieldId = `field-${name}`;
 
   return (
-    <div className="flex flex-col gap-1 w-full">
-      <div className="flex items-center justify-between">
-        <label htmlFor={fieldId} className="text-sm font-medium leading-[1.4]">
-          {label || name}
-        </label>
-
-        {/* Toggle */}
+    <div className="flex w-full flex-col gap-1.25">
+      <div className="flex items-center gap-2.5">
         <button
           id={fieldId}
           type="button"
           role="switch"
           aria-checked={!!value}
+          disabled={disabled}
           onClick={() => onChange(!value)}
-          className={`relative w-10 h-6 rounded-full transition-colors cursor-pointer
-            ${value ? 'bg-palm' : 'bg-gray-300'}`}
+          className={`relative h-5 w-8.5 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50
+            ${value ? 'bg-ink' : 'bg-line-strong'}`}
         >
           <span
-            className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform
-              ${value ? 'translate-x-4' : 'translate-x-0'}`}
+            className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-white transition-transform
+              ${value ? 'translate-x-3.5' : 'translate-x-0'}`}
           />
         </button>
+        <label htmlFor={fieldId}>{label || name}</label>
       </div>
 
-      {description && <p className="text-xs text-gray-500">{description}</p>}
-      {error && <p className="text-xs text-brand-red">{error}</p>}
+      {description && <p className="text-xs text-ink-muted">{description}</p>}
+      {error && <p className="text-xs text-danger-ink">{error}</p>}
     </div>
   );
 }

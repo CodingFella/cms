@@ -18,6 +18,14 @@ const REQUIRED_FILES = [
   'AGENTS.md',
 ];
 
+// Where types were loaded from; the type writer saves back to the same place.
+let typesDir = null;
+
+/** @returns {string} absolute path of the content-types/ folder in use */
+export function getTypesDir() {
+  return typesDir;
+}
+
 /**
  * Scan the content-types directory and load each valid type.
  * @param {string} contentTypesDir - absolute path to the content-types/ folder
@@ -27,6 +35,7 @@ export async function loadAllTypes(contentTypesDir) {
     console.error(`Content types directory not found: ${contentTypesDir}`);
     return;
   }
+  typesDir = contentTypesDir;
 
   // Templates depend on these helpers — register them wherever types load,
   // so any render path (server, seed, tests) has them. Idempotent.
@@ -35,7 +44,8 @@ export async function loadAllTypes(contentTypesDir) {
   // Get all subdirectories (each one is a potential content type)
   const folders = fs
     .readdirSync(contentTypesDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    // Dot folders are types still being written (see writer.js)
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
     .map((entry) => entry.name);
 
   if (folders.length === 0) {
@@ -56,11 +66,12 @@ export async function loadAllTypes(contentTypesDir) {
 }
 
 /**
- * Load a single content type from its folder.
+ * Load a single content type from its folder. Loading it again replaces the
+ * registered type, except for driver.js: Node caches imported modules.
  * @param {string} baseDir - the content-types/ directory
  * @param {string} folderName - the subfolder name (e.g., "product")
  */
-async function loadType(baseDir, folderName) {
+export async function loadType(baseDir, folderName) {
   const typeDir = path.join(baseDir, folderName);
 
   // 1. Check all required files exist

@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAddBlock } from '@/hooks/useAddBlock';
 import { useRemoveBlock } from '@/hooks/useRemoveBlock';
 import SortableComposition, { SLOT_ID } from '@/components/SortableComposition';
+import AddButton from '@/components/AddButton';
 import BlockPicker from '@/components/blocks/BlockPicker';
 
 /**
@@ -71,11 +72,11 @@ export default function LayoutCanvas({
   }
 
   if (blocksLoading) {
-    return <p className="text-gray-400">Loading blocks...</p>;
+    return <p className="text-ink-muted">Loading blocks...</p>;
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SortableComposition
         items={items}
         byId={byId}
@@ -85,13 +86,9 @@ export default function LayoutCanvas({
         onRemoveBlock={canRemove ? removeBlock : undefined}
       />
 
-      <button
-        onClick={() => setPickerOpen(true)}
-        disabled={adding}
-        className="w-full py-3 rounded border border-gray-400 text-xl font-medium text-gray-600 hover:bg-gray-100 cursor-pointer disabled:opacity-50"
-      >
-        {adding ? 'Adding...' : '+ Add Block'}
-      </button>
+      <AddButton onClick={() => setPickerOpen(true)} disabled={adding}>
+        {adding ? 'Adding...' : 'Add Block'}
+      </AddButton>
 
       {pickerOpen && (
         <BlockPicker

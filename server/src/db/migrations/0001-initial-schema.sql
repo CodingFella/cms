@@ -1,6 +1,7 @@
 -- 001-initial-schema.sql
 -- Creates the core tables for the CMS.
--- Uses IF NOT EXISTS so it's safe to re-run on every startup.
+-- Uses IF NOT EXISTS because databases made before user_version was tracked
+-- run it once more.
 
 -- =============================================================================
 -- CONTENT TYPES

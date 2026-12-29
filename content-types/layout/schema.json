@@ -3,7 +3,10 @@
   "label": "Layout",
   "entryType": "layout",
   "description": "Page shell with header, footer, and a slot for page content.",
-  "slug": { "source": "name", "editable": true },
+  "slug": {
+    "source": "name",
+    "editable": true
+  },
   "display": {
     "title": "name",
     "list": ["name", "isDefault"]

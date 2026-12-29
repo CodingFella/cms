@@ -1,7 +1,5 @@
-# Page
+# Layout
 
 ## Purpose
-A URL-bearing page on the site. Pages compose blocks in a 12-column grid.
-
-## Voice
-Match the site-wide voice from the project AGENTS.md.
+The shell a page renders inside: shared sections above and below a slot for the page's own content.
+Sections can be hero, rich-text-section or accordion blocks.

@@ -1,8 +1,8 @@
 // src/models/pages.js
 // compute URL path for a page
 
-import { get } from '../db/index.js';
-import { getEntry } from './entries.js';
+import { all, get, run } from '../db/index.js';
+import { asLive, getEntry } from './entries.js';
 
 /**
  * Computes path of pages, recursively
@@ -21,49 +21,123 @@ export function computePath(pageEntry) {
   return '/' + slugs.join('/');
 }
 
+/** A URL can't go live, e.g. because another page is still live there. */
+export class LiveUrlError extends Error {
+  name = 'LiveUrlError';
+}
+
+/** The page as visitors see it, or its draft if it was never published. */
+function livePage(id) {
+  const page = getEntry(id);
+  return page?.approved_revision_id ? asLive(page) : page;
+}
+
+/** Like computePath, but only with URL changes that were approved. */
+function computeLivePath(id) {
+  const slugs = [];
+  const seen = new Set();
+  for (let page = livePage(id); page; page = page.parent_id && livePage(page.parent_id)) {
+    // Pages that swap places can be in a loop while only one move is approved.
+    if (seen.has(page.id)) {
+      throw new LiveUrlError(
+        'This page is moving under one that is still live below it. Approve that page first.',
+      );
+    }
+    seen.add(page.id);
+    slugs.unshift(page.slug);
+  }
+  return '/' + slugs.join('/');
+}
+
+/**
+ * Publish a page's URL: its draft slug and parent become the live ones. Live
+ * pages below it move along.
+ * @param {string} id - A page that has an approved revision
+ * @throws {LiveUrlError} If another page is live at a resulting URL
+ */
+export function publishUrl(id) {
+  run('UPDATE entries SET live_slug = slug, live_parent_id = parent_id WHERE id = ?', [id]);
+
+  const moved = [];
+  (function update(pageId) {
+    const page = getEntry(pageId);
+    if (page.approved_revision_id) {
+      const path = computeLivePath(pageId);
+      if (path !== page.live_path) {
+        run('UPDATE entries SET live_path = ? WHERE id = ?', [path, pageId]);
+        moved.push({ id: pageId, path });
+      }
+    }
+    const children = all(
+      `SELECT id FROM entries
+       WHERE entry_type = 'page' AND deleted_at IS NULL
+         AND CASE WHEN approved_revision_id IS NULL THEN parent_id ELSE live_parent_id END = ?`,
+      [pageId],
+    );
+    for (const child of children) update(child.id);
+  })(id);
+
+  // Checked at the end, when every page is at its new URL.
+  for (const { id: movedId, path } of moved) {
+    const other = get(
+      'SELECT id FROM entries WHERE live_path = ? AND id != ? AND deleted_at IS NULL',
+      [path, movedId],
+    );
+    if (other) {
+      const { title } = getEntry(other.id).fields;
+      throw new LiveUrlError(`"${title}" is still live at ${path}. Approve its new URL first.`);
+    }
+  }
+}
+
 /**
  * Returns what layout the pageEntry should be using, whether inherited,
  * already set, or falls back to default
- * @param {import("./entries.js").Entry} pageEntry
+ * @param {import("./entries.js").Entry} pageEntry - With the fields to render:
+ *   approved ones for live, the draft for preview
+ * @returns {import("./entries.js").Entry|null} The layout, likewise with the
+ *   fields to render
  */
 export function resolveLayout(pageEntry, mode) {
-  // Preview/draft modes may use an unapproved (pending) layout so editors can
-  // preview layout edits before approving; otherwise only approved layouts go
-  // live. (Live still renders the row's current fields — using the approved
-  // *revision's* fields is a deeper TODO for phase 3/4.)
+  // Preview shows a layout's draft. Live shows its approved revision, and keeps
+  // doing so while newer edits wait, so don't gate on `status` here.
   const allowDraft = mode === 'preview' || mode === 'draft';
   const usable = (layout) =>
     layout &&
-    (allowDraft ? layout.status !== 'inactive' : layout.status === 'approved');
+    layout.status !== 'inactive' &&
+    (allowDraft || layout.approved_revision_id);
+  const toRender = (layout) => (allowDraft ? layout : asLive(layout));
 
   // 1. Explicit layout on the page
-  if (pageEntry.layout_id) {
-    const layout = getEntry(pageEntry.layout_id);
-    if (usable(layout)) return layout;
+  // (from its fields, not `layout_id`, which already follows the draft)
+  if (pageEntry.fields.layout) {
+    const layout = getEntry(pageEntry.fields.layout);
+    if (usable(layout)) return toRender(layout);
   }
 
   // 2. Walk up the parent chain
   let current = pageEntry;
-  while (current.parent_id) {
-    current = getEntry(current.parent_id);
-    if (current.layout_id) {
-      const layout = getEntry(current.layout_id);
-      if (usable(layout)) return layout;
+  while (current?.parent_id) {
+    current = allowDraft ? getEntry(current.parent_id) : livePage(current.parent_id);
+    if (current?.fields.layout) {
+      const layout = getEntry(current.fields.layout);
+      if (usable(layout)) return toRender(layout);
     }
   }
 
   // 3. Fall back to the default layout
+  // (live goes by the approved "is default" setting, not the draft one)
   const defaultLayout = get(
-    `SELECT * FROM entries
-         WHERE entry_type = 'layout'
-         AND status ${allowDraft ? "!= 'inactive'" : "= 'approved'"}
-         AND deleted_at IS NULL
-         AND json_extract(fields, '$.isDefault') = true`,
+    allowDraft
+      ? `SELECT id FROM entries
+         WHERE entry_type = 'layout' AND status != 'inactive' AND deleted_at IS NULL
+         AND json_extract(fields, '$.isDefault') = true`
+      : `SELECT entries.id FROM entries
+         JOIN revisions ON revisions.id = entries.approved_revision_id
+         WHERE entry_type = 'layout' AND status != 'inactive' AND deleted_at IS NULL
+         AND json_extract(revisions.fields, '$.isDefault') = true`,
   );
-  if (defaultLayout) {
-    const parsed = getEntry(defaultLayout.id);
-    return parsed;
-  }
+  if (defaultLayout) return toRender(getEntry(defaultLayout.id));
 
   // 4. No layout
   return null;

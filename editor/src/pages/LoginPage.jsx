@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import Button from '@/components/Button';
+import { inputClass } from '@/components/fields/styles';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -24,53 +26,48 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="w-full max-w-sm p-6 bg-white rounded-lg shadow">
-        <h1 className="text-2xl font-bold mb-6 text-center">Sign in</h1>
+    <main className="flex min-h-screen items-center justify-center px-5 py-15">
+      <div className="w-full max-w-120">
+        <h1 className="mb-10 text-center text-[26px] font-semibold leading-8">Biscuit</h1>
 
         {error && (
-          <p className="mb-4 text-sm text-red-600 bg-red-50 p-3 rounded">
+          <p role="alert" className="mb-5 rounded-control bg-danger/10 px-3.75 py-2.5 text-danger-ink">
             {error}
           </p>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium mb-1">
-              Email
-            </label>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1.25">
+            <label htmlFor="email">Email</label>
             <input
               id="email"
               type="email"
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={inputClass()}
             />
           </div>
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium mb-1">
-              Password
-            </label>
+          <div className="flex flex-col gap-1.25">
+            <label htmlFor="password">Password</label>
             <input
               id="password"
               type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={inputClass()}
             />
           </div>
 
-          <button
-            type="submit"
-            className="w-full py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
-          >
+          <Button type="submit" className="h-10 self-start px-5">
             Sign in
-          </button>
+          </Button>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

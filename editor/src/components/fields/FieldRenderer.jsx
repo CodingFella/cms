@@ -4,6 +4,7 @@ import { TextField } from './TextField';
 import { HeadingField } from './HeadingField';
 import { ReferenceField } from './ReferenceField';
 import { TextArea } from './TextArea';
+import { RichTextField } from './RichTextField';
 import { NumberField } from './NumberField';
 import { BooleanField } from './BooleanField';
 import { EnumField } from './EnumField';
@@ -18,8 +19,9 @@ import { ArrayField } from './ArrayField';
  * @param {*}        value     - Current value
  * @param {Function} onChange  - (newValue) => void
  * @param {string}   error     - Validation error message
+ * @param {Object}   [itemErrors] - For a list: see ArrayField
  */
-export function FieldRenderer({ name, schema, value, onChange, error }) {
+export function FieldRenderer({ name, schema, value, onChange, error, itemErrors }) {
   const commonProps = { name, schema, value, onChange, error };
 
   switch (schema.type) {
@@ -33,8 +35,7 @@ export function FieldRenderer({ name, schema, value, onChange, error }) {
       return <TextArea {...commonProps} />;
 
     case 'richText':
-      // V1: plain textarea. Full rich text editor (Tiptap) is Phase 5.
-      return <TextArea {...commonProps} />;
+      return <RichTextField {...commonProps} />;
 
     case 'number':
       return <NumberField {...commonProps} />;
@@ -49,7 +50,7 @@ export function FieldRenderer({ name, schema, value, onChange, error }) {
       return <DateField {...commonProps} />;
 
     case 'list':
-      return <ArrayField {...commonProps} />;
+      return <ArrayField {...commonProps} itemErrors={itemErrors} />;
 
     case 'reference':
       return <ReferenceField {...commonProps} />;

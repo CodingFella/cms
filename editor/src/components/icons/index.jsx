@@ -105,7 +105,6 @@ export function EyeIcon({ className = '' }) {
     >
       <path
         d="M5.00008 0C3.5973 0 2.47404 0.646875 1.65633 1.4168C0.843831 2.18145 0.300429 3.09375 0.041748 3.72129C-0.0155436 3.86016 -0.0155436 4.01484 0.041748 4.15371C0.300429 4.78125 0.843831 5.69531 1.65633 6.4582C2.47404 7.22637 3.5973 7.875 5.00008 7.875C6.40286 7.875 7.52612 7.22813 8.34383 6.4582C9.15633 5.69355 9.69973 4.78125 9.95842 4.15371C10.0157 4.01484 10.0157 3.86016 9.95842 3.72129C9.69973 3.09375 9.15633 2.17969 8.34383 1.4168C7.52612 0.648633 6.40286 0 5.00008 0ZM2.50008 3.9375C2.50008 3.26617 2.76347 2.62234 3.23231 2.14764C3.70116 1.67293 4.33704 1.40625 5.00008 1.40625C5.66312 1.40625 6.29901 1.67293 6.76785 2.14764C7.23669 2.62234 7.50008 3.26617 7.50008 3.9375C7.50008 4.60883 7.23669 5.25266 6.76785 5.72736C6.29901 6.20207 5.66312 6.46875 5.00008 6.46875C4.33704 6.46875 3.70116 6.20207 3.23231 5.72736C2.76347 5.25266 2.50008 4.60883 2.50008 3.9375ZM5.00008 2.8125C5.00008 3.43301 4.50182 3.9375 3.88897 3.9375C3.68932 3.9375 3.50182 3.88477 3.33862 3.78984C3.32126 3.98145 3.33689 4.17832 3.38897 4.37344C3.62682 5.27344 4.54175 5.80781 5.43064 5.56699C6.31953 5.32617 6.8473 4.3998 6.60946 3.4998C6.39765 2.69648 5.64592 2.18496 4.85425 2.25527C4.94626 2.41875 5.00008 2.60859 5.00008 2.8125Z"
-        fill="black"
       />
     </svg>
   );
@@ -141,6 +140,136 @@ export function FolderIcon({ className = '' }) {
   return (
     <svg viewBox="0 0 32 26" fill="currentColor" className={className}>
       <path d="M2 4a2 2 0 012-2h8l2 3h12a2 2 0 012 2v15a2 2 0 01-2 2H4a2 2 0 01-2-2V4z" />
+    </svg>
+  );
+}
+
+export function BulletListIcon({ className = '' }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 512 512"
+      fill="currentColor"
+      className={className}
+    >
+      <path d="M64 144a48 48 0 1 0 0-96 48 48 0 1 0 0 96zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zM64 464a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm48-208a48 48 0 1 0 -96 0 48 48 0 1 0 96 0z" />
+    </svg>
+  );
+}
+
+export function OrderedListIcon({ className = '' }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 512 512"
+      fill="currentColor"
+      className={className}
+    >
+      <path d="M24 56c0-13.3 10.7-24 24-24l32 0c13.3 0 24 10.7 24 24l0 120 16 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-80 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l16 0 0-96-8 0C34.7 80 24 69.3 24 56zM86.7 341.2c-6.5-7.4-18.3-6.9-24 1.2l-11.2 15.7c-7.7 10.8-22.7 13.3-33.5 5.6s-13.3-22.7-5.6-33.5l11.1-15.6c23.7-33.2 72.3-35.6 99.2-4.9c21.3 24.4 20.8 60.9-1.1 84.7L86.8 432l33.2 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-88 0c-9.5 0-18.2-5.6-22-14.4s-2.1-18.9 4.3-25.9l72-78c5.3-5.8 5.4-14.6 .3-20.5zM224 64l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 160l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 160l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32z" />
+    </svg>
+  );
+}
+
+export function BlockquoteIcon({ className = '' }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 448 512"
+      fill="currentColor"
+      className={className}
+    >
+      <path d="M0 216C0 149.7 53.7 96 120 96l8 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-8 0c-30.9 0-56 25.1-56 56l0 8 64 0c35.3 0 64 28.7 64 64l0 64c0 35.3-28.7 64-64 64l-64 0c-35.3 0-64-28.7-64-64l0-32 0-32 0-72zm256 0c0-66.3 53.7-120 120-120l8 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-8 0c-30.9 0-56 25.1-56 56l0 8 64 0c35.3 0 64 28.7 64 64l0 64c0 35.3-28.7 64-64 64l-64 0c-35.3 0-64-28.7-64-64l0-32 0-32 0-72z" />
+    </svg>
+  );
+}
+
+export function LinkIcon({ className = '' }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 640 512"
+      fill="currentColor"
+      className={className}
+    >
+      <path d="M579.8 267.7c56.5-56.5 56.5-148 0-204.5c-50-50-128.8-56.5-186.3-15.4l-1.6 1.1c-14.4 10.3-17.7 30.3-7.4 44.6s30.3 17.7 44.6 7.4l1.6-1.1c32.1-22.9 76-19.3 103.8 8.6c31.5 31.5 31.5 82.5 0 114L422.3 334.8c-31.5 31.5-82.5 31.5-114 0c-27.9-27.9-31.5-71.8-8.6-103.8l1.1-1.6c10.3-14.4 6.9-34.4-7.4-44.6s-34.4-6.9-44.6 7.4l-1.1 1.6C206.5 251.2 213 330 263 380c56.5 56.5 148 56.5 204.5 0L579.8 267.7zM60.2 244.3c-56.5 56.5-56.5 148 0 204.5c50 50 128.8 56.5 186.3 15.4l1.6-1.1c14.4-10.3 17.7-30.3 7.4-44.6s-30.3-17.7-44.6-7.4l-1.6 1.1c-32.1 22.9-76 19.3-103.8-8.6C74 372 74 321 105.5 289.5L217.7 177.2c31.5-31.5 82.5-31.5 114 0c27.9 27.9 31.5 71.8 8.6 103.9l-1.1 1.6c-10.3 14.4-6.9 34.4 7.4 44.6s34.4 6.9 44.6-7.4l1.1-1.6C433.5 260.8 427 182 377 132c-56.5-56.5-148-56.5-204.5 0L60.2 244.3z" />
+    </svg>
+  );
+}
+
+export function PlusCircleIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <circle cx="10" cy="10" r="9.5" />
+      <path d="M10 6v8M6 10h8" />
+    </svg>
+  );
+}
+
+export function InfoIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <circle cx="10" cy="10" r="9.5" />
+      <path d="M10 9v5.5" strokeWidth="1.5" />
+      <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function MenuIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <path d="M0 .5h16M0 6h16M0 11.5h16" />
+    </svg>
+  );
+}
+
+export function CloseIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <path d="M2 2l12 12M14 2L2 14" />
+    </svg>
+  );
+}
+
+export function FitWidthIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <path d="M1.5 8h13M4.5 5l-3 3 3 3M11.5 5l3 3-3 3" />
+    </svg>
+  );
+}
+
+export function DesktopIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <rect x="1.5" y="2.5" width="13" height="8.5" rx="1" />
+      <path d="M5 13.5h6M8 11v2.5" />
+    </svg>
+  );
+}
+
+export function TabletIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <rect x="3" y="1.5" width="10" height="13" rx="1" />
+      <path d="M7 12.5h2" />
+    </svg>
+  );
+}
+
+export function PhoneIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <rect x="4.5" y="1.5" width="7" height="13" rx="1" />
+      <path d="M7.2 12.5h1.6" />
+    </svg>
+  );
+}
+
+export function ExternalLinkIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className={className} aria-hidden="true">
+      <path d="M13.5 9v3.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1H7M13.5 2.5l-6 6M10 2.5h3.5V6" />
     </svg>
   );
 }

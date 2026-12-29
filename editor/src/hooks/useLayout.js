@@ -79,8 +79,7 @@ export function useLayout(page, byId) {
     resolve();
     // Depend on the layout ID, not the whole `page`. Editing/reordering the
     // page body produces a new `page` object but the same layout — re-running
-    // here would flip `loading`, unmount CompositionCanvas (losing in-flight UI
-    // like the drag's scroll-into-view/flash) and refetch the layout for nothing.
+    // here would refetch the layout for nothing.
   }, [page?.fields?.layout, byId, api]);
 
   return { beforeSlot, afterSlot, layout, loading, error };

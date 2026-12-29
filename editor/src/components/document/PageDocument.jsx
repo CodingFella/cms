@@ -1,0 +1,69 @@
+// editor/src/components/document/PageDocument.jsx
+
+import { useEffect, useImperativeHandle, useState } from 'react';
+import { EditorContent } from '@tiptap/react';
+import { PageDocumentContext } from '@/contexts/PageDocumentContext';
+import { usePageDocument } from '@/hooks/usePageDocument';
+import RichTextToolbar from '@/components/fields/RichTextToolbar';
+import SlashMenu from '@/components/fields/SlashMenu';
+import AddButton from '@/components/AddButton';
+import BlockPicker from '@/components/blocks/BlockPicker';
+
+/**
+ * PageDocument - the page body as one rich text editor, with content-type
+ * blocks embedded in it. See usePageDocument for how it is stored.
+ *
+ * @param {Object}   ref           - Receives { save, readDraft }
+ * @param {Function} onDirtyChange - (dirty) => void
+ * Other props are those of usePageDocument.
+ */
+export default function PageDocument({ ref, onDirtyChange, ...props }) {
+  const { page, byId, byName, editable } = props;
+  const { editor, allowedTags, slash, updateSlash, dirty, save, readDraft, addBlockAtEnd, context } =
+    usePageDocument(props);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  useImperativeHandle(ref, () => ({ save, readDraft }));
+
+  useEffect(() => {
+    onDirtyChange(dirty);
+    return () => onDirtyChange(false);
+  }, [dirty, onDirtyChange]);
+
+  if (!editor) return null;
+
+  return (
+    <PageDocumentContext value={context}>
+      {/* A bar across the whole column, so all that is below it is the page. As
+          tall as the preview's bar beside it. The inset is the left edge of the
+          centered column below (max-w-215), and the outdent puts the first
+          button's letter, not its box, on that edge. */}
+      {editable && (
+        <RichTextToolbar
+          editor={editor}
+          allowedTags={allowedTags}
+          className="sticky top-14 z-9 border-b border-line bg-white [--toolbar-button:2.25rem] [--toolbar-icon:1rem] [--toolbar-inset:max(var(--gutter),(100%-53.75rem)/2)] [--toolbar-outdent:0.8125rem] [--toolbar-text:0.9375rem] *:first:min-h-11.75"
+        />
+      )}
+      <div className="px-(--gutter) py-7.5">
+        <div className="mx-auto flex max-w-215 flex-col gap-5">
+          <EditorContent editor={editor} />
+          {editable && <AddButton onClick={() => setPickerOpen(true)}>Add Block</AddButton>}
+        </div>
+      </div>
+      <SlashMenu slash={slash} updateSlash={updateSlash} />
+
+      {pickerOpen && (
+        <BlockPicker
+          allowedTypes={byId[page.content_type_id]?.schema.fields.body.allowedTypes || []}
+          byName={byName}
+          onSelect={(type) => {
+            setPickerOpen(false);
+            addBlockAtEnd(type);
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
+    </PageDocumentContext>
+  );
+}

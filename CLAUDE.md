@@ -1,8 +1,7 @@
 # CLAUDE.md
 
-Guidance for AI agents working in this repo. Read this first. For the full
-rationale behind decisions, see `DECISIONS.md`; this file is the operational
-summary plus the sharp edges.
+Guidance for AI agents working in this repo. Read this first.
+This file is the operational summary plus the sharp edges.
 
 ## What this is
 
@@ -21,22 +20,22 @@ server/          Express backend, rendering pipeline, SQLite (better-sqlite3)
     db/          connection, migrations
     models/      entries, users, sessions, pages (data access)
     pipeline/    composition, page, driver, renderer, context, helpers
-    types/       content type registry + loader
-    api/         editor, auth, public, preview routes
+    types/       content type registry, loader, and writer (saves from the type editor)
+    api/         editor, types, auth, public, preview routes
     middleware/  auth
     cli/         create-admin
     seed.js
 content-types/   one folder per type: schema.json, driver.js, template.hbs, AGENTS.md
                  (some also have component.js for client-side Lit behavior)
 assets/css/      public-site CSS (served statically; NOT the editor's styles)
+docs/            general notes for people using the CMS, shown at /docs in the editor
 editor/          React + Vite editor SPA
   src/
     contexts/    AuthContext
     hooks/       all stateful logic lives here
-    pages/       route-level components (PageEditor, LayoutEditor, *Section)
-    components/  presentational: page-tree/, blocks/, fields/, etc.
+    pages/       route-level components (CompositionEditor, EditorLayout, LoginPage, *Section)
+    components/  presentational: document/, nav/, blocks/, fields/, types/, etc.
     utils/       status.js
-adr/             architecture decision records
 ```
 
 ## Running it
@@ -59,7 +58,7 @@ node server/src/cli/create-admin.js   # creates the first admin (prompts)
 ```
 
 Public pages render at `http://localhost:3000{path}` (Express, not Vite).
-Draft preview is `http://localhost:3000/preview/page/:id`.
+Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users only.
 
 ## Conventions
 
@@ -71,6 +70,15 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   `schema.type`. Add a new field type by writing a control with this interface
   and adding one `case`.
 - **Pages and blocks share `EntryCard`** for editing. Don't fork it.
+  On layouts it holds its own draft and Save button; in the page document the parent holds the draft (`fields` + `onFieldsChange`).
+- **Only blocks get a frame; list items are rows** (`ArrayField`), split by lines, one open at a time.
+  Don't put a `BlockCard` inside a `BlockCard`: a box in a box is what this replaced.
+  `BlockCard` sets `--card-inset` so the lines can reach its edges.
+- **A block's derived title shows only while it is collapsed.**
+  Expanded, the header is the type name, because the title's field is in view.
+- **Editor UI colors are neutral tokens** in `editor/src/theme.css` (`ink`, `line`, `panel`, `warning`, `danger`), modelled on Payload CMS.
+  Brand colors stay out of the chrome, except `sky` for drag and selection.
+  Build controls from `Field`, `inputClass`/`controlClass` (`fields/styles.js`), `SelectInput`, `Button` and `AddButton`.
 - **Entry labels are derived, not stored.** Only documents (`page`, `layout`)
   have a real title/name field — it's content: it seeds the slug, the URL, the
   page tree, and `<title>`. Blocks store NO internal label field; their schema
@@ -81,7 +89,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   strips richText HTML. Consequence: a block card's header is **read-only** —
   you rename a block by editing its real content in the card body. Only add a
   stored `label` field to a type with no human-readable content at all
-  (`container`, `column`).
+  (`container`).
 - **Resolve a known entry's schema by `content_type_id`** (`byId[…]`); find types
   by role via `entryType`; use `byName` only for user-picked types (block picker).
   Don't hardcode type-name strings in logic.
@@ -95,6 +103,49 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   schema's `allowedTags`), unconditionally in `createEntry`/`updateEntry` —
   unlike validation, drafts can NOT skip it. Templates may `{{{...}}}` richText
   only because of this; never render a richText value that didn't go through save.
+- **richText edits in Tiptap** (`fields/RichTextField.jsx`): the toolbar and
+  keyboard shortcuts are derived from the schema's `allowedTags`, so the editor
+  can only produce markup the sanitizer keeps - anything looser would silently
+  vanish on save. StarterKit's `trailingNode` is off (it serialized a junk
+  `<p></p>` after a trailing heading/list), link `target`/`rel` output is
+  suppressed (sanitizer strips them anyway), and an empty doc reports `''`,
+  not `<p></p>`, so required-validation and derived titles keep working.
+  Content typography for the editing surface is `.richtext-body` in
+  `index.css`; the public site styles the same tags separately in
+  `assets/css/main.css` (lists come out of Tiptap as `<li><p>…</p></li>`).
+- **richText input surfaces beyond the toolbar** - all gated by `allowedTags`,
+  none can produce unsanctioned markup: a slash menu (`richTextSlash.js` +
+  `@tiptap/suggestion`; type `/` to insert/convert blocks - note the plugin
+  resolves items async, so `onStart` fires with `[]` and the real list arrives
+  a microtask later), a `Placeholder` hint (CSS hooks `.is-editor-empty` /
+  `.is-empty` in `index.css`), and a selection `BubbleMenu` with the marks.
+  Both the bubble menu (`appendTo`) and the slash menu (portal) render into
+  `document.body` - BlockCard's rearrange-mode wrapper is `overflow-hidden`
+  and would clip anything positioned inside the card. Keep `@tiptap/*`
+  packages on the SAME patch version: their peer deps are exact-pinned, so a
+  lone `npm i @tiptap/foo` (latest) can refuse to resolve.
+- **List styles are a three-way contract.** The toolbar's list-style picker
+  writes `<ol type>` (native attribute; `1`/`a`/`i`) and marker classes on
+  `<ul>` (`list-disc`/`list-circle`/`list-square` - no HTML attribute exists
+  for ul). All three layers must agree: the editor extension
+  (`MarkerBulletList` + `defaultBulletMarker` in `fields/richTextLists.js`,
+  picker in `RichTextField.jsx`), the sanitizer allowlist
+  (`ALLOWED_ATTRIBUTES`/`ALLOWED_CLASSES` in `server/src/sanitize.js`), and
+  CSS in BOTH `.richtext-body` (where `ol[type]` needs explicit re-mapping -
+  the author-level `list-style: decimal` beats the presentational hint) and
+  `assets/css/main.css` (where `<ol type>` renders natively). Adding a style
+  variant means touching all three or it silently vanishes on save. Restyling
+  targets the innermost list via `findParentNode` + `setNodeMarkup`, NOT
+  `updateAttributes` (which would also hit ancestor lists of the same type).
+- **Bullet markers default to a depth cycle.** A bare `<ul>` means "auto":
+  markers cycle disc → circle → square per list ancestor (ol counts too, like
+  the UA stylesheet) and wrap after three levels; the classes above are
+  explicit overrides only, so the picker stores `null` when the chosen marker
+  equals the depth default. The cycle lives in THREE places that must stay in
+  sync: `defaultBulletMarker()` (drives the picker's active state), the
+  `.richtext-body` depth CSS in `editor/src/index.css`, and the wrap rules in
+  `assets/css/main.css` (levels 1-3 there ride on the browser's own UA
+  cycle). All clamp at six ancestors - deeper stays square.
 - **`@/…` import alias** maps to `editor/src/…` and needs BOTH `jsconfig.json`
   and the `resolve.alias` in `vite.config.js`.
 
@@ -107,13 +158,13 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   `useMemo`. An unmemoized object identity each render makes dependent effects
   loop (the "flickering" bug).
 - **URL-restore effects run once, gated by a `useRef`.** Effects that sync state
-  from the URL on load (e.g. restoring Miller-column selection) must not re-fire
+  from the URL on load (e.g. restoring a selection) must not re-fire
   on click-driven navigation, or they fight the click handlers.
 - **`api` from `useApi` is stable — put it in effect deps.** It's a `useCallback`
   over `[navigate, logout]`, and `AuthProvider` memoizes `logout` and the context
   value precisely to keep it that way. If you make `login`/`logout`/`value`
-  unstable there, every `api` consumer re-runs its effects each render. (The old
-  `apiRef` workaround is gone; don't reintroduce it.)
+  unstable there, every `api` consumer re-runs its effects each render.
+  Don't copy `api` into a ref to work around that.
 - **`AuthProvider` (component) and `AuthContext`/`useAuth` live in separate
   files.** A module exporting both a component and other values breaks React
   Fast Refresh. Import `useAuth` from `@/contexts/AuthContext`, the provider from
@@ -126,15 +177,14 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
   `getEntryByPath` and `listEntries(..., { published: true })` do this. Saving an
   edit resets `status` to `pending`, so a status gate takes a live page offline
   the instant someone edits it — that's the "Modified" state, and it must keep
-  rendering its approved revision (ADR 001).
+  rendering its approved revision.
 - **`useCompositionBlocks` only guarantees `blocks` when `loading` is false.**
   `blocks` mirrors the composition one-for-one (callers pair it with rows by
   index), so an unfetched block is present with `entry: undefined` and a failed
   one with `entry: null`. The canvases gate on `loading`, but `CompositionEditor`
-  computes its approval state before that gate — so `getDisplayStatus` /
-  `needsApproval` are null-safe by design ('?' / false). Never dereference
-  `block.entry` bare; that blank-screened the whole editor twice.
-- **The editor has tests now** (`cd editor && npm test`): jsdom + Testing
+  computes "Last saved" before that gate. Never dereference
+  `block.entry` bare; that blank-screens the whole editor.
+- **Editor tests** (`cd editor && npm test`): jsdom + Testing
   Library. `pages/__tests__/CompositionEditor.test.jsx` is the smoke test for
   opening a page — it drives the real hook chain against a fake `api` and is the
   cheapest way to catch a crash on that screen. Drag *behaviour* still isn't
@@ -147,18 +197,20 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
 - **Validation recurses into `list` items and `object` sub-fields.** `list`
   enforces `minItems`/`maxItems` and validates each item against `of`; nested
   errors are keyed by dotted path (`items.1.heading`), matching the path syntax
-  `display.title` uses. Field controls key off flat names, so nested errors have
-  no control to attach to yet.
+  `display.title` uses. `EntryCard` passes them to `ArrayField` as `itemErrors`,
+  which shows each on its control, or on the item's row while it is closed.
 - **`createEntry` validates by default; pass `validate: false` for editor drafts.**
   Empty blocks are created unvalidated and filled in later; validation gates at
   submit/approve.
-- **The layout slot is `slotPosition` on the schema's `composition` field**, not a
-  marker row in the data. Composition rows are uniformly `{ row: [...] }`. Both
-  the renderer (`pipeline/page.js`) and the editor (`usePageLayout`) slice the
-  composition by this index.
+- **The layout slot is a `slotPosition` index, not a marker row in the data.**
+  The layout's own `slotPosition` field wins; the schema's `composition` field is the fallback.
+  Composition rows are uniformly `{ row: [...] }`.
+  The renderer (`pipeline/page.js`) and the editor (`useLayout`, `LayoutCanvas`) slice by this index.
 - **`slug: { source: … }` is only read for pages and layouts.** `createEntry`
   gates on `needsSlug` (`entryType === 'page' || 'layout'`); blocks always get
   `slug: NULL`. A `slug` key on a block schema is dead config — don't add one.
+- **Each migration runs once per database**, tracked by SQLite's `user_version` (the file's number).
+  Add a new numbered file; never edit one that has already run somewhere.
 - **`bcrypt.hashSync` is synchronous on purpose** (better-sqlite3 is sync). Don't
   "fix" it to async.
 - **Native module ABI:** if the server throws `NODE_MODULE_VERSION` mismatch,
@@ -178,28 +230,124 @@ Draft preview is `http://localhost:3000/preview/page/:id`.
 
 ## Status model
 
-`getDisplayStatus(entry)` → one of:
-- **P** Published — approved AND `approved_revision_id === latest_revision_id`
-- **M** Modified — a live approved revision exists but newer edits are pending
-  (keys off `approved_revision_id`, since saving sets status back to `pending`)
-- **U** Unpublished — never approved
-- **D** Deleted — `deleted_at` set
+**A page or layout is published as a whole, so only those two have a status.**
+Don't show one on blocks; the approve route also refuses a block on its own.
 
-Approval is **page-wide**: `approveEntry(pageId)` cascades to pending child
-blocks. (It does NOT yet cascade for layouts — extend it if needed; layout blocks
-are already parented to the layout.)
+`getDisplayStatus(entry)` → one of:
+- **P** Published - live, with nothing newer waiting
+- **M** Modified - live, but `unpublished_changes` is true
+- **U** Unpublished - never approved (`approved_revision_id` is null)
+- **D** Deleted - `deleted_at` set
+
+- **`unpublished_changes` is worked out by the server** (`parseEntry`), never stored: the entry or any of its blocks is `pending`.
+  The editor sets it on the open entry when a block is saved, instead of refetching.
+- **Blocks still have a `status` and revisions in the database.**
+  They are how the live site keeps showing the approved content while drafts wait.
+- **`approveEntry` on a page or layout approves its pending blocks** (found by `parent_id`), but not its child pages, which share that column.
+- **A live layout renders its approved revision too** (`resolveLayout`), so editing one changes no live page until it is approved.
+
+## Page URLs
+
+- **A published page keeps its URL when renamed.**
+  The slug follows the title only until the first approval, and only if it wasn't set by hand; after that it changes through "Edit URL" (`PageUrl.jsx`, a `PUT` with just `slug`).
+- **`slug`, `path` and `parent_id` are the draft; `live_slug`, `live_path` and `live_parent_id` are what visitors get.**
+  `publishUrl` (`models/pages.js`) copies them over on approval and moves the live pages below.
+  Look up public pages by `live_path`; `asLive` puts the live values in the usual fields.
+- **Approving fails with a 409 (`LiveUrlError`) while another page is still live at the new URL**, and nothing is published.
+- **There are no redirects yet**: after approval the old URL is a 404.
 
 ## Editing model
 
-- Editing a block's fields saves just that block (`PUT /editor/entries/block/:id`).
-- Changing composition or a page's own fields saves the page.
+- Pages: the body is one document with one Save (Cmd+S); see "Page document".
+  Approve saves first.
+- Layouts: each block card saves itself (`PUT /editor/entries/block/:id`), and reordering saves the layout at once.
+- The title, a page's layout and the settings column on layouts save on change.
 - The live site renders **approved** revisions (`getApprovedFields`); preview
-  renders drafts. This is ADR 001 (approved-revision rendering) — don't gate
+  renders drafts. Don't gate
   rendering on `status` alone.
+  `getEntryByPath` and `listEntries(..., { published: true })` return approved `fields`, so an unapproved change to a page's `body` never reaches visitors.
+
+## Page document
+
+A page's body is edited as one Tiptap document (`components/document/`, `hooks/usePageDocument.js`), Notion-style.
+Storage is unchanged: `body` is still a list of block entries.
+
+- **Everything below the toolbar bar is the page's own content.**
+  The path and layout sit under the title (`PageDetails`), and the blocks the layout adds are only listed in its menu, read-only.
+  They are shared between pages, so they are edited on the layout.
+- **The blank-line hint follows the cursor, as in Notion.**
+  Blank lines elsewhere stay empty, even next to blocks; only empty headings are always named (`HeadingHints`).
+  Tiptap's `showOnlyCurrent: false` would put the hint on every blank line.
+- **Plain text is the page's text type.**
+  `body.textType` in `content-types/page/schema.json` names it (`rich-text-section`); each stretch of text is one entry of that type.
+  Every other type is an `embed` node that renders an `EntryCard`.
+- **A text entry with a non-default setting stays a card** (`isPlainText`), e.g. `maxWidth: "wide"`, because flowing text has nowhere to show it.
+- **`sectionKey` ties text to its entry.**
+  It is a node attribute that never reaches the HTML.
+  `readSections` splits the document by it, so untouched neighbours keep their own entries and don't turn "Modified".
+- **Removing a section never deletes its entry.**
+  It only leaves `body`; the live page still renders the entry until approval, and undo needs it.
+  Layouts do the same (`useRemoveBlock`).
+- **The document is built once per page and then owns the content.**
+  Don't rebuild it from `blocks`, and call `onBlockSaved` before `onPageSaved`: an id missing from the `useCompositionBlocks` cache would trigger a refetch.
+- **Tiptap reuses node views between blocks**, so card state must be keyed by the block or held in `usePageDocument` (as `collapsed` is).
+- **The unsaved-changes prompt uses `useBlocker`**, which needs the data router in `App.jsx`.
+  Tests that render `CompositionEditor` need `createMemoryRouter`.
+- **Don't name two files the same apart from case** (`PageDocument.jsx`, `pageDocument.js`): macOS resolves both to one.
+
+## Content type editor
+
+Admins and developers create block types and edit all types at `/types` (`pages/TypeEditor.jsx`, `hooks/useTypeEditor.js`, `components/types/`).
+Saving writes the files in `content-types/<name>/`, so the files stay the source of truth.
+
+- **It only works locally.**
+  The server accepts changes only with `CMS_EDIT_TYPES=1`, which only `npm run dev` sets.
+  Everywhere else types are read-only: edit locally, commit, deploy.
+- **`driver.js` is generated once and never edited in the browser**, because it is code the server runs.
+- **A block shows up in the block picker only if a parent's `allowedTypes` lists it.**
+  "Used in" on the Settings tab edits those lists in the parents' `schema.json`.
+- **A saved field's key and type are fixed, and so is a type's name.**
+  Stored content is found by them.
+  A new field also can't reuse a key that stored content already holds: old plain text could become richText and render unsanitized.
+- **`lockedFields` in `types/schemaRules.js` names the fields the code depends on.**
+  Add to it when code starts relying on another field of page, layout, container or the page's text type.
+- **Removing a field keeps its stored values.**
+  The impact check warns first, counting only entries in the local database.
+- **Saves send a `version`**, a hash of the files, so a stale save gets a 409 instead of overwriting a hand edit.
+- **Schemas are written in one format** by `formatSchema`, and a test checks that the repo's schemas already match it.
+  This keeps diffs small.
+- **The draft is a list of fields with ids** (`utils/typeDraft.js`), not an object keyed by name, which couldn't hold a field that has no key yet.
+- **A new type's template and AI guide follow its fields until edited by hand** (`utils/typeStarter.js`).
+- **`TYPE_ROLES` in `EditorLayout.jsx` mirrors `TYPE_EDITOR_ROLES` in `api/types.js`.**
+  If you change one, change both.
+
+## Docs
+
+Each Markdown file in `docs/` is a note in the editor's Docs section, linked above "Log out".
+Start it with a `# Title` line; `utils/docs.js` picks it up by itself.
+The files are built into the editor, so a deployed editor shows a changed note after its next build.
+The read-only banner on content types links to `docs/content-types.md`, so keep that file name.
+
+## Side-by-side preview
+
+The Preview button opens a live preview beside the page document (`components/preview/`), modelled on Payload.
+
+- **It shows unsaved edits without storing them.**
+  `usePagePreview` posts the document's `readDraft()` to `POST /preview/page/:id`, which renders the drafts over the saved page.
+  `readDraft` and `save` share `pendingChange`, so the preview shows what a save would write.
+- **Drafts are sanitized in that route**, because templates output richText unescaped.
+  Pass unsaved blocks through `renderPage`'s `drafts` argument, never inside `body`: stored rows reach the live site.
+- **New HTML is swapped into the open iframe**, not loaded, to keep the scroll position and avoid flashes.
+  The iframe is sandboxed without scripts, so client-side block behavior (`component.js`) does not run there.
+- **Panel state lives in `EditorLayout`** (`usePreviewPanel`), so it survives moving between pages.
+- **The row that holds the sticky panel must not shrink** (`flex-[1_0_auto]`), or the panel scrolls away with the page.
+- **`--gutter`** is the side padding shared by the breadcrumb, title, action bar and content.
+  `CompositionEditor` sets it, tighter while the preview is open.
 
 ## Layout editor drag-and-drop (dnd-kit v0.5)
 
-`LayoutCanvas` reorders blocks with the **experimental `@dnd-kit` v0.5** packages
+The drag state lives in `hooks/useSortableList.js`, shared by `SortableComposition` and the type editor's `FieldList`.
+`SortableComposition` (used by `LayoutCanvas`; pages use the page document's own dragging) reorders blocks with the **experimental `@dnd-kit` v0.5** packages
 (`@dnd-kit/react`, `/dom`, `/collision`, `/react/sortable`) — a different API from
 the classic v6 most docs describe. Sharp edges we hit:
 
@@ -224,8 +372,8 @@ the classic v6 most docs describe. Sharp edges we hit:
   progress) is threaded through the `drag` prop object alongside `isDragging`.
 - The sortable list is blocks **plus a slot sentinel** (`__slot__`); reorders rebuild
   both `composition` and `slotPosition` from the moved array.
-- **No browser automation in this env** — drag *feel* can't be verified here, so the
-  reorder/edge math carries a DEV `console.assert` self-check in `LayoutCanvas`.
+- **Check drag *feel* in a real browser** if the session has a browser tool, and say so if it doesn't.
+  The reorder/edge math is in `utils/sorting.js`, with tests.
 
 ## Don't "fix" these (intentional)
 
@@ -233,13 +381,12 @@ the classic v6 most docs describe. Sharp edges we hit:
 - Plain table names (`users`, `sessions`) — parameterized queries are the
   defense, not obscurity.
 - `slotPosition` in schema rather than a `{ slot: true }` data row (we tried the
-  marker row; it forced special-casing everywhere — see DECISIONS.md).
+  marker row; it forced special-casing everywhere).
 - JSON composition as the serialization format (no XML/DSL intermediary).
 
 ## Deferred (not bugs, out of scope for now)
 
-Rich text editor (Tiptap — `richText` uses a textarea), real-time multi-user sync
-(manual refresh for now), tree-scoped permissions, API tokens, password reset,
+Real-time multi-user sync
+(manual refresh for now), redirects from old page URLs, tree-scoped permissions, API tokens, password reset,
 media upload UI, revision-history UI, user-management UI (CLI for now),
 AI generation (Phase 4).
-(Pages AND layouts both have drag-and-drop reorder now — see the dnd-kit section.)

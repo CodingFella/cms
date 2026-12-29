@@ -1,8 +1,6 @@
 // editor/src/hooks/usePageTree.js
 
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useParams } from 'react-router-dom';
 import { useApi } from '@/hooks/useApi';
 
 function buildTree(pages) {
@@ -24,71 +22,50 @@ function buildTree(pages) {
   return { roots, map };
 }
 
+/**
+ * A page and its ancestors, root first. Empty when the page isn't in the map.
+ * @param {string} id
+ * @param {Object} pageMap - pages keyed by id
+ */
+export function getPagePath(id, pageMap) {
+  const path = [];
+  for (let page = pageMap[id]; page; page = pageMap[page.parent_id]) {
+    path.unshift(page);
+  }
+  return path;
+}
+
+/** How many pages are anywhere below a page of the tree. */
+export function countBelow(page) {
+  return (page?.children || []).reduce((n, child) => n + 1 + countBelow(child), 0);
+}
+
+/**
+ * Fetch every page as a tree, with a refresh function for after mutations.
+ * Which page is open lives in the URL, not here.
+ *
+ * @returns {{ roots, pageMap, refresh }}
+ */
 export function usePageTree() {
   const api = useApi();
-  const navigate = useNavigate();
-  const { id } = useParams();
+  const [tree, setTree] = useState({ roots: [], map: {} });
 
-  const [roots, setRoots] = useState([]);
-  const [pageMap, setPageMap] = useState({});
-
-  useEffect(() => {
-    async function load() {
-      try {
-        const data = await api('/editor/entries/page');
-        if (data?.data) {
-          const { roots, map } = buildTree(data.data);
-          setRoots(roots);
-          setPageMap(map);
-        }
-      } catch (err) {
-        console.error('Failed to load pages:', err);
-      }
+  const refresh = useCallback(async () => {
+    try {
+      const data = await api('/editor/entries/page');
+      if (data?.data) setTree(buildTree(data.data));
+    } catch (err) {
+      console.error('Failed to load pages:', err);
     }
-    load();
   }, [api]);
 
-  const navigateToPage = useCallback(
-    (page) => navigate(`/pages/${page.id}`),
-    [navigate],
-  );
+  useEffect(() => {
+    // Wrapped so the state update is visibly async to the effects lint rule.
+    async function load() {
+      await refresh();
+    }
+    load();
+  }, [refresh]);
 
-  const navigateToRoot = useCallback(() => navigate('/pages'), [navigate]);
-
-  // The whole view derives from the URL + the loaded tree — no selection state.
-  const openPage = id ? pageMap[id] : null; // page open in the editor
-  // The page whose children fill the column. A page with children drills into
-  // itself; a leaf stays at its parent's level (showing its siblings).
-  const columnParent = openPage
-    ? openPage.children?.length > 0
-      ? openPage
-      : openPage.parent_id
-        ? pageMap[openPage.parent_id]
-        : null
-    : null;
-  const items = columnParent ? columnParent.children : roots;
-  // One level up from the current section (null at root → "Pages").
-  const headerParent = columnParent?.parent_id
-    ? pageMap[columnParent.parent_id]
-    : null;
-
-  // Back arrow: up one level from the current column.
-  const goUp = useCallback(() => {
-    if (!columnParent) return;
-    const parent = columnParent.parent_id
-      ? pageMap[columnParent.parent_id]
-      : null;
-    parent ? navigateToPage(parent) : navigateToRoot();
-  }, [columnParent, pageMap, navigateToPage, navigateToRoot]);
-
-  return {
-    pageMap,
-    selectedPage: openPage,
-    items,
-    headerPage: columnParent,
-    headerParent,
-    navigateToPage,
-    navigateToRoot,
-    goUp,
-  };
+  return { roots: tree.roots, pageMap: tree.map, refresh };
 }

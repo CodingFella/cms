@@ -23,7 +23,7 @@ export function renderCompositionGrid(compositionData, context) {
     let rowHtml = '';
 
     for (const cell of row.row) {
-      const entry = getEntry(cell.blockId);
+      const entry = context.drafts?.get(cell.blockId) ?? getEntry(cell.blockId);
       if (!entry) continue;
 
       // Determine which fields to render: approved (live) or draft (preview)

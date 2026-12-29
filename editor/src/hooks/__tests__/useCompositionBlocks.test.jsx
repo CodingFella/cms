@@ -122,22 +122,6 @@ describe('useCompositionBlocks', () => {
     expect(result.current.blocks[0].entry.fields.headline).toBe('New');
   });
 
-  it('refreshBlocks refetches the blocks currently in the composition', async () => {
-    api.mockImplementation(async (path) => ({
-      data: entryFor(path.split('/').pop()),
-    }));
-
-    const { result } = renderHook(() => useCompositionBlocks([row('b1')]));
-    await waitFor(() => expect(result.current.blocks).toHaveLength(1));
-    api.mockClear();
-
-    await act(async () => {
-      await result.current.refreshBlocks();
-    });
-
-    expect(api).toHaveBeenCalledWith('/editor/entries/block/b1');
-  });
-
   it('handles an empty composition', () => {
     const { result } = renderHook(() => useCompositionBlocks([]));
 
