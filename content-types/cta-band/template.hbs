@@ -2,7 +2,7 @@
   {{! The dark layer keeps white text readable on any photo, also a white one (4.7:1). }}
   <section class="cta-band cta-photo relative isolate flex min-h-122.5 flex-col items-center justify-center bg-[#333] px-8 py-16 text-center text-white before:absolute before:inset-0 before:-z-1 before:bg-black/55">
     {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover"}}}
-    <h2 class="font-heading text-photo-title font-bold">{{headline}}</h2>
+    <h2 class="text-photo-title font-bold">{{headline}}</h2>
     {{#if subhead}}
       <p class="mt-4 max-w-230 text-xl/7.5 font-medium">{{subhead}}</p>
     {{/if}}
@@ -17,7 +17,7 @@
 {{else}}
   <section class="cta-band bg-{{background}} px-8 py-12 text-center">
     <div class="mx-auto max-w-160">
-      <h2 class="mb-2 font-heading text-title text-heading">{{headline}}</h2>
+      <h2 class="mb-2 text-title text-heading">{{headline}}</h2>
       {{#if subhead}}
         <p class="mb-6 opacity-85">{{subhead}}</p>
       {{/if}}

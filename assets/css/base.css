@@ -56,9 +56,13 @@
 
 body {
   overflow-wrap: break-word; /* long words, when the text is large */
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body);
   line-height: 1.6;
   color: var(--text);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
 }
 
 a {

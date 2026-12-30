@@ -5,7 +5,8 @@
   --breakpoint-md: 48rem; /* 768px */
   --breakpoint-lg: 62rem; /* 992px */
 
-  --font-heading: system-ui, -apple-system, sans-serif;
+  --font-body: system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-body); /* base.css gives it to every heading */
 
   /* The line height of the page, unless a size has its own */
   --text-sm--line-height: 1.6;

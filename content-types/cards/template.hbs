@@ -7,9 +7,9 @@
       <div class="{{#if ../isPlain}}{{#if image}}pt-6{{/if}}{{else}}p-5{{/if}}">
         {{#if url}}
           {{! The underline takes the heading's size, not the link's. }}
-          <a class="no-underline" href="{{url}}">{{{renderHeading heading class="font-heading text-card-title underline"}}}</a>
+          <a class="no-underline" href="{{url}}">{{{renderHeading heading class="text-card-title underline"}}}</a>
         {{else}}
-          {{{renderHeading heading class="font-heading text-card-title"}}}
+          {{{renderHeading heading class="text-card-title"}}}
         {{/if}}
         {{#if text}}
           <div class="rich-text rich-text-card">{{{text}}}</div>

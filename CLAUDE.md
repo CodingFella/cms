@@ -264,6 +264,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **Templates name purposes, not brand values**: `text-heading`, `font-heading`, `border-line`, `bg-card`.
   `theme.css` gives those names the generic look, and the theme in `site.config.json` (`"theme": "scu"`) gives them other values.
   Add a name only when a theme needs another value or several types share it.
+- **Every `h1` to `h6` gets `font-heading` from `base.css`**, so templates don't repeat it; use the class only for other elements, such as a byline.
 - **Colors that depend on the background** are variables in `base.css` (`--text`, `--heading`, `--link`, `--btn-…`).
   `.bg-dark` and `.bg-brand` change them; `card` sets them back, because a card is light on any background.
 - **Write class names out in full**, also in `driver.js`; Tailwind can't see `grid-cols-{{columns}}`.
