@@ -42,6 +42,8 @@
   --text-side-title--line-height: 1.35;
   --text-byline: 1.5rem;
   --text-byline--line-height: 1.35;
+  --text-photo-title: min(1.475rem + 2.7vw, 3.5rem);
+  --text-photo-title--line-height: 1.15;
 
   --spacing-gutter: 30px;
 
@@ -57,6 +59,8 @@
   --text-department-name--line-height: 1.1;
   --color-department-bar: var(--slate-dark);
   --color-department-bar-strong: var(--slate);
+
+  --color-split: var(--fog-light);
 }
 
 /* Lines a block up with the header and footer, directly on a page */
@@ -123,6 +127,8 @@
     --hero-leading: 1.1;
     --hero-gutter: var(--page-gutter);
     --hero-height: 324px;
+    --split-title: 3rem;
+    --split-title-leading: 1.25;
     --story-title: 1.75rem;
     --story-title-leading: 1.3;
   }
@@ -130,6 +136,8 @@
   @media (min-width: 576px) {
     :root {
       --hero-height: 399px;
+      --split-title: 3.75rem;
+      --split-title-leading: calc(7 / 6);
     }
   }
 
@@ -144,6 +152,13 @@
     :root {
       --hero-size: 5.5rem;
       --hero-height: 474px;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    :root {
+      --split-title: 4.375rem;
+      --split-title-leading: calc(76 / 70);
     }
   }
 
@@ -529,11 +544,11 @@
   }
 
   /* Rows without space of their own, around a photo and at the end of a page */
-  main .row + .row:has(.hero-banner) {
+  main .row + .row:has(.hero-banner, .cta-photo) {
     margin-top: 48px;
   }
 
-  main .row:has(.hero-banner, .cards, .buttons) + .row:has(.cards, .buttons) {
+  main .row:has(.hero-banner, .split-hero, .cards, .buttons) + .row:has(.cards, .buttons) {
     margin-top: 32px;
   }
 
@@ -635,6 +650,13 @@
     .hero-caption {
       width: calc(100% / 3);
     }
+  }
+
+  /* The faint shield behind the text. It isn't in git; without it the color stays. */
+  .split-hero {
+    background-image: url("https://assets.scu.edu/public/media/images/scu/split-jumbo-shield.svg");
+    background-position: 15% 80%;
+    background-repeat: no-repeat;
   }
 
   /* Small capitals for the headings of sidebars */

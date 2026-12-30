@@ -115,16 +115,18 @@ async function withTitles(side) {
   return blocks;
 }
 
-/** The hero of a page; without its photo if that can't be fetched. */
-async function heroBlock(title, banner) {
+/** The blocks at the top of a page; without the photo if that can't be fetched. */
+async function heroBlocks(title, banner, split) {
   const image = banner && (await importPhoto(banner.photo, { byName: !banner.isFrame }));
+  const headline = { text: title, level: 'h1' };
+  if (!split) return [['hero', { headline, ...(image && { image, caption: banner.caption }) }]];
+  if (image) return [['split-hero', { headline, image, ...split }]];
+  // A split display needs its photo, so its parts go below each other.
   return [
-    'hero',
-    {
-      headline: { text: title, level: 'h1' },
-      ...(image && { image, caption: banner.caption }),
-    },
-  ];
+    ['hero', { headline }],
+    split.text && ['rich-text-section', { body: split.text }],
+    split.links.length && ['buttons', { items: split.links, columns: '2' }],
+  ].filter(Boolean);
 }
 
 /** Creates a page or replaces its content, and publishes it. */
@@ -257,7 +259,7 @@ async function importSection(section, { depth, replace }) {
   const menus = new Map();
   const sides = new Map();
   const pages = [];
-  for (const { url, at, isRoot, title, banner, blocks, nav, ...page } of converted) {
+  for (const { url, at, isRoot, title, banner, split, blocks, nav, ...page } of converted) {
     const itemsIn = ({ links }) => (isRoot ? links : findItem(links, at)?.links) || [];
     // A page without the menu beside it can still have pages below it in that menu.
     const menu = [nav, ...converted.map((other) => other.nav)].map(itemsIn);
@@ -282,7 +284,7 @@ async function importSection(section, { depth, replace }) {
       url,
       title: isRoot && department ? department.name : title,
       blocks: [
-        await heroBlock(title, banner),
+        ...(await heroBlocks(title, banner, split)),
         ...content.filter(Boolean),
       ],
       sidebarType: nav.shown ? (inherits ? 'inherit' : 'menu') : 'none',

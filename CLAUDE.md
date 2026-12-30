@@ -305,7 +305,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   `seed-scu.js` makes `/academics` itself, so that section needs `--replace`.
 - **The import gives a department its layout, name, menu and footer** (`readDepartment` in `scu/convert.js`), and leaves `layout` empty on the pages below it.
   `scu/layouts.js` has both layouts, for the seed and the import.
-- **A video behind or beside a headline becomes a still image** of it.
+- **A video behind a headline becomes a still image** of it.
+  One beside a headline (`sdj` there, "split display jumbotron") becomes a `split-hero`, which plays the live site's file over a still image.
 - **The import takes the menu from the live site**: its order, its names, a `link` for each item that isn't a page here, and `hideFromMenu` for pages it leaves out.
 - **The imported text isn't in git**, because this repo is public.
   `scu/convert.js` turns the live site's HTML into blocks, so add a pattern there when a section uses another one.

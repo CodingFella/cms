@@ -10,6 +10,8 @@ const { findOne, findAll, getChildren, getAttributeValue: attr, textContent } = 
 const INLINE = { strong: 'strong', b: 'strong', em: 'em', i: 'em', a: 'a' };
 const MAX_CARDS = 12;
 const MAX_CAPTION = 250;
+const MAX_SUBHEAD = 250;
+const MAX_BAND_BUTTONS = 3;
 
 const escape = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -42,10 +44,11 @@ const isHidden = (node) =>
  *   on the live site
  * @param {{ asRecord?: boolean }} [options] - Leaves the photo, author and date of
  *   a story out of the blocks, for a story that has fields for them
- * @returns {{ title: string, banner: Object|null, blocks: [string, Object][],
+ * @returns {{ title: string, banner: Object|null, split: Object|null, blocks: [string, Object][],
  *   nav: Object, department: Object|null, story: Object|null }} The title, the photo
  *   behind it as { photo, caption?, isFrame? }, the blocks as [type, fields] with
  *   each image as `photo: { url, alt }`, and what is in the column beside them.
+ *   `split`: the text, links and videoUrl of a headline that has them beside its photo.
  *   `department`: see readDepartment. `story`: { photo?, caption?, author, date }
  */
 export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
@@ -54,6 +57,9 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
   // On the site of a department it is in the main content.
   const headline = first(doc, (n) => isTag(n, 'h1'));
   const column = sideColumn(doc);
+  // That headline and its text beside a photo or video
+  const split =
+    headline && first(doc, (n) => hasClass(n, 'sdj') && !!first(n, (h) => h === headline));
   const href = (value) => {
     try {
       return linkTo(new URL(value.trim().replace(/['"]+$/, ''), url).href);
@@ -246,19 +252,21 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
   function addPhotoBand(node) {
     const heading = first(node, isHeading);
     const subhead = first(node, (n) => hasClass(n, 'lead') && !!textOf(n));
-    const isShort = subhead && textOf(subhead).length <= 200; // what a hero takes
+    const isShort = subhead && textOf(subhead).length <= MAX_SUBHEAD;
+    const links = every(node, (n) => isTag(n, 'a') && hasClass(n, 'btn'));
+    const buttons = links.map(readButton).filter(Boolean);
     if (!heading) return getChildren(node).forEach(walk);
     blocks.push([
-      'hero',
+      'cta-band',
       {
-        headline: { text: textOf(heading), level: 'h2' },
+        headline: textOf(heading),
         photo: { url: backgroundOf(node), alt: '' },
-        photoFocus: 'center',
         ...(isShort && { subhead: textOf(subhead) }),
+        buttons: buttons.slice(0, MAX_BAND_BUTTONS).map(({ label, url: to }) => ({ label, url: to })),
       },
     ]);
     if (subhead && !isShort) walk(subhead);
-    every(node, (n) => isTag(n, 'a') && hasClass(n, 'btn')).forEach(walk);
+    links.filter(readButton).slice(MAX_BAND_BUTTONS).forEach(walk);
   }
 
   function addQuote(node) {
@@ -292,7 +300,7 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
       if (node.data.trim()) addText(`<p>${escape(tidy(node.data))}</p>`);
       return;
     }
-    if (node.type !== 'tag' || isHidden(node) || node === headline || node === column) return;
+    if (node.type !== 'tag' || isHidden(node) || [headline, column, split].includes(node)) return;
 
     // Text on a photo, with buttons below it
     if (hasClass(node, 'jumbotron') && backgroundOf(node)) return addPhotoBand(node);
@@ -313,10 +321,8 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     if (isTag(node, 'blockquote') || hasClass(node, 'quote-block')) return addQuote(node);
 
     if (isTag(node, 'a') && hasClass(node, 'btn')) {
-      const label = textOf(node);
-      const to = href(attr(node, 'href') || '');
-      const style = ['secondary', 'tertiary'].find((name) => hasClass(node, `btn-${name}`)) || 'primary';
-      if (label && to) addItem('buttons', { label, url: to, style }, { columns: '2' });
+      const button = readButton(node);
+      if (button) addItem('buttons', button, { columns: '2' });
       return;
     }
     if (hasClass(node, 'media') || hasClass(node, 'card') || hasClass(node, 'grid-item')) {
@@ -386,6 +392,27 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     addText(paragraphs(isTag(node, 'p', 'div', 'span') ? getChildren(node) : [node]));
   }
 
+  /** A link that looks like a button; null without a label or address. */
+  function readButton(node) {
+    const label = textOf(node);
+    const to = href(attr(node, 'href') || '');
+    const style = ['secondary', 'tertiary'].find((name) => hasClass(node, `btn-${name}`)) || 'primary';
+    return label && to ? { label, url: to, style } : null;
+  }
+
+  /** What is beside the photo of a split display. */
+  function readSplit() {
+    if (!split) return null;
+    const video = first(split, (n) => isTag(n, 'source') && !!attr(n, 'src'));
+    return {
+      text: every(split, (n) => isTag(n, 'p') && !first(n, (a) => hasClass(a, 'btn')))
+        .map((n) => paragraphs(getChildren(n)))
+        .join(''),
+      links: every(split, (n) => isTag(n, 'a') && hasClass(n, 'btn')).map(readButton).filter(Boolean),
+      ...(video && { videoUrl: attr(video, 'src') }),
+    };
+  }
+
   /** Who made the picture above: its caption, unless it has one. */
   function addCredit(text) {
     const block = last();
@@ -400,11 +427,8 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
    * headline, it is a frame.
    */
   function readBanner() {
-    const split = first(
-      doc,
-      (n) => hasClass(n, 'jumbotron-video') || (hasClass(n, 'sdj') && !!first(n, (h) => h === headline)),
-    );
-    const video = split && first(split, (n) => isTag(n, 'source'));
+    const box = split || first(doc, (n) => hasClass(n, 'jumbotron-video'));
+    const video = box && first(box, (n) => isTag(n, 'source'));
     const id = video && attr(video, 'src')?.match(/^https:\/\/stream\.mux\.com\/(\w+)\//)?.[1];
     if (id) {
       return {
@@ -412,6 +436,9 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
         isFrame: true,
       };
     }
+
+    const img = split && first(split, (n) => isTag(n, 'img') && !!attr(n, 'src'));
+    if (img) return { photo: { url: new URL(attr(img, 'src'), url).href, alt: attr(img, 'alt') || '' } };
 
     const hero = first(doc, (n) => hasClass(n, 'jumbotron') && hasClass(n, 'hero'));
     const src = hero && backgroundOf(hero);
@@ -464,7 +491,7 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
   }
 
   const department = readDepartment(doc, href, { list, paragraphs });
-  return { title, banner: readBanner(), blocks, nav: readNav(column, url, href), department, story };
+  return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, href), department, story };
 }
 
 /** The column beside the content. Some pages of departments have it inside of it. */

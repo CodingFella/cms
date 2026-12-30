@@ -185,20 +185,57 @@ describe('convertPage', () => {
     expect(titleOf('<title>Blog - Office - University</title><h1></h1><main></main>')).toBe('Blog');
   });
 
-  it('makes a hero of text on a photo, with its buttons below it', () => {
-    const [[type, fields], [next, { items }]] = blocks(`<div class="jumbotron"
+  it('makes a call to action of text on a photo, with the buttons that fit in it', () => {
+    const button = (n) => `<a class="btn btn-primary" href="/${n}/">Go ${n}</a>`;
+    const [band, ...rest] = blocks(`<div class="jumbotron"
       style="background-image:url(/p.jpg);color:#fff"><h2>Come</h2><div class="lead">Now</div>
-      <a class="btn btn-tertiary" href="/here/">Visit</a></div>`);
-    expect([type, fields.headline.text, fields.subhead, fields.photo.url]).toEqual([
-      'hero',
-      'Come',
-      'Now',
-      'https://www.scu.edu/p.jpg',
+      ${[1, 2, 3, 4].map(button).join('')}</div>`);
+    expect(band).toEqual([
+      'cta-band',
+      {
+        headline: 'Come',
+        subhead: 'Now',
+        photo: { url: 'https://www.scu.edu/p.jpg', alt: '' },
+        buttons: [1, 2, 3].map((n) => ({ label: `Go ${n}`, url: `https://www.scu.edu/${n}/` })),
+      },
     ]);
-    expect([next, items]).toEqual([
-      'buttons',
-      [{ label: 'Visit', url: '/here/', style: 'tertiary' }],
+    expect(rest).toEqual([
+      ['buttons', { items: [{ label: 'Go 4', url: 'https://www.scu.edu/4/', style: 'primary' }], columns: '2' }],
     ]);
+  });
+
+  describe('a headline beside a photo or video', () => {
+    const convertSplit = (media) =>
+      convertPage(
+        `<main><div class="sdj"><h1>Come</h1><p class="mb-4">Creating <b>impact</b></p>
+          <a class="btn btn-tertiary" href="/apply/">Apply</a>${media}</div><p>Body</p></main>`,
+        URL_,
+        (link) => link,
+      );
+
+    it('reads its text, links and video, and leaves them out of the blocks', () => {
+      const page = convertSplit(
+        '<video><source src="https://stream.mux.com/aB1/720p.mp4"></video><button>Pause</button>',
+      );
+      expect(page.title).toBe('Come');
+      expect(page.split).toEqual({
+        text: '<p>Creating <strong>impact</strong></p>',
+        links: [{ label: 'Apply', url: 'https://www.scu.edu/apply/', style: 'tertiary' }],
+        videoUrl: 'https://stream.mux.com/aB1/720p.mp4',
+      });
+      expect(page.banner).toMatchObject({ isFrame: true });
+      expect(page.blocks).toEqual([['rich-text-section', { body: '<p>Body</p>' }]]);
+    });
+
+    it('takes a photo with its alternative text', () => {
+      const page = convertSplit('<img src="/a.jpg" alt="Students">');
+      expect(page.banner).toEqual({ photo: { url: 'https://www.scu.edu/a.jpg', alt: 'Students' } });
+      expect(page.split).not.toHaveProperty('videoUrl');
+    });
+
+    it('is null on other pages', () => {
+      expect(convert('<p>Body</p>').split).toBeNull();
+    });
   });
 
   it('reads the name, menu and footer of a department', () => {
