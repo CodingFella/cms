@@ -10,16 +10,23 @@ const picture = (width, height) =>
 const named = (result, name) => result.files.find((f) => f.name === name)?.bytes;
 
 describe('processImage', () => {
-  it('makes smaller copies, never one as wide as the image', async () => {
+  it('makes smaller copies, and one as wide as the image', async () => {
     const result = await processImage(await picture(1600, 800).jpeg().toBuffer());
 
-    expect(result).toMatchObject({ width: 1600, height: 800, extension: 'jpg', widths: [480, 768, 960] });
-    expect(result.files.map((f) => f.name)).toEqual(['full.jpg', 'w480.webp', 'w768.webp', 'w960.webp']);
+    expect(result).toMatchObject({ width: 1600, height: 800, extension: 'jpg', widths: [480, 768, 960, 1600] });
+    expect(result.files.map((f) => f.name)).toEqual(['full.jpg', 'w480.webp', 'w768.webp', 'w960.webp', 'w1600.webp']);
     expect(await sharp(named(result, 'w480.webp')).metadata()).toMatchObject({
       format: 'webp',
       width: 480,
       height: 240,
     });
+  });
+
+  it('makes no copy as wide as the image if that is no smaller', async () => {
+    const result = await processImage(await picture(20, 10).png({ palette: true }).toBuffer());
+    const copy = named(result, 'w20.webp');
+    expect(!copy || copy.length < result.size).toBe(true);
+    expect(result.widths).toEqual(copy ? [20] : []);
   });
 
   it('removes camera data and applies the rotation stored in it', async () => {
@@ -46,8 +53,8 @@ describe('processImage', () => {
       .toFormat(format)
       .toBuffer();
     const result = await processImage(upload);
-    expect(result).toMatchObject({ extension: format, widths: [] });
-    expect((await sharp(result.files[0].bytes).metadata()).hasAlpha).toBe(true);
+    expect(result).toMatchObject({ extension: format });
+    for (const { bytes } of result.files) expect((await sharp(bytes).metadata()).hasAlpha).toBe(true);
   });
 
   it.each(['gif', 'webp'])('keeps an animated %s moving, with no still copies', async (format) => {

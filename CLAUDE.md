@@ -278,6 +278,8 @@ Templates are styled with Tailwind classes.
 `server/src/styles.js` compiles them with the files in `assets/css/` to `assets/css/build/site.css`, which isn't in git.
 That happens at boot, after a type is saved, and in `npm run dev` also when a template or CSS file changes.
 
+- **The build adds a version to every `url("/assets/...")`**, from the file's content, and `/assets/...?v=` is cached for a year.
+  So refer to images and fonts that way, and restart the server after replacing one.
 - **Everything must be in a layer**: `theme`, `base`, `components`, `utilities`, `site`, in that order.
   A rule outside of them beats every Tailwind class; a test checks this.
 - **Templates name purposes, not brand values**: `text-heading`, `font-heading`, `border-line`, `bg-card`.
@@ -723,7 +725,9 @@ An `image` field (`fields/ImageField.jsx`) holds the image's ID; templates print
   `media/process.js` re-encodes it, because phone photos carry their location.
   GIFs are kept as they are.
 - **SVG is refused on purpose**: it can hold scripts, and the files are public.
-- **After adding a width to `VARIANT_WIDTHS`, run `node server/src/cli/resize-media.js`**, or images that were uploaded before don't get it.
+- **After a change to the copies in `media/process.js`, run `node server/src/cli/resize-media.js`**, or images that were uploaded before keep the old ones.
+  It adds missing widths; `--again` makes all copies anew, for a change of quality.
+- **Pages use the WebP copies, never the full-size file**, unless a copy in its own width would be larger.
 - **Alt text belongs to the image, not the page.**
   It has no draft: saving it changes every live page at once.
 - **An image in use can't be deleted.**

@@ -25,10 +25,13 @@ export const fileUrl = (id, name) => `/uploads/${id}/${name}`;
 
 export const readFile = (id, name) => fs.promises.readFile(path.join(mediaDir, id, name));
 
-/** Adds files to an image that is stored already. */
+/** Adds files to an image that is stored already, or replaces them. */
 export async function addFiles(id, files) {
   for (const { name, bytes } of files) {
-    await fs.promises.writeFile(path.join(mediaDir, id, name), bytes);
+    // In one step, so that nobody is served half a file.
+    const file = path.join(mediaDir, id, name);
+    await fs.promises.writeFile(`${file}.tmp`, bytes);
+    await fs.promises.rename(`${file}.tmp`, file);
   }
 }
 

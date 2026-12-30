@@ -30,6 +30,13 @@ describe.each(['scu', undefined])('the CSS with theme %s', async (theme) => {
     expect(loose).toEqual([]);
   });
 
+  it('has a version in the address of each image, and none on another server', () => {
+    const urls = [...css.matchAll(/url\(["']?([^"')]+)/g)].map(([, url]) => url);
+    const images = urls.filter((url) => url.includes('/images/'));
+    expect(images.length).toBeGreaterThan(0);
+    for (const url of images) expect(url).toMatch(/^\/assets\/images\/.+\?v=[0-9a-f]{12}$/);
+  });
+
   it('puts what the theme changes after the classes', () => {
     // The first mention of a layer decides its place.
     const names = root.nodes.filter(({ name }) => name === 'layer').flatMap(({ params }) => params.split(/,\s*/));

@@ -37,7 +37,16 @@ export function createApp(siteConfig) {
     if (!type?.hasComponent) return next();
     res.sendFile(`${type.name}/component.js`, { root: getTypesDir() });
   });
-  app.use('/assets', express.static(path.join(PROJECT_ROOT, 'assets')));
+  // An address with a version changes with the file (see styles.js), so browsers may
+  // keep that too.
+  app.use(
+    '/assets',
+    express.static(path.join(PROJECT_ROOT, 'assets'), {
+      setHeaders: (res) => {
+        if (res.req.query.v) res.set('Cache-Control', 'public, max-age=31536000, immutable');
+      },
+    }),
+  );
   // Image files never change once written, so browsers may keep them.
   app.use(
     '/uploads',

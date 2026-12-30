@@ -25,6 +25,20 @@ export function stylesheetUrl() {
 }
 
 /**
+ * Adds a version to the addresses of images and fonts, which changes with the file, so
+ * that browsers may keep them (see server.js). A font that isn't here is left alone.
+ */
+function addVersions(css) {
+  return css.replace(/url\((["']?)(\/assets\/[^"')?#]+)\1\)/g, (all, quote, url) => {
+    const file = path.join(PROJECT_ROOT, url);
+    if (!fs.existsSync(file)) return all;
+    return `url(${quote}${url}?v=${hash(fs.readFileSync(file))}${quote})`;
+  });
+}
+
+const hash = (content) => createHash('sha256').update(content).digest('hex').slice(0, 12);
+
+/**
  * Compile without writing anything.
  * @param {string} [name] - a theme in assets/css/themes/; the generic look without one
  * @returns {Promise<string>}
@@ -34,7 +48,7 @@ export async function compileStyles(name) {
   const from = name ? path.join(CSS_DIR, 'themes', `${name}.css`) : path.join(CSS_DIR, 'site.css');
   const plugin = tailwind({ base: PROJECT_ROOT, optimize: { minify: false } });
   const { css } = await postcss([plugin]).process(fs.readFileSync(from, 'utf-8'), { from });
-  return css;
+  return addVersions(css);
 }
 
 async function build() {
@@ -44,7 +58,7 @@ async function build() {
   const temp = `${OUTPUT}.${randomUUID()}.tmp`;
   fs.writeFileSync(temp, css);
   fs.renameSync(temp, OUTPUT);
-  version = createHash('sha256').update(css).digest('hex').slice(0, 12);
+  version = hash(css);
 }
 
 /**

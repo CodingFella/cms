@@ -95,19 +95,32 @@ describe('responses', () => {
   });
 });
 
+describe('assets', () => {
+  it('may be kept by browsers only if their address has a version', async () => {
+    const cached = async (url) => (await request(server).get(url)).headers['cache-control'];
+    expect(await cached('/assets/images/scu-logo.svg')).toContain('max-age=0');
+    expect(await cached('/assets/images/scu-logo.svg?v=1')).toContain('immutable');
+  });
+});
+
 describe('addMissingCopies', () => {
   it('adds only the sizes that an older image lacks', async () => {
     const media = await add('older.jpg');
     const file = (name) => path.join(mediaDir, media.id, name);
     fs.rmSync(file('w768.webp'));
     fs.writeFileSync(file('w480.webp'), 'kept');
-    run("UPDATE media SET variant_widths = '[480,960]' WHERE id = ?", [media.id]);
+    run("UPDATE media SET variant_widths = '[480,960,1000]' WHERE id = ?", [media.id]);
 
-    expect(await addMissingCopies()).toEqual({ added: 1, failed: [] });
+    expect(await addMissingCopies()).toEqual({ changed: 1, failed: [] });
     expect(getMedia(media.id)).toEqual(media);
     expect((await sharp(file('w768.webp')).metadata()).width).toBe(768);
     expect(fs.readFileSync(file('w480.webp'), 'utf-8')).toBe('kept');
-    expect(await addMissingCopies()).toEqual({ added: 0, failed: [] });
+    expect(await addMissingCopies()).toEqual({ changed: 0, failed: [] });
+
+    expect(await addMissingCopies({ again: true })).toMatchObject({ failed: [] });
+    expect((await sharp(file('w480.webp')).metadata()).width).toBe(480);
+    expect(getMedia(media.id)).toEqual(media);
+    expect(fs.readdirSync(path.join(mediaDir, media.id)).filter((f) => f.endsWith('.tmp'))).toEqual([]);
   });
 });
 
@@ -117,7 +130,8 @@ describe('uploading', () => {
     expect(res.status).toBe(201);
     const media = res.body.data;
     expect(media).toMatchObject({ filename: 'Résumé photo.jpg', alt: '', width: 1000, height: 500 });
-    expect(media.src).toBe(`/uploads/${media.id}/w960.webp`);
+    expect(media.src).toBe(`/uploads/${media.id}/w1000.webp`);
+    expect(media.srcset).not.toContain('full');
     expect(media.thumbnail).toBe(`/uploads/${media.id}/w480.webp`);
 
     const file = await request(server).get(media.url);
@@ -205,8 +219,8 @@ describe('on a page', () => {
     pageWith('Render', media);
 
     const { text } = await request(server).get('/render');
-    expect(text).toContain(`src="/uploads/${media.id}/w960.webp"`);
-    expect(text).toContain(`${media.url} 1000w`);
+    expect(text).toContain(`src="/uploads/${media.id}/w1000.webp"`);
+    expect(text).toContain(`/uploads/${media.id}/w1000.webp 1000w`);
     expect(text).toContain('width="1000" height="500"');
     expect(text).toContain('alt="A &quot;quoted&quot; &lt;view&gt;"');
     expect(text).toMatch(/<figcaption[^>]*>A caption<\/figcaption>/);

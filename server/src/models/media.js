@@ -2,7 +2,7 @@
 // Data access for the media library.
 
 import { all, generateId, get, run } from '../db/index.js';
-import { VARIANT_WIDTHS, missingCopies, processImage } from '../media/process.js';
+import { LARGEST_COPY, missingCopies, processImage } from '../media/process.js';
 import { addFiles, fileUrl, readFile, removeFiles, saveFiles } from '../media/storage.js';
 import { isPublishable } from './entries.js';
 
@@ -11,7 +11,6 @@ export const MAX_ALT_LENGTH = 250;
 
 // Big enough for most layouts, and far smaller than a phone photo.
 const DEFAULT_WIDTH = 1600;
-const LARGEST_COPY = Math.max(...VARIANT_WIDTHS);
 
 /**
  * @typedef {Object} Media
@@ -36,9 +35,10 @@ function parseMedia({ extension, variant_widths, ...row }) {
     width,
     url: fileUrl(row.id, `w${width}.webp`),
   }));
-  // The full-size file only fills the gap up to the next size. Past the largest
-  // copy it can be many megabytes, and sharp screens would pick it.
-  const sizes = row.width > LARGEST_COPY ? copies : [...copies, { width: row.width, url }];
+  // The full-size file is only for images without a copy in their own width. Past the
+  // largest copy it can be many megabytes, and sharp screens would pick it.
+  const isCovered = row.width > LARGEST_COPY || copies.at(-1)?.width === row.width;
+  const sizes = isCovered ? copies : [...copies, { width: row.width, url }];
   return {
     ...row,
     url,
@@ -108,27 +108,30 @@ export async function createMedia({ bytes, filename }) {
 }
 
 /**
- * Gives images that were uploaded before VARIANT_WIDTHS changed the sizes that they
- * lack. Their other files stay as they are, because browsers keep those for a year.
- * @returns {Promise<{ added: number, failed: { id: string, message: string }[] }>}
+ * Gives images that were uploaded before the sizes in process.js changed the copies
+ * that they lack.
+ * @param {{ again?: boolean }} [options] - `again` also replaces the copies they have,
+ *   after a change of quality. Browsers that have an old one keep it, which is fine:
+ *   it shows the same.
+ * @returns {Promise<{ changed: number, failed: { id: string, message: string }[] }>}
  */
-export async function addMissingCopies() {
-  let added = 0;
+export async function addMissingCopies({ again = false } = {}) {
+  let changed = 0;
   const failed = [];
   for (const { id, extension, variant_widths } of all('SELECT id, extension, variant_widths FROM media')) {
     try {
-      const existing = JSON.parse(variant_widths);
+      const existing = again ? [] : JSON.parse(variant_widths);
       const { widths, files } = await missingCopies(await readFile(id, `full.${extension}`), existing);
       if (widths.length === 0) continue;
       await addFiles(id, files);
       const sorted = [...existing, ...widths].sort((a, b) => a - b);
       run('UPDATE media SET variant_widths = ? WHERE id = ?', [JSON.stringify(sorted), id]);
-      added += 1;
+      changed += 1;
     } catch (err) {
       failed.push({ id, message: err.message });
     }
   }
-  return { added, failed };
+  return { changed, failed };
 }
 
 /** @returns {Media|null} null if there is no such image */

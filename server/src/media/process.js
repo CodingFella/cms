@@ -13,6 +13,7 @@ const MAX_PIXELS = 100_000_000;
 
 /** Widths of the resized WebP copies that srcset offers. */
 export const VARIANT_WIDTHS = [480, 768, 960, 1600, 2400];
+export const LARGEST_COPY = Math.max(...VARIANT_WIDTHS);
 
 // Memory matters more than speed here: don't keep decoded images around.
 sharp.cache(false);
@@ -40,32 +41,44 @@ function detectFormat(bytes) {
   return null;
 }
 
-/** The resized copies, which are named after their widths. */
-async function resize(bytes, widths) {
+/**
+ * WebP copies of a still image: in each of VARIANT_WIDTHS below its own, and in its
+ * own, so that pages don't need the full-size file. That last one is left out if it
+ * would be larger, as for some logos.
+ * @param {Buffer} bytes
+ * @param {{ width: number, size: number }} full - The full-size file
+ * @param {number[]} [existing] - Widths that it has already
+ * @returns {Promise<{ widths: number[], files: { name: string, bytes: Buffer }[] }>}
+ */
+async function makeCopies(bytes, full, existing = []) {
+  const wanted = VARIANT_WIDTHS.filter((w) => w < full.width);
+  if (full.width <= LARGEST_COPY) wanted.push(full.width);
+
+  const widths = [];
   const files = [];
-  for (const width of widths) {
+  for (const width of wanted.filter((w) => !existing.includes(w))) {
     const data = await sharp(bytes, { limitInputPixels: MAX_PIXELS })
       .rotate()
       .keepIccProfile()
       .resize({ width })
-      .webp({ quality: 80 })
+      .webp({ quality: 75 })
       .toBuffer();
+    if (width === full.width && data.length >= full.size) continue;
+    widths.push(width);
     files.push({ name: `w${width}.webp`, bytes: data });
   }
-  return files;
+  return { widths, files };
 }
 
 /**
- * The copies that a stored image doesn't have yet, after VARIANT_WIDTHS has changed.
+ * The copies that a stored image lacks, after the sizes above have changed.
  * @param {Buffer} bytes - Its full-size file
  * @param {number[]} existing - The widths it has
- * @returns {Promise<{ widths: number[], files: { name: string, bytes: Buffer }[] }>}
  */
 export async function missingCopies(bytes, existing) {
   const { width, pages = 1 } = await sharp(bytes, { limitInputPixels: MAX_PIXELS }).metadata();
-  const widths =
-    pages > 1 ? [] : VARIANT_WIDTHS.filter((w) => w < width && !existing.includes(w));
-  return { widths, files: await resize(bytes, widths) };
+  if (pages > 1) return { widths: [], files: [] };
+  return makeCopies(bytes, { width, size: bytes.length }, existing);
 }
 
 async function convert(bytes, format) {
@@ -102,10 +115,16 @@ async function convert(bytes, format) {
   }
 
   // A resized copy of an animation would stand still.
-  const widths = pages > 1 ? [] : VARIANT_WIDTHS.filter((w) => w < full.width);
-  files.push(...(await resize(bytes, widths)));
-
-  return { ...full, extension: format, size: files[0].bytes.length, widths, files };
+  const size = files[0].bytes.length;
+  const copies =
+    pages > 1 ? { widths: [], files: [] } : await makeCopies(bytes, { width: full.width, size });
+  return {
+    ...full,
+    extension: format,
+    size,
+    widths: copies.widths,
+    files: [...files, ...copies.files],
+  };
 }
 
 // One image at a time, or a few phone photos at once could exhaust the memory.
