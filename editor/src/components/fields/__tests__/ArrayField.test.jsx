@@ -23,9 +23,16 @@ function List({ initial = ['One', 'Two', 'Three'], ...props }) {
 }
 
 const row = (name) => screen.getByRole('button', { name });
+const choose = (name, action) => {
+  fireEvent.click(row(`Options for ${name}`));
+  fireEvent.click(row(action));
+};
+const titles = () =>
+  screen.getAllByRole('button', { name: /^Options for/ }).map((b) => b.getAttribute('aria-label').slice(12));
 const openRows = () =>
   screen
     .getAllByRole('button', { expanded: true })
+    .filter((button) => !button.getAttribute('aria-label'))
     .map((button) => button.textContent);
 
 describe('ArrayField', () => {
@@ -67,7 +74,7 @@ describe('ArrayField', () => {
   it('keeps the same item open when an earlier one is deleted', () => {
     render(<List />);
     fireEvent.click(row('Three'));
-    fireEvent.click(row('Delete One'));
+    choose('One', 'Remove');
     expect(openRows()).toEqual(['Three']);
     expect(screen.getByLabelText('Heading').value).toBe('Three');
   });
@@ -75,13 +82,39 @@ describe('ArrayField', () => {
   it('opens nothing else when the open item is deleted', () => {
     render(<List />);
     fireEvent.click(row('Two'));
-    fireEvent.click(row('Delete Two'));
+    choose('Two', 'Remove');
     expect(screen.queryByRole('button', { expanded: true })).toBeNull();
   });
 
   it("can't delete below the minimum", () => {
     render(<List initial={['Only']} />);
-    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Options for/ })).toBeNull();
+  });
+
+  it('moves an item by menu, which stays open until Escape', () => {
+    render(<List />);
+    fireEvent.click(row('Two'));
+    choose('Three', 'Move up');
+    expect(titles()).toEqual(['One', 'Three', 'Two']);
+    expect(screen.getByLabelText('Heading').value).toBe('Two'); // the same item is still open
+    expect(screen.getByText('Three: 2 of 3')).toBeTruthy();
+    fireEvent.click(row('Move up'));
+    fireEvent.click(row('Move up'));
+    expect(titles()).toEqual(['Three', 'One', 'Two']);
+    expect(row('Move up').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull();
+    expect(document.activeElement).toBe(row('Options for Three'));
+  });
+
+  it('moves an item with Alt and an arrow key, but not from its fields', () => {
+    render(<List />);
+    fireEvent.keyDown(row('One'), { key: 'ArrowDown', altKey: true });
+    expect(titles()).toEqual(['Two', 'One', 'Three']);
+    fireEvent.click(row('One'));
+    fireEvent.keyDown(screen.getByLabelText('Heading'), { key: 'ArrowDown', altKey: true });
+    fireEvent.keyDown(row('One'), { key: 'ArrowDown' });
+    expect(titles()).toEqual(['Two', 'One', 'Three']);
   });
 
   describe('setting an option for all items', () => {

@@ -1,79 +1,71 @@
 // editor/src/components/SortableComposition.jsx
 
-import { useRef, useEffect } from 'react';
-import { DragDropProvider, DragOverlay } from '@dnd-kit/react';
-import { useSortable } from '@dnd-kit/react/sortable';
-import { pinnedPlugins, useSortableList } from '@/hooks/useSortableList';
-import { DragHandle } from '@/components/icons';
+import { useSortableRow } from '@/hooks/useSortableList';
 import DropLine from '@/components/DropLine';
+import RowHandle from '@/components/RowHandle';
+import SortableList from '@/components/SortableList';
 import EntryCard from '@/components/blocks/EntryCard';
+import { moveByKey } from '@/utils/sorting';
 
 // Sentinel id for the layout's page-content slot (a sortable row, not a block).
 export const SLOT_ID = '__slot__';
+const SLOT_LABEL = 'Page content';
 
-// Compact card shown under the pointer while dragging (dnd-kit DragOverlay).
-// It replaces the full-size block so tall, expanded blocks don't lug their whole
-// body around the screen. Sized by its own content (see DragOverlay height:auto).
-function DragGhost({ item, byId }) {
-  if (item.kind === 'slot') {
-    return (
-      <div className="flex items-center gap-3 rounded-md border border-dashed border-line-strong bg-white px-4 py-2.5 font-medium shadow-lg">
-        <DragHandle className="w-2 h-3 text-ink-muted" />
-        <span>Page content appears here</span>
-      </div>
-    );
-  }
-  const schema = byId[item.block.entry?.content_type_id]?.schema;
-  return (
-    <div className="flex h-10 items-center gap-3 rounded-md border border-line-control bg-white px-4 shadow-lg">
-      <DragHandle className="w-2 h-3 text-ink-muted" />
-      <span className="font-semibold">
-        {schema?.label || 'Block'}
-      </span>
-    </div>
-  );
-}
-
-// "Page content appears here" divider — a sortable item so it can be dragged
-// among the blocks like a normal entity (layouts only).
-function SortableSlot({ index, dragActive, dropEdge }) {
-  const { ref, handleRef, isDragging } = useSortable({
+/** Where page content goes: a row that moves among the blocks like one of them. */
+function SortableSlot({ index, editable, dropEdge, ...moves }) {
+  const { ref, handleRef, isDragging } = useSortableRow({
     id: SLOT_ID,
     index,
-    plugins: pinnedPlugins,
+    disabled: !editable,
   });
   return (
     <div
       ref={ref}
-      className={`relative flex items-center gap-3 rounded-md border border-dashed px-4 py-5 transition-opacity duration-200 ${
-        isDragging
-          ? 'border-sky/60 bg-sky/5 opacity-60'
-          : 'border-line-strong text-ink-muted'
-      } ${!isDragging && dragActive ? 'opacity-90' : ''}`}
+      data-row
+      className={`relative flex min-h-15 items-center justify-center rounded-md border border-dashed border-line-strong px-4 text-ink-muted transition-opacity ${
+        isDragging ? 'opacity-45' : ''
+      }`}
     >
       <DropLine edge={dropEdge} />
-      <button
-        type="button"
-        aria-label="Drag to reorder"
-        ref={handleRef}
-        className={`-m-2 shrink-0 touch-none p-2 ${isDragging ? 'cursor-grabbing!' : 'cursor-grab! hover:text-ink'}`}
-      >
-        <DragHandle className="w-2 h-3" />
-      </button>
-      <span className="flex-1 text-center">
-        {isDragging ? 'Original spot' : 'Page content appears here'}
-      </span>
+      {editable && (
+        <RowHandle
+          ref={handleRef}
+          name={SLOT_LABEL}
+          dragging={isDragging}
+          className="-left-7.25 top-3.25 h-8 w-7.25"
+          {...moves}
+        />
+      )}
+      Page content appears here
     </div>
   );
 }
 
-// One sortable block: wires the dnd-kit/react/sortable hook into EntryCard's drag handle.
-function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved, onRemoveBlock }) {
-  const { ref, handleRef, isDragging } = useSortable({
+function SortableBlock({
+  block,
+  index,
+  schema,
+  editable,
+  dropEdge,
+  onBlockSaved,
+  onRemove,
+  ...moves
+}) {
+  const { ref, handleRef, isDragging } = useSortableRow({
     id: block.id,
     index,
-    plugins: pinnedPlugins,
+    disabled: !editable,
   });
+  const name = schema?.label || 'Block';
+  const handle = editable && (
+    <RowHandle
+      ref={handleRef}
+      name={name}
+      dragging={isDragging}
+      onRemove={onRemove}
+      {...moves}
+    />
+  );
 
   // A block whose entry failed to load still occupies its slot in the
   // composition — render a placeholder rather than crashing the whole editor.
@@ -81,127 +73,78 @@ function SortableBlock({ block, index, byId, dragActive, dropEdge, onBlockSaved,
     return (
       <div
         ref={ref}
-        className="rounded-md border border-dashed border-danger/50 bg-danger/5 px-4 py-2.5 text-danger-ink"
+        data-row
+        onKeyDown={(event) => editable && moveByKey(event, moves.onMove)}
+        className="relative rounded-md border border-dashed border-danger/50 bg-danger/5 px-4 py-2.5 text-danger-ink"
       >
+        <DropLine edge={dropEdge} />
+        {handle}
         This block could not be loaded ({block.id}).
       </div>
     );
   }
 
-  const blockSchema = byId[block.entry.content_type_id]?.schema;
-
   return (
     <EntryCard
       entry={block.entry}
-      schema={blockSchema}
-      name={blockSchema?.label || 'Block'}
+      schema={schema}
+      name={name}
       saveType="block"
       defaultExpanded
       onSaved={(blockId, updated) => onBlockSaved?.(blockId, updated)}
-      onDelete={
-        onRemoveBlock &&
-        (() => onRemoveBlock(block.id, blockSchema?.label || 'this block'))
-      }
-      drag={{
-        setNodeRef: ref,
-        setActivatorNodeRef: handleRef,
-        isDragging,
-        dragActive,
-        dropEdge,
-      }}
+      rowRef={ref}
+      handle={handle}
+      onMove={editable ? moves.onMove : undefined}
+      dragging={isDragging}
+      dropEdge={dropEdge}
     />
   );
 }
 
 /**
- * SortableComposition - the drag-to-reorder surface for a layout's blocks and
- * its page-content slot (a page's body is a PageDocument instead). Pinned-origin + drop-line model:
- * the picked-up row stays put as the "original spot" and a blue line marks the
- * target.
+ * SortableComposition - a layout's blocks and its page-content slot, which can be
+ * put in another order. A page's body is a PageDocument instead.
  *
- * @param {Array}    items       - [{ id, kind:'block'|'slot', block?, row? }]
- * @param {Object}   byId        - content types keyed by content_type_id
- * @param {*}        orderSignal - value that changes when a reorder saves; keys
- *                                 the scroll-into-view effect (e.g. fields.body)
- * @param {Function} onReorder   - (movedItems) => void; parent rebuilds its save
+ * @param {Array}    items     - [{ id, kind:'block'|'slot', block?, row? }]
+ * @param {Object}   byId      - content types keyed by content_type_id
+ * @param {boolean}  editable  - Whether blocks can be moved and removed
+ * @param {Function} onReorder - (movedItems) => void; parent rebuilds its save
  * @param {Function} onBlockSaved
- * @param {Function} [onRemoveBlock] - (blockId, label) => void; shows the trash
- *                                 icon on each block when provided
+ * @param {Function} onRemoveBlock - (blockId, label) => void
  */
 export default function SortableComposition({
   items,
   byId,
-  orderSignal,
+  editable,
   onReorder,
   onBlockSaved,
   onRemoveBlock,
 }) {
-  // The dropped block's DOM node, held until the reorder save re-renders the
-  // list, then scrolled into view so the user sees where it landed.
-  const dropScrollRef = useRef(null);
-
-  // After a reorder saves and the list re-renders in its new order, bring the
-  // dropped block into view (no-op if it's already visible) and flash it so the
-  // user sees where it landed. Blocks re-expand from their collapsed rearrange
-  // state when the drag ends, so we wait for that to finish before scrolling —
-  // otherwise we'd target the collapsed layout and land short once it grows.
-  // ponytail: 240ms tracks the 200ms grid-rows expand transition in BlockCard.
-  useEffect(() => {
-    const el = dropScrollRef.current;
-    if (!el) return;
-    dropScrollRef.current = null;
-    const t = setTimeout(() => {
-      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      el.classList.add('drop-flash');
-      el.addEventListener(
-        'animationend',
-        () => el.classList.remove('drop-flash'),
-        { once: true },
-      );
-    }, 240);
-    return () => clearTimeout(t);
-  }, [orderSignal]);
-
-  // `activeItem` doubles as the "rearrange mode" flag (drives the ghost overlay
-  // and collapses expanded blocks).
-  const { activeItem, dropEdge, providerProps } = useSortableList(items, (moved, element) => {
-    // Hold the dropped node so the post-save effect can scroll it into view.
-    dropScrollRef.current = element;
-    onReorder?.(moved); // parent rebuilds its own payload
-  });
+  const schemaOf = (item) => byId[item.block.entry?.content_type_id]?.schema;
+  const labelOf = (item) =>
+    item.kind === 'slot' ? SLOT_LABEL : schemaOf(item)?.label || 'Block';
 
   return (
-    <DragDropProvider {...providerProps}>
-      <div className="flex flex-col gap-2.5">
-        {items.map((item, idx) => {
-          return item.kind === 'slot' ? (
-            <SortableSlot
-              key={item.id}
-              index={idx}
-              dragActive={!!activeItem}
-              dropEdge={dropEdge(idx)}
-            />
-          ) : (
-            <SortableBlock
-              key={item.id}
-              block={item.block}
-              index={idx}
-              byId={byId}
-              dragActive={!!activeItem}
-              dropEdge={dropEdge(idx)}
-              onBlockSaved={onBlockSaved}
-              onRemoveBlock={onRemoveBlock}
-            />
-          );
-        })}
-      </div>
-      {/* height:auto so the ghost is sized by its compact content, not by the
-          (possibly tall) source block dnd-kit measured. Drop animation off: the
-          source is pinned at its origin, so animating the ghost back to it would
-          fly to the wrong place — the drop-flash marks the landing. */}
-      <DragOverlay style={{ height: 'auto', maxHeight: 'none' }} dropAnimation={null}>
-        {activeItem && <DragGhost item={activeItem} byId={byId} />}
-      </DragOverlay>
-    </DragDropProvider>
+    <SortableList items={items} onReorder={onReorder} labelOf={labelOf}>
+      {(rowProps) => (
+        <div className="flex flex-col gap-2.5">
+          {items.map((item, index) =>
+            item.kind === 'slot' ? (
+              <SortableSlot key={item.id} editable={editable} {...rowProps(index)} />
+            ) : (
+              <SortableBlock
+                key={item.id}
+                block={item.block}
+                schema={schemaOf(item)}
+                editable={editable}
+                onBlockSaved={onBlockSaved}
+                onRemove={() => onRemoveBlock(item.id, labelOf(item))}
+                {...rowProps(index)}
+              />
+            ),
+          )}
+        </div>
+      )}
+    </SortableList>
   );
 }

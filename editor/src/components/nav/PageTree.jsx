@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { DragDropProvider, DragOverlay } from '@dnd-kit/react';
-import { useSortable } from '@dnd-kit/react/sortable';
 import DropLine from '@/components/DropLine';
-import { DragHandle, LinkIcon, PlusIcon } from '@/components/icons';
+import RowHandle from '@/components/RowHandle';
+import SortableList from '@/components/SortableList';
+import { LinkIcon, PlusIcon } from '@/components/icons';
 import { newEntryUrl } from '@/hooks/useCreateTreeEntry';
 import { getPagePath, isLink, treeLabel, treeUrl } from '@/hooks/usePageTree';
-import { pinnedPlugins, useSortableList } from '@/hooks/useSortableList';
+import { useSortableRow } from '@/hooks/useSortableList';
+import { moveByKey } from '@/utils/sorting';
 import NavItem from './NavItem';
 
 const linkMark = (
@@ -17,60 +18,24 @@ const linkMark = (
   </span>
 );
 
-/** One draggable page or link, with everything below it. */
-function SortableItem({ item, index, dropEdge, children }) {
-  const { ref, handleRef, isDragging } = useSortable({
-    id: item.id,
-    index,
-    plugins: pinnedPlugins,
-  });
-  // Not a tab stop, because it would double those of the whole tree. So by
-  // keyboard, only links can be moved for now, from their own screen.
-  const handle = (
-    <button
-      type="button"
-      ref={handleRef}
-      tabIndex={-1}
-      aria-label={`Drag to reorder ${treeLabel(item)}`}
-      className="absolute -right-5 top-0 flex w-4 cursor-grab! touch-none justify-center py-2 text-ink-muted opacity-0 group-hover/row:opacity-100 hover:text-ink"
-    >
-      <DragHandle className="h-2.5 w-1.75" />
-    </button>
-  );
+/** One page or link that can be moved, with everything below it. */
+function SortableItem({ item, index, selected, dropEdge, children, ...moves }) {
+  const { ref, handleRef, isDragging } = useSortableRow({ id: item.id, index });
   return (
-    <li ref={ref} className={`relative ${isDragging ? 'opacity-50' : ''}`}>
+    <li ref={ref} data-row className={`relative ${isDragging ? 'opacity-45' : ''}`}>
       <DropLine edge={dropEdge} flush />
-      {children(handle)}
+      {/* A tab stop on the open page only, or it would double those of the whole
+          tree. Alt+Up and Alt+Down work on every page's own link. */}
+      <RowHandle
+        ref={handleRef}
+        name={treeLabel(item)}
+        dragging={isDragging}
+        tabIndex={selected ? 0 : -1}
+        className="-left-5 top-0 h-6.5 w-4"
+        {...moves}
+      />
+      {children(moves.onMove)}
     </li>
-  );
-}
-
-/**
- * The pages and links below one page, which can be put in another order.
- * `last` is a row after them that can't be moved.
- */
-function SortableList({ items, onReorder, last, children }) {
-  const { activeItem, dropEdge, providerProps } = useSortableList(items, (moved) =>
-    onReorder(moved.map(({ id }) => id)),
-  );
-  return (
-    <DragDropProvider {...providerProps}>
-      <ul>
-        {items.map((item, index) => (
-          <SortableItem key={item.id} item={item} index={index} dropEdge={dropEdge(index)}>
-            {(handle) => children(item, handle)}
-          </SortableItem>
-        ))}
-        {last}
-      </ul>
-      <DragOverlay style={{ height: 'auto', maxHeight: 'none' }} dropAnimation={null}>
-        {activeItem && (
-          <div className="truncate rounded-control border border-line-control bg-white px-2.5 py-0.75 shadow-lg">
-            {treeLabel(activeItem)}
-          </div>
-        )}
-      </DragOverlay>
-    </DragDropProvider>
   );
 }
 
@@ -101,13 +66,16 @@ export default function PageTree({ pages, pageMap, selectedId, newEntry, canAdd,
     );
   }
 
-  function renderItem(item, depth, handle) {
+  function renderItem(item, depth, onMove) {
     const hasChildren = item.children.length > 0 || item.id === newParentId;
     const selected = item.id === selectedId;
     const expanded = hasChildren && (toggled[item.id] ?? openBranch.has(item.id));
     return (
       <>
-        <div className="group/row relative">
+        <div
+          onKeyDown={(event) => onMove && moveByKey(event, onMove)}
+          className="group/row relative"
+        >
           <NavItem
             to={treeUrl(item)}
             entry={item}
@@ -126,7 +94,7 @@ export default function PageTree({ pages, pageMap, selectedId, newEntry, canAdd,
                 <Link
                   to={newEntryUrl(item.id)}
                   replace={!!newEntry}
-                  // Like the drag handle, no tab stop on every page. By keyboard,
+                  // Like the dots, no tab stop on every page. By keyboard,
                   // open the page first; its menu has this too.
                   tabIndex={selected ? undefined : -1}
                   aria-label={`Add subsection to ${treeLabel(item)}`}
@@ -142,7 +110,6 @@ export default function PageTree({ pages, pageMap, selectedId, newEntry, canAdd,
           >
             {isLink(item) && linkMark}
           </NavItem>
-          {handle}
         </div>
         {expanded && renderList(item.children, depth + 1, item.id)}
       </>
@@ -165,8 +132,26 @@ export default function PageTree({ pages, pageMap, selectedId, newEntry, canAdd,
     );
     if (onReorder && items.length > 1) {
       return (
-        <SortableList items={items} onReorder={onReorder} last={last}>
-          {(item, handle) => renderItem(item, depth, handle)}
+        <SortableList
+          items={items}
+          onReorder={(moved) => onReorder(moved.map(({ id }) => id))}
+          labelOf={treeLabel}
+        >
+          {(rowProps) => (
+            <ul>
+              {items.map((item, index) => (
+                <SortableItem
+                  key={item.id}
+                  item={item}
+                  selected={item.id === selectedId}
+                  {...rowProps(index)}
+                >
+                  {(onMove) => renderItem(item, depth, onMove)}
+                </SortableItem>
+              ))}
+              {last}
+            </ul>
+          )}
         </SortableList>
       );
     }

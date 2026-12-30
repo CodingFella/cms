@@ -23,7 +23,7 @@ Click a block's header to select it first.
 - `Backspace`: remove it
 - `Enter`: start writing below it
 
-Without a keyboard, use the "⋯" menu on the block.
+Or click the dots beside the block for a menu.
 
 ## Text
 
@@ -50,13 +50,17 @@ At the start of a line, followed by a space:
 
 `**bold**` and `*italic*` work anywhere in the text.
 
-## Reordering lists
+## Reordering rows
 
-This works for the page tree, the blocks of a layout and the fields of a content type.
+This works the same for the page tree, the blocks of a page or layout, the items of a list and the fields of a content type.
 
-1. Press `Tab` until the dots next to the item are selected.
-2. Press `Space` to pick it up.
-3. Move it with the arrow keys.
-4. Press `Space` to drop it, or `Esc` to cancel.
+Point at a row to see the dots beside it.
+Drag them to move the row, or click them for a menu.
+
+With the keyboard:
+
+- `Option+Up` and `Option+Down`: move the row that is selected
+- `Enter` on the dots: open the menu, where `Tab` goes to Move up, Move down and Remove
+- `Esc`: close the menu
 
 In the page tree and on layouts, the new order is saved right away.

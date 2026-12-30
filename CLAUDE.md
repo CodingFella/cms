@@ -132,8 +132,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   a microtask later), a `Placeholder` hint (CSS hooks `.is-editor-empty` /
   `.is-empty` in `index.css`), and a selection `BubbleMenu` with the marks and the paragraph style.
   Both the bubble menu (`appendTo`) and the slash menu (portal) render into
-  `document.body` - BlockCard's rearrange-mode wrapper is `overflow-hidden`
-  and would clip anything positioned inside the card. Keep `@tiptap/*`
+  `document.body`, so nothing inside a card can clip them. Keep `@tiptap/*`
   packages on the SAME patch version: their peer deps are exact-pinned, so a
   lone `npm i @tiptap/foo` (latest) can refuse to resolve.
 - **The paragraph style is one choice**: Text, Lead, Heading 2 or Heading 3.
@@ -496,9 +495,9 @@ Storage is unchanged: `body` is still a list of block entries.
 - **`sectionKey` ties text to its entry.**
   It is a node attribute that never reaches the HTML.
   `readSections` splits the document by it, so untouched neighbours keep their own entries and don't turn "Modified".
-- **Blocks here have a ⋯ menu (`BlockMenu`) instead of a delete button**, for touch screens: Move up, Move down and Remove.
-  With a keyboard, a selected block (click its header) also moves with Alt+Up/Down and goes with Backspace.
-  Layouts keep the delete button, because they have no undo.
+- **Blocks have the same `RowHandle` as rows elsewhere** (see "Reordering rows"), with `native`, because Tiptap does the dragging here.
+  A selected block (click its header) also moves with Alt+Up/Down and goes with Backspace.
+  Layouts ask before removing, because they have no undo.
 - **A move goes past one paragraph, heading, list or block** (`moveTarget`), not to the next block; blank lines don't count.
 - **After Remove, `RemovedMessage` offers to undo it until the next edit**, because from then on undo would take back that edit instead.
 - **Removing a section never deletes its entry.**
@@ -662,36 +661,36 @@ The Preview button opens a live preview beside the page document (`components/pr
 - **`--gutter`** is the side padding shared by the breadcrumb, title, action bar and content.
   `CompositionEditor` sets it, tighter while the preview is open.
 
-## Layout editor drag-and-drop (dnd-kit v0.5)
+## Reordering rows (dnd-kit v0.5)
 
-The drag state lives in `hooks/useSortableList.js`, shared by `SortableComposition` and the type editor's `FieldList`.
-`SortableComposition` (used by `LayoutCanvas`; pages use the page document's own dragging) reorders blocks with the **experimental `@dnd-kit` v0.5** packages
-(`@dnd-kit/react`, `/dom`, `/collision`, `/react/sortable`) — a different API from
-the classic v6 most docs describe. Sharp edges we hit:
+Pages, layouts, list fields, content type fields and the page tree all reorder in the same way, modelled on Discord.
+Dots appear beside the row that is pointed at: dragging them moves it, and clicking them opens a menu with Move up, Move down and Remove.
 
-- **An empty `<DragOverlay>` still registers as the feedback element**, so you drag
-  an invisible box while the source just reflows in place. Populate it with a ghost.
-  When the overlay has content, dnd-kit sizes it to the source's measured
-  dimensions via `--dnd-width`/`--dnd-height` — override with inline `height:'auto'`
-  for a compact ghost regardless of how tall the source is.
-- **With an overlay set, dnd-kit makes NO placeholder and leaves the source element
-  in the list** (Feedback plugin: `placeholder = feedback !== 'move' && !overlay ? …
-  : null`). Style the source yourself off `isDragging`.
-- **We deliberately disable `OptimisticSortingPlugin`** (filtered per-sortable via the
-  `plugins: (defaults) => …` fn). That turns off the sliding reshuffle: the picked-up
-  block stays pinned as an "original spot" marker and a blue drop line (driven by
-  `onDragOver` → `overIndex` state) shows the target. The drop order is computed by
-  us — `arrayMove(items, fromIndex, overIndex)`, then rebuild `composition` +
-  `slotPosition` — NOT read back from the plugin's mutated index.
-- **Set `dropAnimation={null}`** on the overlay; with the source pinned at origin the
-  default drop animation flies the ghost back to the origin, not the landing spot.
-- **"Rearrange mode" collapses every block to its header** via the grid-rows
-  `[1fr]→[0fr]` trick (animates without measuring height). `dragActive` (any drag in
-  progress) is threaded through the `drag` prop object alongside `isDragging`.
-- The sortable list is blocks **plus a slot sentinel** (`__slot__`); reorders rebuild
-  both `composition` and `slotPosition` from the moved array.
+- **Use `SortableList`, `useSortableRow` and `RowHandle` for any new list**; don't add delete buttons or arrows to rows.
+  The page document uses only `RowHandle`, because Tiptap does its dragging.
+- **`RowHandle` must be a direct child of an element with `data-row` and `relative`.**
+  CSS in `index.css` shows the dots of the innermost row only, so a list inside a block works.
+- **The dots sit outside of the row, in the padding beside it**, so no parent may clip them with `overflow-hidden`.
+- **Dragging is never the only way** (WCAG 2.5.7): the menu and Alt+Up/Down (`moveByKey`) do the same.
+  So dnd-kit's `KeyboardSensor` and `Accessibility` plugin are off: they take Enter and Space from the menu, and describe a way to drag that isn't there.
+  `SortableList` announces each move itself.
+- **Open rows stay open during a drag.**
+  They can be very tall, so `nearestDropLine` goes by the drop line nearest to the pointer, not by the rows' centers.
+  It measures the elements, because `droppable.shape` leaves out what is scrolled out of view.
+- **In the page tree, only the open page's dots are a tab stop**, and the menu can't remove a page, because that takes the pages below along.
+
+These packages (`@dnd-kit/react`, `/dom`, `/abstract`) have a different API from the classic v6 most docs describe:
+
+- **Keep them on the same version**, or npm installs some of them twice.
+- **An empty `<DragOverlay>` still registers as the feedback element**, so you would drag an invisible box.
+  `DragGhost` fills it, with `height: 'auto'`, because dnd-kit gives it the size of the row.
+- **We disable `OptimisticSortingPlugin`**, so the list doesn't reshuffle: the row stays where it was, faded, and `DropLine` shows the target.
+  The new order is our own `arrayMove`, not the plugin's index.
+- **Set `dropAnimation={null}`**, or the ghost flies back to where the row was.
+- On layouts the list is the blocks **plus a slot sentinel** (`__slot__`); a reorder rebuilds both `composition` and `slotPosition`.
 - **Check drag *feel* in a real browser** if the session has a browser tool, and say so if it doesn't.
-  The reorder/edge math is in `utils/sorting.js`, with tests.
+  Layouts and the page tree save at once, so use a copy of the database.
+  The math is in `utils/sorting.js`, with tests.
 
 ## Don't "fix" these (intentional)
 

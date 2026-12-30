@@ -233,8 +233,8 @@ describe('editing a type', () => {
       { kind: 'invalid', field: 'subhead', count: 1, message: 'Required field is missing' },
     ];
     open('/types/hero');
-    fireEvent.click(await screen.findByRole('button', { name: /^Button URL/ }));
-    click('Remove field');
+    fireEvent.click(await screen.findByRole('button', { name: 'Options for Button URL' }));
+    click('Remove');
     click('Save');
 
     const dialog = await screen.findByRole('dialog');
@@ -268,7 +268,9 @@ describe('editing a type', () => {
     await act(async () => {}); // the preview's reference fields load their options
     expect(screen.getByLabelText('Key').disabled).toBe(true);
     expect(screen.getByRole('switch', { name: 'Required' }).disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: 'Remove field' })).toBe(null);
+    click('Options for Title');
+    expect(screen.getByRole('button', { name: 'Move down' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBe(null);
   });
 
   it('asks before leaving with unsaved changes', async () => {

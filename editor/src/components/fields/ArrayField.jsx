@@ -3,9 +3,14 @@
 import { useState } from 'react';
 import { FieldRenderer } from './FieldRenderer';
 import AddButton from '@/components/AddButton';
-import { ChevronDown, ChevronRight, TrashIcon } from '@/components/icons';
+import DropLine from '@/components/DropLine';
+import RowHandle from '@/components/RowHandle';
+import SortableList from '@/components/SortableList';
+import { ChevronDown, ChevronRight } from '@/components/icons';
 import { useEntryLabels } from '@/hooks/useEntryOptions';
+import { useSortableRow } from '@/hooks/useSortableList';
 import { nestedErrors } from '@/utils/fieldErrors';
+import { moveByKey } from '@/utils/sorting';
 import { Field } from './Field';
 import { SetAllField } from './SetAllField';
 
@@ -36,12 +41,52 @@ const referenceIn = (itemFields) =>
 const optionOf = (item, fieldName, fieldSchema) => item[fieldName] || fieldSchema.default;
 
 /** One item: a row with its title, and its fields below while it is open. */
-function ItemRow({ name, title, note, item, itemFields, errors, open, onToggle, onChange, onRemove }) {
+function ItemRow({
+  id,
+  index,
+  name,
+  title,
+  note,
+  item,
+  itemFields,
+  errors,
+  open,
+  onToggle,
+  onChange,
+  onRemove,
+  movable,
+  dropEdge,
+  onMove,
+  canMoveUp,
+  canMoveDown,
+}) {
+  const { ref, handleRef, isDragging } = useSortableRow({ id, index, disabled: !movable });
   const [firstError] = Object.entries(errors);
 
   return (
-    <div role="listitem" className="group/item border-line not-first:border-t">
-      <div className="relative flex min-h-11 items-center gap-3 px-(--card-inset,0px) hover:bg-panel">
+    <div
+      ref={ref}
+      role="listitem"
+      data-row
+      className={`relative border-line not-first:border-t ${isDragging ? 'opacity-45' : ''}`}
+    >
+      <DropLine edge={dropEdge} flush />
+      {(movable || onRemove) && (
+        <RowHandle
+          ref={handleRef}
+          name={title}
+          dragging={isDragging}
+          onMove={movable ? onMove : undefined}
+          canMoveUp={canMoveUp}
+          canMoveDown={canMoveDown}
+          onRemove={onRemove}
+          className="-left-7.25 top-1.5 h-8 w-7.25"
+        />
+      )}
+      <div
+        onKeyDown={(event) => movable && moveByKey(event, onMove)}
+        className="relative flex min-h-11 items-center gap-3 px-(--card-inset,0px) hover:bg-panel"
+      >
         {/* Stretched over the whole row, so all of it toggles. */}
         <button
           type="button"
@@ -61,25 +106,12 @@ function ItemRow({ name, title, note, item, itemFields, errors, open, onToggle, 
         {note && !open && !firstError && (
           <span className="shrink-0 text-xs text-ink-muted">{note}</span>
         )}
-        <div className="-mr-2 flex shrink-0 items-center text-ink-muted">
-          {onRemove && (
-            <button
-              type="button"
-              onClick={onRemove}
-              aria-label={`Delete ${title}`}
-              className={`relative flex size-7 items-center justify-center rounded-control hover:bg-danger/10 hover:text-danger-ink ${
-                open
-                  ? ''
-                  : 'opacity-0 group-has-focus-visible/item:opacity-100 group-hover/item:opacity-100 pointer-coarse:opacity-100'
-              }`}
-            >
-              <TrashIcon className="h-4 w-3.5" />
-            </button>
-          )}
-          <span className="flex size-7 items-center justify-center" aria-hidden="true">
-            {open ? <ChevronDown className="h-2 w-3" /> : <ChevronRight className="h-3 w-2" />}
-          </span>
-        </div>
+        <span
+          className="-mr-2 flex size-7 shrink-0 items-center justify-center text-ink-muted"
+          aria-hidden="true"
+        >
+          {open ? <ChevronDown className="h-2 w-3" /> : <ChevronRight className="h-3 w-2" />}
+        </span>
       </div>
 
       {open && (
@@ -138,12 +170,20 @@ function ListOfReferences({ reference: [fieldName, { to }], ...props }) {
   return <List {...props} entryLabels={labels} />;
 }
 
+const newId = () => Math.random().toString(36).slice(2);
+
 function List({ name, schema, value = [], onChange, error, itemErrors = {}, entryLabels }) {
   const { minItems, maxItems } = schema;
   const itemFields = schema.of?.fields || {};
-  const [openIndex, setOpenIndex] = useState(null);
-
   const items = Array.isArray(value) ? value : [];
+
+  // Items have no id of their own, so these follow them while the list is shown.
+  const [ids, setIds] = useState(() => items.map(newId));
+  if (ids.length !== items.length) setIds(items.map((_, i) => ids[i] ?? newId()));
+  const [openId, setOpenId] = useState(null);
+  const rows = items.map((item, i) => ({ id: ids[i], item, index: i }));
+  const titleOf = ({ item, index }) => itemTitle(item, itemFields, index, entryLabels);
+
   const setAllFields = Object.entries(itemFields).filter(([, fs]) => fs.setAll);
   const optionsOf = (fieldName) =>
     items.map((item) => optionOf(item, fieldName, itemFields[fieldName]));
@@ -168,15 +208,20 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
       if (options.size === 1) [blank[fieldName]] = options;
     }
     onChange([...items, blank]);
-    setOpenIndex(items.length);
+    const id = newId();
+    setIds([...ids, id]);
+    setOpenId(id);
   }
 
   function removeItem(index) {
     if (minItems && items.length <= minItems) return;
     onChange(items.filter((_, i) => i !== index));
-    // Keep the same item open, now that those after the removed one moved up.
-    if (openIndex === index) setOpenIndex(null);
-    else if (openIndex > index) setOpenIndex(openIndex - 1);
+    setIds(ids.filter((_, i) => i !== index));
+  }
+
+  function reorder(moved) {
+    onChange(moved.map(({ item }) => item));
+    setIds(moved.map(({ id }) => id));
   }
 
   const canAdd = !maxItems || items.length < maxItems;
@@ -200,29 +245,36 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
         ))}
 
       {items.length > 0 && (
-        // Not a <ul>: in the page document, .richtext-body would style it as content.
-        <div role="list" className="mx-[calc(var(--card-inset,0px)*-1)] border-y border-line">
-          {items.map((item, index) => (
-            <ItemRow
-              key={index}
-              name={`${name}-${index}`}
-              title={itemTitle(item, itemFields, index, entryLabels)}
-              note={setAllFields
-                .map(([fieldName, fs]) => {
-                  const option = optionOf(item, fieldName, fs);
-                  return fs.labels?.[option] || option;
-                })
-                .join(', ')}
-              item={item}
-              itemFields={itemFields}
-              errors={nestedErrors(itemErrors, index)}
-              open={index === openIndex}
-              onToggle={() => setOpenIndex(index === openIndex ? null : index)}
-              onChange={(fieldName, val) => updateItem(index, fieldName, val)}
-              onRemove={canRemove ? () => removeItem(index) : undefined}
-            />
-          ))}
-        </div>
+        <SortableList items={rows} onReorder={reorder} labelOf={titleOf}>
+          {(rowProps) => (
+            // Not a <ul>: in the page document, .richtext-body would style it as content.
+            <div role="list" className="mx-[calc(var(--card-inset,0px)*-1)] border-y border-line">
+              {rows.map((row, index) => (
+                <ItemRow
+                  key={row.id}
+                  id={row.id}
+                  {...rowProps(index)}
+                  movable={rows.length > 1}
+                  name={`${name}-${row.id}`}
+                  title={titleOf(row)}
+                  note={setAllFields
+                    .map(([fieldName, fs]) => {
+                      const option = optionOf(row.item, fieldName, fs);
+                      return fs.labels?.[option] || option;
+                    })
+                    .join(', ')}
+                  item={row.item}
+                  itemFields={itemFields}
+                  errors={nestedErrors(itemErrors, index)}
+                  open={row.id === openId}
+                  onToggle={() => setOpenId(row.id === openId ? null : row.id)}
+                  onChange={(fieldName, val) => updateItem(index, fieldName, val)}
+                  onRemove={canRemove ? () => removeItem(index) : undefined}
+                />
+              ))}
+            </div>
+          )}
+        </SortableList>
       )}
 
       <AddButton onClick={addItem} disabled={!canAdd}>

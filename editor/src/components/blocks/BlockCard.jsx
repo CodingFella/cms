@@ -1,8 +1,9 @@
 // editor/src/components/blocks/BlockCard.jsx
 
 import { useState } from 'react';
-import { DragHandle, ChevronRight, ChevronDown, TrashIcon } from '@/components/icons';
+import { ChevronRight, ChevronDown } from '@/components/icons';
 import DropLine from '@/components/DropLine';
+import { moveByKey } from '@/utils/sorting';
 
 /**
  * BlockCard — a collapsible card representing a block, container, or the page itself.
@@ -19,14 +20,12 @@ import DropLine from '@/components/DropLine';
  *   the parent holds this state
  * @param {Function} [onExpandedChange] - (expanded) => void
  * @param {ReactNode} children        - Field controls / nested blocks
- * @param {Function} onDelete         - Delete handler (omit to hide trash icon)
- * @param {ReactNode} [menu]          - Shown before the chevron
- * @param {Object}   [drag]           - Opt-in drag-to-reorder (dnd-kit useSortable
- *   output): { setNodeRef, setActivatorNodeRef,
- *   isDragging, dragActive, dropEdge }. The handle is the drag activator. `isDragging` is
- *   this card; `dragActive` is true while ANY card in the list is being dragged
- *   (drives "rearrange mode": collapse expanded content so blocks shrink).
- *   { native: true } instead leaves dragging to the page document (Tiptap).
+ * @param {ReactNode} [handle]        - A RowHandle, if the card can be moved
+ * @param {Function} [onMove]          - (direction, element) => void, for Alt+Up and
+ *   Alt+Down in the header
+ * @param {Function} [rowRef]          - Receives the card, for dnd-kit
+ * @param {boolean}  [dragging]        - Fades the card while it is being dragged
+ * @param {'top'|'bottom'|null} [dropEdge] - See DropLine
  */
 export default function BlockCard({
   name,
@@ -35,114 +34,54 @@ export default function BlockCard({
   expanded: controlledExpanded,
   onExpandedChange,
   children,
-  onDelete,
-  menu,
-  drag,
+  handle,
+  onMove,
+  rowRef,
+  dragging = false,
+  dropEdge,
 }) {
   const [ownExpanded, setOwnExpanded] = useState(defaultExpanded);
   const expanded = controlledExpanded ?? ownExpanded;
   const setExpanded = onExpandedChange ?? setOwnExpanded;
   const hasContent = !!children;
 
-  const isDragging = !!drag?.isDragging; // this card is the "original spot" being dragged
-  const rearranging = !!drag?.dragActive; // some card in the list is being dragged
-  // Collapse expanded content while rearranging so tall blocks shrink to their
-  // headers (the dragged "original spot" collapses too), then restore the
-  // user's expanded state when the drag ends.
-  const showContent = hasContent && expanded && !rearranging;
+  const showContent = hasContent && expanded;
   const showTitle = !!title && !showContent;
-
-  const borderClass = isDragging
-    ? 'border-dashed border-sky/60'
-    : 'border-line-control';
 
   return (
     <div
-      ref={drag?.setNodeRef}
-      className={`relative w-full rounded-md border transition-[opacity,box-shadow] duration-200 ${borderClass} ${
-        isDragging
-          ? 'opacity-60 bg-sky/5'
-          : rearranging
-            ? 'bg-white shadow-sm'
-            : ''
+      ref={rowRef}
+      data-row
+      className={`relative w-full rounded-md border border-line-control transition-opacity ${
+        dragging ? 'opacity-45' : ''
       }`}
     >
-      {/* Where the dragged block will land (see SortableComposition). */}
-      <DropLine edge={drag?.dropEdge} />
+      <DropLine edge={dropEdge} />
+      {handle}
 
-      <div className="flex min-h-10 items-center gap-3 px-4">
-        {drag?.native ? (
-          // Not a button: Tiptap ignores drags that start on form controls.
-          <span
-            data-drag-handle
-            title="Drag to move"
-            className="-m-2 shrink-0 cursor-grab p-2 text-ink-muted hover:text-ink"
-          >
-            <DragHandle className="h-3 w-2" />
-          </span>
-        ) : drag ? (
-          <button
-            type="button"
-            aria-label="Drag to reorder"
-            className={`-m-2 shrink-0 touch-none p-2 ${isDragging ? 'cursor-grabbing! text-sky' : 'cursor-grab! text-ink-muted hover:text-ink'}`}
-            ref={drag?.setActivatorNodeRef}
-          >
-            <DragHandle className="h-3 w-2" />
-          </button>
-        ) : null}
-
+      <div
+        onKeyDown={(event) => onMove && moveByKey(event, onMove)}
+        className="flex min-h-10 items-center gap-3 px-4"
+      >
         {/* Only beside a title, so the name isn't printed twice. */}
         {showTitle && name && <span className="shrink-0 text-xs text-ink-muted">{name}</span>}
         <span className="min-w-0 flex-1 truncate font-semibold">{showTitle ? title : name}</span>
 
-        {isDragging && (
-          <span className="shrink-0 rounded-control bg-sky/10 px-1.5 py-0.5 text-xs font-medium text-sky">
-            original spot
-          </span>
-        )}
-
-        <div className="-mr-2 flex shrink-0 items-center text-ink-muted">
-          {onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              aria-label="Delete"
-              className="flex size-7 items-center justify-center rounded-control hover:bg-danger/10 hover:text-danger-ink"
-            >
-              <TrashIcon className="h-4 w-3.5" />
-            </button>
-          )}
-          {menu}
-          {/* The chevron is the only collapse toggle. */}
-          <button
-            type="button"
-            onClick={() => setExpanded(!expanded)}
-            aria-expanded={expanded}
-            aria-label={expanded ? 'Collapse' : 'Expand'}
-            className="flex size-7 items-center justify-center rounded-control hover:text-ink"
-          >
-            {expanded ? (
-              <ChevronDown className="h-2 w-3" />
-            ) : (
-              <ChevronRight className="h-3 w-2" />
-            )}
-          </button>
-        </div>
+        {/* The chevron is the only collapse toggle. */}
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
+          aria-label={expanded ? 'Collapse' : 'Expand'}
+          className="-mr-2 flex size-7 shrink-0 items-center justify-center rounded-control text-ink-muted hover:text-ink"
+        >
+          {expanded ? <ChevronDown className="h-2 w-3" /> : <ChevronRight className="h-3 w-2" />}
+        </button>
       </div>
 
-      {/* Expanded content — grid-rows trick animates the collapse when a drag
-          starts (rearrange mode) without measuring the content height. */}
-      {hasContent && expanded && (
-        <div
-          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-            showContent ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-          }`}
-        >
-          <div className="overflow-hidden">
-            {/* --card-inset lets a list's lines reach the card's edges. */}
-            <div className="px-(--card-inset) pb-5 pt-2 [--card-inset:1.25rem]">{children}</div>
-          </div>
-        </div>
+      {/* --card-inset lets a list's lines reach the card's edges. */}
+      {showContent && (
+        <div className="px-(--card-inset) pb-5 pt-2 [--card-inset:1.25rem]">{children}</div>
       )}
     </div>
   );

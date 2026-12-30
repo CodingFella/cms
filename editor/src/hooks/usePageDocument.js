@@ -7,6 +7,7 @@ import { useSlashMenu } from '@/hooks/useSlashMenu';
 import { buildExtensions } from '@/components/fields/richTextExtensions';
 import EmbeddedBlock from '@/components/document/EmbeddedBlock';
 import { dropShiftedErrors } from '@/utils/fieldErrors';
+import { showMovedRow } from '@/utils/movedRow';
 import {
   assignSectionKeys,
   documentExtensions,
@@ -107,7 +108,7 @@ export function usePageDocument({
         placeholder: 'Press / to insert blocks',
         starterKit: {
           document: false,
-          dropcursor: { width: 2, color: 'var(--color-sky)' },
+          dropcursor: { width: 2, color: 'var(--color-sky)', class: 'drop-cursor' },
         },
         slashItems: (fieldSchema?.allowedTypes || [])
           .filter((name) => byName[name])
@@ -143,6 +144,11 @@ export function usePageDocument({
         class: 'richtext-body page-document focus:outline-none',
         'aria-label': field === 'sidebar' ? 'Sidebar content' : 'Page content',
       },
+      // The dropped block is selected afterwards.
+      handleDrop: (view, event, slice, moved) => {
+        if (moved) requestAnimationFrame(() => showMovedRow(cardAt(view.state.selection.from)));
+        return false;
+      },
     },
     onCreate: ({ editor }) => {
       savedHtmlRef.current = new Map(
@@ -177,15 +183,20 @@ export function usePageDocument({
     setOpenMenuKey((prev) => (open ? key : prev === key ? null : prev));
   }
 
+  /** The card of the block at a position in the document, if there is one. */
+  function cardAt(pos) {
+    if (editor.isDestroyed) return null;
+    return editor.view.nodeDOM(pos)?.querySelector?.('[data-row]');
+  }
+
   function moveBlock(key, direction) {
+    const item = openMenu === key ? `[data-move="${direction}"]` : '.row-handle-dots';
     moveEmbed(editor, embedPosition(editor.state.doc, key), direction);
     // The card may be drawn anew, so give the focus back to the same item.
     requestAnimationFrame(() => {
-      if (editor.isDestroyed) return;
-      editor.view
-        .nodeDOM(embedPosition(editor.state.doc, key))
-        ?.querySelector?.(`[data-move="${direction}"]`)
-        ?.focus({ preventScroll: true });
+      const card = cardAt(embedPosition(editor.state.doc, key));
+      card?.querySelector(item)?.focus({ preventScroll: true });
+      showMovedRow(card);
     });
   }
 

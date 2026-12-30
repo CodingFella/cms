@@ -39,6 +39,42 @@
   animation: drop-flash 1.4s ease-out;
 }
 
+/* The dots beside a row (components/RowHandle.jsx) show when the row is pointed
+   at. Rows can hold rows, so only the innermost one shows its own. */
+.row-handle-dots {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+[data-row]:hover:not(:has([data-row]:hover)) > .row-handle > .row-handle-dots,
+.row-handle-dots:is(:focus-visible, [aria-expanded='true']) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .row-handle-dots {
+    opacity: 1;
+  }
+}
+
+/* Room for the bars that stick to the top, when a moved row scrolls into view. */
+[data-row] {
+  scroll-margin-block: 7.5rem 1.5rem;
+}
+
+/* The page document's drop line, the same as DropLine. */
+.drop-cursor::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: inherit;
+  transform: translateY(-50%);
+}
+
 /* Rich text field content (components/fields/RichTextField.jsx). Tailwind's
    preflight strips heading/list/blockquote styling inside the Tiptap
    contenteditable, so restore it for the tags the sanitizer allowlist keeps.

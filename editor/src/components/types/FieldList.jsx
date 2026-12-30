@@ -1,11 +1,12 @@
 // editor/src/components/types/FieldList.jsx
 
 import { useState } from 'react';
-import { DragDropProvider, DragOverlay } from '@dnd-kit/react';
-import { useSortable } from '@dnd-kit/react/sortable';
 import DropLine from '@/components/DropLine';
-import { ChevronDown, ChevronRight, DragHandle } from '@/components/icons';
-import { pinnedPlugins, useSortableList } from '@/hooks/useSortableList';
+import RowHandle from '@/components/RowHandle';
+import SortableList from '@/components/SortableList';
+import { ChevronDown, ChevronRight } from '@/components/icons';
+import { useSortableRow } from '@/hooks/useSortableList';
+import { moveByKey } from '@/utils/sorting';
 import { newField, toFieldKey } from '@/utils/typeDraft';
 import FieldSettings from './FieldSettings';
 import FieldTypeMenu from './FieldTypeMenu';
@@ -23,34 +24,34 @@ function FieldRow({
   locked,
   disabled,
   errors,
-  dragActive,
   dropEdge,
+  ...moves
 }) {
-  const { ref, handleRef, isDragging } = useSortable({
-    id: field.id,
-    index,
-    disabled,
-    plugins: pinnedPlugins,
-  });
+  const { ref, handleRef, isDragging } = useSortableRow({ id: field.id, index, disabled });
   const error = errors[field.id];
-  const showSettings = open && !dragActive;
   const label = labelOf(field);
 
   return (
-    // Without a handle, dnd-kit would announce the whole row as a draggable button.
-    <li ref={disabled ? undefined : ref} className={`relative border-line not-first:border-t ${isDragging ? 'opacity-50' : ''}`}>
+    <li
+      ref={ref}
+      data-row
+      className={`relative border-line not-first:border-t ${isDragging ? 'opacity-45' : ''}`}
+    >
       <DropLine edge={dropEdge} flush />
-      <div className={`flex min-h-11 items-center gap-3 px-4 ${showSettings ? 'bg-panel' : 'hover:bg-panel'}`}>
-        {!disabled && (
-          <button
-            type="button"
-            ref={handleRef}
-            aria-label={`Drag to reorder ${label}`}
-            className="-m-2 shrink-0 cursor-grab! touch-none p-2 text-ink-muted hover:text-ink"
-          >
-            <DragHandle className="h-3 w-2" />
-          </button>
-        )}
+      {!disabled && (
+        <RowHandle
+          ref={handleRef}
+          name={label}
+          dragging={isDragging}
+          onRemove={locked ? undefined : onRemove}
+          className="-left-7.25 top-1.5 h-8 w-7.25"
+          {...moves}
+        />
+      )}
+      <div
+        onKeyDown={(event) => !disabled && moveByKey(event, moves.onMove)}
+        className={`flex min-h-11 items-center px-4 ${open ? 'bg-panel' : 'hover:bg-panel'}`}
+      >
         <button
           type="button"
           onClick={onToggle}
@@ -73,11 +74,11 @@ function FieldRow({
         </button>
       </div>
       {error && (
-        <p role="alert" className={`px-4 text-xs text-danger-ink ${showSettings ? 'pt-3' : 'pb-3'}`}>
+        <p role="alert" className={`px-4 text-xs text-danger-ink ${open ? 'pt-3' : 'pb-3'}`}>
           {error}
         </p>
       )}
-      {showSettings && (
+      {open && (
         <div className="flex flex-col gap-5 border-t border-line p-5">
           <FieldSettings
             field={field}
@@ -86,15 +87,6 @@ function FieldRow({
             disabled={disabled}
             errors={errors}
           />
-          {!locked && !disabled && (
-            <button
-              type="button"
-              onClick={onRemove}
-              className="self-start text-danger-ink hover:underline"
-            >
-              Remove field
-            </button>
-          )}
         </div>
       )}
     </li>
@@ -121,7 +113,6 @@ export default function FieldList({
   errors,
 }) {
   const [openIds, setOpenIds] = useState([]);
-  const { activeItem, dropEdge, providerProps } = useSortableList(fields, onChange);
 
   function changeField(id, changes) {
     onChange(
@@ -155,38 +146,30 @@ export default function FieldList({
           </p>
         </div>
       ) : (
-        <DragDropProvider {...providerProps}>
-          <ul className="rounded border border-line-strong">
-            {fields.map((field, index) => (
-              <FieldRow
-                key={field.id}
-                field={field}
-                index={index}
-                open={openIds.includes(field.id)}
-                onToggle={() =>
-                  setOpenIds((ids) =>
-                    ids.includes(field.id) ? ids.filter((id) => id !== field.id) : [...ids, field.id],
-                  )
-                }
-                onChange={(changes) => changeField(field.id, changes)}
-                onRemove={() => onChange(fields.filter((f) => f.id !== field.id))}
-                locked={field.saved && lockedKeys.includes(field.key)}
-                disabled={disabled}
-                errors={errors}
-                dragActive={!!activeItem}
-                dropEdge={dropEdge(index)}
-              />
-            ))}
-          </ul>
-          <DragOverlay style={{ height: 'auto', maxHeight: 'none' }} dropAnimation={null}>
-            {activeItem && (
-              <div className="flex h-11 items-center gap-3 rounded border border-line-strong bg-white px-4 shadow-lg">
-                <DragHandle className="h-3 w-2 text-ink-muted" />
-                <span className="font-semibold">{labelOf(activeItem)}</span>
-              </div>
-            )}
-          </DragOverlay>
-        </DragDropProvider>
+        <SortableList items={fields} onReorder={onChange} labelOf={labelOf}>
+          {(rowProps) => (
+            <ul className="rounded border border-line-strong">
+              {fields.map((field, index) => (
+                <FieldRow
+                  key={field.id}
+                  field={field}
+                  {...rowProps(index)}
+                  open={openIds.includes(field.id)}
+                  onToggle={() =>
+                    setOpenIds((ids) =>
+                      ids.includes(field.id) ? ids.filter((id) => id !== field.id) : [...ids, field.id],
+                    )
+                  }
+                  onChange={(changes) => changeField(field.id, changes)}
+                  onRemove={() => onChange(fields.filter((f) => f.id !== field.id))}
+                  locked={field.saved && lockedKeys.includes(field.key)}
+                  disabled={disabled}
+                  errors={errors}
+                />
+              ))}
+            </ul>
+          )}
+        </SortableList>
       )}
       {!disabled && <FieldTypeMenu nested={nested} onPick={addField} />}
     </div>

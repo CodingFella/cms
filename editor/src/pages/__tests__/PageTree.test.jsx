@@ -99,6 +99,18 @@ describe('the page tree', () => {
     expect(orders()).toHaveLength(1);
   });
 
+  it('moves an item from the tree itself, by menu and by key', async () => {
+    await show();
+    await press('Options for Two');
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+    const [inMenu] = screen.getAllByRole('button', { name: 'Move up' });
+    await act(async () => fireEvent.click(inMenu));
+    expect(shown()).toEqual(['One', 'Two', 'Calendar']);
+    const one = within(screen.getAllByRole('navigation')[0]).getByRole('link', { name: /^One/ });
+    await act(async () => fireEvent.keyDown(one, { key: 'ArrowDown', altKey: true }));
+    expect(orders()[1][1].body).toEqual({ parentId: 'top', ids: ['two', 'one', 'cal'] });
+  });
+
   it('says why an order was refused, and shows the one that counts', async () => {
     await show();
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
@@ -113,7 +125,7 @@ describe('the page tree', () => {
 
   it('offers no reordering or publishing to roles that may not', async () => {
     await show('contributor');
-    expect(screen.queryByRole('button', { name: /^Drag to reorder/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Options for/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDefined();

@@ -35,8 +35,8 @@ export default function LayoutCanvas({
     field: 'composition',
     onSaved: onLayoutSaved,
   });
-  // Mirrors the server's canEdit gate: every role but viewer can remove blocks
-  const canRemove = user?.role !== 'viewer';
+  // Mirrors the server's canEdit gate: every role but viewer can change the blocks.
+  const editable = user?.role !== 'viewer';
   const [pickerOpen, setPickerOpen] = useState(false);
 
   // Per-layout slot position (falls back to the schema default for old layouts).
@@ -80,10 +80,10 @@ export default function LayoutCanvas({
       <SortableComposition
         items={items}
         byId={byId}
-        orderSignal={layout.fields?.composition}
+        editable={editable}
         onReorder={handleReorder}
         onBlockSaved={onBlockSaved}
-        onRemoveBlock={canRemove ? removeBlock : undefined}
+        onRemoveBlock={removeBlock}
       />
 
       <AddButton onClick={() => setPickerOpen(true)} disabled={adding}>

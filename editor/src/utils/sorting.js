@@ -20,3 +20,22 @@ export function dropEdgeFor(i, from, over) {
   if (from == null || over == null || over === from || i !== over) return null;
   return over > from ? 'bottom' : 'top';
 }
+
+/**
+ * How far the pointer is from where row `i` would show the drop line, given the
+ * source's index `from`. The source has no line, so either of its edges counts.
+ */
+export function dropDistance(y, { top, bottom }, i, from) {
+  const above = Math.abs(y - top);
+  const below = Math.abs(y - bottom);
+  if (i === from) return Math.min(above, below);
+  return i > from ? below : above;
+}
+
+/** Alt+Up and Alt+Down on a row move it: `onMove(direction, element)`. */
+export function moveByKey(event, onMove) {
+  const direction = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+  if (!direction || !event.altKey || event.metaKey || event.ctrlKey) return;
+  event.preventDefault();
+  onMove(direction, event.currentTarget.closest('[data-row]'));
+}
