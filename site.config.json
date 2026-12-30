@@ -5,6 +5,7 @@
     "locale": "en",
     "timezone": "America/Los_Angeles"
   },
+  "theme": "scu",
   "server": {
     "port": 3000
   }

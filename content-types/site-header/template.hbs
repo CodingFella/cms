@@ -1,46 +1,47 @@
+{{#*inline "search"}}
+  <form class="relative w-51 {{class}}" action="{{searchUrl}}" method="get" role="search">
+    {{! The browser's own clear button would cover ours. }}
+    <input class="h-11 w-full appearance-none rounded border border-heading bg-white pr-12 pl-2 [font:inherit] text-base! text-heading placeholder:text-bar-muted placeholder:opacity-100 [&::-webkit-search-cancel-button]:hidden" type="search" name="q" placeholder="Search" aria-label="Search">
+    <button class="absolute top-0 right-1 grid size-11 cursor-pointer place-items-center bg-transparent text-bar-muted hover:text-link-hover" type="submit" aria-label="Search">
+      <svg class="size-4.5 fill-current" viewBox="0 0 512 512" aria-hidden="true"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg>
+    </button>
+  </form>
+{{/inline}}
 <header class="site-header">
-  <a class="skip-link" href="#content">Skip to main content</a>
+  <a class="absolute top-0 left-0 z-1 -translate-y-full bg-white px-4 py-2 focus:translate-none" href="#content">Skip to main content</a>
   {{#if utilityLinks}}
-    <nav class="site-utility" aria-label="Utility">
-      <ul class="site-container">
+    <nav class="hidden border-b border-bar-line lg:block" aria-label="Utility">
+      <ul class="site-container flex list-none justify-end">
         {{#each utilityLinks}}
-          <li><a href="{{url}}"{{#if highlight}} class="is-highlighted"{{/if}}>{{label}}</a></li>
+          <li{{#if highlight}} class="not-last:mr-2"{{/if}}><a class="block px-4 py-2 leading-[27px] {{#if highlight}}text-link{{else}}text-heading{{/if}} no-underline hover:text-link" href="{{url}}">{{label}}</a></li>
         {{/each}}
       </ul>
     </nav>
   {{/if}}
-  <div class="site-container site-brand">
-    <a class="site-logo" href="/"><img src="/assets/images/scu-logo.svg" width="260" height="86" alt="Santa Clara University home"></a>
+  <div class="site-container flex items-center justify-center pt-6 pb-8 lg:justify-between lg:pt-[25px] lg:pb-[26px]">
+    {{! On very wide screens there is room for the shield to hang outside the text column. }}
+    <a class="min-[81.25rem]:-ml-15" href="/"><img class="block" src="/assets/images/scu-logo.svg" width="260" height="86" alt="Santa Clara University home"></a>
     {{#if searchUrl}}
-      <form class="site-search is-desktop" action="{{searchUrl}}" method="get" role="search">
-        <input type="search" name="q" placeholder="Search" aria-label="Search">
-        <button type="submit" aria-label="Search">
-          <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg>
-        </button>
-      </form>
+      {{> search class="hidden lg:mt-2 lg:block"}}
     {{/if}}
   </div>
-  <div class="site-nav">
-    <div class="site-container">
+  <div class="bg-bar">
+    <div class="site-container flex min-h-15 items-center justify-between lg:min-h-[59px]">
       {{! The popover opens without JavaScript. On wide screens CSS shows it as a plain row. }}
-      <button class="site-menu-button" type="button" popovertarget="site-menu">Menu</button>
+      <button class="menu-button" type="button" popovertarget="site-menu">Menu</button>
       {{#if searchUrl}}
-        <form class="site-search is-mobile" action="{{searchUrl}}" method="get" role="search">
-          <input type="search" name="q" placeholder="Search" aria-label="Search">
-          <button type="submit" aria-label="Search">
-            <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg>
-          </button>
-        </form>
+        {{> search class="lg:hidden"}}
       {{/if}}
-      <nav class="site-menu" id="site-menu" popover aria-label="Primary">
-        <button class="site-menu-button" type="button" popovertarget="site-menu" popovertargetaction="hide">Close menu</button>
-        <ul>
+      {{! On phones it opens over the page and closes with its button, Escape or a tap outside. }}
+      <nav class="fixed inset-x-0 top-0 bottom-auto m-0 max-h-dvh w-full max-w-none overflow-y-auto bg-bar px-[15px] py-4 text-white backdrop:bg-black/40 lg:static lg:block lg:overflow-visible lg:px-2 lg:py-0" id="site-menu" popover aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="hide">Close menu</button>
+        <ul class="menu">
           {{#each mainLinks}}
             <li><a href="{{url}}">{{label}}</a></li>
           {{/each}}
         </ul>
         {{#if utilityLinks}}
-          <ul class="site-menu-extra">
+          <ul class="menu mt-4 border-t border-white/50 pt-4 lg:hidden">
             {{#each utilityLinks}}
               <li><a href="{{url}}">{{label}}</a></li>
             {{/each}}

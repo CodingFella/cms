@@ -1,0 +1,68 @@
+// The compiled CSS of the public site.
+
+import { describe, expect, it } from 'vitest';
+import fs from 'fs';
+import Handlebars from 'handlebars';
+import postcss from 'postcss';
+import { registerHelpers } from '../pipeline/helpers.js';
+import { compileStyles } from '../styles.js';
+import { templateError } from '../types/schemaRules.js';
+
+const TYPES = new URL('../../../content-types/', import.meta.url);
+
+describe.each(['scu', undefined])('the CSS with theme %s', async (theme) => {
+  const css = await compileStyles(theme);
+  const root = postcss.parse(css);
+
+  it('has the classes of templates, drivers and the grid', () => {
+    expect(css).toContain('.aspect-3\\/2');
+    expect(css).toContain('.max-w-275'); // rich-text-section/driver.js
+    expect(css).toContain('.side\\:block'); // pipeline/composition.js
+    for (let span = 1; span <= 12; span++) expect(css).toContain(`.col-span-${span} {`);
+  });
+
+  it('has every rule in a layer, because others would beat all classes', () => {
+    const loose = root.nodes
+      .filter((node) => node.type === 'rule' || ['media', 'supports'].includes(node.name))
+      .map((node) => node.selector || `@${node.name} ${node.params}`);
+    expect(loose).toEqual([]);
+  });
+
+  it('puts what the theme changes after the classes', () => {
+    // The first mention of a layer decides its place.
+    const names = root.nodes.filter(({ name }) => name === 'layer').flatMap(({ params }) => params.split(/,\s*/));
+    const order = [...new Set(names)].filter((name) => name !== 'properties');
+    expect(order).toEqual(['theme', 'base', 'components', 'utilities', 'site']);
+  });
+});
+
+it('gives each theme its own values', async () => {
+  const [scu, generic] = [await compileStyles('scu'), await compileStyles()];
+  expect(scu).toContain('--color-bar: var(--santa-clara-red)');
+  expect(generic).not.toContain('santa-clara');
+});
+
+it('has no template that puts a class together from a field, which Tailwind would miss', () => {
+  // components.css has these itself; the others are ids.
+  const fine = [/^bg-\{\{background\}\}$/, /^btn-\{\{#if style\}\}$/, /^(list|topics|related)-\{\{id\}\}$/];
+  for (const name of fs.readdirSync(TYPES)) {
+    const file = new URL(`${name}/template.hbs`, TYPES);
+    if (!fs.existsSync(file)) continue;
+    const glued = fs.readFileSync(file, 'utf-8').match(/[\w:[\]-]+-\{\{(?!!)[^}]*\}\}/g) || [];
+    expect(glued.filter((part) => !fine.some((rule) => rule.test(part))), name).toEqual([]);
+  }
+});
+
+it('escapes the class of a heading', () => {
+  registerHelpers();
+  const render = Handlebars.compile('{{{renderHeading heading class=name}}}');
+  const heading = { level: 'h3', text: 'A & B' };
+  expect(render({ heading, name: 'mt-2' })).toBe('<h3 class="mt-2">A &amp; B</h3>');
+  expect(render({ heading, name: '"><script>' })).not.toContain('<script>');
+  expect(render({ heading })).toBe('<h3>A &amp; B</h3>');
+});
+
+it('accepts a partial that the template makes itself', () => {
+  expect(templateError('{{#*inline "a"}}<p>{{x}}</p>{{/inline}}{{> a x="1"}}')).toBeNull();
+  expect(templateError('{{> missing}}')).toContain('no partial named "missing"');
+});

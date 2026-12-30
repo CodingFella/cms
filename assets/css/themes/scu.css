@@ -1,0 +1,697 @@
+/* Santa Clara University's look, on top of the generic one. Values come from
+   https://assets.scu.edu/public/scu.min.css, and the brand colors keep the names
+   they have there. */
+@import "../site.css";
+
+/* The font files are not in git. Get them from
+   https://assets.scu.edu/fonts/nueva/SantaClaraNueva-{Regular,Medium,Bold}_otf.woff2
+   and save them without "_otf". Without them the system font is used. */
+@font-face {
+  font-family: "SantaClaraNueva";
+  src: url("/assets/fonts/scu/SantaClaraNueva-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SantaClaraNueva";
+  src: url("/assets/fonts/scu/SantaClaraNueva-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SantaClaraNueva";
+  src: url("/assets/fonts/scu/SantaClaraNueva-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@theme {
+  /* Loaded from Adobe Fonts by the layout template */
+  --font-heading: minion-pro, Georgia, "Times New Roman", serif;
+
+  --text-page-title: clamp(2rem, 5vw, 3rem);
+  --text-page-title--line-height: 1.2;
+  --font-weight-page-title: 400;
+  --text-title: 32px;
+  --text-title--line-height: 1.3;
+  --text-card-title: 28px;
+  --text-card-title--line-height: 1.3;
+  --text-side-title: 24px;
+  --text-side-title--line-height: 1.35;
+  --text-byline: 24px;
+  --text-byline--line-height: 1.35;
+
+  --spacing-gutter: 30px;
+
+  --color-card-line: rgb(0 0 0 / 0.125);
+  --color-card-cap: rgb(0 0 0 / 0.03);
+
+  --color-bar: var(--santa-clara-red);
+  --color-bar-strong: var(--bronco-red);
+  --color-bar-line: var(--slate-light);
+  --color-bar-muted: var(--slate);
+}
+
+/* Lines a block up with the header and footer, directly on a page */
+@utility page-gutter {
+  main > .row > .col-span-12 > & {
+    margin-inline: var(--page-gutter);
+  }
+}
+
+@layer base {
+  :root {
+    /* Brand colors */
+    --santa-clara-red: #a32035;
+    --bronco-red: #862633;
+    --link-hover-red: #6f0133;
+    --btn-primary-red: #b30738;
+    --white: #fff;
+    --black: #000;
+    --stone: #758592;
+    --slate: #425766;
+    --slate-light: #d0d5d9;
+    --slate-dark: #2a373f;
+    --slate-xlight: #f3f5f5;
+    --fog: #e0dad3;
+    --fog-light: #efece9;
+    --fog-dark: #b5b1ac;
+    --adobe: #f1e7cc;
+    --adobe-light: #f8f3e5;
+    --adobe-dark: #cec3ae;
+    --clay: #c2a98b;
+    --clay-light: #f0e9e2;
+    --clay-dark: #8e7b66;
+    --terracotta: #d15c3b;
+    --terracotta-light: #f76d59;
+    --terracotta-dark: #b13e13;
+    --sunrise: #ffb600;
+    --sunrise-light: #ffd220;
+    --sunrise-dark: #c97900;
+    --sunrise-text: #875100;
+    --palm: #55712e;
+    --palm-light: #c6d944;
+    --palm-dark: #27540c;
+    --agave: #4d8798;
+    --agave-light: #89d6b0;
+    --agave-dark: #115d6f;
+    --sky: #4974bb;
+    --sky-light: #7bc2f9;
+    --sky-dark: #2b438f;
+    --wisteria: #7f5e9c;
+    --wisteria-light: #cf87cd;
+    --wisteria-dark: #633573;
+    --rose: #b32551;
+    --rose-light: #ff4d72;
+    --rose-dark: #810039;
+
+    /* Links */
+    --link-thickness: 0.065em;
+    --link-hover-thickness: 0.09em;
+    --link-underline-offset: 0.1em;
+
+    --page-gutter: max(15px, calc((100% - 1110px) / 2));
+
+    --hero-size: clamp(2rem, 1.5455rem + 1.9394vw, 3rem);
+    --hero-leading: 1.1;
+    --hero-gutter: var(--page-gutter);
+    --hero-height: 324px;
+    --story-title: 28px;
+    --story-title-leading: 1.3;
+  }
+
+  @media (min-width: 576px) {
+    :root {
+      --hero-height: 399px;
+    }
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --hero-size: 80px;
+      --hero-height: 424px;
+    }
+  }
+
+  @media (min-width: 992px) {
+    :root {
+      --hero-size: 88px;
+      --hero-height: 474px;
+    }
+  }
+
+  .page-side {
+    --story-title: 20px;
+  }
+
+  :root,
+  .bg-light,
+  .card {
+    --text: var(--black);
+    --heading: var(--slate-dark);
+    --link: var(--santa-clara-red);
+    --link-hover: var(--link-hover-red);
+    --focus: var(--agave-dark);
+    --btn-primary-bg: var(--btn-primary-red);
+    --btn-primary-bg-hover: var(--bronco-red);
+    --btn-primary-text: var(--white);
+    --btn-secondary-line: var(--slate-dark);
+    --btn-secondary-bg-hover: color-mix(in srgb, var(--fog) 50%, transparent);
+    --btn-focus-bg: var(--focus);
+    --btn-focus-line: var(--focus);
+  }
+
+  .bg-dark,
+  .bg-brand {
+    --text: var(--white);
+    --heading: var(--white);
+    --link: var(--white);
+    --link-hover: var(--white);
+    --focus: var(--white);
+    --btn-primary-bg: var(--fog-light);
+    --btn-primary-bg-hover: var(--fog);
+    --btn-primary-text: var(--slate-dark);
+    --btn-secondary-line: var(--white);
+    --btn-secondary-bg-hover: color-mix(in srgb, var(--fog) 20%, transparent);
+    --btn-focus-bg: var(--bronco-red);
+    --btn-focus-line: var(--white);
+  }
+
+  /* macOS draws text heavier without this. The live site has it too, except on
+     accordion headings. */
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    font-family: "SantaClaraNueva", system-ui, -apple-system, sans-serif;
+    font-size: 18px;
+    font-variant-numeric: proportional-nums;
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  /* Keeps the footer at the bottom of short pages. */
+  main {
+    flex: 1;
+  }
+
+  a {
+    color: var(--link);
+    text-decoration-thickness: var(--link-thickness);
+    text-underline-offset: var(--link-underline-offset);
+  }
+
+  a:hover {
+    color: var(--link-hover);
+    text-decoration-thickness: var(--link-hover-thickness);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .bg-light {
+    background: var(--slate-xlight);
+  }
+
+  .bg-dark {
+    background: var(--slate-dark);
+  }
+
+  .bg-brand {
+    background: var(--santa-clara-red);
+  }
+
+  /* Pointing at a button slides an arrow in from the left. The room for it is
+     already there, split between both sides, so the button keeps its width. */
+  .btn {
+    --arrow-width: 1.15em;
+    --arrow-shift: calc((var(--arrow-width) + 0.5rem) / 2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: min(10rem, 100%);
+    padding: 0.89em calc(1em - var(--arrow-shift)) 0.89em calc(1em + var(--arrow-shift));
+    border: 1.5px solid var(--btn-primary-bg);
+    border-radius: 34px;
+    background: var(--btn-primary-bg);
+    font-weight: 500;
+    line-height: calc(4 / 3);
+    color: var(--btn-primary-text);
+    text-decoration: none;
+    transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
+      border-color 0.15s ease-in-out, padding 0.35s ease;
+  }
+
+  .btn::after {
+    content: "";
+    flex: none;
+    width: var(--arrow-width);
+    height: var(--arrow-width);
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 12h17M13.5 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+    opacity: 0;
+    transform: translateX(-0.5rem);
+    transition: transform 0.35s ease, opacity 0.35s ease;
+  }
+
+  .btn:is(:hover, :focus-visible) {
+    padding-inline: 1em;
+  }
+
+  .btn:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    transform: none;
+  }
+
+  .btn:hover {
+    border-color: var(--btn-primary-bg-hover);
+    background: var(--btn-primary-bg-hover);
+  }
+
+  .btn-secondary {
+    border-color: var(--btn-secondary-line);
+    background: none;
+    color: var(--btn-secondary-line);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--btn-secondary-line);
+    background: var(--btn-secondary-bg-hover);
+  }
+
+  .btn:not(.btn-tertiary):is(:focus-visible, :active) {
+    border-color: var(--btn-focus-line);
+    background: var(--btn-focus-bg);
+    color: var(--white);
+  }
+
+  /* A link with an arrow that is always there, and moves a little. */
+  .btn-tertiary,
+  .btn-tertiary:hover {
+    justify-content: flex-start;
+    min-width: 0;
+    padding: 0.65em 0;
+    border-color: transparent;
+    background: none;
+    line-height: 1.5;
+    color: var(--link);
+    text-decoration-line: none;
+  }
+
+  .btn-tertiary:is(:hover, :focus-visible) {
+    color: var(--link-hover);
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--link-hover-thickness);
+  }
+
+  .btn-tertiary::after {
+    opacity: 1;
+    transform: none;
+  }
+
+  .btn-tertiary:is(:hover, :focus-visible)::after {
+    transform: translateX(0.25rem);
+  }
+
+  /* The arrow is always there, so nothing has to move. */
+  @media (prefers-reduced-motion: reduce) {
+    .btn:not(.btn-tertiary) {
+      padding-inline: 1em;
+    }
+
+    .btn::after {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    .btn-tertiary:is(:hover, :focus-visible)::after {
+      transform: none;
+    }
+  }
+
+  /* The accordion has only lines between its items, and an arrow at the end. */
+  .accordion {
+    overflow: visible; /* or it cuts off the focus outline */
+    border: 0;
+    border-radius: 0;
+  }
+
+  .accordion-toggle {
+    width: auto;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+    line-height: 30px;
+    color: var(--link);
+  }
+
+  .accordion-toggle:hover {
+    color: var(--link-hover);
+  }
+
+  .accordion-item,
+  .accordion-item:last-child {
+    border-bottom: 1px solid var(--slate-light);
+  }
+
+  .accordion-heading {
+    justify-content: space-between;
+    gap: 16px;
+    padding: 24px 16px 24px 0;
+    font-weight: 500;
+    color: var(--heading);
+  }
+
+  .accordion-heading :is(h2, h3) {
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 22px;
+  }
+
+  .accordion-heading::before {
+    display: none;
+  }
+
+  .accordion-heading::after {
+    content: "";
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-3px) rotate(45deg);
+  }
+
+  details[open] > .accordion-heading::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+
+  .accordion-body {
+    padding: 0 0 24px;
+  }
+
+  /* A section that is only a list of links */
+  .accordion-body > ul:only-child {
+    padding: 0;
+    list-style: none;
+  }
+
+  .accordion-body > ul:only-child > li {
+    padding-bottom: 12px;
+    break-inside: avoid;
+  }
+
+  @media (min-width: 576px) {
+    .accordion-body > ul:only-child {
+      columns: 2;
+      column-gap: 30px;
+    }
+
+    /* The sidebar is too narrow for two columns. */
+    .page-side .accordion-body > ul:only-child {
+      columns: auto;
+    }
+  }
+
+  /* Heroes, stories and people */
+  main .hero:not(:has(.hero-banner)) {
+    padding: 48px 0 0;
+  }
+
+  main > :is(.story, .person) {
+    margin-inline: var(--page-gutter);
+    padding-bottom: 48px;
+  }
+
+  main > .page-title {
+    margin: 48px var(--page-gutter) 0;
+  }
+
+  /* In line with the menu beside it */
+  .page-content :is(.story, .row:first-child > * > .story-list) {
+    margin-top: 18px;
+  }
+
+  /* Pages of a section */
+  .breadcrumbs {
+    margin: 32px var(--page-gutter) 16px;
+    padding: 12px 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  /* A headline without a photo is closer. */
+  .row:has(.hero):not(:has(.hero-banner)) + .breadcrumbs,
+  .page-title + .breadcrumbs {
+    margin-top: 16px;
+  }
+
+  :is(.breadcrumbs, .section-menu, .related-links, .side-card) a {
+    text-decoration: none;
+  }
+
+  :is(.breadcrumbs, .section-menu, .related-links, .side-card) a:hover {
+    text-decoration: underline;
+  }
+
+  .page-columns {
+    gap: 0 30px;
+    margin-inline: var(--page-gutter);
+  }
+
+  @media (min-width: 768px) {
+    .page-columns {
+      grid-template-columns: minmax(0, 73fr) minmax(0, 35fr);
+    }
+  }
+
+  .page-content {
+    padding-bottom: 40px;
+  }
+
+  .page-side {
+    padding-bottom: 60px;
+  }
+
+  /* Text of pages */
+  main .rich-text-section {
+    padding: 24px 0 48px;
+  }
+
+  :is(.page-content, .page-side) .rich-text-section {
+    padding: 0;
+  }
+
+  /* A page of a section without a side column: its text reads on, without the
+     space that sets off text on other full-width pages. */
+  .breadcrumbs ~ .row:has(.rich-text-section) + .row .rich-text-section {
+    padding-top: 0;
+  }
+
+  .breadcrumbs ~ .row:has(+ .row .rich-text-section) .rich-text-section {
+    padding-bottom: 0;
+  }
+
+  .page-content .rich-text-section h2 {
+    margin: 0 0 16px;
+    font-family: var(--font-heading);
+    font-size: 32px;
+    line-height: 1.3;
+    color: var(--heading);
+  }
+
+  /* The heading of a list, or for the video below it */
+  .page-side :is(.rich-text-section, .record-list) > :is(h2, h3) {
+    font-family: var(--font-heading);
+    font-size: 32px;
+    line-height: 1.3;
+    color: var(--heading);
+  }
+
+  /* A line below cards and accordions, before whatever comes next. */
+  .page-content > .row:has(.cards, .accordion) + .row {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid rgb(0 0 0 / 0.1);
+  }
+
+  .page-content > .row:has(.buttons, .cta-band) + .row {
+    margin-top: 32px;
+  }
+
+  .page-side .row:has(.rich-text-section) + .row:has(.video) {
+    margin-top: 18px;
+  }
+
+  .page-side .row:has(.related-links) + .row:has(.video) {
+    margin-top: 36px;
+  }
+
+  /* Text in cards and side cards */
+  .rich-text-card > :is(h2, h3) {
+    font-family: var(--font-heading);
+    line-height: 1.3;
+  }
+
+  .rich-text-card > h3 {
+    margin-top: 24px;
+    font-size: 20px;
+  }
+
+  .rich-text-ruled :is(h2, h3) {
+    font-family: var(--font-heading);
+    font-size: 24px;
+    line-height: 1.35;
+    color: var(--heading);
+  }
+
+  .rich-text-ruled > * + * {
+    margin-top: 16px;
+  }
+
+  .rich-text-ruled > * + h3 {
+    padding-top: 16px;
+    border-color: rgb(0 0 0 / 0.1);
+  }
+
+  .section-menu-title {
+    margin-bottom: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--slate-light);
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .section-menu li a {
+    display: block;
+    padding: 4px 0;
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--black);
+  }
+
+  .section-menu li a[aria-current="page"] {
+    color: var(--link);
+  }
+
+  .section-menu ul ul {
+    border-color: var(--slate-light);
+  }
+}
+
+/* What the values above can't change about the templates */
+@layer site {
+  /* Heroes with a photo */
+  .hero-content {
+    padding-bottom: 16px;
+  }
+
+  .hero-content > :is(h1, h2, h3) {
+    font-style: italic;
+  }
+
+  .hero-caption {
+    width: 75%;
+    max-width: none;
+    padding: 15px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  @media (min-width: 768px) {
+    .hero-caption {
+      width: calc(100% / 3);
+    }
+  }
+
+  /* Small capitals for the headings of sidebars */
+  .video figcaption {
+    margin-top: 14px;
+    font-size: 14px;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .related-links h2 {
+    text-transform: uppercase;
+  }
+
+  .related-links ul {
+    color: var(--bronco-red); /* only shows in the dots */
+  }
+
+  /* Stories. Their photos have a white frame. */
+  :is(.story-photo, .story-list .is-list .record-photo) img {
+    padding: 3px;
+    background: var(--white);
+    box-shadow: 0 1px 5px rgb(0 0 0 / 0.18);
+  }
+
+  .story-photo {
+    margin-bottom: 23px;
+  }
+
+  .story-photo img {
+    width: 100%;
+  }
+
+  .story-summary {
+    margin-bottom: 24px;
+    font-size: clamp(1.25rem, 1rem + 1.2vw, 1.75rem);
+    font-style: italic;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .story-date {
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  :is(.page-content, .page-side) .record-list {
+    padding-top: 0;
+  }
+
+  .story-list .record-name + * {
+    margin-top: 16px;
+  }
+
+  .story-list .is-list {
+    gap: 52px;
+  }
+
+  .story-list .is-list .record-item {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .story-list .is-list .record-photo img {
+    aspect-ratio: auto;
+  }
+
+  @media (min-width: 576px) {
+    .page-content .story-list .is-list .record-item:has(.record-photo) {
+      grid-template-columns: 181px minmax(0, 1fr);
+      gap: 20px;
+    }
+  }
+
+  .page-content .rich-text-section {
+    max-width: none; /* over the block's own width: the column sets it */
+  }
+}
