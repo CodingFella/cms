@@ -82,6 +82,23 @@
   @apply inline-flex;
 }
 
+/* Plays and pauses a silent video: templates/shared/partials/video-toggle.hbs.
+   The sign is cut out of a white disc, and the background fills it, so that it
+   also shows on a white video (3.2:1). */
+.video-toggle {
+  @apply absolute right-4 bottom-4 size-11 cursor-pointer rounded-full bg-black/30 bg-clip-content p-1 opacity-80 drop-shadow-[0_0_0.3rem_var(--heading)] transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:shadow-[0_0_0_4px_#fff] motion-reduce:transition-none;
+}
+
+.video-toggle svg {
+  @apply absolute inset-0 size-full fill-white [fill-rule:evenodd];
+}
+
+.video-toggle[hidden],
+.video-toggle[data-playing] .video-toggle-play,
+.video-toggle:not([data-playing]) .video-toggle-pause {
+  display: none;
+}
+
 /* Links in a row, which wraps */
 .link-row {
   @apply flex list-none flex-wrap gap-x-6 gap-y-1;

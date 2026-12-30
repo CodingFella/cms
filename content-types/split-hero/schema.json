@@ -1,0 +1,69 @@
+{
+  "name": "split-hero",
+  "label": "Split Display Hero",
+  "entryType": "block",
+  "description": "A headline, text and links beside a large photo or silent video.",
+  "placement": "banner",
+  "display": {
+    "title": ["headline"]
+  },
+  "fields": {
+    "headline": {
+      "type": "heading",
+      "label": "Headline",
+      "required": true,
+      "maxLength": 80,
+      "levels": ["h1", "h2"]
+    },
+    "text": {
+      "type": "richText",
+      "label": "Text",
+      "maxLength": 600,
+      "allowedTags": ["p", "strong", "em", "a"]
+    },
+    "links": {
+      "type": "list",
+      "label": "Links",
+      "maxItems": 4,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 60
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          },
+          "style": {
+            "type": "enum",
+            "label": "Style",
+            "values": ["primary", "secondary", "tertiary"],
+            "labels": {
+              "primary": "Primary",
+              "secondary": "Secondary",
+              "tertiary": "Tertiary"
+            },
+            "default": "tertiary",
+            "setAll": true
+          }
+        }
+      }
+    },
+    "image": {
+      "type": "image",
+      "label": "Photo",
+      "required": true,
+      "description": "Fills the half beside the text. With a video, it shows until the video plays, and to visitors who turned off motion."
+    },
+    "videoUrl": {
+      "type": "text",
+      "label": "Video file",
+      "description": "Optional. The https:// address of an MP4 file, not a YouTube link. It repeats without sound, so it can't hold information that isn't in the text."
+    }
+  }
+}

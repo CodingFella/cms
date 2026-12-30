@@ -31,7 +31,7 @@
       "type": "composition",
       "label": "Page body",
       "textType": "rich-text-section",
-      "allowedTypes": ["hero", "rich-text-section", "image", "video", "cards", "buttons", "cta-band", "accordion", "story-list", "people-list"]
+      "allowedTypes": ["hero", "split-hero", "rich-text-section", "image", "video", "cards", "buttons", "cta-band", "accordion", "story-list", "people-list"]
     },
     "sidebarType": {
       "type": "enum",

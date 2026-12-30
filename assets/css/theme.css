@@ -46,6 +46,8 @@
   --text-department-name--line-height: 1.2;
   --color-department-bar: #1a1a1a;
   --color-department-bar-strong: #444; /* hover */
+
+  --color-split: #f5f5f5; /* behind the text of a split hero */
 }
 
 /* These have the value of a variable that changes with the place on the page:
@@ -59,6 +61,8 @@
 
   --text-hero: var(--hero-size);
   --text-hero--line-height: var(--hero-leading);
+  --text-split-title: var(--split-title);
+  --text-split-title--line-height: var(--split-title-leading);
   --spacing-hero-gutter: var(--hero-gutter);
   --spacing-hero-height: var(--hero-height);
   --text-story-title: var(--story-title);

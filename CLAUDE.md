@@ -274,6 +274,8 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   Its comment says what it takes.
   The accordion prints each `body` as HTML, so pass it richText only; map other field names in the driver.
   A partial that needs a type's `component.js` asks for it with `{{useScript "accordion"}}`.
+- **A silent video in the background needs `{{> shared/video-toggle}}` beside it**, which starts it, unless motion is turned off, and lets visitors pause it.
+  Never use `autoplay` instead.
 - **The rest of the CSS is for what classes can't reach**: rich text (`rich-text` with `rich-text-compact`, `-card` or `-ruled`), backgrounds, and the space between blocks.
   Each template keeps one class with its own name (`cards`, `accordion`) for those rules.
 - **`site` is for a theme that must change a template's own classes.** Prefer a token.
@@ -378,7 +380,7 @@ Whether there is something to publish is `canPublish(entry)`, not the letter.
 
 A type's `placement` in its `schema.json` says where the live page puts its blocks (`renderBody` in `pipeline/page.js`).
 
-- **`"banner"` (hero): full width at the top**, but only as the first blocks of the body.
+- **`"banner"` (hero, split-hero): full width at the top**, but only as the first blocks of the body.
 - **Everything else goes below it**, in the order of the body.
 
 A page's sidebar is a second list of blocks, `sidebar`, apart from `body`:

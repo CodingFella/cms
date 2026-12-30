@@ -1,0 +1,25 @@
+<section class="split-hero bg-split lg:grid lg:min-h-185 lg:grid-cols-2">
+  <div class="mx-auto flex w-full flex-col justify-center px-[15px] pt-8 pb-16 sm:w-5/6 sm:py-15 lg:py-20">
+    {{{renderHeading headline class="max-w-162.5 font-heading text-split-title font-bold text-heading"}}}
+    <div class="mt-9 min-[75rem]:mt-10 min-[75rem]:ml-39.5">
+      {{#if text}}
+        <div class="rich-text rich-text-compact text-xl">{{{text}}}</div>
+      {{/if}}
+      {{#if links}}
+        <ul class="flex list-none flex-col items-start gap-4 {{#if text}}mt-6{{/if}}">
+          {{#each links}}
+            <li><a class="btn btn-{{#if style}}{{style}}{{else}}tertiary{{/if}} text-xl/7.5 [&.btn-tertiary]:py-0" href="{{url}}">{{label}}</a></li>
+          {{/each}}
+        </ul>
+      {{/if}}
+    </div>
+  </div>
+  <div class="relative aspect-video lg:aspect-auto">
+    {{{renderImage image class="absolute inset-0 size-full object-cover" sizes="(min-width: 62rem) 50vw, 100vw" loading="eager"}}}
+    {{#if video}}
+      {{! Its script plays it. Without that, or with motion turned off, there is the photo. }}
+      <video class="absolute inset-0 size-full object-cover" src="{{video}}" preload="none" muted loop playsinline aria-hidden="true"></video>
+      {{> shared/video-toggle}}
+    {{/if}}
+  </div>
+</section>
