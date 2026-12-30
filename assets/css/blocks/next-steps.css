@@ -1,0 +1,63 @@
+/* A band with buttons that ends a page. */
+
+.next-steps {
+  padding-block: 5rem;
+}
+
+.next-steps[data-reveal="waiting"]::before,
+.next-steps[data-reveal="waiting"]::after {
+  animation-play-state: paused;
+}
+
+.next-steps::before {
+  animation-delay: calc(5 * var(--frame));
+}
+
+.next-steps-content {
+  width: min(960px, 100% - 2 * var(--block-gutter));
+  margin-inline: auto;
+}
+
+.next-steps .display {
+  margin-bottom: 2rem;
+  font-size: 3rem;
+}
+
+.next-steps-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  list-style: none;
+}
+
+@media (width >= 62rem) {
+  .next-steps::before {
+    background-image: var(--band-mark-outer);
+  }
+
+  .next-steps::after {
+    background-image: var(--band-mark-inner);
+  }
+}
+
+@media (width < 48rem) {
+  .next-steps {
+    --mark-h: 28.75rem;
+    --mark-spread: 8cqw;
+    padding-block: 3.5rem;
+  }
+
+  .next-steps-content {
+    width: auto;
+    margin-inline: var(--block-gutter);
+  }
+
+  .next-steps .display {
+    margin-bottom: 1.5rem;
+  }
+
+  .next-steps-buttons {
+    display: grid;
+    gap: 0.75rem;
+  }
+}

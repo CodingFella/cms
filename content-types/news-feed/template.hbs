@@ -1,0 +1,23 @@
+{{! The script gets the stories. Without it there is the button to all of them. }}
+<section class="news-feed full-bleed text-wide">
+  <div class="news-head">
+    {{#if words}}
+      <div class="news-heading display" data-hover-words="{{hoverWords}}">
+        <{{heading.level}}>{{heading.text}} <span class="sr-only">{{lastWord}}</span></{{heading.level}}>
+        <div class="news-window" aria-hidden="true">
+          <ul class="news-words">{{#each words}}<li><span>{{this}}</span></li>{{/each}}</ul>
+        </div>
+        {{! Makes the line below the last word look drawn by hand }}
+        <svg class="absolute size-0" aria-hidden="true"><filter id="news-{{id}}" x="-5%" y="-50%" width="110%" height="200%"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="2" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="4"/></filter></svg>
+      </div>
+    {{else}}
+      {{{renderHeading heading class="display"}}}
+    {{/if}}
+    {{> shared/button label=linkLabel url=linkUrl fallback="secondary"}}
+  </div>
+  {{#if site}}
+    <ul class="news-stories" data-site="{{site}}" data-tag="{{tag}}" data-level="{{storyLevel}}">
+      {{#each slots}}<li class="news-story" data-slot="{{this}}"><div class="news-photo"></div></li>{{/each}}
+    </ul>
+  {{/if}}
+</section>

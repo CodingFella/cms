@@ -1,0 +1,39 @@
+<section class="theater-hero full-bleed sliding-marks">
+  <div class="theater-photo">
+    {{#if (videoFile videoUrl)}}
+      <button class="theater-play" type="button" data-cursor="play">
+        {{{renderImage image sizes="(min-width: 62rem) 50vw, 100vw" loading="eager"}}}
+        {{> shared/play-mark}}
+        <span class="sr-only">Play video: {{videoTitle}}</span>
+      </button>
+    {{else}}
+      {{{renderImage image sizes="(min-width: 62rem) 50vw, 100vw" loading="eager"}}}
+    {{/if}}
+  </div>
+  <div class="theater-copy">
+    {{{renderHeading headline italic=italic}}}
+    <div class="theater-body">
+      {{#if text}}<p class="theater-text">{{text}}</p>{{/if}}
+      <div class="theater-buttons">
+        {{> shared/button label=linkLabel url=linkUrl}}
+        {{#if (videoFile videoUrl)}}{{#if videoLabel}}
+          <button class="theater-watch btn btn-secondary" type="button" data-cursor="play">{{> shared/icon play=true}}{{videoLabel}}</button>
+          <noscript><a class="theater-watch btn btn-secondary" href="{{videoFile videoUrl}}">{{> shared/icon play=true}}{{videoLabel}}</a></noscript>
+        {{/if}}{{/if}}
+      </div>
+    </div>
+  </div>
+  {{#if cue}}
+    {{! Only for the mouse: with a keyboard or screen reader the next block is next anyway. }}
+    <div class="theater-cue" aria-hidden="true">
+      <a href="#below-{{id}}" tabindex="-1">{{cue}} {{> shared/icon down=true}}</a>
+    </div>
+  {{/if}}
+  {{#if (videoFile videoUrl)}}
+    <div class="theater-stage" tabindex="-1" data-url="{{videoFile videoUrl}}" data-title="{{videoTitle}}" data-player="{{videoPlayer}}">
+      <div class="theater-player"></div>
+      <button class="close-button" type="button">{{> shared/icon close=true}}<span class="sr-only">Close video</span></button>
+    </div>
+  {{/if}}
+</section>
+<div id="below-{{id}}"></div>

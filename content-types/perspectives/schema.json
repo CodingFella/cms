@@ -1,0 +1,90 @@
+{
+  "name": "perspectives",
+  "label": "Perspectives",
+  "entryType": "block",
+  "description": "Colored cards that link to articles by or about people, in a row that goes round.",
+  "ownBackground": true,
+  "display": {
+    "title": ["heading"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "required": true,
+      "maxLength": 80,
+      "levels": ["h2", "h3"]
+    },
+    "italic": {
+      "type": "text",
+      "label": "Part in italics",
+      "maxLength": 120,
+      "description": "Optional. Words of the heading, exactly as they are there, such as \"Faculty perspectives\". The rest is bold."
+    },
+    "items": {
+      "type": "list",
+      "label": "Articles",
+      "minItems": 3,
+      "maxItems": 16,
+      "of": {
+        "type": "object",
+        "fields": {
+          "title": {
+            "type": "text",
+            "label": "Title of the article",
+            "required": true,
+            "maxLength": 140
+          },
+          "url": {
+            "type": "url",
+            "label": "Address",
+            "required": true
+          },
+          "name": {
+            "type": "text",
+            "label": "Person",
+            "required": true,
+            "maxLength": 80
+          },
+          "publication": {
+            "type": "text",
+            "label": "Published in",
+            "maxLength": 80
+          },
+          "image": {
+            "type": "image",
+            "label": "Portrait",
+            "required": true,
+            "description": "The face should be in the middle. The name is beside it, so it isn't read aloud."
+          },
+          "color": {
+            "type": "enum",
+            "label": "Color",
+            "values": ["orange", "green", "yellow", "blue", "red"],
+            "labels": {
+              "orange": "Orange",
+              "green": "Green",
+              "yellow": "Yellow",
+              "blue": "Blue",
+              "red": "Red"
+            },
+            "default": "orange"
+          },
+          "shape": {
+            "type": "enum",
+            "label": "Shape of the portrait",
+            "values": ["rose", "palm", "cross", "sun", "shield"],
+            "labels": {
+              "rose": "Flower",
+              "palm": "Leaf",
+              "cross": "Cross",
+              "sun": "Sun",
+              "shield": "Shield"
+            },
+            "default": "rose"
+          }
+        }
+      }
+    }
+  }
+}

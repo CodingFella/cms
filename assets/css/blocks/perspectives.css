@@ -1,0 +1,334 @@
+/* Colored cards in a row that goes round. From where the text starts it runs to
+   the right edge of the page; on narrow screens one card is in the middle. */
+
+.perspectives {
+  --card-width: 20.625rem;
+  --card-gap: 1.5rem;
+  padding-block: 7rem 5rem;
+  overflow-x: clip;
+}
+
+.perspectives .display {
+  margin-bottom: 2.5rem;
+}
+
+/* The space around it is for a card that grows, which a scrolling row cuts off. */
+.perspectives-row {
+  position: relative;
+  display: flex;
+  gap: var(--card-gap);
+  margin: -1rem calc(max(var(--block-gutter), (100vw - 1110px) / 2) * -1) -1rem -1rem;
+  padding: 1rem;
+  scroll-padding-inline-start: 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  list-style: none;
+}
+
+.perspectives[data-ready] .perspectives-row {
+  scrollbar-width: none;
+}
+
+.perspective {
+  position: relative;
+  flex: 0 0 var(--card-width);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.125rem;
+  min-height: 27.5rem;
+  padding: 2rem 2rem 3.75rem;
+  border-radius: 1.5rem;
+  background: var(--tint);
+  color: var(--ink);
+  transition: scale 0.35s cubic-bezier(0.22, 1.2, 0.4, 1);
+}
+
+.perspective[data-color="red"] {
+  --tint: var(--red-tint);
+  --ring: var(--red-ring);
+  --edge: var(--red-edge);
+  --ink: var(--red-ink);
+}
+
+.perspective[data-color="orange"] {
+  --tint: var(--orange-tint);
+  --ring: var(--orange-ring);
+  --edge: var(--orange-edge);
+  --ink: var(--orange-ink);
+}
+
+.perspective[data-color="yellow"] {
+  --tint: var(--yellow-tint);
+  --ring: var(--yellow-ring);
+  --edge: var(--yellow-edge);
+  --ink: var(--yellow-ink);
+}
+
+.perspective[data-color="green"] {
+  --tint: var(--green-tint);
+  --ring: var(--green-ring);
+  --edge: var(--green-edge);
+  --ink: var(--green-ink);
+}
+
+.perspective[data-color="blue"] {
+  --tint: var(--blue-tint);
+  --ring: var(--blue-ring);
+  --edge: var(--blue-edge);
+  --ink: var(--blue-ink);
+}
+
+/* The one in the middle looks as if it is pointed at. */
+.perspective:is(:hover, :focus-within, [data-current]) {
+  scale: 1.04;
+}
+
+/* Between the last card and the first */
+.perspectives-gap {
+  flex: 0 0 calc(20rem - 2 * var(--card-gap));
+  background: var(--rail);
+  mask: url("/assets/images/shapes/tile.svg") center / 6.5rem no-repeat;
+}
+
+/* The photo in a shape: a ring, the photo a little smaller, and a thin edge over
+   it. All are in a space of the same height, so that the titles line up. */
+.perspective-photo {
+  --inset: 0.4375rem;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 9.5625rem;
+}
+
+.perspective-photo > *,
+.perspective-photo::before,
+.perspective-photo::after {
+  grid-area: 1 / 1;
+  aspect-ratio: var(--shape-ratio);
+  mask: var(--shape) center / 100% 100% no-repeat;
+}
+
+.perspective-photo::before {
+  content: "";
+  width: var(--shape-width);
+  background: var(--ring);
+}
+
+.perspective-photo > *,
+.perspective-photo::after {
+  width: calc(var(--shape-width) - 2 * var(--inset));
+}
+
+.perspective-photo > img {
+  height: auto;
+  object-fit: cover;
+}
+
+/* The drawing of the edge is 10px wide, of which half is inside of the shape. */
+.perspective-photo::after {
+  content: "";
+  background: var(--edge);
+  mask: var(--shape-edge) center / 100% 100% no-repeat, var(--shape) center / 100% 100% no-repeat;
+  mask-composite: intersect;
+}
+
+.perspective-photo[data-shape="palm"] {
+  --shape: url("/assets/images/shapes/palm.svg");
+  --shape-edge: url("/assets/images/shapes/palm-edge.svg");
+  --shape-width: 8.5rem;
+  --shape-ratio: 1;
+}
+
+.perspective-photo[data-shape="shield"] {
+  --shape: url("/assets/images/shapes/shield.svg");
+  --shape-edge: url("/assets/images/shapes/shield-edge.svg");
+  --shape-width: 7.875rem;
+  --shape-ratio: 151 / 183;
+}
+
+.perspective-photo[data-shape="sun"] {
+  --shape: url("/assets/images/shapes/sun.svg");
+  --shape-edge: url("/assets/images/shapes/sun-edge.svg");
+  --shape-width: 9.5625rem;
+  --shape-ratio: 1;
+}
+
+.perspective-photo[data-shape="rose"] {
+  --shape: url("/assets/images/shapes/rose.svg");
+  --shape-edge: url("/assets/images/shapes/rose-edge.svg");
+  --shape-width: 9.6875rem;
+  --shape-ratio: 208 / 205;
+}
+
+.perspective-photo[data-shape="cross"] {
+  --shape: url("/assets/images/shapes/cross.svg");
+  --shape-edge: url("/assets/images/shapes/cross-edge.svg");
+  --shape-width: 8.5625rem;
+  --shape-ratio: 1;
+}
+
+.perspective :is(h3, h4) {
+  font-family: var(--font-body);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2083;
+}
+
+.perspective a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The link is as large as the card. */
+.perspective a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1.5rem;
+}
+
+.perspective a:is(:hover, :focus-visible),
+.perspective[data-current] a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.perspective a:focus-visible {
+  outline: none;
+}
+
+.perspective:has(a:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.perspective-by {
+  margin-top: auto;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.perspective-by > * {
+  display: block;
+}
+
+.perspective-by i {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+}
+
+.perspective-arrow {
+  position: absolute;
+  top: 1.75rem;
+  right: 1.9rem;
+  font-size: 1.375rem;
+  rotate: -45deg;
+  opacity: 0;
+  translate: -0.25rem 0.25rem;
+  transition: opacity 0.25s ease, translate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.perspective:is(:hover, :focus-within, [data-current]) .perspective-arrow {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.perspectives-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  margin-right: calc(max(var(--block-gutter), (100vw - var(--widest)) / 2) - max(var(--block-gutter), (100vw - 1110px) / 2));
+}
+
+.perspectives-controls button {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 2.75rem;
+  background: none;
+  font-size: 1.5rem;
+  color: var(--heading);
+  cursor: pointer;
+  transition: color 0.2s ease, translate 0.2s ease;
+}
+
+.perspectives-controls [data-back] .icon {
+  rotate: 180deg;
+}
+
+.perspectives-controls button:hover {
+  color: var(--headline-accent);
+  translate: 0.25rem 0;
+}
+
+.perspectives-controls [data-back]:hover {
+  translate: -0.25rem 0;
+}
+
+.perspectives > .dots,
+.perspectives > [hidden] {
+  display: none;
+}
+
+@media (width < 62rem) {
+  .perspectives {
+    padding-block: 3.75rem 2rem;
+  }
+
+  .perspectives .display {
+    margin-bottom: 2rem;
+  }
+
+  .perspectives-row {
+    margin-inline: calc(max(var(--block-gutter), (100% - 1110px) / 2) * -1);
+    padding-inline: var(--block-gutter);
+  }
+
+  /* The script moves it, one card at a time. */
+  .perspectives[data-ready] .perspectives-row {
+    overflow-x: hidden;
+    touch-action: pan-y;
+  }
+
+  .perspectives-controls {
+    display: none;
+  }
+
+  .perspectives > .dots:not([hidden]) {
+    display: flex;
+    margin-top: 1.75rem;
+  }
+
+  .perspective {
+    padding-bottom: 2.5rem;
+  }
+}
+
+@media (width < 48rem) {
+  .perspectives {
+    --card-width: min(20.625rem, 78vw);
+    --card-gap: 1rem;
+    padding-bottom: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perspective,
+  .perspective-arrow,
+  .perspectives-controls button {
+    transition: none;
+  }
+
+  .perspective:is(:hover, :focus-within, [data-current]),
+  .perspectives-controls button:hover {
+    scale: none;
+    translate: none;
+  }
+
+  .perspective-arrow {
+    translate: 0 0;
+  }
+}

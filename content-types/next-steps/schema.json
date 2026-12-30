@@ -1,0 +1,57 @@
+{
+  "name": "next-steps",
+  "label": "Next Steps",
+  "entryType": "block",
+  "description": "A short heading and up to three buttons in a band that ends a page.",
+  "ownBackground": true,
+  "display": {
+    "title": ["heading"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "required": true,
+      "maxLength": 60,
+      "levels": ["h2", "h3"]
+    },
+    "italic": {
+      "type": "text",
+      "label": "Part in italics",
+      "maxLength": 120,
+      "description": "Optional. Words of the heading, exactly as they are there, such as \"Start\". The rest is bold."
+    },
+    "links": {
+      "type": "list",
+      "label": "Buttons",
+      "minItems": 1,
+      "maxItems": 3,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 60
+          },
+          "url": {
+            "type": "url",
+            "label": "URL",
+            "required": true
+          },
+          "style": {
+            "type": "enum",
+            "label": "Style",
+            "values": ["primary", "secondary"],
+            "labels": {
+              "primary": "Primary",
+              "secondary": "Secondary"
+            },
+            "default": "secondary"
+          }
+        }
+      }
+    }
+  }
+}

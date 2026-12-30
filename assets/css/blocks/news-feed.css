@@ -1,0 +1,235 @@
+/* Stories from a news site, below a heading whose last word rolls. */
+
+.news-feed {
+  position: relative;
+  isolation: isolate;
+  padding-block: 5.625rem;
+  overflow-x: clip; /* the window of the words is a little wider than a phone */
+  background: var(--news-bg);
+}
+
+.news-feed::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--news-texture) center / cover no-repeat;
+  opacity: 0.1545;
+}
+
+.news-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 2rem;
+}
+
+/* The words: a window of one row high, behind which the list moves up */
+.news-heading {
+  --row: 1.7em; /* a line, and room for the drawn line below it */
+  --bleed: 0.35em; /* the drawn line is longer than the word */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.25em;
+}
+
+.news-heading :is(h2, h3) {
+  font-size: inherit;
+  font-style: italic;
+  font-weight: 400;
+  line-height: var(--row);
+}
+
+.news-window {
+  height: var(--row);
+  margin-inline: calc(var(--bleed) * -1);
+  padding-inline: var(--bleed);
+  overflow: hidden;
+}
+
+.news-words {
+  font-family: var(--font-heading);
+  list-style: none;
+  translate: 0 calc(var(--index, 0) * var(--row) * -1);
+  transition: translate 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Without the script the last word is there from the start. */
+@media (scripting: none) {
+  .news-stories,
+  .news-words li:not(:last-child) {
+    display: none;
+  }
+}
+
+.news-words li {
+  display: flex;
+  align-items: center;
+  height: var(--row);
+}
+
+.news-words span {
+  position: relative;
+  isolation: isolate;
+  white-space: nowrap;
+}
+
+@property --drawn {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+/* The upper half of a flat ellipse, which a mask shows from left to right */
+.news-words span::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: -0.45em;
+  box-sizing: content-box;
+  width: calc(100% + 0.5em);
+  height: 0.45em;
+  border: 0.1em solid var(--highlight);
+  border-radius: 50%;
+  translate: -50% 0;
+  rotate: -0.7deg;
+  clip-path: inset(3% 5% 50% 7%);
+  mask-image: linear-gradient(to right, #000 var(--drawn), #0000 0);
+  filter: var(--rough);
+}
+
+.news-words li[data-drawn] span::before {
+  --drawn: 100%;
+  transition: --drawn 0.5s ease-out 0.12s;
+}
+
+.news-stories {
+  display: grid;
+  grid-template-columns: minmax(0, 303fr) minmax(0, 445fr) minmax(0, 303fr);
+  gap: 2.5rem 30px;
+  list-style: none;
+}
+
+.news-story {
+  position: relative;
+}
+
+/* Its shape is there before the photo is. */
+.news-photo {
+  aspect-ratio: 16 / 10;
+  margin-bottom: 1rem;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.08);
+  overflow: hidden;
+}
+
+.news-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.news-story > p {
+  margin-bottom: 0.5rem;
+}
+
+.news-story :is(h3, h4) {
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.news-story[data-slot="center"] :is(h3, h4) {
+  font-size: clamp(1.25rem, 1.1364rem + 0.4848vw, 1.5rem);
+}
+
+.news-story a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.news-story a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.15em;
+}
+
+/* The link is as large as the card. */
+.news-story a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.news-story a:focus-visible {
+  outline: none;
+}
+
+.news-story:has(a:focus-visible) {
+  outline: 2px solid var(--heading);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+@media (width < 62rem) {
+  .news-feed {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The script puts it below the stories. */
+  .news-stories + .btn {
+    align-self: flex-end;
+    margin-top: 2.5rem;
+  }
+
+  .news-stories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+  }
+
+  .news-story[data-slot="center"] {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 48rem) {
+  .news-feed {
+    padding-block: 3.5rem;
+  }
+
+  /* The word has a line of its own, close to the one above it: it is cut off
+     where the letters of that one end. */
+  .news-heading :is(h2, h3) {
+    line-height: 1;
+  }
+
+  .news-window {
+    --gap: -0.875rem;
+    flex: 0 0 calc(100% + 2 * var(--bleed));
+    margin-top: var(--gap);
+    clip-path: inset(max(0px, 0.2em - var(--gap)) 0 0 0);
+  }
+
+  .news-feed .btn {
+    width: 100%;
+  }
+
+  .news-stories {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-words,
+  .news-words li[data-drawn] span::before {
+    transition: none;
+  }
+}

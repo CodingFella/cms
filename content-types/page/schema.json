@@ -32,7 +32,7 @@
       "label": "Page body",
       "backgrounds": true,
       "textType": "rich-text-section",
-      "allowedTypes": ["hero", "split-hero", "rich-text-section", "image", "video", "cards", "buttons", "cta-band", "accordion", "carousel", "stats", "split-display", "story-list", "people-list"]
+      "allowedTypes": ["hero", "split-hero", "rich-text-section", "image", "video", "cards", "buttons", "cta-band", "accordion", "carousel", "stats", "split-display", "story-list", "people-list", "theater-hero", "stat-stairs", "news-feed", "collage", "events-photos", "perspectives", "story-tabs", "next-steps"]
     },
     "sidebarType": {
       "type": "enum",

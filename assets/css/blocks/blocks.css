@@ -1,0 +1,321 @@
+/* What the large blocks of a home page share. Each goes from edge to edge
+   (`full-bleed`) and has the space above and below it inside. */
+
+.wide {
+  padding-inline: max(var(--block-gutter), calc((100% - var(--wide)) / 2));
+}
+
+.widest {
+  padding-inline: max(var(--block-gutter), calc((100% - var(--widest)) / 2));
+}
+
+.text-wide {
+  padding-inline: max(var(--block-gutter), calc((100% - 1110px) / 2));
+}
+
+/* Browsers give buttons a font of their own. */
+:where(.full-bleed button) {
+  font: inherit;
+}
+
+/* A bold headline of which a part can be in lighter italics: renderHeading */
+.display {
+  font-size: var(--display-md);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--heading);
+}
+
+.display i {
+  font-weight: 400;
+}
+
+.icon {
+  display: block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+}
+
+/* A round button with an arrow. The one that goes back has it turned around. */
+.disc-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--disc);
+  font-size: 1.125rem;
+  color: var(--disc-text);
+  cursor: pointer;
+  transition: background-color 0.2s ease, scale 0.2s cubic-bezier(0.22, 1.2, 0.4, 1);
+}
+
+.disc-button-alt {
+  background: var(--disc-alt);
+}
+
+.disc-button:is(:hover, :focus-visible) {
+  background: var(--disc-alt);
+  scale: 1.08;
+}
+
+.disc-button-alt:is(:hover, :focus-visible) {
+  background: var(--disc);
+}
+
+.disc-button .icon {
+  transition: rotate 0.3s ease;
+}
+
+.disc-button[data-back] .icon {
+  rotate: 180deg;
+}
+
+/* Which of a few things shows: small dots, with room around them to press */
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.75rem;
+  background: none;
+  cursor: pointer;
+}
+
+.dot::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--dot);
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.dot[aria-current="true"]::before {
+  width: 1.25rem;
+  background: var(--dot-current, var(--heading));
+}
+
+/* Videos: the mark on a photo that plays one, and the player */
+.play-mark {
+  position: absolute;
+  bottom: 1rem;
+  right: 1rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  fill: #fff;
+  background: rgb(0 0 0 / 0.5) content-box;
+  padding: 2px;
+  opacity: 0.85;
+  transition: opacity 0.2s ease;
+}
+
+:is(button:hover, button:focus-visible) > .play-mark {
+  opacity: 1;
+}
+
+/* The outline of the whole photo would be cut off at the edges of the page. */
+button:focus-visible > .play-mark {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 6px #000;
+}
+
+.video-plain {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.video-spinner {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  margin: auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: #fff;
+  /* Font Awesome Free 6 (CC BY 4.0, https://fontawesome.com/license/free) */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M304 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zm0 416a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM48 304a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm464-48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM142.9 437A48 48 0 1 0 75 369.1 48 48 0 1 0 142.9 437zm0-294.2A48 48 0 1 0 75 75a48 48 0 1 0 67.9 67.9zM369.1 437A48 48 0 1 0 437 369.1 48 48 0 1 0 369.1 437z'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 0.2rem #000);
+  pointer-events: none;
+  /* A player that arrives quickly doesn't make it flash. */
+  animation: fade-in 0.2s ease 0.3s both, turn 1.2s steps(8) infinite;
+}
+
+/* The skin hides its buttons after a while, also the one that has focus. */
+.media-skin:has(.video-controls-content :focus-visible)
+  :is(.video-controls-top, .video-controls-center, .video-controls-bottom, .media-title) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Closes a video or an enlarged photo. White, on black. */
+.close-button {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  font-size: 1.5rem;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.close-button:hover {
+  background: rgb(255 255 255 / 0.25);
+}
+
+.close-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The label that follows the pointer: assets/js/cursor-badge.js */
+.cursor-badge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.25rem;
+  font-size: 1.125rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: #000;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  scale: 0.7;
+  transition: opacity 0.16s ease, scale 0.16s cubic-bezier(0.22, 1.2, 0.4, 1);
+}
+
+.cursor-badge .icon {
+  font-size: 0.875em;
+}
+
+.cursor-badge[data-shown] {
+  opacity: 1;
+  scale: 1;
+}
+
+.cursor-badge:has(span:empty) {
+  gap: 0;
+  padding: 0.5rem;
+}
+
+/* Two shapes behind the text that slide in from the middle of the block, one
+   after the other. `--mark-from` is where they start; a block sets the pictures. */
+.sliding-marks {
+  --frame: calc(1s / 30);
+  --mark-ease: cubic-bezier(0, 0.7, 0.43, 0.99);
+  --outer-size: 75;
+  --inner-size: 62.5;
+  position: relative;
+  isolation: isolate;
+  background: var(--surface-strong);
+}
+
+.sliding-marks::before,
+.sliding-marks::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-repeat: no-repeat;
+  background-position: left top;
+  pointer-events: none;
+  animation: mark-slide 2s var(--mark-ease) both, mark-fade 1s cubic-bezier(0.2, 0, 0.85, 1) both;
+}
+
+.sliding-marks::before {
+  background-size: calc(var(--outer-size) * 1%) 100%;
+  --mark-from: calc((50 - var(--outer-size)) * 1%);
+}
+
+.sliding-marks::after {
+  background-size: calc(var(--inner-size) * 1%) 100%;
+  --mark-from: calc((50 - var(--inner-size)) * 1%);
+}
+
+/* On narrow screens they keep their own shape at the bottom, and their color
+   continues above them. */
+@media (width < 62rem) {
+  .sliding-marks {
+    --mark-h: 60cqw;
+    --mark-spread: 0cqw;
+    --outer-w: calc(var(--mark-h) * 1094 / 880);
+    --inner-w: calc(var(--mark-h) * 919 / 880);
+    /* Placed by their right sides, which so stay where they are on any height. */
+    --outer-x: calc(60cqw * 1094 / 880 - 3cqw - var(--outer-w));
+    --inner-x: calc(60cqw * 919 / 880 - 10cqw - var(--mark-spread) - var(--inner-w));
+    container-type: inline-size;
+  }
+
+  .sliding-marks::before {
+    background-image: var(--hero-mark-outer), linear-gradient(var(--mark-outer-fill), var(--mark-outer-fill));
+    background-size: auto var(--mark-h), var(--outer-w) calc(100% - var(--mark-h) + 1px);
+    background-position: left var(--outer-x) bottom, left var(--outer-x) top;
+  }
+
+  .sliding-marks::after {
+    background-image: var(--hero-mark-inner), linear-gradient(var(--mark-inner-fill), var(--mark-inner-fill));
+    background-size: auto var(--mark-h), var(--inner-w) calc(100% - var(--mark-h) + 1px);
+    background-position: left var(--inner-x) bottom, left var(--inner-x) top;
+  }
+}
+
+@keyframes mark-slide {
+  from { transform: translateX(var(--mark-from)); }
+}
+
+@keyframes mark-fade {
+  from { opacity: 0; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes turn {
+  to { rotate: 1turn; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sliding-marks::before,
+  .sliding-marks::after,
+  .video-spinner {
+    animation: none;
+  }
+
+  .disc-button,
+  .disc-button .icon,
+  .dot::before,
+  .cursor-badge {
+    transition: none;
+  }
+
+  .disc-button:is(:hover, :focus-visible),
+  .cursor-badge {
+    scale: none;
+  }
+}

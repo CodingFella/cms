@@ -1,0 +1,24 @@
+{{#if items}}
+  <section class="perspectives full-bleed text-wide" aria-labelledby="perspectives-{{id}}">
+    <div id="perspectives-{{id}}">{{{renderHeading heading italic=italic class="display"}}}</div>
+    {{! It scrolls sideways; the script makes it go round, and adds the buttons. }}
+    <ul class="perspectives-row" id="perspectives-row-{{id}}">
+      {{#each items}}
+        <li class="perspective" data-color="{{color}}">
+          {{! The name of the person is right below. }}
+          <div class="perspective-photo" data-shape="{{shape}}" aria-hidden="true">{{{renderImage image sizes="155px"}}}</div>
+          <{{../cardLevel}}><a href="{{url}}">{{title}}</a></{{../cardLevel}}>
+          <p class="perspective-by"><b>{{name}}</b>{{#if publication}} <i>{{publication}}</i>{{/if}}</p>
+          <span class="perspective-arrow">{{> shared/icon arrow=true}}</span>
+        </li>
+      {{/each}}
+    </ul>
+    <div class="perspectives-controls" hidden>
+      <button type="button" data-back aria-controls="perspectives-row-{{id}}">{{> shared/icon arrow=true}}<span class="sr-only">Previous article</span></button>
+      <button type="button" aria-controls="perspectives-row-{{id}}">{{> shared/icon arrow=true}}<span class="sr-only">Next article</span></button>
+    </div>
+    <div class="dots" hidden>
+      {{#each items}}<button class="dot" type="button" style="--dot-current: var(--{{color}}-edge)"><span class="sr-only">Article {{number}} of {{../items.length}}</span></button>{{/each}}
+    </div>
+  </section>
+{{/if}}

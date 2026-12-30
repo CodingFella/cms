@@ -1,0 +1,14 @@
+<section class="collage full-bleed">
+  {{#if items}}
+    <div class="collage-pieces">
+      <div class="collage-backdrop"></div>
+      {{#each items}}
+        <div class="collage-piece" style="{{style}}">{{{renderImage image sizes="(min-width: 27rem) 330px, 75vw"}}}</div>
+      {{/each}}
+    </div>
+  {{/if}}
+  <div class="collage-text">
+    {{{renderHeading heading italic=italic}}}
+    {{> shared/button label=linkLabel url=linkUrl fallback="tertiary"}}
+  </div>
+</section>

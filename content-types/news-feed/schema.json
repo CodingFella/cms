@@ -1,0 +1,57 @@
+{
+  "name": "news-feed",
+  "label": "News Feed",
+  "entryType": "block",
+  "description": "Three stories from a WordPress news site, always the newest, below a heading whose last word can change.",
+  "ownBackground": true,
+  "display": {
+    "title": ["heading"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "required": true,
+      "maxLength": 80,
+      "levels": ["h2", "h3"],
+      "description": "With changing words, only the part before them, such as \"Progress needs\"."
+    },
+    "words": {
+      "type": "text",
+      "label": "Changing words",
+      "maxLength": 120,
+      "description": "Optional. Up to six words with commas between them. They roll by once, and the last one stays."
+    },
+    "hoverWords": {
+      "type": "text",
+      "label": "More words",
+      "maxLength": 200,
+      "description": "Optional, with commas between them. One of them shows while someone points at the last word."
+    },
+    "siteUrl": {
+      "type": "text",
+      "label": "Address of the news site",
+      "required": true,
+      "maxLength": 200,
+      "pattern": "^https://[^/\\s]+/?$",
+      "patternError": "Enter only the address of the site, such as https://news.scu.edu",
+      "description": "A WordPress site, such as https://news.scu.edu."
+    },
+    "tag": {
+      "type": "text",
+      "label": "Tag",
+      "maxLength": 80,
+      "description": "Optional. The name of a tag there, for its latest stories. Without one, they are the stories that the site has picked for the home page, or else its latest."
+    },
+    "linkLabel": {
+      "type": "text",
+      "label": "Button text",
+      "maxLength": 60,
+      "description": "Only shows together with an address."
+    },
+    "linkUrl": {
+      "type": "url",
+      "label": "Button address"
+    }
+  }
+}

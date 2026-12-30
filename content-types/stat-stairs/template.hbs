@@ -1,0 +1,17 @@
+<section class="stat-stairs full-bleed text-wide">
+  {{{renderHeading heading italic=italic mark=mark}}}
+  {{> shared/button label=linkLabel url=linkUrl}}
+  {{#if items}}
+    <ul class="stat-steps">
+      {{#each items}}
+        <li class="stat-step">
+          <p class="stat-value"{{#if isWord}} data-word{{/if}}>{{value}}{{#if unit}}<span>{{unit}}</span>{{/if}}</p>
+          <div>
+            <p class="stat-label">{{label}}</p>
+            {{#if note}}<p>{{note}}</p>{{/if}}
+          </div>
+        </li>
+      {{/each}}
+    </ul>
+  {{/if}}
+</section>

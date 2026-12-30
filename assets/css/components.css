@@ -31,6 +31,7 @@
   text-align: center;
   text-decoration: none;
   overflow-wrap: anywhere; /* long words, when the text is large */
+  cursor: pointer; /* a <button> has the arrow otherwise */
 }
 
 .btn:hover {
@@ -493,15 +494,20 @@ details[open] > .accordion-heading::before {
   padding-block: 4rem;
 }
 
-main > .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner) + .row,
-main > .row + .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner),
+main > .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner, > * > .full-bleed) + .row,
+main > .row + .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner, > * > .full-bleed),
 main > .band + .row,
 main > .row + .band {
   margin-top: 4rem;
 }
 
-main > .band + .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner),
-main > .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner) + .band {
+main > .band + .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner, > * > .full-bleed),
+main > .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner, > * > .full-bleed) + .band {
+  margin-top: 0;
+}
+
+/* Those of a home page have space of their own inside. */
+main > .row:has(> * > .full-bleed) + .row:has(> * > .full-bleed) {
   margin-top: 0;
 }
 
@@ -516,7 +522,7 @@ main > .row:has(> * > .hero > .page-title) + .row {
   margin-top: 1.5rem;
 }
 
-main > .row:last-child:not(:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner)) {
+main > .row:last-child:not(:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner, > * > .full-bleed)) {
   padding-bottom: 4rem;
 }
 

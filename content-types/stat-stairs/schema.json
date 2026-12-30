@@ -1,0 +1,72 @@
+{
+  "name": "stat-stairs",
+  "label": "Statement with Numbers",
+  "entryType": "block",
+  "description": "A large statement, a button and three numbers on cards that go up like stairs.",
+  "ownBackground": true,
+  "display": {
+    "title": ["heading"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "required": true,
+      "maxLength": 240,
+      "levels": ["h2", "h3"]
+    },
+    "italic": {
+      "type": "text",
+      "label": "Part in italics",
+      "maxLength": 120,
+      "description": "Optional. Words of the heading, exactly as they are there, such as \"Because the world needs you.\". The rest is bold."
+    },
+    "mark": {
+      "type": "text",
+      "label": "Part with rays above it",
+      "maxLength": 60,
+      "description": "Optional. One or two words of the heading, exactly as they are there."
+    },
+    "linkLabel": {
+      "type": "text",
+      "label": "Button text",
+      "maxLength": 60,
+      "description": "Only shows together with an address."
+    },
+    "linkUrl": {
+      "type": "url",
+      "label": "Button address"
+    },
+    "items": {
+      "type": "list",
+      "label": "Numbers",
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "From the highest card to the lowest.",
+      "of": {
+        "type": "object",
+        "fields": {
+          "number": {
+            "type": "text",
+            "label": "Number",
+            "required": true,
+            "maxLength": 12,
+            "description": "Such as 88%, 19th or Top 10. The sign or letters at the end become small."
+          },
+          "label": {
+            "type": "text",
+            "label": "What it counts",
+            "required": true,
+            "maxLength": 60
+          },
+          "note": {
+            "type": "text",
+            "label": "Explanation",
+            "maxLength": 140,
+            "description": "Who says so, or what to compare it with."
+          }
+        }
+      }
+    }
+  }
+}

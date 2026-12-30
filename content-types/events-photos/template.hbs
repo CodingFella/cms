@@ -1,0 +1,45 @@
+<section class="events-photos full-bleed widest">
+  {{! The script moves these four parts, so that their order is also right below each other. }}
+  <div class="life-grid">
+    <div class="life-heading">{{{renderHeading heading italic=italic class="display"}}}</div>
+    <div class="life-button">{{> shared/button label=linkLabel url=linkUrl}}</div>
+    <div class="life-events">
+      {{#if eventsHeading}}<{{eventsLevel}} class="life-events-heading">{{eventsHeading}}</{{eventsLevel}}>{{/if}}
+      {{#if widget}}
+        <ul class="life-list" data-widget="{{widget}}"></ul>
+        <template>
+          <li class="life-event">
+            <p class="life-date"><b data-part="day"></b> <b data-part="month"></b> <span data-part="weekday"></span></p>
+            <{{eventLevel}}><a data-part="name"></a></{{eventLevel}}>
+            <p class="life-detail">{{> shared/icon clock=true}}<span class="sr-only">Time: </span><span data-part="time"></span></p>
+            <p class="life-detail">{{> shared/icon pin=true}}<span class="sr-only">Place: </span><span data-part="place"></span></p>
+          </li>
+        </template>
+      {{/if}}
+      {{> shared/button label=calendarLabel url=calendarUrl fallback="tertiary"}}
+    </div>
+    {{#if items}}
+      <div class="life-photos">
+        <div class="life-frame">
+          <ul class="life-mosaic" aria-label="Photos" tabindex="0">
+            {{#each items}}
+              <li style="{{style}}"><button class="life-open" type="button" data-cursor="expand" data-caption="{{caption}}"><span class="sr-only">Enlarge: </span>{{{renderImage image sizes=sizes}}}</button></li>
+            {{/each}}
+          </ul>
+          <button class="life-next disc-button" type="button" hidden>{{> shared/icon arrow=true}}<span class="sr-only">See more photos</span></button>
+        </div>
+        <div class="life-progress" hidden><span></span></div>
+        <dialog class="lightbox" aria-label="Photo" tabindex="-1">
+          <figure>
+            <p class="lightbox-count" role="status"><span class="sr-only">Photo </span><span data-part="current"></span><span class="sr-only"> of </span><span aria-hidden="true"> / </span><span data-part="total"></span></p>
+            <img alt="">
+            <figcaption></figcaption>
+          </figure>
+          <button class="lightbox-previous disc-button" type="button" data-back>{{> shared/icon arrow=true}}<span class="sr-only">Previous photo</span></button>
+          <button class="lightbox-next disc-button" type="button">{{> shared/icon arrow=true}}<span class="sr-only">Next photo</span></button>
+          <button class="close-button" type="button">{{> shared/icon close=true}}<span class="sr-only">Close photo</span></button>
+        </dialog>
+      </div>
+    {{/if}}
+  </div>
+</section>

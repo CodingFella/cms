@@ -1,0 +1,82 @@
+{
+  "name": "collage",
+  "label": "Statement with Collage",
+  "entryType": "block",
+  "description": "A statement beside cut-out photos that stand up one by one, like in a pop-up book.",
+  "ownBackground": true,
+  "display": {
+    "title": ["heading"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "required": true,
+      "maxLength": 140,
+      "levels": ["h2", "h3"]
+    },
+    "italic": {
+      "type": "text",
+      "label": "Part in italics",
+      "maxLength": 120,
+      "description": "Optional. Words of the heading, exactly as they are there, such as \"Progress is fueled by\". The rest is bold."
+    },
+    "linkLabel": {
+      "type": "text",
+      "label": "Link text",
+      "maxLength": 60,
+      "description": "Only shows together with an address."
+    },
+    "linkUrl": {
+      "type": "url",
+      "label": "Link address"
+    },
+    "items": {
+      "type": "list",
+      "label": "Pieces",
+      "minItems": 1,
+      "maxItems": 8,
+      "description": "From back to front. They also stand up in this order.",
+      "of": {
+        "type": "object",
+        "fields": {
+          "image": {
+            "type": "image",
+            "label": "Photo",
+            "required": true,
+            "description": "A PNG or WebP file with a see-through background."
+          },
+          "left": {
+            "type": "number",
+            "label": "From the left (%)",
+            "min": -10,
+            "max": 100,
+            "default": 20
+          },
+          "top": {
+            "type": "number",
+            "label": "From the top (%)",
+            "min": -10,
+            "max": 100,
+            "default": 20
+          },
+          "width": {
+            "type": "number",
+            "label": "Width (%)",
+            "min": 5,
+            "max": 100,
+            "default": 40,
+            "description": "Of the width of the whole collage."
+          },
+          "turn": {
+            "type": "number",
+            "label": "Turned by (degrees)",
+            "min": -45,
+            "max": 45,
+            "default": 0
+          }
+        }
+      }
+    }
+  }
+}

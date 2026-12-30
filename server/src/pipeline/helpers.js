@@ -4,6 +4,25 @@ import { renderCompositionGrid } from './composition.js';
 import { getMedia } from '../models/media.js';
 import { stylesheetUrl } from '../styles.js';
 
+/**
+ * Splits text around the first place where `part` is, and gives that the tags.
+ * @param {{ text: string, tags?: [string, string] }[]} parts
+ */
+function wrapPart(parts, part, tags) {
+  const wanted = String(part).trim();
+  const index = wanted ? parts.findIndex((p) => !p.tags && p.text.includes(wanted)) : -1;
+  if (index < 0) return parts;
+  const { text } = parts[index];
+  const at = text.indexOf(wanted);
+  return [
+    ...parts.slice(0, index),
+    { text: text.slice(0, at) },
+    { text: wanted, tags },
+    { text: text.slice(at + wanted.length) },
+    ...parts.slice(index + 1),
+  ];
+}
+
 export function registerHelpers() {
   // {{formatDate publishDate}}, where `publishDate` is a date field: "May 31, 2026"
   const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
@@ -34,12 +53,21 @@ export function registerHelpers() {
   });
 
   const HEADING_LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
-  // {{{renderHeading heading}}}, where `heading` is a heading field. Option: class
+  // {{{renderHeading heading}}}, where `heading` is a heading field. Options:
+  //   class
+  //   italic - the part of the text to put in <i>, as the editor typed it
+  //   mark   - a part to put in <span class="mark">
+  // A part that isn't in the text changes nothing.
   Handlebars.registerHelper('renderHeading', (val, { hash = {} } = {}) => {
     if (!val) return '';
     const text = typeof val === 'string' ? val : val.text; // back-compat
     const level = HEADING_LEVELS.includes(val?.level) ? val.level : 'h2';
-    const esc = Handlebars.escapeExpression(text || '');
+    let parts = [{ text: text || '' }];
+    if (hash.italic) parts = wrapPart(parts, hash.italic, ['<i>', '</i>']);
+    if (hash.mark) parts = wrapPart(parts, hash.mark, ['<span class="mark">', '</span>']);
+    const esc = parts
+      .map(({ text: part, tags: [open, close] = ['', ''] }) => open + Handlebars.escapeExpression(part) + close)
+      .join('');
     const attribute = hash.class ? ` class="${Handlebars.escapeExpression(hash.class)}"` : '';
     return new Handlebars.SafeString(`<${level}${attribute}>${esc}</${level}>`);
   });
@@ -67,6 +95,17 @@ export function registerHelpers() {
       .map(([name, value]) => `${name}="${Handlebars.escapeExpression(value)}"`)
       .join(' ');
     return new Handlebars.SafeString(`<img ${html}>`);
+  });
+
+  // {{#if (videoFile url)}}: the address of a video that a browser or player can
+  // play, or nothing for any other address, such as a page on YouTube.
+  Handlebars.registerHelper('videoFile', (link) => {
+    try {
+      const { protocol, pathname, href } = new URL(link);
+      return protocol === 'https:' && /\.(m3u8|mp4)$/i.test(pathname) ? href : undefined;
+    } catch {
+      return undefined;
+    }
   });
 
   Handlebars.registerHelper('renderComposition', function (fieldName) {

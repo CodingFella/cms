@@ -1,0 +1,390 @@
+/* A headline beside a photo, with a video that takes the place of both. */
+
+.theater-hero {
+  --marks-at: calc(17 * var(--frame)); /* the frames of an animator, 30 a second */
+  --theater-ease: cubic-bezier(0.62, 0, 0.47, 1);
+  container-type: inline-size;
+}
+
+.theater-photo {
+  position: relative;
+}
+
+.theater-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.theater-play {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: none;
+  cursor: pointer;
+}
+
+.theater-play:focus-visible {
+  outline: none; /* the play mark has it */
+}
+
+.theater-play .play-mark {
+  right: auto;
+  bottom: 2rem;
+  left: 2rem;
+}
+
+.theater-copy h1,
+.theater-copy h2 {
+  margin-bottom: 1.5rem;
+  font-size: var(--display-lg);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--headline-accent);
+}
+
+.theater-copy :is(h1, h2) i {
+  color: var(--heading);
+}
+
+.theater-text {
+  margin-bottom: 2.5rem;
+  font-size: 1.125rem;
+}
+
+/* Below each other they are both as wide as the longest. */
+.theater-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  width: fit-content;
+}
+
+.theater-buttons[data-wrapped] {
+  display: grid;
+}
+
+@media (width < 120rem) {
+  .theater-buttons .btn {
+    font-size: 1rem;
+  }
+}
+
+.theater-watch .icon {
+  font-size: 0.75em;
+}
+
+.theater-cue {
+  display: none;
+}
+
+/* Without its script nothing would happen; there is a plain link instead. */
+@media (scripting: none) {
+  button.theater-watch,
+  .theater-play .play-mark {
+    display: none;
+  }
+
+  /* A button that isn't displayed can't be reached with the keyboard either. */
+  .theater-play {
+    display: contents;
+  }
+
+  .theater-play img {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/* The video */
+.theater-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  container-type: size;
+  background: #000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s var(--theater-ease), visibility 0s 0.12s;
+}
+
+.theater-stage:focus-visible {
+  outline: none; /* the player and the button in it have one */
+}
+
+.theater-player {
+  position: relative;
+  isolation: isolate;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+}
+
+.theater-player video-player {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Room for the button to close it, in the same row */
+.theater-player .video-controls-top {
+  padding-inline-end: 52px;
+}
+
+.theater-stage .close-button {
+  top: calc(50% - min(100cqw, 100cqh * 16 / 9) * 9 / 32 + 6px);
+  right: calc(50% - min(100cqw, 100cqh * 16 / 9) / 2 + 6px);
+}
+
+.theater-hero[data-playing] .theater-stage {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity calc(8 * var(--frame)) var(--theater-ease) calc(45 * var(--frame)), visibility 0s;
+}
+
+.theater-hero[data-playing] :is(.theater-player, .close-button) {
+  animation: fade-in calc(8 * var(--frame)) var(--theater-ease) calc(60 * var(--frame)) backwards;
+}
+
+.theater-hero[data-playing] .theater-play {
+  pointer-events: none;
+}
+
+@media (width < 62rem) {
+  .theater-hero::before,
+  .theater-hero::after {
+    top: calc(100cqw * 9 / 16); /* below the photo */
+  }
+
+  .theater-photo,
+  .theater-stage {
+    aspect-ratio: 16 / 9;
+  }
+
+  /* The top of a photo has the faces. */
+  .theater-photo img {
+    object-position: 50% 25%;
+  }
+
+  .theater-copy {
+    max-width: 45rem;
+    margin-inline: auto;
+    padding: 2.5rem 15px 3.5rem;
+  }
+
+  /* The video only covers the photo, so there is nothing to wait for. */
+  .theater-stage {
+    bottom: auto;
+    width: 100%;
+  }
+
+  .theater-hero[data-playing] .theater-stage {
+    transition-delay: 0s;
+  }
+
+  .theater-hero[data-playing] :is(.theater-player, .close-button) {
+    animation-delay: 0s;
+  }
+}
+
+@media (48rem <= width < 62rem) {
+  .theater-copy {
+    max-width: none;
+    padding-inline: 100px;
+  }
+}
+
+@media (width < 48rem) {
+  .theater-hero {
+    --mark-h: 28.8rem; /* as high as they get on a tablet */
+  }
+
+  .theater-play .play-mark {
+    bottom: 1.25rem;
+    left: 1.25rem;
+  }
+
+  .theater-copy {
+    padding: 2rem var(--block-gutter) 2.5rem;
+  }
+
+  .theater-copy :is(h1, h2) {
+    margin-bottom: 1rem;
+  }
+
+  .theater-text {
+    margin-bottom: 1.5rem;
+    font-size: 1.0625rem;
+  }
+
+  .theater-buttons {
+    display: grid;
+    width: 100%;
+  }
+}
+
+@media (width >= 62rem) {
+  .theater-hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: max(32rem, min(70vh, 860px));
+  }
+
+  .theater-hero::before {
+    background-image: var(--hero-mark-outer);
+    animation-delay: calc(var(--marks-at) + 5 * var(--frame));
+  }
+
+  .theater-hero::after {
+    background-image: var(--hero-mark-inner), linear-gradient(var(--mark-inner-fill), var(--mark-inner-fill));
+    background-size: calc(var(--inner-size) * 1%) 100%, 2px 100%;
+    animation-delay: var(--marks-at);
+  }
+
+  /* Back in place after the video */
+  .theater-hero::before,
+  .theater-hero::after {
+    transition: background-position-x calc(48 * var(--frame)) var(--mark-ease),
+      background-size calc(48 * var(--frame)) var(--mark-ease);
+  }
+
+  /* The height comes from the text; the photo fills it. */
+  .theater-photo > *,
+  .theater-photo > img {
+    position: absolute;
+    inset: 0;
+  }
+
+  .theater-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 4rem 3rem;
+    padding-left: 2.5rem;
+    padding-right: max(var(--block-gutter), calc((100cqw - var(--widest)) / 2));
+  }
+
+  .theater-copy :is(h1, h2) {
+    font-size: 3rem;
+  }
+
+  .theater-body {
+    margin-left: auto;
+    width: 100%;
+  }
+
+  /* Playing: the text and photo fade, and the marks ride off to the right, the
+     inner one with its color behind it. */
+  .theater-play,
+  .theater-copy,
+  .theater-cue {
+    transition: opacity calc(10 * var(--frame)) var(--theater-ease) calc(8 * var(--frame));
+  }
+
+  .theater-hero[data-playing] :is(.theater-play, .theater-copy, .theater-cue) {
+    opacity: 0;
+    transition-delay: calc(17 * var(--frame));
+  }
+
+  /* 100 / (100 - its width) puts the left side of a mark at the right side of the block. */
+  .theater-hero[data-playing]::before {
+    background-position-x: calc(100% * 100 / (100 - var(--outer-size)));
+    transition: background-position-x calc(48 * var(--frame)) var(--theater-ease) calc(25 * var(--frame));
+  }
+
+  .theater-hero[data-playing]::after {
+    background-position-x: calc(100% * 100 / (100 - var(--inner-size))), left;
+    background-size: calc(var(--inner-size) * 1%) 100%, calc(100% + 2px) 100%;
+    transition: background-position-x calc(48 * var(--frame)) var(--theater-ease) calc(27 * var(--frame)),
+      background-size calc(48 * var(--frame)) var(--theater-ease) calc(27 * var(--frame));
+  }
+}
+
+@media (width >= 75rem) {
+  .theater-copy {
+    padding-left: 3rem;
+  }
+
+  .theater-copy :is(h1, h2) {
+    font-size: 3.5rem;
+  }
+}
+
+/* The cue to scroll sits where the corner of the photo is cut out, which is only
+   wide enough from here. */
+@media (width >= 80rem) {
+  .theater-cue {
+    --rise: max(0px, 15cqw - 180px); /* how far up that stays wide enough */
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: calc(4.2rem + var(--rise));
+    pointer-events: none;
+  }
+
+  .theater-cue a {
+    position: sticky;
+    bottom: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.2rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    color: var(--muted);
+    pointer-events: auto;
+  }
+
+  .theater-cue .icon {
+    font-size: 1rem;
+    animation: cue 1.6s ease-in-out 3; /* under five seconds, or it would need a way to stop */
+  }
+}
+
+@media (width >= 90rem) {
+  .theater-copy :is(h1, h2) {
+    font-size: 4rem;
+  }
+
+  .theater-body {
+    width: 80%;
+  }
+}
+
+@media (width >= 103rem) {
+  .theater-copy :is(h1, h2) {
+    font-size: 4.75rem;
+  }
+
+  .theater-text {
+    font-size: 1.25rem;
+  }
+}
+
+@keyframes cue {
+  50% { transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theater-hero,
+  .theater-hero * {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .theater-hero::before,
+  .theater-hero::after {
+    transition: none !important;
+  }
+}

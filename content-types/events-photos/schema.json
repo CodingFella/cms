@@ -1,0 +1,105 @@
+{
+  "name": "events-photos",
+  "label": "Events and Photos",
+  "entryType": "block",
+  "description": "The next events from a LiveWhale calendar beside a mosaic of photos that scrolls sideways and opens in full size.",
+  "ownBackground": true,
+  "display": {
+    "title": ["heading"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "required": true,
+      "maxLength": 80,
+      "levels": ["h2", "h3"]
+    },
+    "italic": {
+      "type": "text",
+      "label": "Part in italics",
+      "maxLength": 120,
+      "description": "Optional. Words of the heading, exactly as they are there, such as \"Life in sunny\". The rest is bold."
+    },
+    "linkLabel": {
+      "type": "text",
+      "label": "Button text",
+      "maxLength": 60,
+      "description": "Only shows together with an address."
+    },
+    "linkUrl": {
+      "type": "url",
+      "label": "Button address"
+    },
+    "eventsHeading": {
+      "type": "text",
+      "label": "Heading of the events",
+      "maxLength": 60,
+      "default": "Upcoming events"
+    },
+    "eventsUrl": {
+      "type": "text",
+      "label": "Events widget",
+      "maxLength": 300,
+      "pattern": "^https://\\S+/live/widget/\\d+",
+      "patternError": "Enter the address of a LiveWhale widget, such as https://events.scu.edu/live/widget/826",
+      "description": "Optional. The address of a LiveWhale widget. Which events it has is set in LiveWhale."
+    },
+    "calendarLabel": {
+      "type": "text",
+      "label": "Calendar link text",
+      "maxLength": 60,
+      "description": "Below the events."
+    },
+    "calendarUrl": {
+      "type": "url",
+      "label": "Calendar link address"
+    },
+    "items": {
+      "type": "list",
+      "label": "Photos",
+      "minItems": 4,
+      "maxItems": 34,
+      "description": "The mosaic repeats after 17 photos, and looks best with exactly that many.",
+      "of": {
+        "type": "object",
+        "fields": {
+          "image": {
+            "type": "image",
+            "label": "Photo",
+            "required": true,
+            "description": "The alternative text comes from the media library."
+          },
+          "caption": {
+            "type": "longText",
+            "label": "Caption",
+            "maxLength": 300,
+            "description": "Shows below the photo in full size."
+          },
+          "focusX": {
+            "type": "number",
+            "label": "Middle of the picture, from the left (%)",
+            "min": 0,
+            "max": 100,
+            "default": 50,
+            "description": "The mosaic cuts off the sides of most photos."
+          },
+          "focusY": {
+            "type": "number",
+            "label": "Middle of the picture, from the top (%)",
+            "min": 0,
+            "max": 100,
+            "default": 50
+          },
+          "zoom": {
+            "type": "number",
+            "label": "Zoom (%)",
+            "min": 100,
+            "max": 300,
+            "default": 100
+          }
+        }
+      }
+    }
+  }
+}

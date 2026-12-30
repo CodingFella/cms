@@ -45,12 +45,13 @@ it('gives each theme its own values', async () => {
 });
 
 it('has no template that puts a class together from a field, which Tailwind would miss', () => {
-  // components.css has these itself; the others are ids.
-  const fine = [/^bg-\{\{background\}\}$/, /^btn-\{\{#if style\}\}$/, /^(list|topics|related)-\{\{id\}\}$/];
+  // components.css has these itself.
+  const fine = [/^bg-\{\{background\}\}$/, /^btn-\{\{#if style\}\}$/];
+  const notClasses = /\b(id|for|style|href|\w*Id|aria-(controls|labelledby|describedby))="[^"]*"/g;
   for (const name of fs.readdirSync(TYPES)) {
     const file = new URL(`${name}/template.hbs`, TYPES);
     if (!fs.existsSync(file)) continue;
-    const glued = fs.readFileSync(file, 'utf-8').match(/[\w:[\]-]+-\{\{(?!!)[^}]*\}\}/g) || [];
+    const glued = fs.readFileSync(file, 'utf-8').replace(notClasses, '').match(/[\w:[\]-]+-\{\{(?!!)[^}]*\}\}/g) || [];
     expect(glued.filter((part) => !fine.some((rule) => rule.test(part))), name).toEqual([]);
   }
 });

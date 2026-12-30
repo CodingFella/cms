@@ -18,6 +18,81 @@
   --story-title-leading: 1.6;
 }
 
+/* For the large blocks of a home page (blocks/). They are always on the light
+   background of the page, so these don't change with it. */
+:root {
+  /* Large headings with a part in italics */
+  --display-lg: clamp(2.5rem, 2rem + 2.5vw, 3.5rem);
+  --display-md: clamp(2.5rem, 2.25rem + 1vw, 3.5rem);
+
+  /* The sides of blocks that are wider than text */
+  --block-gutter: 30px;
+  --wide: 1319px;
+  --widest: 1860px;
+
+  --surface: #f7f7f7; /* behind part of a page */
+  --surface-strong: #ededed;
+  --surface-strongest: #e0e0e0;
+  --rail: #d8d8d8; /* what a progress bar or tab mark runs along */
+  --rail-mark: #767676; /* the mark on it, and lines between events */
+  --dot: #767676;
+  --highlight: #2563eb; /* the mark of the tab that is open, and lines drawn by hand */
+  --disc: #1a1a1a; /* round buttons */
+  --disc-alt: #2563eb;
+  --disc-text: #fff;
+  --headline-accent: var(--heading);
+  --statement-accent: var(--heading);
+
+  /* Pictures that a theme can add; without one there is only the color */
+  --hero-mark-outer: none;
+  --hero-mark-inner: none;
+  --band-mark-outer: none;
+  --band-mark-inner: none;
+  --mark-outer-fill: transparent;
+  --mark-inner-fill: transparent;
+  --news-bg: var(--surface);
+  --news-texture: none;
+  --collage-backdrop: none;
+  --glow: #f0a500;
+
+  /* The label at the pointer, in turn */
+  --cursor-1: #ffd9cf;
+  --cursor-2: #ffe28a;
+  --cursor-3: #dceba0;
+  --cursor-4: #b5ead0;
+  --cursor-5: #bfe0fb;
+  --cursor-6: #ecd0eb;
+
+  /* The colors of a card: its background, the ring around the photo, the edge of
+     the photo, and the text, which has to be readable on the first */
+  --red-tint: #f6d5d5;
+  --red-ring: #e08a8a;
+  --red-edge: #b42323;
+  --red-ink: #7a1616;
+  --orange-tint: #fbdcc8;
+  --orange-ring: #eda877;
+  --orange-edge: #b4500f;
+  --orange-ink: #7a3407;
+  --yellow-tint: #fbeab4;
+  --yellow-ring: #e5c04d;
+  --yellow-edge: #9a7200;
+  --yellow-ink: #5e4500;
+  --green-tint: #d5e6cd;
+  --green-ring: #92bb80;
+  --green-edge: #356b1f;
+  --green-ink: #234a13;
+  --blue-tint: #cfe3ea;
+  --blue-ring: #7db0c0;
+  --blue-edge: #155e75;
+  --blue-ink: #0e4354;
+}
+
+@media (width < 27rem) {
+  :root {
+    --block-gutter: 15px;
+  }
+}
+
 /* What the colors are for. Use these for text, links and buttons, so that they
    change with the background they are on. */
 :root,

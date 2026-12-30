@@ -1,0 +1,70 @@
+{
+  "name": "theater-hero",
+  "label": "Hero with Video",
+  "entryType": "block",
+  "description": "A headline and text beside a large photo. A video can play in the place of both.",
+  "placement": "banner",
+  "ownBackground": true,
+  "display": {
+    "title": ["headline"]
+  },
+  "fields": {
+    "headline": {
+      "type": "heading",
+      "label": "Headline",
+      "required": true,
+      "maxLength": 60,
+      "levels": ["h1", "h2"]
+    },
+    "italic": {
+      "type": "text",
+      "label": "Part in italics",
+      "maxLength": 60,
+      "description": "Optional. Words of the headline, exactly as they are there, such as \"Rooted\"."
+    },
+    "text": {
+      "type": "longText",
+      "label": "Text",
+      "maxLength": 400
+    },
+    "linkLabel": {
+      "type": "text",
+      "label": "Button text",
+      "maxLength": 60,
+      "description": "Only shows together with an address."
+    },
+    "linkUrl": {
+      "type": "url",
+      "label": "Button address"
+    },
+    "image": {
+      "type": "image",
+      "label": "Photo",
+      "required": true,
+      "description": "Fills the half beside the text. The alternative text comes from the media library."
+    },
+    "videoUrl": {
+      "type": "text",
+      "label": "Video",
+      "description": "Optional. The https:// address of a video that ends in .m3u8 (Mux) or .mp4, not a YouTube link. It has sound, and needs captions."
+    },
+    "videoTitle": {
+      "type": "text",
+      "label": "Title of the video",
+      "maxLength": 100,
+      "description": "Names the video for screen readers and in reports. Don't change it later, or reports count it as another video."
+    },
+    "videoLabel": {
+      "type": "text",
+      "label": "Text of the video button",
+      "maxLength": 60,
+      "description": "Optional. A button beside the other one that plays the video. Clicking the photo does too."
+    },
+    "cue": {
+      "type": "text",
+      "label": "Cue to scroll",
+      "maxLength": 40,
+      "description": "Optional. A few words at the bottom of wide screens, such as \"Scroll to explore\"."
+    }
+  }
+}

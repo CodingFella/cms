@@ -1,0 +1,488 @@
+/* Events beside a mosaic of photos, which is as high as the events are. */
+
+.events-photos {
+  padding-block: 7rem;
+  background: var(--surface);
+}
+
+.life-grid {
+  display: grid;
+  gap: 2rem 1.5rem;
+}
+
+.life-button .btn {
+  width: 100%;
+}
+
+.life-events-heading {
+  margin-bottom: 1.5rem;
+  font-family: var(--font-body);
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2rem);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.life-list {
+  list-style: none;
+}
+
+.life-event {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--rail-mark);
+}
+
+.life-event:last-child {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+
+.life-date {
+  margin-bottom: 0.75rem;
+  line-height: 1.4;
+}
+
+.life-date [data-part="day"] {
+  font-size: 1.25rem;
+}
+
+.life-date [data-part="month"] {
+  font-size: 0.875rem;
+  text-transform: uppercase;
+}
+
+.life-date span {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.life-event :is(h4, h5) {
+  margin-bottom: 0.5rem;
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.life-event a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.life-event a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+.life-detail {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.life-detail .icon {
+  font-size: 0.75rem;
+}
+
+.life-detail + .life-detail {
+  margin-top: 0.25rem;
+}
+
+.life-events > .btn-tertiary {
+  padding-left: 0;
+  color: var(--heading);
+}
+
+/* The mosaic */
+.life-photos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.life-frame {
+  position: relative;
+  /* It runs to the edge of the screen. */
+  margin-right: calc(var(--block-gutter) * -1);
+}
+
+.life-mosaic {
+  --tile: 9.625rem;
+  --tile-gap: 0.5rem;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, var(--tile));
+  grid-auto-columns: calc(var(--tile) * 1.14);
+  gap: var(--tile-gap);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.life-mosaic li {
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.life-open {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.life-open img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--x) var(--y);
+  scale: var(--zoom);
+  transform-origin: var(--x) var(--y);
+}
+
+/* Inside, because the edge of the tile would cut it off, and over the photo */
+.life-open:focus-visible {
+  outline: none;
+}
+
+.life-open:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px #000, inset 0 0 0 6px #fff;
+}
+
+.life-next {
+  position: absolute;
+  right: calc(var(--block-gutter) + 1rem);
+  bottom: 1rem;
+  z-index: 2;
+}
+
+.life-next[hidden],
+.life-progress[hidden] {
+  display: none;
+}
+
+/* How much of the strip is in view, and where */
+.life-progress {
+  height: 0.25rem;
+  margin-top: 2rem;
+  border-radius: 0.125rem;
+  background: var(--rail);
+  overflow: hidden;
+}
+
+.life-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rail-mark);
+  transform-origin: left;
+  transform: translateX(calc(var(--seen) * (1 - var(--visible)) * 100%)) scaleX(var(--visible));
+}
+
+/* Without the script the photos don't open, and there is a scrollbar. */
+@media (scripting: none) {
+  .life-open {
+    display: contents;
+  }
+
+  .life-mosaic {
+    scrollbar-width: auto;
+  }
+}
+
+@media (width < 62rem) {
+  .events-photos {
+    padding-block: 3.75rem;
+  }
+
+  .life-photos,
+  .life-button {
+    margin-bottom: 1rem;
+  }
+}
+
+@media (48rem <= width < 62rem) {
+  .life-button .btn {
+    width: auto;
+  }
+
+  .life-mosaic {
+    --tile: 12.5rem;
+  }
+
+  /* The date in a column beside the rest */
+  .life-event {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    column-gap: 1.5rem;
+  }
+
+  .life-event > * {
+    grid-column: 2;
+  }
+
+  .life-date {
+    grid-area: 1 / 1 / span 3;
+  }
+}
+
+@media (width >= 62rem) {
+  .life-grid {
+    grid-template-columns: minmax(0, 25%) minmax(0, 1fr);
+    /* Four rows of photos need some height, also when there is only one event. */
+    grid-template-rows: auto minmax(calc(min(698px, 76vh) + 2.25rem), auto);
+    align-items: center;
+  }
+
+  .life-heading {
+    grid-area: 1 / 1 / auto / span 2;
+  }
+
+  .life-button {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+
+  .life-button .btn {
+    width: auto;
+  }
+
+  .life-events,
+  .life-photos {
+    align-self: stretch;
+  }
+
+  .life-events-heading {
+    font-size: clamp(1.25rem, 1.1364rem + 0.4848vw, 1.5rem);
+  }
+
+  /* `size` keeps the photos from having a say in the height that they get. */
+  .life-frame {
+    flex: 1 1 auto;
+    margin-right: 0;
+    container-type: size;
+  }
+
+  .life-mosaic {
+    --tile: calc((100cqh - 3 * var(--tile-gap)) / 4);
+    grid-template-rows: repeat(4, var(--tile));
+    grid-auto-columns: var(--tile);
+  }
+
+  .life-mosaic li {
+    grid-area: var(--area);
+  }
+
+  .life-next {
+    right: 1.5rem;
+    bottom: 1.5rem;
+  }
+}
+
+/* A photo in full size */
+.lightbox {
+  width: 96vw;
+  max-width: none;
+  height: 92vh;
+  max-height: none;
+  margin: auto;
+  padding: 3rem 5rem;
+  border: 0;
+  background: none;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.25s ease, overlay 0.25s allow-discrete, display 0.25s allow-discrete;
+}
+
+.lightbox:focus-visible {
+  outline: none;
+}
+
+.lightbox[open] {
+  opacity: 1;
+}
+
+.lightbox::backdrop {
+  background: rgb(30 38 44 / 0.95);
+  opacity: 0;
+  transition: opacity 0.25s ease, overlay 0.25s allow-discrete, display 0.25s allow-discrete;
+}
+
+.lightbox[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .lightbox[open],
+  .lightbox[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* The page behind stays where it is, and doesn't move aside for the scrollbar. */
+html:has(.lightbox) {
+  scrollbar-gutter: stable;
+}
+
+html:has(.lightbox[open]) {
+  overflow: hidden;
+}
+
+.lightbox figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  height: 100%;
+  pointer-events: none; /* a click beside the photo closes it */
+}
+
+.lightbox figure > * {
+  pointer-events: auto;
+  transition: opacity 0.2s ease;
+}
+
+.lightbox[data-loading] figure > * {
+  opacity: 0;
+}
+
+.lightbox img {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  border-radius: 4px;
+}
+
+.lightbox-count,
+.lightbox figcaption {
+  width: min(var(--photo-width, 100%), 100%);
+}
+
+.lightbox-count {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.lightbox figcaption {
+  flex-shrink: 0;
+  max-height: 50%;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+.lightbox figcaption:empty {
+  display: none;
+}
+
+.lightbox :is(.disc-button, .close-button):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.lightbox .close-button {
+  top: 0.25rem;
+}
+
+.lightbox-previous,
+.lightbox-next {
+  position: absolute;
+  top: calc(50% - 1.375rem);
+  transition: background-color 0.2s ease, scale 0.2s cubic-bezier(0.22, 1.2, 0.4, 1),
+    transform 0.25s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.lightbox-previous {
+  left: 1.5rem;
+}
+
+.lightbox-next {
+  right: 1.5rem;
+}
+
+.lightbox:not([open]) .lightbox-previous {
+  transform: translateX(-4rem);
+}
+
+.lightbox:not([open]) .lightbox-next {
+  transform: translateX(4rem);
+}
+
+@media (width < 62rem) {
+  .lightbox {
+    padding: 3.5rem 1.5rem 5.75rem;
+  }
+
+  .lightbox-previous,
+  .lightbox-next {
+    top: auto;
+    bottom: 1.5rem;
+  }
+}
+
+/* On a phone on its side the caption goes beside the photo. */
+@media (orientation: landscape) and (height < 30rem) {
+  .lightbox {
+    height: 100%;
+    padding: 1.5rem 5rem;
+  }
+
+  .lightbox figure {
+    display: grid;
+    grid-template-columns: minmax(0, auto) clamp(9rem, 28vw, 16rem);
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas: "photo ." "photo count" "photo caption" "photo .";
+    gap: 0.75rem 1.5rem;
+  }
+
+  .lightbox img {
+    grid-area: photo;
+    align-self: center;
+    max-height: calc(100vh - 3rem);
+  }
+
+  .lightbox-count,
+  .lightbox figcaption {
+    width: auto;
+  }
+
+  .lightbox-count {
+    grid-area: count;
+  }
+
+  .lightbox figcaption {
+    grid-area: caption;
+    max-height: none;
+  }
+
+  .lightbox-previous,
+  .lightbox-next {
+    top: calc(50% - 1.375rem);
+    bottom: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox,
+  .lightbox::backdrop,
+  .lightbox figure > *,
+  .lightbox-previous,
+  .lightbox-next {
+    transition: none;
+  }
+}

@@ -1,0 +1,119 @@
+/* Cut-out photos that stand up like in a pop-up book. Their places are in percent of
+   the collage, so that it shrinks as one picture. */
+
+.collage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 4.25rem var(--block-gutter);
+}
+
+.collage-pieces {
+  position: relative;
+  flex: none;
+  container-type: inline-size;
+  width: min(26.875rem, 100% - 35.375rem);
+  aspect-ratio: 430 / 359;
+}
+
+.collage-backdrop,
+.collage-piece {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: calc(var(--w) * 1%);
+  rotate: var(--turn, 0deg);
+}
+
+.collage-backdrop {
+  --i: 0;
+  --x: 10.2;
+  --y: 0.8;
+  --w: 76.3;
+  aspect-ratio: 328 / 351;
+  background: var(--collage-backdrop) center / contain no-repeat;
+}
+
+/* The shadow follows the outline of the cut-out. */
+.collage-piece img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0.93cqw 0.93cqw rgb(0 0 0 / 0.35));
+}
+
+.collage-pieces[data-reveal] > * {
+  transform-origin: bottom;
+  animation: stand-up 1.2s cubic-bezier(0.3, 0.7, 0.3, 1) calc(var(--i) * 0.2s) backwards;
+}
+
+.collage-pieces[data-reveal="waiting"] > * {
+  animation-play-state: paused;
+}
+
+/* Up from a fold along its bottom, a little too far, and back */
+@keyframes stand-up {
+  0% {
+    opacity: 0;
+    transform: perspective(210cqw) rotateX(-60deg);
+  }
+  12% { opacity: 1; }
+  60% { transform: perspective(210cqw) rotateX(7.2deg); }
+  82% { transform: perspective(210cqw) rotateX(-2.4deg); }
+  100% { transform: perspective(210cqw) rotateX(0deg); }
+}
+
+.collage-text > :is(h2, h3) {
+  /* The lines break at the commas of a list. */
+  max-width: 13.75em;
+  margin-bottom: 1.5rem;
+  font-size: clamp(1.75rem, 1rem + 3.2vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--statement-accent);
+}
+
+.collage-text i {
+  font-weight: 400;
+  color: var(--heading);
+}
+
+.collage .btn-tertiary {
+  color: var(--heading);
+}
+
+@media (width < 62rem) {
+  .collage {
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .collage-pieces {
+    width: min(100%, 26.875rem);
+  }
+
+  .collage-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+}
+
+@media (width < 48rem) {
+  .collage {
+    gap: 1.5rem;
+    padding-block: 3.5rem;
+  }
+
+  .collage-pieces {
+    width: 90%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collage-pieces > * {
+    animation: none !important;
+  }
+}

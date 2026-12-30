@@ -36,6 +36,7 @@ content-types/   one folder per type: schema.json, driver.js, template.hbs, AGEN
 assets/css/      public-site CSS around the templates' Tailwind classes (NOT the editor's styles)
 taxonomies.json  which kinds of terms there are (topics, departments, ...)
 docs/            general notes for people using the CMS, shown at /docs in the editor
+assets/js/       browser modules that the component.js of several types import
 editor/          React + Vite editor SPA
   src/
     contexts/    AuthContext
@@ -314,6 +315,24 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   The last block gets its space to the footer there too, unless it goes from edge to edge.
   Stories, people and side columns keep the padding of their blocks.
 - **The rows of a composition have the class `row`**; use that in CSS, not `grid`, which other elements have too.
+
+## Large blocks of the home page
+
+`theater-hero`, `stat-stairs`, `news-feed`, `collage`, `events-photos`, `perspectives`, `story-tabs` and `next-steps` were made for the home page of scu.edu.
+
+- **Each has its CSS in `assets/css/blocks/<type>.css`**, because classes can't express most of it; `blocks.css` has what they share.
+- **Their root has the class `full-bleed`**: it goes from edge to edge and has its space above and below inside, so the gap rules leave it alone.
+- **A heading with a part in italics is one `heading` field and a text field `italic`** that repeats those words: `{{{renderHeading heading italic=italic}}}`.
+  Words that aren't in the heading change nothing.
+- **What several of their scripts need is in `assets/js/`**: the video player, the label at the pointer, reveals on scroll, and events for Google Tag Manager.
+- **An entrance hides things only under `[data-reveal="waiting"]`**, which `reveal.js` sets, so nothing stays hidden without it.
+- **At the top of a `component.js`, start things after the constants they use**, or the first call throws.
+- **On narrow screens the scripts move elements instead of using CSS `order`**, so that the keyboard follows what is seen.
+- **`videoPlayer` in `site.config.json` is the folder of a Video.js skin.**
+  The host of Santa Clara's only allows it on www.scu.edu, so elsewhere, also on localhost, the browser's own player is used.
+- **News and events are fetched by the visitor's browser** from WordPress and LiveWhale.
+  Use only text and links from there, never HTML, and always give the block a link for when they fail.
+- **The shapes in `assets/images/shapes/` are masks**, which browsers only load from the same site, so they can't stay on assets.scu.edu.
 
 ## Santa Clara site
 

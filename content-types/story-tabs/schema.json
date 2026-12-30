@@ -1,0 +1,107 @@
+{
+  "name": "story-tabs",
+  "label": "Stories in Tabs",
+  "entryType": "block",
+  "description": "Portraits with a quote, a video or a short text, sorted into tabs. On phones the tabs become an accordion.",
+  "ownBackground": true,
+  "display": {
+    "title": ["heading"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "required": true,
+      "maxLength": 120,
+      "levels": ["h2", "h3"]
+    },
+    "italic": {
+      "type": "text",
+      "label": "Part in italics",
+      "maxLength": 120,
+      "description": "Optional. Words of the heading, exactly as they are there, such as \"matters just as much\". The rest is bold."
+    },
+    "text": {
+      "type": "longText",
+      "label": "Text",
+      "maxLength": 400
+    },
+    "linkLabel": {
+      "type": "text",
+      "label": "Button text",
+      "maxLength": 60,
+      "description": "Only shows together with an address."
+    },
+    "linkUrl": {
+      "type": "url",
+      "label": "Button address"
+    },
+    "items": {
+      "type": "list",
+      "label": "Stories",
+      "minItems": 2,
+      "maxItems": 24,
+      "of": {
+        "type": "object",
+        "fields": {
+          "heading": {
+            "type": "text",
+            "label": "Heading",
+            "required": true,
+            "maxLength": 80
+          },
+          "tab": {
+            "type": "text",
+            "label": "Tab",
+            "required": true,
+            "maxLength": 60,
+            "description": "Stories after each other with the same text here share a tab."
+          },
+          "tabItalic": {
+            "type": "text",
+            "label": "Part of the tab in italics",
+            "maxLength": 60,
+            "description": "Optional, for the first story of a tab: its first words, such as \"Learn as a\". Only shows on small screens."
+          },
+          "image": {
+            "type": "image",
+            "label": "Photo",
+            "required": true,
+            "description": "Upright, about 9 by 16. The alternative text comes from the media library."
+          },
+          "videoUrl": {
+            "type": "text",
+            "label": "Video",
+            "description": "Optional. The https:// address of a video that ends in .m3u8 (Mux) or .mp4, not a YouTube link. It needs captions."
+          },
+          "videoTitle": {
+            "type": "text",
+            "label": "Title of the video",
+            "maxLength": 100,
+            "description": "Names the video for screen readers and in reports. Don't change it later, or reports count it as another video."
+          },
+          "text": {
+            "type": "richText",
+            "label": "Text",
+            "required": true,
+            "maxLength": 1200,
+            "allowedTags": ["p", "strong", "em", "a"],
+            "description": "With a name below, this is what that person said, with quotation marks."
+          },
+          "name": {
+            "type": "text",
+            "label": "Name",
+            "maxLength": 80,
+            "description": "Only for a quote."
+          },
+          "detail": {
+            "type": "text",
+            "label": "About the person",
+            "maxLength": 100,
+            "description": "Such as a major or job title. Only for a quote."
+          }
+        }
+      }
+    }
+  }
+}

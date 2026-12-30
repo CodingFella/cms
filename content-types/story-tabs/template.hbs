@@ -1,0 +1,64 @@
+{{#if tabs}}
+  <section class="story-tabs full-bleed wide" data-player="{{videoPlayer}}">
+    {{{renderHeading heading italic=italic class="display"}}}
+    <div class="story-intro">
+      {{#if text}}<p>{{text}}</p>{{/if}}
+      {{> shared/button label=linkLabel url=linkUrl}}
+    </div>
+    <div class="story-body">
+      <div class="story-tablist" role="tablist" aria-orientation="vertical" aria-label="{{heading.text}}">
+        {{#each tabs}}
+          <button class="story-tab" type="button" role="tab" id="story-tab-{{key}}" aria-controls="story-panel-{{key}}" aria-selected="{{#if @first}}true{{else}}false{{/if}}"{{#unless @first}} tabindex="-1"{{/unless}}>{{#if lead}}<i>{{lead}}</i> {{/if}}<b>{{rest}}</b></button>
+        {{/each}}
+      </div>
+      <div class="story-stage">
+        {{#each tabs}}
+          <div class="story-panel" id="story-panel-{{key}}"{{#if @first}} data-active{{/if}}>
+            {{! Phones have an accordion instead of the tabs. Without the script these are plain headings. }}
+            <{{../level}} class="story-panel-heading">
+              <button class="story-toggle" type="button" id="story-toggle-{{key}}" aria-expanded="false" aria-controls="story-fold-{{key}}"><span>{{#if lead}}<i>{{lead}}</i> {{/if}}<b>{{rest}}</b></span><span class="story-sign" aria-hidden="true"></span></button>
+            </{{../level}}>
+            <div class="story-fold" id="story-fold-{{key}}">
+              <div class="story-fold-inner">
+                <div class="story-deck">
+                  {{#each stories}}
+                    <div class="story"{{#if @first}} data-active{{/if}} style="--depth: {{@index}}">
+                      <div class="story-card">
+                        {{#if (videoFile videoUrl)}}
+                          <button class="story-play" type="button" data-cursor="play" data-video="{{videoFile videoUrl}}" data-title="{{videoTitle}}">
+                            {{{renderImage image sizes="320px"}}}
+                            {{> shared/play-mark}}
+                            <span class="sr-only">Play video: {{#if isQuote}}{{name}}{{else}}{{heading}}{{/if}}</span>
+                          </button>
+                        {{else}}
+                          {{{renderImage image sizes="320px"}}}
+                        {{/if}}
+                      </div>
+                      <div class="story-text" data-name="{{#if isQuote}}{{name}}{{else}}{{heading}}{{/if}}">
+                        <{{../../level}}>{{heading}}</{{../../level}}>
+                        {{#if isQuote}}
+                          <figure>
+                            <blockquote class="rich-text">{{{text}}}</blockquote>
+                            <figcaption><b>{{name}}</b>{{#if detail}} <i>{{detail}}</i>{{/if}}</figcaption>
+                          </figure>
+                        {{else}}
+                          <div class="rich-text">{{{text}}}</div>
+                        {{/if}}
+                      </div>
+                    </div>
+                  {{/each}}
+                </div>
+              </div>
+            </div>
+          </div>
+        {{/each}}
+        <p class="story-count" aria-hidden="true" hidden><span></span> <i>/</i> <span></span></p>
+        <p class="story-status sr-only" role="status"></p>
+        <div class="story-controls" hidden>
+          <button class="disc-button disc-button-alt" type="button" data-back>{{> shared/icon arrow=true}}<span class="sr-only">Previous story</span></button>
+          <button class="disc-button disc-button-alt" type="button">{{> shared/icon arrow=true}}<span class="sr-only">Next story</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+{{/if}}
