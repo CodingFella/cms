@@ -20,6 +20,8 @@ const itemClass =
  * @param {string}   name          - What the row is, for the button's name
  * @param {Function} [ref]         - Receives the dots, as dnd-kit's handle
  * @param {boolean}  [native]      - Leave dragging to the page document (Tiptap)
+ * @param {Function} [onDragStart] - With `native`: handles the drag of the dots
+ *   themselves, for a row that Tiptap can't drag
  * @param {boolean}  [dragging]    - This row is being dragged
  * @param {Function} [onMove]      - (direction: -1 | 1, element) => void. The menu
  *   stays open, so a row can be moved several steps.
@@ -37,6 +39,7 @@ export default function RowHandle({
   name,
   ref,
   native = false,
+  onDragStart,
   dragging = false,
   onMove,
   canMoveUp,
@@ -124,6 +127,8 @@ export default function RowHandle({
           {...dots}
           role="button"
           data-drag-handle
+          draggable={onDragStart && true}
+          onDragStart={onDragStart}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' && event.key !== ' ') return;
             event.preventDefault();

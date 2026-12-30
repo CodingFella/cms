@@ -15,15 +15,15 @@ Type `/` on a page to add a block, a heading or a list.
 Keep typing to search, pick with the arrow keys and press `Enter`.
 `Esc` closes the menu.
 
-## Blocks on a page
+## Blocks and text on a page
 
-Click a block's header to select it first.
+Select one first: click a block's header, or press `Esc` in a paragraph, heading, list or quote.
 
 - `Option+Up` and `Option+Down`: move it past the next paragraph or block
 - `Backspace`: remove it
 - `Enter`: start writing below it
 
-Or click the dots beside the block for a menu.
+Or point at it and click the dots beside it for a menu.
 
 ## Text
 

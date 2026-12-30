@@ -119,7 +119,7 @@ export function buildTextStyles(allowed, textStyles = []) {
 
 /** Key of the style at the cursor, or where the selection starts. */
 export function currentTextStyle(selection) {
-  const node = selection.$from.parent;
+  const node = selection.node ?? selection.$from.parent; // a whole one, or the text at the cursor
   if (node.type.name === 'heading') return `h${node.attrs.level}`;
   return node.attrs.lead ? 'lead' : 'paragraph';
 }
@@ -129,3 +129,8 @@ export function styleHint(node) {
   if (node.type.name === 'heading') return `Heading ${node.attrs.level}`;
   return node.attrs.lead ? 'Lead' : null;
 }
+
+const ROW_NAMES = { bulletList: 'Bullet list', orderedList: 'Numbered list', blockquote: 'Quote' };
+
+/** What to call a paragraph, heading, list or quote. */
+export const textRowName = (node) => ROW_NAMES[node.type.name] ?? styleHint(node) ?? 'Text';

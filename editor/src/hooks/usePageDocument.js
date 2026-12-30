@@ -13,11 +13,11 @@ import {
   documentExtensions,
   embedPosition,
   insertEmbed,
-  moveEmbed,
+  moveNode,
   moveTarget,
   newKey,
   readSections,
-  removeEmbed,
+  removeNode,
   textFieldOf,
   toDocument,
 } from '@/components/document/documentModel';
@@ -205,7 +205,7 @@ export function usePageDocument({
 
   function moveBlock(key, direction) {
     const item = openMenu === key ? `[data-move="${direction}"]` : '.row-handle-dots';
-    moveEmbed(editor, embedPosition(editor.state.doc, key), direction);
+    moveNode(editor, embedPosition(editor.state.doc, key), direction);
     // The card may be drawn anew, so give the focus back to the same item.
     requestAnimationFrame(() => {
       const card = cardAt(embedPosition(editor.state.doc, key));
@@ -214,9 +214,10 @@ export function usePageDocument({
     });
   }
 
-  function removeBlock(key, name, byTouch) {
+  /** Remove the block or text at a position in the document. */
+  function removeRow(pos, name, byTouch) {
     setOpenMenuKey(null);
-    removeEmbed(editor, embedPosition(editor.state.doc, key));
+    removeNode(editor, pos);
     setRemovedName(name); // after the edit, which clears it
     // For Cmd+Z. By touch it would only open the on-screen keyboard.
     if (!byTouch) editor.view.focus();
@@ -356,6 +357,7 @@ export function usePageDocument({
     dirty: version !== savedVersion,
     save,
     readDraft,
+    removeRow,
     removedName,
     undoRemoval: () => editor.commands.undo(),
     dismissRemoval: () => setRemovedName(null),
@@ -373,7 +375,8 @@ export function usePageDocument({
         return moveTarget(doc, embedPosition(doc, key), direction) !== null;
       },
       moveBlock,
-      removeBlock,
+      removeBlock: (key, name, byTouch) =>
+        removeRow(embedPosition(editor.state.doc, key), name, byTouch),
       backgrounds,
       setBlockBackground: (key, value) => {
         setOpenMenuKey(null);

@@ -11,10 +11,10 @@ import {
   documentExtensions,
   insertEmbed,
   isPlainText,
-  moveEmbed,
+  moveNode,
   moveTarget,
   readSections,
-  removeEmbed,
+  removeNode,
   toDocument,
 } from '@/components/document/documentModel';
 
@@ -198,19 +198,19 @@ describe('page document', () => {
 
     it('is taken by a block that moves into a band, and left behind outside of it', () => {
       open([on('light', text('a', '<p>One</p>')), on('light', card('x')), text('b', '<p>Two</p>'), text('c', '<p>Three</p>')]);
-      moveEmbed(editor, posOfEmbed('x'), 1);
+      moveNode(editor, posOfEmbed('x'), 1);
       expect(colors()).toBe('a:light b:none x:none c:none');
-      moveEmbed(editor, posOfEmbed('x'), -1); // to the edge of the band
+      moveNode(editor, posOfEmbed('x'), -1); // to the edge of the band
       expect(colors()).toBe('a:light x:none b:none c:none');
       editor.destroy();
       open([on('dark', text('a', '<p>One</p>')), on('dark', text('b', '<p>Two</p>')), card('x')]);
-      moveEmbed(editor, posOfEmbed('x'), -1);
+      moveNode(editor, posOfEmbed('x'), -1);
       expect(colors()).toBe('a:dark x:dark b:dark');
     });
 
     it('stays with a block that is a band by itself', () => {
       open([on('brand', card('x')), text('a', '<p>One</p>'), text('b', '<p>Two</p>')]);
-      moveEmbed(editor, posOfEmbed('x'), 1);
+      moveNode(editor, posOfEmbed('x'), 1);
       expect(colors()).toBe('a:none x:brand b:none');
     });
 
@@ -231,6 +231,54 @@ describe('page document', () => {
       open([on('light', card('x')), card('cta')]);
       editor.commands.insertContentAt(posOfEmbed('cta') - 1, 'Hi');
       expect(colors()).toBe('x:light new:none cta:none');
+    });
+  });
+
+  describe('text as a row', () => {
+    const on = (background, block) => ({ ...block, background });
+    const rowOf = (needle) => editor.state.doc.resolve(posOf(needle)).before(1);
+    const press = (key, options) =>
+      editor.view.someProp('handleKeyDown', (f) => f(editor.view, new KeyboardEvent('keydown', { key, ...options })));
+
+    it('moves past paragraphs and blocks, and keeps its alignment', () => {
+      open([text('a', '<p>One</p><p>Two</p>', { align: 'center' }), card('x'), text('b', '<p>Three</p>')]);
+      moveNode(editor, rowOf('One'), 1);
+      expect(sections()).toEqual([['a', '<p>Two</p><p>One</p>'], ['x', 'embed'], ['b', '<p>Three</p>']]);
+      moveNode(editor, rowOf('One'), 1);
+      expect(sections().map(([, html]) => html)).toEqual(['<p>Two</p>', 'embed', '<p>One</p>', '<p>Three</p>']);
+      expect(readSections(editor.state.doc)[2].align).toBe('center');
+      editor.commands.undo();
+      editor.commands.undo();
+      expect(sections()[0]).toEqual(['a', '<p>One</p><p>Two</p>']);
+    });
+
+    it('takes the background of the band it moves into, and leaves it behind', () => {
+      const backgrounds = () => readSections(editor.state.doc).map((s) => s.background);
+      open([text('a', '<p>One</p>'), on('dark', text('b', '<p>Two</p>')), on('dark', card('x')), text('c', '<p>Three</p>')]);
+      moveNode(editor, rowOf('One'), 1);
+      expect(backgrounds()).toEqual(['dark', 'dark', 'dark', 'none']);
+      moveNode(editor, rowOf('One'), 1); // still beside the band
+      expect(backgrounds()).toEqual(['dark', 'dark', 'dark', 'none']);
+      moveNode(editor, rowOf('One'), 1);
+      expect(sections().map(([key]) => key)).toEqual(['b', 'x', 'c', 'a']);
+      expect(backgrounds()).toEqual(['dark', 'dark', 'none', 'none']);
+    });
+
+    it('is selected with Escape, and then moved, aligned or removed as a whole', () => {
+      open([text('a', '<h2>One</h2><ul><li><p>Two</p></li></ul>')]);
+      editor.commands.setTextSelection(posOf('Two') + 1);
+      expect(press('Escape')).toBe(true);
+      expect(editor.state.selection.node.type.name).toBe('bulletList');
+      press('ArrowUp', { altKey: true });
+      expect(sections()[0][1]).toMatch(/^<ul>.*<h2>One<\/h2>$/);
+      expect(currentAlign(editor.state)).toBe('left');
+      editor.commands.setSectionAlign('center');
+      expect(readSections(editor.state.doc).map((s) => s.align)).toEqual(['center', 'left']);
+      removeNode(editor, editor.state.selection.from);
+      expect(sections().map(([, html]) => html)).toEqual(['<h2>One</h2>']);
+      removeNode(editor, rowOf('One'));
+      expect(sections()).toEqual([]);
+      expect(nodeTypes()).toEqual(['paragraph']);
     });
   });
 
@@ -286,11 +334,11 @@ describe('page document', () => {
   it('moves a block past one paragraph at a time', () => {
     open([card('hero'), text('a', '<p>One</p><p>Two</p>'), card('cta')]);
     const order = () => sections().map(([key, html]) => (html === 'embed' ? key : html));
-    moveEmbed(editor, posOfEmbed('hero'), 1);
+    moveNode(editor, posOfEmbed('hero'), 1);
     expect(order()).toEqual(['<p>One</p>', 'hero', '<p>Two</p>', 'cta']);
-    moveEmbed(editor, posOfEmbed('hero'), 1);
+    moveNode(editor, posOfEmbed('hero'), 1);
     expect(order()).toEqual(['<p>One</p><p>Two</p>', 'hero', 'cta']);
-    moveEmbed(editor, posOfEmbed('hero'), -1);
+    moveNode(editor, posOfEmbed('hero'), -1);
     expect(order()).toEqual(['<p>One</p>', 'hero', '<p>Two</p>', 'cta']);
   });
 
@@ -299,14 +347,14 @@ describe('page document', () => {
     const { doc } = editor.state;
     expect(moveTarget(doc, posOfEmbed('hero'), -1)).toBeNull();
     expect(moveTarget(doc, posOfEmbed('cta'), 1)).toBeNull();
-    moveEmbed(editor, posOfEmbed('hero'), -1);
+    moveNode(editor, posOfEmbed('hero'), -1);
     expect(editor.state.doc).toBe(doc);
   });
 
   it('undoes a removal without the edit just before it', () => {
     open([text('a', '<p>One</p>'), card('hero')]);
     editor.commands.insertContentAt(posOf('One') + 3, '!');
-    removeEmbed(editor, posOfEmbed('hero'));
+    removeNode(editor, posOfEmbed('hero'));
     editor.commands.undo();
     expect(sections()).toEqual([['a', '<p>One!</p>'], ['hero', 'embed']]);
   });

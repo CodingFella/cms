@@ -531,6 +531,10 @@ Storage is unchanged: `body` is still a list of block entries.
 - **Blocks have the same `RowHandle` as rows elsewhere** (see "Reordering rows"), with `native`, because Tiptap does the dragging here.
   A selected block (click its header) also moves with Alt+Up/Down and goes with Backspace.
   Layouts ask before removing, because they have no undo.
+- **Text has the same dots, one row for each paragraph, heading, list and quote** (`TextRowHandle`, `useTextRow`).
+  There is a single `RowHandle` for all of them, laid over the document beside the text that is pointed at, or else the one with the cursor, because dots inside the text would be edited with it.
+  It does its own dragging, so that text only lands between rows and not inside a list or a block's field.
+  Opening its menu, dragging it or pressing Escape in it selects the text as a whole, and then the keys for a selected block work too.
 - **A move goes past one paragraph, heading, list or block** (`moveTarget`), not to the next block; blank lines don't count.
 - **After Remove, `RemovedMessage` offers to undo it until the next edit**, because from then on undo would take back that edit instead.
 - **Removing a section never deletes its entry.**
@@ -700,7 +704,7 @@ Pages, layouts, list fields, content type fields and the page tree all reorder i
 Dots appear beside the row that is pointed at: dragging them moves it, and clicking them opens a menu with Move up, Move down and Remove.
 
 - **Use `SortableList`, `useSortableRow` and `RowHandle` for any new list**; don't add delete buttons or arrows to rows.
-  The page document uses only `RowHandle`, because Tiptap does its dragging.
+  The page document uses only `RowHandle`, because it has its own dragging.
 - **`RowHandle` must be a direct child of an element with `data-row` and `relative`.**
   CSS in `index.css` shows the dots of the innermost row only, so a list inside a block works.
 - **The dots sit outside of the row, in the padding beside it**, so no parent may clip them with `overflow-hidden`.

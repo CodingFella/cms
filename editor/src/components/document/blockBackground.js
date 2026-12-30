@@ -49,6 +49,9 @@ export function backgroundsOf(doc) {
   });
 }
 
+/** The background of the top-level node at `pos`. */
+export const backgroundAt = (doc, pos) => backgroundsOf(doc)[doc.resolve(pos).index(0)];
+
 /** Runs of nodes with the same color, blank lines at their ends left out. */
 function bandsOf(doc) {
   const nodes = topNodes(doc);
@@ -74,9 +77,7 @@ function targetsOf(state, hasOwn) {
   const nodes = topNodes(doc);
   let [first, last] = selectedRange(state);
 
-  if (selection instanceof NodeSelection) {
-    last = first;
-  } else if (selection.empty) {
+  if (selection.empty) {
     const colors = backgroundsOf(doc);
     const belongs = (i) => nodes[i] && isText(nodes[i].node) && colors[i] === colors[first];
     while (belongs(first - 1)) first--;
@@ -130,7 +131,8 @@ function settle(tr, oldState, moved, hasOwn) {
   ];
   const wasAlone = (block) =>
     bandsOf(oldNodes).some(
-      (band) => band.nodes.length === 1 && band.nodes[0].node.attrs.key === block.attrs.key,
+      ({ nodes: [{ node }, ...others] }) =>
+        !others.length && (isText(node) ? node.eq(block) : node.attrs.key === block.attrs.key),
     );
 
   nodes.forEach(({ node, pos }, i) => {

@@ -271,7 +271,7 @@ export function embedPosition(doc, key) {
 }
 
 /**
- * Where the embed at `pos` goes when moved one step: past the next paragraph,
+ * Where the top-level node at `pos` goes when moved one step: past the next paragraph,
  * heading, list or block. Blank lines don't count as a step.
  * @param {-1|1} direction
  * @returns {number|null} its new position, or null with nothing to move past
@@ -288,28 +288,39 @@ export function moveTarget(doc, pos, direction) {
   }
 }
 
-/** Move the embed at `pos` one step (see moveTarget) and select it. */
-export function moveEmbed(editor, pos, direction) {
+/** Move the top-level node at `pos` one step (see moveTarget) and select it. */
+export function moveNode(editor, pos, direction) {
+  const target = moveTarget(editor.state.doc, pos, direction);
+  if (target !== null) placeNode(editor, pos, target);
+}
+
+/**
+ * Move the top-level node at `pos` and select it.
+ * @param {number} target - Its new position, counted without the node itself
+ */
+export function placeNode(editor, pos, target) {
   const { doc, tr } = editor.state;
-  const target = moveTarget(doc, pos, direction);
-  if (target === null) return;
   const node = doc.nodeAt(pos);
   tr.delete(pos, pos + node.nodeSize).insert(target, node);
   tr.setSelection(NodeSelection.create(tr.doc, target));
   editor.view.dispatch(markMoved(tr).scrollIntoView());
 }
 
-/** Remove the embed at `pos`, as a step of its own for undo. */
-export function removeEmbed(editor, pos) {
+/** Remove the top-level node at `pos`, as a step of its own for undo. */
+export function removeNode(editor, pos) {
   const { doc, tr } = editor.state;
   editor.view.dispatch(closeHistory(tr.delete(pos, pos + doc.nodeAt(pos).nodeSize)));
 }
 
-/** Alt+Up and Alt+Down: move the selected embed. */
+/** Whether a block, or a paragraph, heading, list or quote, is selected as a whole. */
+const isRowSelected = ({ selection }) =>
+  selection instanceof NodeSelection && selection.$from.depth === 0;
+
+/** Alt+Up and Alt+Down: move the selected row. */
 function moveSelected(editor, direction) {
   const { selection } = editor.state;
-  if (!(selection instanceof NodeSelection) || selection.node.type.name !== EMBED) return false;
-  moveEmbed(editor, selection.from, direction);
+  if (!isRowSelected(editor.state)) return false;
+  moveNode(editor, selection.from, direction);
   return true;
 }
 
@@ -356,10 +367,16 @@ export function documentExtensions({
       return {
         'Alt-ArrowUp': () => moveSelected(this.editor, -1),
         'Alt-ArrowDown': () => moveSelected(this.editor, 1),
-        // Start writing below a selected block.
+        // Select the text at the cursor as a whole, for the keys above.
+        Escape: () => {
+          const { $from } = this.editor.state.selection;
+          if (!$from.depth || isEmptyText($from.node(1))) return false;
+          return this.editor.commands.setNodeSelection($from.before(1));
+        },
+        // Start writing below a selected row.
         Enter: () => {
           const { selection, tr, schema } = this.editor.state;
-          if (!(selection instanceof NodeSelection)) return false;
+          if (!isRowSelected(this.editor.state)) return false;
           tr.insert(selection.to, schema.nodes.paragraph.create());
           tr.setSelection(TextSelection.create(tr.doc, selection.to + 1));
           this.editor.view.dispatch(tr.scrollIntoView());
@@ -373,10 +390,8 @@ export function documentExtensions({
         new Plugin({
           key: new PluginKey('embedRules'),
           props: {
-            // Typing must not replace a selected block; Backspace deletes it.
-            handleTextInput: ({ state }) =>
-              state.selection instanceof NodeSelection &&
-              state.selection.node.type.name === EMBED,
+            // Typing must not replace a selected row; Backspace deletes it.
+            handleTextInput: ({ state }) => isRowSelected(state),
           },
           appendTransaction(transactions, oldState, state) {
             if (!transactions.some((t) => t.docChanged)) return null;

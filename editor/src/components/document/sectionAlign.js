@@ -6,7 +6,7 @@
 // makes that part a section of its own (see readSections in documentModel.js).
 
 import { Extension } from '@tiptap/core';
-import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import {
   TEXT_NODES,
@@ -30,7 +30,6 @@ export const alignOf = (node) => ownSetting(node, ALIGN_FIELD) || 'left';
  * @returns {{ node: import('@tiptap/pm/model').Node, pos: number }[]}
  */
 export function alignTargets(state) {
-  if (state.selection instanceof NodeSelection) return [];
   const nodes = topNodes(state.doc);
   let [first, last] = selectedRange(state);
 
@@ -49,7 +48,8 @@ export function currentAlign(state) {
   const targets = alignTargets(state);
   if (!targets.length) return null;
   const { pos } = targets[0];
-  const start = state.selection.$from.depth ? state.selection.$from.before(1) : pos;
+  const { $from } = state.selection;
+  const start = $from.depth ? $from.before(1) : pos;
   return alignOf((targets.find((t) => t.pos === start) || targets[0]).node);
 }
 

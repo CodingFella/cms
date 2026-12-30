@@ -7,6 +7,7 @@ import { usePageDocument } from '@/hooks/usePageDocument';
 import AlignButtons from '@/components/document/AlignButtons';
 import BackgroundMenu from '@/components/document/BackgroundMenu';
 import RemovedMessage from '@/components/document/RemovedMessage';
+import TextRowHandle from '@/components/document/TextRowHandle';
 import RichTextToolbar from '@/components/fields/RichTextToolbar';
 import SlashMenu from '@/components/fields/SlashMenu';
 import AddButton from '@/components/AddButton';
@@ -34,6 +35,7 @@ export default function PageDocument({ ref, onDirtyChange, children, ...props })
     save,
     readDraft,
     addBlockAtEnd,
+    removeRow,
     removedName,
     undoRemoval,
     dismissRemoval,
@@ -69,10 +71,19 @@ export default function PageDocument({ ref, onDirtyChange, children, ...props })
           )}
         </RichTextToolbar>
       )}
-      <div className="@container/document px-(--gutter) py-7.5">
+      <div data-document className="@container/document px-(--gutter) py-7.5">
         <div className="mx-auto flex max-w-215 flex-col gap-5">
           {children}
-          <EditorContent editor={editor} />
+          <div className="relative">
+            <EditorContent editor={editor} />
+            {editable && (
+              <TextRowHandle
+                editor={editor}
+                backgrounds={context.backgrounds}
+                onRemove={removeRow}
+              />
+            )}
+          </div>
           {editable && <AddButton onClick={() => setPickerOpen(true)}>Add Block</AddButton>}
           <RemovedMessage name={removedName} onUndo={undoRemoval} onDismiss={dismissRemoval} />
         </div>

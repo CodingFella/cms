@@ -3,6 +3,8 @@
 // Settings of a whole text section or block in the page document, such as the
 // alignment. Each top-level node has them as attributes, which never reach the HTML.
 
+import { NodeSelection } from '@tiptap/pm/state';
+
 export const TEXT_NODES = ['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote'];
 export const isText = (node) => TEXT_NODES.includes(node.type.name);
 export const isEmpty = (node) => node.isTextblock && node.content.size === 0;
@@ -44,6 +46,8 @@ export function topNodes(doc) {
 export function selectedRange({ doc, selection }) {
   const { $from, $to, empty } = selection;
   let first = Math.min($from.index(0), doc.childCount - 1);
+  // Around a whole row, the end is before the next one.
+  if (selection instanceof NodeSelection) return [first, first];
   let last = Math.min($to.index(0), doc.childCount - 1);
   if (!empty && last > first && $to.depth === 1 && $to.pos === $to.start(1)) last--;
   if (!empty && last > first && $from.depth === 1 && $from.pos === $from.end(1)) first++;

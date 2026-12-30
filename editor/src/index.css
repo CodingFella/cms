@@ -47,6 +47,7 @@
 }
 
 [data-row]:hover:not(:has([data-row]:hover)) > .row-handle > .row-handle-dots,
+[data-pointed] > .row-handle > .row-handle-dots,
 .row-handle-dots:is(:focus-visible, [aria-expanded='true']) {
   opacity: 1;
 }
@@ -245,6 +246,18 @@
   float: none;
 }
 
+/* Text that is selected as a whole, like a selected block */
+.page-document > .ProseMirror-selectednode:not(.node-embed) {
+  border-radius: 2px;
+  outline: 2px solid var(--color-sky);
+  outline-offset: 4px;
+}
+
+.page-document > .ProseMirror-selectednode:not(.node-embed)::selection,
+.page-document > .ProseMirror-selectednode:not(.node-embed) ::selection {
+  background: transparent;
+}
+
 /* A band, blocks with the same color behind them (blockBackground.js): a bar at
    the side with the color's name, because a band's own look is for the preview.
    A light color is darkened a little, to show on white. */
@@ -255,7 +268,7 @@
 .page-document > .in-band::after {
   content: '';
   position: absolute;
-  inset-block: -2rem 0; /* over the gap above it */
+  inset-block: -1.5rem 0; /* over the gap above it */
   left: max(-2.75rem, 0.25rem - var(--gutter)); /* beside the dots, within the margin */
   width: 5px;
   border-radius: 3px;
@@ -263,7 +276,12 @@
   pointer-events: none;
 }
 
-.page-document > .is-band-start::after {
+/* A larger gap, by the font size of what follows the block */
+.page-document > .node-embed + .in-band::after {
+  top: -2.5rem;
+}
+
+.page-document > .in-band.is-band-start::after {
   top: 0;
 }
 
