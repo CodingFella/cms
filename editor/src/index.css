@@ -183,6 +183,11 @@
   padding-left: 0;
 }
 
+/* Room for numbers of two digits or more, as in assets/css/components.css. */
+.richtext-body ol:has(> li:nth-child(10)) {
+  padding-left: 2.25em;
+}
+
 .richtext-body ol[type='a'] {
   list-style-type: lower-alpha;
 }

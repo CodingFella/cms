@@ -162,6 +162,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   They are set in the menu of the dots beside the list (`ListColumns`), only in the page document.
   The extension (`ListColumnsAttribute`), the sanitizer, and the CSS in `index.css` and `components.css` must agree here as well.
   Such a list is wider than the text around it, which the driver of `rich-text-section` sees to.
+- **Changing bullets to numbers keeps what is set on the list** (`ListToggle`), which Tiptap's own command drops.
 - **Bullet markers default to a depth cycle.** A bare `<ul>` means "auto":
   markers cycle disc → circle → square per list ancestor (ol counts too, like
   the UA stylesheet) and wrap after three levels; the classes above are

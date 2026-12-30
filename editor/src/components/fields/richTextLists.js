@@ -4,8 +4,9 @@
 // keeps a single component export (React Fast Refresh) and the pure pieces
 // are unit-testable.
 
-import { Extension, findParentNode } from '@tiptap/core';
+import { Extension, commands as coreCommands, findParentNode } from '@tiptap/core';
 import { BulletList } from '@tiptap/extension-list';
+import { NodeSelection, Selection } from '@tiptap/pm/state';
 
 // Marker order for depth-based defaults.
 const MARKER_CYCLE = ['disc', 'circle', 'square'];
@@ -69,6 +70,50 @@ export const ListColumnsAttribute = Extension.create({
           if (!node || !isList(node) || node.attrs.columns === value) return false;
           if (dispatch) tr.setNodeAttribute(pos, 'columns', value);
           return true;
+        },
+    };
+  },
+});
+
+/**
+ * Tiptap's own command behind the list buttons, with two differences. A list that
+ * becomes one of the other kind keeps what is set on it, such as its columns. And
+ * a list that is selected as a whole changes as a whole, not only its first item.
+ */
+export const ListToggle = Extension.create({
+  name: 'listToggle',
+
+  addCommands() {
+    return {
+      toggleList:
+        (typeName, ...options) =>
+        (props) => {
+          const { state, tr, dispatch } = props;
+          const type = state.schema.nodes[typeName];
+          const toggle = coreCommands.toggleList(typeName, ...options);
+          const { selection } = tr;
+          const isWhole = !!selection.node && isList(selection.node);
+          const list = isWhole
+            ? { node: selection.node, pos: selection.from }
+            : findParentNode(isList)(selection);
+          // Attributes that the other kind doesn't have, such as the marker, are left out.
+          const switchType = () => tr.setNodeMarkup(list.pos, type, list.node.attrs);
+
+          if (isWhole && list.node.type !== type) {
+            if (dispatch) switchType().setSelection(NodeSelection.create(tr.doc, list.pos));
+            return true;
+          }
+          if (isWhole) {
+            // From its first text to its last, so that all of it is taken out of the list.
+            const { from } = Selection.near(tr.doc.resolve(selection.from + 1), 1);
+            const { to } = Selection.near(tr.doc.resolve(selection.to - 1), -1);
+            return props.chain().setTextSelection({ from, to }).command(toggle).run();
+          }
+          const done = toggle(props);
+          // Unless it joined the list before it, or only something inside of it changed.
+          const switched = list && list.node.type !== type && tr.doc.nodeAt(list.pos)?.type === type;
+          if (done && dispatch && switched) switchType();
+          return done;
         },
     };
   },

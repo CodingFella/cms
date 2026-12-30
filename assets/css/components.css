@@ -266,6 +266,11 @@
   break-inside: avoid;
 }
 
+/* Room for numbers of two digits or more, which would stick out at the side. */
+.rich-text ol:has(> li:nth-child(10)) {
+  padding-left: 2.25em;
+}
+
 .rich-text :is(p, ul, ol).lead {
   font-size: 1.25rem;
 }

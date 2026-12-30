@@ -364,6 +364,43 @@ describe('lead paragraphs', () => {
   });
 });
 
+describe('changing the kind of a list', () => {
+  const items = '<li><p>One</p></li><li><p>Two</p></li>';
+  const bullets = `<p>x</p><ul class="lead list-columns-2 list-none">${items}</ul>`;
+  const numbers = `<p>x</p><ol class="lead list-columns-2">${items}</ol>`;
+
+  // Regression: the columns went away, and of a list selected by its dots only the
+  // first item changed while the rest fell out of the list.
+  it.each([
+    ['the cursor in it', (commands) => commands.setTextSelection(7)],
+    ['all of it selected', (commands) => commands.setNodeSelection(3)],
+  ])('keeps its columns and style, with %s', (_, select) => {
+    const editor = new Editor({
+      extensions: buildExtensions(FULL_SCHEMA.allowedTags, () => ({}), { textStyles: ['lead'] }),
+      content: bullets,
+    });
+    select(editor.commands);
+    const { empty } = editor.state.selection;
+    editor.commands.toggleOrderedList();
+    expect(editor.getHTML()).toBe(numbers);
+    expect(editor.state.selection.empty).toBe(empty);
+    editor.commands.toggleBulletList();
+    expect(editor.getHTML()).toBe(bullets.replace(' list-none', ''));
+    editor.destroy();
+  });
+
+  it('takes all items out of a list that is selected as a whole', () => {
+    const editor = new Editor({
+      extensions: buildExtensions(FULL_SCHEMA.allowedTags, () => ({}), { textStyles: ['lead'] }),
+      content: bullets,
+    });
+    editor.commands.setNodeSelection(3);
+    editor.commands.toggleBulletList();
+    expect(editor.getHTML()).toBe('<p>x</p><p>One</p><p>Two</p>');
+    editor.destroy();
+  });
+});
+
 describe('slash commands', () => {
   it('builds only the items the allowedTags permit', () => {
     const full = buildSlashItems(new Set(FULL_SCHEMA.allowedTags), FULL_SCHEMA.textStyles);
