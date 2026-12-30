@@ -1,10 +1,10 @@
-<div class="cards page-gutter" data-columns="{{#if columns}}{{columns}}{{else}}3{{/if}}">
+<div class="cards page-gutter" data-columns="{{#if columns}}{{columns}}{{else}}3{{/if}}" data-style="{{#if isPlain}}plain{{else}}boxed{{/if}}">
   {{#each items}}
-    <div class="card overflow-hidden">
+    <div{{#unless ../isPlain}} class="card overflow-hidden"{{/unless}}>
       {{#if image}}
         {{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 50vw, 100vw"}}}
       {{/if}}
-      <div class="p-5">
+      <div class="{{#if ../isPlain}}{{#if image}}pt-4{{/if}}{{else}}p-5{{/if}}">
         {{#if url}}
           {{! The underline takes the heading's size, not the link's. }}
           <a class="no-underline" href="{{url}}">{{{renderHeading heading class="font-heading text-card-title underline"}}}</a>

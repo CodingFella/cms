@@ -1,7 +1,7 @@
 # Cards
 
 ## Purpose
-A grid of boxes that send visitors to other pages, each with a heading and a short text. Use it on pages that are mostly a way to somewhere else.
+A grid of cards that send visitors to other pages, each with a heading and a short text. Use it on pages that are mostly a way to somewhere else.
 
 ## Voice and tone
 Headings name the destination. Texts say what the visitor can do there.
@@ -27,6 +27,11 @@ Name each list with an `h3` when there are several, and only in cards whose own 
 
 ### columns
 `3` for short cards, `2` for cards with photos.
+`1` for cards with longer texts, or in a narrow column. Not with photos: each would fill the whole width.
+
+### style
+`boxed` for cards that stand by themselves. `plain` has no border, for cards that read on from the text above them.
+Use one style for all the cards on a page.
 
 ## Anti-patterns
 - Don't use cards for links that need no explanation. Use buttons.

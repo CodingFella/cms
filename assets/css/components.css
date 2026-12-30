@@ -65,6 +65,11 @@
   @apply grid gap-x-gutter gap-y-6 sm:data-[columns=2]:grid-cols-2 sm:data-[columns=3]:grid-cols-3;
 }
 
+/* Without boxes around them, cards need more space to tell them apart. */
+.cards {
+  @apply data-[style=plain]:gap-y-8;
+}
+
 .buttons {
   @apply list-none gap-y-4 side:grid-cols-1;
 }

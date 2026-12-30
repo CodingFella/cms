@@ -1,3 +1,3 @@
 export default function driver(entry, context) {
-  return entry;
+  return { ...entry, isPlain: entry.style === 'plain' };
 }

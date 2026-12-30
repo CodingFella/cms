@@ -2,7 +2,7 @@
   "name": "cards",
   "label": "Cards",
   "entryType": "block",
-  "description": "A grid of boxes, each linking to a page, with an optional photo.",
+  "description": "A grid of cards, each linking to a page, with an optional photo.",
   "display": {
     "title": ["items.0.heading"],
     "list": ["columns"]
@@ -42,8 +42,19 @@
     "columns": {
       "type": "enum",
       "label": "Cards per row",
-      "values": ["2", "3"],
+      "description": "Phones always show one per row.",
+      "values": ["1", "2", "3"],
       "default": "3"
+    },
+    "style": {
+      "type": "enum",
+      "label": "Style",
+      "values": ["boxed", "plain"],
+      "labels": {
+        "boxed": "Boxed",
+        "plain": "Plain, no border"
+      },
+      "default": "boxed"
     }
   }
 }
