@@ -18,15 +18,27 @@ Optional. One short line that removes a hesitation — price, time, or reassuran
 - Good: "No credit card required. Cancel anytime."
 - Avoid: Repeating the headline or adding a second call to action.
 
-### buttonText
+### buttons
+One, or up to three that lead to the same goal, such as "Visit" and "Apply Now".
+They all look the same, so never add one for a less important or unrelated link.
+None at all if the band only informs.
+
+#### label
 2–4 words, verb-first. This is the action.
 - Good: "Get started", "Book a demo", "Shop now"
 - Avoid: "Click here", "Submit", "More"
 
-### buttonUrl
-Relative path preferred (/signup, /contact). Absolute URL for external destinations only. Leave both button fields empty together if the band is informational — the driver computes `hasButton` from text and URL, so a half-filled button never renders.
+#### url
+A path (/signup, /contact) for pages of this site, the full address for others.
+
+### image
+Optional. The ID of a wide photo in the media library, shown behind the text.
+Never make one up.
+- Pick a calm one without text in it. The top and bottom are cut off on wide screens, the sides on phones.
+- Use it for a band that closes a page or sets a mood, not for each band on a page.
 
 ### background
+Shows without a photo.
 - `brand` (default) — highest emphasis; use for the primary conversion point.
 - `dark` — strong contrast without brand color.
 - `light` — quieter; use when the band sits among other bold sections.
@@ -34,4 +46,3 @@ Relative path preferred (/signup, /contact). Absolute URL for external destinati
 ## Anti-patterns
 - Don't put two competing actions in one band — split them or pick the primary one.
 - Don't use a CTA band for body content; it's a prompt, not a paragraph (use rich-text-section).
-- Don't fill buttonText without buttonUrl (or vice versa) — the button is hidden unless both are set.

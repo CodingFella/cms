@@ -101,8 +101,7 @@ async function seed() {
     fields: {
       headline: 'Want to know who builds this?',
       subhead: 'The people behind the project.',
-      buttonText: 'Meet the team',
-      buttonUrl: '/about/team',
+      buttons: [{ label: 'Meet the team', url: '/about/team' }],
       background: 'brand',
     },
     parentId: homePage.id,

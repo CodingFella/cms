@@ -2,7 +2,7 @@
   "name": "cta-band",
   "label": "Call to Action",
   "entryType": "block",
-  "description": "A full-width banner that drives one action — headline, optional supporting line, and a button.",
+  "description": "A full-width band that asks for one action, on a color or a photo, with up to three buttons.",
   "display": {
     "title": ["headline"],
     "list": ["subhead"]
@@ -12,25 +12,43 @@
       "type": "text",
       "label": "Headline",
       "required": true,
-      "maxLength": 80
+      "maxLength": 120
     },
     "subhead": {
       "type": "text",
       "label": "Supporting line",
-      "maxLength": 160
+      "maxLength": 250
     },
-    "buttonText": {
-      "type": "text",
-      "label": "Button text",
-      "maxLength": 40
+    "buttons": {
+      "type": "list",
+      "label": "Buttons",
+      "maxItems": 3,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 60
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
     },
-    "buttonUrl": {
-      "type": "text",
-      "label": "Button URL"
+    "image": {
+      "type": "image",
+      "label": "Photo",
+      "description": "Optional. Fills the band behind the text, darkened so that the text stays readable. Use a wide one, 2400 pixels or more."
     },
     "background": {
       "type": "enum",
       "label": "Background",
+      "description": "Shows without a photo.",
       "values": ["light", "dark", "brand"],
       "default": "brand"
     }

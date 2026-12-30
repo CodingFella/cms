@@ -24,6 +24,8 @@
   --text-side-title--line-height: 1.6;
   --text-byline: 1rem;
   --text-byline--line-height: 1.6;
+  --text-photo-title: 2.5rem; /* centered on a photo */
+  --text-photo-title--line-height: 1.2;
 
   /* Between things side by side */
   --spacing-gutter: 1.5rem;
