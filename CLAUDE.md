@@ -395,7 +395,8 @@ A page's sidebar is a second list of blocks, `sidebar`, apart from `body`:
 - **`resolveSidebar` (`pipeline/sidebar.js`) is the only place that works this out.**
   The editor asks it through `GET /editor/pages/:id/sidebar` (`usePageSidebar`), which also says which layout the page really has; don't repeat the rules there.
 - **A page with a side column, or in a section with a menu, also gets breadcrumbs**, built from the pages above it.
-  Other pages don't, so there is no setting for it.
+  The page field `breadcrumbs` overrides that for one page, and is unset until someone uses the switch in "Page settings".
+  `hasBreadcrumbs` (`pipeline/sidebar.js`) decides, for the site and the editor; the home page never has them.
 
 ## Departments
 

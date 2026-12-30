@@ -162,6 +162,11 @@
       "textType": "rich-text-section",
       "allowedTypes": ["rich-text-section", "image", "video", "cards", "buttons", "accordion"]
     },
+    "breadcrumbs": {
+      "type": "boolean",
+      "label": "Show breadcrumbs",
+      "description": "Links to the pages above this one. On without a choice."
+    },
     "sidebarType": {
       "type": "enum",
       "label": "Sidebar",

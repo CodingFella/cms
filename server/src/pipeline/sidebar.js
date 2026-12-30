@@ -33,10 +33,27 @@ export function resolveSidebar(page, above, mode) {
 }
 
 /**
+ * Whether a page has breadcrumbs. Its `breadcrumbs` field decides; without a
+ * choice, a page has them if it has something beside it or is in a section with
+ * a menu. A story or person does too, because no menu lists it.
+ * @param {import('../models/entries.js').Entry} page
+ * @param {import('../models/entries.js').Entry[]} owners - From resolveSidebar
+ * @param {boolean} inSection - Whether the page is in a section with a menu
+ */
+export function hasBreadcrumbs(page, owners, inSection) {
+  if (page.path === '/home') return false; // nothing is above it
+  return (
+    page.fields.breadcrumbs ??
+    (inSection || !!page.collection || owners.some(({ fields }) => fields.sidebar?.length))
+  );
+}
+
+/**
  * The same for the editor, which shows where each part of a draft comes from:
  * the layout, the page above, the section menu and each page's own blocks. Also
  * what the page gets from others besides its sidebar: `inherited`, the layout it
- * has without one of its own, and `department`, whose details its layout shows.
+ * has without one of its own, `department`, whose details its layout shows, and
+ * `breadcrumbs`, whether it has them, or null for the home page, which never does.
  * `from` is the page that picked the layout, or null for the default.
  * @param {import('../models/entries.js').Entry} page
  */
@@ -47,6 +64,7 @@ export function describeSidebar(page) {
   const inherited = findLayout({ ...page, fields: { ...page.fields, layout: '' } }, 'preview');
   const owner =
     layout && isDepartmentLayout(layout) ? departmentOwner(page, above, 'preview') : null;
+  const menu = buildSectionMenu(page, above, 'preview');
   const nameOf = ({ id, fields }) => ({ id, title: fields.title });
 
   return {
@@ -69,7 +87,8 @@ export function describeSidebar(page) {
       byLayout: owner.id === from?.id, // so it always has details of its own
     },
     parent: above[0] ? nameOf(above[0]) : null,
-    menu: buildSectionMenu(page, above, 'preview'),
+    menu,
+    breadcrumbs: page.path === '/home' ? null : hasBreadcrumbs(page, owners, !!menu),
     parts: owners.map((owner) => ({
       page: nameOf(owner),
       blocks: (owner.fields.sidebar || [])

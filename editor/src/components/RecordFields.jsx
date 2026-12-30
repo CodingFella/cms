@@ -7,7 +7,7 @@ import { fieldError, nestedErrors } from '@/utils/fieldErrors';
 
 // Edited elsewhere on the screen: the title above, the text below, and the layout
 // and sidebar in the page settings.
-const ELSEWHERE = ['title', 'layout', 'sidebarType'];
+const ELSEWHERE = ['title', 'layout', 'sidebarType', 'breadcrumbs'];
 
 /**
  * RecordFields - what a story or person has besides its text, such as dates and

@@ -51,6 +51,11 @@
       "textType": "rich-text-section",
       "allowedTypes": ["related-links", "side-card", "video", "rich-text-section", "image", "buttons", "accordion", "story-list"]
     },
+    "breadcrumbs": {
+      "type": "boolean",
+      "label": "Show breadcrumbs",
+      "description": "Links to the pages above this one. Without a choice, pages in a section and pages with a sidebar have them."
+    },
     "sectionMenu": {
       "type": "boolean",
       "label": "Start section navigation",

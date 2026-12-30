@@ -14,6 +14,7 @@ import { useApi } from '@/hooks/useApi';
  *   - layout: { id, name, sidebarType, hasBlocks }, or null
  *   - parent: { id, title }, or null on the top level
  *   - menu: { label, items: [{ id, label, current, items? }] }, or null
+ *   - breadcrumbs: whether the page has them; null for the home page, which can't
  *   - parts: [{ page: { id, title }, blocks }], the page itself last
  */
 export function usePageSidebar(page, orderCount) {

@@ -117,6 +117,30 @@ describe('placement', () => {
     ]);
   });
 
+  it('shows breadcrumbs or not, as a page chooses', () => {
+    const top = makePage('Crumbs', [text('t')], { side: [sidebar('Shared')] });
+    const below = makePage('Below', [text('b')], { parent: top });
+    const plain = makePage('No side', [hero('Big'), text('Words')]);
+    const choose = (page, breadcrumbs) => {
+      updateEntry(page.id, { fields: { ...getEntry(page.id).fields, breadcrumbs } });
+      approveEntry(page.id);
+      return describeSidebar(getEntry(page.id)).breadcrumbs;
+    };
+    expect(describeSidebar(getEntry(top.id)).breadcrumbs).toBe(true);
+    expect(describeSidebar(getEntry(plain.id)).breadcrumbs).toBe(false);
+
+    expect(choose(top, false)).toBe(false);
+    expect(live('/crumbs')).toContain('Shared link');
+    expect(crumbs(live('/crumbs'))).toEqual([]);
+    expect(crumbs(live(below.path))).toHaveLength(3); // it chooses for itself
+
+    expect(choose(plain, true)).toBe(true);
+    const html = live('/no-side');
+    expect(crumbs(html)).toEqual(['<a href="/">Home</a>', 'No side']);
+    expect(html.indexOf('Big')).toBeLessThan(html.indexOf('breadcrumbs'));
+    expect(html.indexOf('breadcrumbs')).toBeLessThan(html.indexOf('Words'));
+  });
+
   it('hides the sidebar of a page without one, and keeps its content', () => {
     const page = makePage('Switched', [text('Words')], { side: [sidebar('Kept')] });
     const turn = (sidebarType) => {

@@ -1,6 +1,7 @@
 // editor/src/components/PageDetails.jsx
 
 import { Link } from 'react-router-dom';
+import { BooleanField } from '@/components/fields/BooleanField';
 import { ReferenceField } from '@/components/fields/ReferenceField';
 import { ChevronDown } from '@/components/icons';
 import { DepartmentSettings } from '@/components/PageDepartment';
@@ -12,7 +13,7 @@ import { navigationState } from '@/utils/navigation';
 
 /**
  * PageDetails - the line under a page's title: its URL, and "Page settings" with
- * its layout, its sidebar and its place in the section navigation. What the
+ * its layout, its sidebar, its breadcrumbs and its place in the section navigation. What the
  * layout puts above and below the page is shared between pages, so it is edited
  * on the layout.
  *
@@ -92,6 +93,21 @@ export default function PageDetails({
                     <StartNavigation page={page} section={section} onChange={onChange} />
                   )}
                 </SidebarSettings>
+              </Group>
+            )}
+            {/* The home page has none, because nothing is above it. */}
+            {typeof sidebar?.breadcrumbs === 'boolean' && (
+              <Group>
+                <BooleanField
+                  name="breadcrumbs"
+                  schema={{
+                    label: 'Show breadcrumbs',
+                    description: 'Links to the pages above this one, at the top of the page.',
+                  }}
+                  value={page.fields?.breadcrumbs ?? sidebar.breadcrumbs}
+                  disabled={!onChange}
+                  onChange={(breadcrumbs) => onChange({ breadcrumbs })}
+                />
               </Group>
             )}
             {sidebar?.department && (

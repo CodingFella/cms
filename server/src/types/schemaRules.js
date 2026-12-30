@@ -54,6 +54,7 @@ const LOCKED_FIELDS = {
     'body',
     'sidebarType',
     'sidebar',
+    'breadcrumbs',
     'sectionMenu',
     'hideFromMenu',
     'menuLabel',
@@ -73,6 +74,7 @@ const LOCKED_FIELDS = {
 // The same for stories and people (models/records.js, pipeline/page.js, and their
 // drivers and lists). Not every one of them has all.
 const RECORD_FIELDS = [
+  'breadcrumbs',
   'sortName',
   'publishDate',
   'endDate',

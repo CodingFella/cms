@@ -23,6 +23,10 @@ Leave it empty to follow the layout, which fits most pages.
 - `content`: only this page's `sidebar`
 - `none`: no sidebar, for pages that need the full width
 
+### breadcrumbs
+Leave it unset: pages in a section and pages with a sidebar then have them.
+Use `false` only for a page that has to stand on its own, such as the main page of a department.
+
 ### sectionMenu
 Turn it on for the main page of a section, such as Academics.
 That page and all pages below it then show the navigation of the section.

@@ -7,7 +7,7 @@ import { pagesAbove, resolveLayout } from '../models/pages.js';
 import { renderCompositionGrid } from './composition.js';
 import { renderSectionMenu } from './sectionMenu.js';
 import { buildDepartment } from './department.js';
-import { resolveSidebar } from './sidebar.js';
+import { hasBreadcrumbs, resolveSidebar } from './sidebar.js';
 import { buildContext } from './context.js';
 import { getTypeById } from '../types/registry.js';
 import { runDriver } from './driver.js';
@@ -51,14 +51,13 @@ function describePage({ fields }, { site }) {
 /**
  * Render a page's body, with its sidebar in a column beside it.
  *
- * See resolveSidebar for what is in it. A page that has one, or is in a section
- * with a menu, also gets breadcrumbs.
+ * See resolveSidebar for what is in it, and hasBreadcrumbs for when there are
+ * links to the pages above.
  *
  * Blocks whose type has `placement: "banner"` stay full width at the top, if
  * they are the first thing on the page.
  *
- * A story or person has a template, which puts its fields around the body. It
- * always gets breadcrumbs, because no menu lists it.
+ * A story or person has a template, which puts its fields around the body.
  */
 function renderBody(page, context) {
   const isBanner = (row) => {
@@ -75,7 +74,8 @@ function renderBody(page, context) {
     type === 'menu' ? menu : '',
     ...owners.map(({ fields }) => renderCompositionGrid(fields.sidebar || [], context)),
   ].join('');
-  if (!side.trim() && !menu && !page.collection) return renderCompositionGrid(content, context);
+  const breadcrumbs = hasBreadcrumbs(page, owners, !!menu) ? renderBreadcrumbs(page, above) : '';
+  if (!side.trim() && !breadcrumbs && !page.collection) return renderCompositionGrid(content, context);
 
   const first = page.collection ? 0 : content.findIndex((row) => !isBanner(row));
   const banners = first === -1 ? content.length : first;
@@ -86,7 +86,7 @@ function renderBody(page, context) {
   const top =
     title +
     renderCompositionGrid(content.slice(0, banners), context) +
-    renderBreadcrumbs(page, above);
+    breadcrumbs;
   const main = page.collection
     ? renderRecord(page, context)
     : renderCompositionGrid(content.slice(banners), context);
