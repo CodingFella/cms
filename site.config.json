@@ -6,6 +6,11 @@
     "timezone": "America/Los_Angeles"
   },
   "theme": "scu",
+  "backgrounds": [
+    { "value": "light", "label": "Light gray", "color": "#f3f5f5" },
+    { "value": "dark", "label": "Dark slate", "color": "#2a373f" },
+    { "value": "brand", "label": "Santa Clara red", "color": "#a32035" }
+  ],
   "server": {
     "port": 3000
   }
