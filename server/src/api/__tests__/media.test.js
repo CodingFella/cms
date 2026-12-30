@@ -221,6 +221,7 @@ describe('on a page', () => {
     const { text } = await request(server).get('/render');
     expect(text).toContain(`src="/uploads/${media.id}/w1000.webp"`);
     expect(text).toContain(`/uploads/${media.id}/w1000.webp 1000w`);
+    expect(text).toMatch(/<img loading="lazy"[^>]* src=/); // in this order, see renderImage
     expect(text).toContain('width="1000" height="500"');
     expect(text).toContain('alt="A &quot;quoted&quot; &lt;view&gt;"');
     expect(text).toMatch(/<figcaption[^>]*>A caption<\/figcaption>/);

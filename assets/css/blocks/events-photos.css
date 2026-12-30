@@ -22,6 +22,11 @@
   line-height: 1.35;
 }
 
+/* Room for about two events until they come, or what is below would move down */
+.life-list:empty {
+  min-height: 27rem;
+}
+
 .life-list {
   list-style: none;
 }

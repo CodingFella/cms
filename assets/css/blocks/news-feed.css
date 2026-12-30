@@ -127,6 +127,11 @@
   overflow: hidden;
 }
 
+/* So is room for the text, or what is below would move down when the stories come. */
+.news-photo:only-child {
+  margin-bottom: 7.75rem;
+}
+
 .news-photo img {
   display: block;
   width: 100%;

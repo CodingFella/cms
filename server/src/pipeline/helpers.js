@@ -82,6 +82,8 @@ export function registerHelpers() {
     const media = getMedia(id);
     if (!media) return '';
     const attributes = {
+      // Before `src`: a script that copies the image would otherwise load it at once.
+      loading: hash.loading || 'lazy',
       class: hash.class,
       src: media.src,
       srcset: media.srcset,
@@ -89,7 +91,6 @@ export function registerHelpers() {
       width: media.width,
       height: media.height,
       alt: media.alt,
-      loading: hash.loading || 'lazy',
       fetchpriority: hash.loading === 'eager' ? 'high' : undefined,
     };
     const html = Object.entries(attributes)
