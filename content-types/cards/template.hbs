@@ -5,10 +5,9 @@
         {{{renderImage image class="block aspect-5/4 h-auto w-full object-cover" sizes="(min-width: 576px) 33vw, 100vw"}}}
         <div class="p-4">
           {{#if url}}
-            {{! The link covers the whole tile, but its name is only the heading. }}
-            <a class="group/tile text-tile-title no-underline after:absolute after:inset-0" href="{{url}}">
-              {{{renderHeading heading class="inline font-body text-tile-title font-medium group-hover/tile:underline"}}}
-              <svg class="ml-1 inline-block size-[1.15em] align-[-0.2em] fill-none stroke-current stroke-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12h17M13.5 5l7 7-7 7"/></svg>
+            {{! The link covers the whole tile, but its name is only the heading. Its ::after is the arrow. }}
+            <a class="btn btn-tertiary text-tile-title before:absolute before:inset-0 [&.btn-tertiary]:py-0" href="{{url}}">
+              {{{renderHeading heading class="font-body text-tile-title font-medium text-inherit"}}}
             </a>
           {{else}}
             {{{renderHeading heading class="font-body text-tile-title font-medium"}}}
