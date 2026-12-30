@@ -13,7 +13,7 @@ const ALLOWED_ATTRIBUTES = {
 };
 
 // Bullet markers have no HTML attribute equivalent, so they travel as classes
-// (RichTextField sets them; assets/css/main.css styles them). A bare <ul>
+// (RichTextField sets them; assets/css/components.css styles them). A bare <ul>
 // means "auto" - markers cycle with nesting depth - so list-disc appears only
 // as an explicit override of that cycle. Any other class is stripped.
 const ALLOWED_CLASSES = { ul: ['list-disc', 'list-circle', 'list-square'] };

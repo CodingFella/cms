@@ -11,7 +11,6 @@ export default function driver(entry, context) {
   return {
     ...entry,
     id: context.meta.id,
-    style,
     isLinks: style === 'links',
     isList: style === 'list',
     // One level below the block's own heading.

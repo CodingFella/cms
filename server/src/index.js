@@ -1,6 +1,6 @@
 // src/index.js
 // Boot up file — starts the CMS in order:
-//   1. Config  →  2. Database  →  3. Content types  →  4. Handlebars  →  5. Express
+//   1. Config  →  2. Database  →  3. Content types  →  4. Handlebars  →  5. CSS  →  6. Express
 
 import fs from 'fs';
 import path from 'path';
@@ -11,6 +11,8 @@ import { initDatabase } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
 import { createApp } from './server.js';
 import { registerHelpers } from './pipeline/helpers.js';
+import { startStyles, watchStyles } from './styles.js';
+import { typesAreEditable } from './types/writer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
@@ -41,11 +43,14 @@ async function boot() {
   //    the in-memory registry and ensures a row in the content_types DB table
   await loadAllTypes(fromRoot('content-types'));
 
-  // 4. Register shared Handlebars helpers and partials
+  // 4. Register shared Handlebars helpers
   registerHandlebarsHelpers();
-  registerHandlebarsPartials(fromRoot('templates', 'shared', 'partials'));
 
-  // 5. Create and start the Express server
+  // 5. Compile the CSS for the classes in the templates
+  await startStyles(siteConfig);
+  if (typesAreEditable()) watchStyles();
+
+  // 6. Create and start the Express server
   const app = createApp(siteConfig);
   const port = siteConfig.server?.port || 3000;
 
@@ -61,23 +66,6 @@ async function boot() {
 function registerHandlebarsHelpers() {
   registerHelpers();
   console.log('Registered Handlebars helpers.');
-}
-
-function registerHandlebarsPartials(partialsDir) {
-  if (!fs.existsSync(partialsDir)) {
-    console.log('No shared partials directory found, skipping.');
-    return;
-  }
-
-  const files = fs.readdirSync(partialsDir).filter((f) => f.endsWith('.hbs'));
-
-  for (const file of files) {
-    const name = `shared/${path.basename(file, '.hbs')}`;
-    const source = fs.readFileSync(path.join(partialsDir, file), 'utf-8');
-    Handlebars.registerPartial(name, source);
-  }
-
-  console.log(`Registered ${files.length} shared partial(s).`);
 }
 
 // ---------------------------------------------------------------------------

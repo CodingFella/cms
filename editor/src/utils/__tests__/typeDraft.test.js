@@ -97,7 +97,7 @@ describe('starter files', () => {
       '{{{text}}}',
     ]);
     expect(template).toContain('<section class="quote" data-size="{{size}}"{{#if wide}} data-wide{{/if}}>');
-    expect(template).toContain('<p class="quote-author">{{author}}</p>');
+    expect(template).toContain('<p>{{author}}</p>');
   });
 
   it('works with nothing filled in', () => {

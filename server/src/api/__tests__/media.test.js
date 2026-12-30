@@ -169,7 +169,7 @@ describe('on a page', () => {
     expect(text).toContain(`${media.url} 1000w`);
     expect(text).toContain('width="1000" height="500"');
     expect(text).toContain('alt="A &quot;quoted&quot; &lt;view&gt;"');
-    expect(text).toContain('<figcaption>A caption</figcaption>');
+    expect(text).toMatch(/<figcaption[^>]*>A caption<\/figcaption>/);
   });
 
   it('gives an undescribed image an empty alt, so screen readers skip it', async () => {

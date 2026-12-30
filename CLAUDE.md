@@ -28,10 +28,12 @@ server/          Express backend, rendering pipeline, SQLite (better-sqlite3)
     api/         editor, media, types, auth, public, preview routes
     middleware/  auth
     cli/         create-admin
+    styles.js    compiles the public site's CSS with Tailwind
     seed.js
+templates/shared/partials/  HTML that several types share, e.g. {{> shared/accordion}}
 content-types/   one folder per type: schema.json, driver.js, template.hbs, AGENTS.md
                  (some also have component.js for client-side behavior)
-assets/css/      public-site CSS (served statically; NOT the editor's styles)
+assets/css/      public-site CSS around the templates' Tailwind classes (NOT the editor's styles)
 taxonomies.json  which kinds of terms there are (topics, departments, ...)
 docs/            general notes for people using the CMS, shown at /docs in the editor
 editor/          React + Vite editor SPA
@@ -123,7 +125,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   not `<p></p>`, so required-validation and derived titles keep working.
   Content typography for the editing surface is `.richtext-body` in
   `index.css`; the public site styles the same tags separately in
-  `assets/css/main.css` (lists come out of Tiptap as `<li><p>…</p></li>`).
+  `assets/css/components.css` (lists come out of Tiptap as `<li><p>…</p></li>`).
 - **richText input surfaces beyond the toolbar** - all gated by `allowedTags`,
   none can produce unsanctioned markup: a slash menu (`richTextSlash.js` +
   `@tiptap/suggestion`; type `/` to insert/convert blocks - note the plugin
@@ -138,7 +140,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **The paragraph style is one choice**: Text, Lead, Heading 2 or Heading 3.
   `buildTextStyles` (`fields/richTextStyles.js`) feeds both the toolbar's and selection bubble's `TextStyleMenu` and the slash menu, so add a style there.
 - **Lead text is `<p class="lead">`**, offered only by richText fields with `"textStyles": ["lead"]` in their schema.
-  The editor extension (`LeadParagraph`), the sanitizer, and the CSS in `index.css` and `main.css` must agree, as with list styles.
+  The editor extension (`LeadParagraph`), the sanitizer, and the CSS in `index.css` and `components.css` must agree, as with list styles.
   It is for whole paragraphs outside of lists and quotes; the extension takes it off elsewhere.
 - **List styles are a three-way contract.** The toolbar's list-style picker
   writes `<ol type>` (native attribute; `1`/`a`/`i`) and marker classes on
@@ -149,7 +151,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   (`ALLOWED_ATTRIBUTES`/`ALLOWED_CLASSES` in `server/src/sanitize.js`), and
   CSS in BOTH `.richtext-body` (where `ol[type]` needs explicit re-mapping -
   the author-level `list-style: decimal` beats the presentational hint) and
-  `assets/css/main.css` (where `<ol type>` renders natively). Adding a style
+  `assets/css/components.css` (where `<ol type>` renders natively). Adding a style
   variant means touching all three or it silently vanishes on save. Restyling
   targets the innermost list via `findParentNode` + `setNodeMarkup`, NOT
   `updateAttributes` (which would also hit ancestor lists of the same type).
@@ -160,7 +162,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   equals the depth default. The cycle lives in THREE places that must stay in
   sync: `defaultBulletMarker()` (drives the picker's active state), the
   `.richtext-body` depth CSS in `editor/src/index.css`, and the wrap rules in
-  `assets/css/main.css` (levels 1-3 there ride on the browser's own UA
+  `assets/css/components.css` (levels 1-3 there ride on the browser's own UA
   cycle). All clamp at six ancestors - deeper stays square.
 - **`@/…` import alias** maps to `editor/src/…` and needs BOTH `jsconfig.json`
   and the `resolve.alias` in `vite.config.js`.
@@ -247,19 +249,49 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **Deleting `cms.db` without its `-wal`/`-shm` sidecars** makes the next boot
   fail with `SQLITE_IOERR_SHORT_READ` (fresh DB + stale WAL). `seed.js` removes
   all three; do the same anywhere else that resets the DB by file deletion.
-- **Public-site CSS lives in `assets/css/`** and is served by Express; the
+- **Public-site CSS is built by the server**, from `assets/css/` and the templates; the
   editor's Tailwind styles are separate under `editor/`. Don't conflate them.
   In dev, `/assets` must be in the Vite proxy for preview CSS to load.
+
+## Public site CSS
+
+Templates are styled with Tailwind classes.
+`server/src/styles.js` compiles them with the files in `assets/css/` to `assets/css/build/site.css`, which isn't in git.
+That happens at boot, after a type is saved, and in `npm run dev` also when a template or CSS file changes.
+
+- **Everything must be in a layer**: `theme`, `base`, `components`, `utilities`, `site`, in that order.
+  A rule outside of them beats every Tailwind class; a test checks this.
+- **Templates name purposes, not brand values**: `text-heading`, `font-heading`, `border-line`, `bg-card`.
+  `theme.css` gives those names the generic look, and the theme in `site.config.json` (`"theme": "scu"`) gives them other values.
+  Add a name only when a theme needs another value or several types share it.
+- **Colors that depend on the background** are variables in `base.css` (`--text`, `--heading`, `--link`, `--btn-…`).
+  `.bg-dark` and `.bg-brand` change them; `card` sets them back, because a card is light on any background.
+- **Write class names out in full**, also in `driver.js`; Tailwind can't see `grid-cols-{{columns}}`.
+  Print the choice as a data attribute and use `data-[columns=3]:…`, or let the driver return whole class names.
+  `bg-{{background}}` and `btn-{{style}}` work because `components.css` has those itself.
+- **What several templates share is a component** in `components.css`: `btn` (with `btn-secondary` or `btn-tertiary`), `card`, `link-row`, `pager`.
+  Use those before writing the same classes again, and add one when a set of classes repeats; `@apply` works there.
+  In the template, add only what is special about that place: `class="btn mt-4"`.
+- **A component with HTML of its own is a partial** in `templates/shared/partials/`, such as `{{> shared/accordion items=questions}}`.
+  Its comment says what it takes.
+  The accordion prints each `body` as HTML, so pass it richText only; map other field names in the driver.
+  A partial that needs a type's `component.js` asks for it with `{{useScript "accordion"}}`.
+- **The rest of the CSS is for what classes can't reach**: rich text (`rich-text` with `rich-text-compact`, `-card` or `-ruled`), backgrounds, and the space between blocks.
+  Each template keeps one class with its own name (`cards`, `accordion`) for those rules.
+- **`site` is for a theme that must change a template's own classes.** Prefer a token.
+- **`side:` styles a block in the sidebar**, e.g. `side:grid-cols-1`.
+- **There is no Tailwind reset**, because it takes the looks off headings and lists; `base.css` has ours.
+- **The rows of a composition have the class `row`**; use that in CSS, not `grid`, which other elements have too.
 
 ## Santa Clara site
 
 The `scu-site` branch rebuilds scu.edu on this CMS.
 
 - **Keep its commits apart from CMS work**: site commits start with `SCU:`, general CMS updates don't.
-- **Its styles live in `assets/css/scu.css`**, loaded after `main.css`, which stays generic.
-- **Its color variables have the names and values of `scu.min.css`** on assets.scu.edu.
-  Use the purpose ones (`--scu-link`, `--scu-heading`, `--btn-…`) for text, links and buttons: `.bg-dark` and `.bg-brand` change them.
-- **The brand font isn't in git**, because this repo is public; `scu.css` says where to get it.
+- **Its look is the theme `assets/css/themes/scu.css`**; keep its values out of the templates and the generic CSS.
+- **Its brand color variables have the names and values of `scu.min.css`** on assets.scu.edu.
+  Use the purpose ones (`--link`, `--heading`, `--btn-…`) for text, links and buttons.
+- **The brand font isn't in git**, because this repo is public; `themes/scu.css` says where to get it.
 - **Minion Pro loads from Santa Clara's Adobe Fonts kit**, linked in the layout template.
   Its files may not be copied, so offline the headlines fall back to Georgia.
 - **The header's phone menu is a `popover`**, because it needs no script and the preview blocks those.
@@ -492,7 +524,7 @@ Saving writes the files in `content-types/<name>/`, so the files stay the source
 ## Accessible content types
 
 **Every content type must meet WCAG 2.2 level AA.**
-This covers its template, its CSS in `main.css` and `scu.css`, its `component.js`, and the content its schema lets editors enter.
+This covers its template and driver, its CSS in `assets/css/`, its `component.js`, and the content its schema lets editors enter.
 Follow this whenever you create or change one; numbers are WCAG success criteria.
 
 ### Schema: don't let editors make it inaccessible

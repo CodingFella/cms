@@ -1,0 +1,383 @@
+/* Components that templates share, such as btn and card, and what templates
+   can't do themselves: colors for a whole area, the HTML that editors write,
+   and the space between blocks. A Tailwind class on the same element wins. */
+
+/* Backgrounds. base.css says which colors go with each. */
+.bg-light { background: #f5f5f5; }
+.bg-dark  { background: #1a1a1a; }
+.bg-brand { background: #2563eb; }
+
+/* A box that is light on any background: base.css sets its colors back too. */
+.card {
+  @apply rounded border border-card-line bg-card;
+}
+
+:is(.bg-light, .bg-dark, .bg-brand, .card) {
+  color: var(--text);
+}
+
+/* Buttons: btn by itself is the main one; add btn-secondary or btn-tertiary
+   for the others. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.5rem;
+  border: 1px solid var(--btn-primary-bg);
+  border-radius: 4px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  text-align: center;
+  text-decoration: none;
+}
+
+.btn:hover {
+  border-color: var(--btn-primary-bg-hover);
+  background: var(--btn-primary-bg-hover);
+}
+
+.btn-secondary,
+.btn-secondary:hover {
+  border-color: var(--btn-secondary-line);
+  background: none;
+  color: var(--btn-secondary-line);
+}
+
+.btn-secondary:hover {
+  background: var(--btn-secondary-bg-hover);
+}
+
+.btn-tertiary,
+.btn-tertiary:hover {
+  justify-content: flex-start;
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--link);
+  text-align: left;
+  text-decoration: underline;
+}
+
+/* Cards or buttons next to each other, as many as data-columns says */
+.cards,
+.buttons {
+  @apply grid gap-x-gutter gap-y-6 sm:data-[columns=2]:grid-cols-2 sm:data-[columns=3]:grid-cols-3;
+}
+
+.buttons {
+  @apply list-none gap-y-4 side:grid-cols-1;
+}
+
+.buttons .btn {
+  @apply flex h-full max-w-100;
+}
+
+/* A button on its own is only as wide as its text. */
+.buttons > :only-child {
+  @apply col-span-full;
+}
+
+.buttons > :only-child .btn {
+  @apply inline-flex;
+}
+
+/* Links in a row, which wraps */
+.link-row {
+  @apply flex list-none flex-wrap gap-x-6 gap-y-1;
+}
+
+/* Previous and next page of a list */
+.pager {
+  @apply mt-6 flex flex-wrap items-center gap-x-6 gap-y-2;
+}
+
+.pager a {
+  @apply py-2; /* big enough to tap */
+}
+
+/* The header's menu: below each other on phones, a row on wide screens */
+.menu {
+  @apply list-none lg:flex lg:flex-wrap;
+}
+
+.menu a {
+  @apply block px-4 py-2 leading-[27px] font-medium text-white no-underline hover:bg-bar-strong focus-visible:outline-white;
+}
+
+/* A dotted line between the links */
+.menu > li + li {
+  @apply lg:relative lg:before:absolute lg:before:top-[calc(50%-11px)] lg:before:h-5.5 lg:before:border-l lg:before:border-dotted lg:before:border-bar-line;
+}
+
+.menu-button {
+  @apply cursor-pointer bg-transparent px-4 py-2 text-white [font:inherit] focus-visible:outline-white lg:hidden;
+}
+
+/* Rich text: rich-text, with one of the classes below it for its spacing */
+
+/* The editor (Tiptap) wraps list item content in <p>; the item spacing comes
+   from the list, not from paragraph margins. */
+
+/* Default bullet markers cycle with list nesting depth (disc, circle,
+   square, then wrapping - the browser's own cycle plus the wrap), matching
+   the editor. Past six list ancestors it stays square. */
+.rich-text :is(ol, ul) :is(ol, ul) :is(ol, ul) ul {
+  list-style-type: disc;
+}
+
+.rich-text :is(ol, ul) :is(ol, ul) :is(ol, ul) :is(ol, ul) ul {
+  list-style-type: circle;
+}
+
+.rich-text :is(ol, ul) :is(ol, ul) :is(ol, ul) :is(ol, ul) :is(ol, ul) ul {
+  list-style-type: square;
+}
+
+/* Explicit bullet markers from the editor's list style picker - the extra
+   class outranks the depth rules above. Ordered lists need no rules here:
+   browsers honor the <ol type> attribute natively. */
+.rich-text ul.list-disc {
+  list-style-type: disc;
+}
+
+.rich-text ul.list-circle {
+  list-style-type: circle;
+}
+
+.rich-text ul.list-square {
+  list-style-type: square;
+}
+
+.rich-text p.lead {
+  font-size: 1.25rem;
+}
+
+.rich-text blockquote {
+  margin: 1.5rem 0;
+  padding-left: 1rem;
+  border-left: 3px solid #d0d0d0;
+  color: var(--muted);
+}
+
+/* The text of a page */
+.rich-text-section {
+  padding-block: 1.5rem;
+}
+
+.rich-text-section h2 {
+  margin: 1.5rem 0 0.5rem;
+}
+
+.rich-text-section h3 {
+  margin: 1.25rem 0 0.5rem;
+}
+
+.rich-text-section p {
+  margin: 0 0 1rem;
+  line-height: 1.6;
+}
+
+.rich-text-section :is(ul, ol) {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+}
+
+.rich-text-section li p {
+  margin: 0;
+}
+
+/* Text in a small space, such as an accordion */
+.rich-text-compact :is(p, ul, ol) {
+  margin: 0 0 0.75rem;
+}
+
+.rich-text-compact :is(ul, ol) {
+  padding-left: 1.5rem;
+}
+
+.rich-text-compact li p,
+.rich-text-compact :last-child {
+  margin-bottom: 0;
+}
+
+/* Text below the heading of a card */
+.rich-text-card :is(p, ul, ol) {
+  margin-top: 0.5rem;
+}
+
+.rich-text-card :is(ul, ol) {
+  padding-left: 1.25rem;
+}
+
+.rich-text-card li > :is(p, ul, ol) {
+  margin-top: 0.25rem;
+}
+
+/* The name of a list in the card */
+.rich-text-card > h3 {
+  margin-top: 1.25rem;
+  font-size: 1.125rem;
+}
+
+/* Places or services below each other, with a line between them */
+.rich-text-ruled > * + * {
+  margin-top: 0.75rem;
+}
+
+.rich-text-ruled > * + h3 {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-line);
+}
+
+/* Accordion: the HTML is in templates/shared/partials/accordion.hbs */
+.accordion {
+  @apply overflow-hidden rounded border border-line;
+}
+
+.accordion-toggle {
+  @apply block w-full cursor-pointer border-b border-line bg-transparent px-6 py-3 text-left text-inherit [font:inherit] hover:underline noscript:hidden;
+}
+
+.accordion-item {
+  @apply border-b border-line last:border-b-0;
+}
+
+.accordion-heading {
+  @apply flex cursor-pointer list-none items-center px-6 py-4 font-semibold;
+}
+
+.accordion-body {
+  @apply px-6 pb-4;
+}
+
+/* The script (accordion/component.js) only opens and closes; this picks the
+   button's label. While any item is closed, it offers to expand. */
+.accordion:has(> .accordion-item:not([open])) .accordion-collapse,
+.accordion:not(:has(> .accordion-item:not([open]))) .accordion-expand {
+  display: none;
+}
+
+.accordion-heading::-webkit-details-marker {
+  display: none;
+}
+
+/* The empty text after the slash keeps screen readers from reading the sign.
+   Browsers that don't know it use the line before. */
+.accordion-heading::before {
+  content: "+";
+  content: "+" / "";
+  margin-right: 0.75rem;
+  font-weight: bold;
+}
+
+details[open] > .accordion-heading::before {
+  content: "−";
+  content: "−" / "";
+}
+
+/* Hero: a banner with a photo reaches the edges of the page. */
+.hero {
+  padding: 2rem;
+}
+
+.hero:has(.hero-banner) {
+  padding: 0;
+}
+
+/* The headline of a page, a story or a person */
+h1.page-title {
+  font-family: var(--font-heading);
+  font-size: var(--text-page-title);
+  font-weight: var(--font-weight-page-title);
+  line-height: var(--text-page-title--line-height);
+  color: var(--heading);
+}
+
+/* Header and footer */
+.site-container {
+  width: 100%;
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 15px;
+}
+
+.footer-text a {
+  text-decoration: none;
+}
+
+.footer-text a:hover {
+  text-decoration: underline;
+}
+
+.footer-text ul {
+  list-style: none;
+}
+
+.footer-text li {
+  line-height: 27px;
+}
+
+/* A page with a side column, and the breadcrumbs above it */
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+}
+
+.breadcrumbs li + li::before {
+  content: "\203A" / "";
+  margin: 0 0.5rem;
+  opacity: 0.7;
+}
+
+.page-columns {
+  display: grid;
+  gap: 2rem;
+}
+
+.page-columns > * {
+  min-width: 0;
+}
+
+/* The same space between all blocks, instead of each block's own. */
+.page-side .row + .row {
+  margin-top: 2rem;
+}
+
+.page-side .rich-text-section {
+  padding: 0;
+}
+
+.page-side .rich-text-section > :first-child {
+  margin-top: 0;
+}
+
+.page-side .rich-text-section > :last-child {
+  margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  .page-columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/* The menu of a section. Only the branch the page is in is open, and it
+   is bold down to the page itself. */
+.section-menu ul {
+  list-style: none;
+}
+
+.section-menu ul ul {
+  padding-left: 1rem;
+  border-left: 1px solid #d0d0d0;
+}
+
+.section-menu .is-branch > a {
+  font-weight: 600;
+}
+
+/* After the rule for .row + .row: the menu isn't in a row. */
+.section-menu + .row {
+  margin-top: 1.5rem;
+}

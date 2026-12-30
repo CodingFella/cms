@@ -2,6 +2,7 @@
 import Handlebars from 'handlebars';
 import { renderCompositionGrid } from './composition.js';
 import { getMedia } from '../models/media.js';
+import { stylesheetUrl } from '../styles.js';
 
 export function registerHelpers() {
   // {{formatDate publishDate}}, where `publishDate` is a date field: "May 31, 2026"
@@ -12,17 +13,29 @@ export function registerHelpers() {
     return Number.isNaN(date.getTime()) ? String(value) : DATE.format(date);
   });
 
+  // The address of the site's CSS, for the layout's <head>
+  Handlebars.registerHelper('stylesheet', () => stylesheetUrl());
+
+  // {{useScript "accordion"}} loads that type's component.js on the page, for
+  // shared HTML that needs it. Prints nothing.
+  Handlebars.registerHelper('useScript', (name, { data }) => {
+    data.root._context?.components?.add(name);
+    return '';
+  });
+
   Handlebars.registerHelper('json', (value) => {
     return new Handlebars.SafeString(JSON.stringify(value));
   });
 
   const HEADING_LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
-  Handlebars.registerHelper('renderHeading', (val) => {
+  // {{{renderHeading heading}}}, where `heading` is a heading field. Option: class
+  Handlebars.registerHelper('renderHeading', (val, { hash = {} } = {}) => {
     if (!val) return '';
     const text = typeof val === 'string' ? val : val.text; // back-compat
     const level = HEADING_LEVELS.includes(val?.level) ? val.level : 'h2';
     const esc = Handlebars.escapeExpression(text || '');
-    return new Handlebars.SafeString(`<${level}>${esc}</${level}>`);
+    const attribute = hash.class ? ` class="${Handlebars.escapeExpression(hash.class)}"` : '';
+    return new Handlebars.SafeString(`<${level}${attribute}>${esc}</${level}>`);
   });
 
   // {{{renderImage photo}}}, where `photo` is an image field. Options:

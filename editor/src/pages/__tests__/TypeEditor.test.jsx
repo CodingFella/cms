@@ -124,7 +124,7 @@ describe('creating a type', () => {
     expect(within(preview).getByLabelText(/Quote text/).tagName).toBe('TEXTAREA');
 
     tab('Template');
-    expect(screen.getByLabelText('template.hbs').value).toContain('<p class="pull-quote-quote-text">{{quoteText}}</p>');
+    expect(screen.getByLabelText('template.hbs').value).toContain('<p>{{quoteText}}</p>');
 
     click('Create');
     await waitFor(() => expect(router.state.location.pathname).toBe('/types/pull-quote'));

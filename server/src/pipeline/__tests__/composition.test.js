@@ -53,7 +53,7 @@ describe('Composition renderer', () => {
     const context = buildContext(hero1, siteConfig);
     const html = renderCompositionGrid(grid, context);
 
-    expect(html).toContain('class="grid grid-cols-12 gap-6"');
+    expect(html).toContain('class="row grid grid-cols-12 gap-6 side:block"');
     expect(html).toContain('class="col-span-12"');
     expect(html).toContain('First Hero');
     expect(html).toContain('Second Hero');

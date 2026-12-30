@@ -248,7 +248,7 @@ describe('list blocks', () => {
     const heading = { text: 'All news', level: 'h2' };
     const list = put(blog, 'story-list', { heading, section: blog.id, count: 2, paging: true });
     const first = await load('/listed');
-    expect(first).toContain('<h3 class="record-name"><a href="https://other.example/x">Day 5</a></h3>');
+    expect(first).toMatch(/<h3 class="record-name[^>]*><a [^>]*href="https:\/\/other.example\/x">Day 5<\/a><\/h3>/);
     expect(first).toContain('Day 4');
     expect(first).not.toContain('Day 3');
     expect(first).toContain('Page 1 of 3');

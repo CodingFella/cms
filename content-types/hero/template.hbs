@@ -1,21 +1,22 @@
-<section class="hero">
+<section class="hero{{#unless image}} page-gutter{{/unless}}">
   {{#if image}}
-    <div class="hero-banner{{#if photoFocus}} is-{{photoFocus}}{{/if}}">
-      {{{renderImage image class="hero-image" loading="eager"}}}
-      <div class="hero-content">
+    {{! The photo covers the banner, whatever their shapes. The layer above it keeps the headline readable. }}
+    <div class="hero-banner group/hero relative isolate bg-[#333] text-white before:absolute before:inset-0 before:-z-1 before:bg-black/20" data-focus="{{photoFocus}}">
+      {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover object-[50%_20%] group-data-[focus=center]/hero:object-[50%_50%] group-data-[focus=bottom]/hero:object-[50%_80%]" loading="eager"}}}
+      <div class="hero-content flex min-h-hero-height flex-col justify-between gap-6 px-hero-gutter py-6 text-shadow-[0_1px_2px_rgb(0_0_0/0.7)]">
         {{#if caption}}
-          <div class="hero-caption">{{{caption}}}</div>
+          <div class="hero-caption max-w-96 self-end bg-white/85 px-4 py-3 text-sm text-black text-shadow-none">{{{caption}}}</div>
         {{/if}}
-        {{{renderHeading headline}}}
+        {{{renderHeading headline class="mt-auto font-heading text-hero"}}}
       </div>
     </div>
   {{else}}
-    {{{renderHeading headline}}}
+    {{{renderHeading headline class="page-title"}}}
   {{/if}}
   {{#if subhead}}
-    <p class="hero-subhead">{{subhead}}</p>
+    <p class="{{#if image}}mx-hero-gutter mt-6{{else}}mt-4{{/if}} max-w-180 text-xl">{{subhead}}</p>
   {{/if}}
   {{#if hasButton}}
-    <a href="{{buttonUrl}}" class="hero-cta">{{buttonText}}</a>
+    <a href="{{buttonUrl}}" class="btn {{#if image}}mx-hero-gutter mt-6{{else}}mt-4{{/if}}">{{buttonText}}</a>
   {{/if}}
 </section>

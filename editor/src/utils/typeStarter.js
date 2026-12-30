@@ -31,7 +31,7 @@ export function snippetFor({ key, def, items = [] }) {
     case 'date':
       return `<time datetime="{{${key}}}">{{formatDate ${key}}}</time>`;
     case 'list':
-      return `{{#each ${key}}}\n${indent(markup(items, key), 2)}\n{{/each}}`;
+      return `{{#each ${key}}}\n${indent(markup(items), 2)}\n{{/each}}`;
     default:
       return `{{${key}}}`;
   }
@@ -50,7 +50,7 @@ const attributes = (fields) =>
     )
     .join('');
 
-function markup(fields, name) {
+function markup(fields) {
   return fields
     .filter((field) => field.key && !isSetting(field))
     .map((field) => {
@@ -64,7 +64,7 @@ function markup(fields, name) {
       if (def.type === 'list') return snippetFor(field);
       const plain = ['text', 'longText', 'number'].includes(def.type);
       const body = plain
-        ? `<p class="${kebab(name)}-${kebab(key)}">${snippetFor(field)}</p>`
+        ? `<p>${snippetFor(field)}</p>`
         : snippetFor(field);
       return `{{#if ${key}}}\n  ${body}\n{{/if}}`;
     })
@@ -73,7 +73,7 @@ function markup(fields, name) {
 
 /** A working template for a new type. */
 export function starterTemplate(name, fields) {
-  const body = markup(fields, name || 'block');
+  const body = markup(fields);
   const keyed = fields.filter((field) => field.key);
   return `<section class="${name || 'block'}"${attributes(keyed)}>\n${body ? `${indent(body, 2)}\n` : ''}</section>\n`;
 }

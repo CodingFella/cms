@@ -10,6 +10,7 @@ import { resolveSidebar } from './sidebar.js';
 import { buildContext } from './context.js';
 import { getTypeById } from '../types/registry.js';
 import { runDriver } from './driver.js';
+import { stylesheetUrl } from '../styles.js';
 
 const esc = Handlebars.escapeExpression;
 
@@ -129,7 +130,7 @@ export function renderPage(pageEntry, siteConfig, mode, drafts, query = {}) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(pageEntry.fields.title)}</title>
-  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="${esc(stylesheetUrl())}">
 </head>
 <body>
   ${bodyHtml}

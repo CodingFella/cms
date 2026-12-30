@@ -122,5 +122,5 @@ lsof -nP -iTCP:3000 -sTCP:LISTEN | wc -l   # expect 0
 - After E2E, run the unit suite too: `cd server && npx vitest run`. Green
   tests + a verified live flow is the definition of done here.
 - Be picky about anything that looks off along the way (wrong status text,
-  layout not applied, missing CSS at `/assets/css/main.css`) - report it even
+  layout not applied, missing CSS at `/assets/css/build/site.css`) - report it even
   if unrelated to the change under test.

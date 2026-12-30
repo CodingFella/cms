@@ -1,8 +1,8 @@
 {{#if embedUrl}}
   <figure class="video">
-    <iframe src="{{embedUrl}}" title="{{title}}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <iframe class="block aspect-video w-full" src="{{embedUrl}}" title="{{title}}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
     {{#if caption}}
-      <figcaption>{{caption}}</figcaption>
+      <figcaption class="mt-2 text-sm">{{caption}}</figcaption>
     {{/if}}
   </figure>
 {{/if}}

@@ -279,6 +279,7 @@ class NameChecker extends Handlebars.Visitor {
   constructor() {
     super();
     this.problem = null;
+    this.inline = new Set(); // partials the template makes itself
   }
   checkHelper(node) {
     const isCall = node.params.length > 0 || node.hash?.pairs.length > 0;
@@ -298,8 +299,13 @@ class NameChecker extends Handlebars.Visitor {
     this.checkHelper(node);
     super.SubExpression(node);
   }
+  DecoratorBlock(node) {
+    if (node.path.original === 'inline') this.inline.add(node.params[0]?.value);
+    super.DecoratorBlock(node);
+  }
   PartialStatement(node) {
-    if (!(node.name.original in Handlebars.partials)) {
+    const { original: name } = node.name;
+    if (!this.inline.has(name) && !(name in Handlebars.partials)) {
       this.problem ??= `Line ${node.loc.start.line}: there is no partial named "${node.name.original}"`;
     }
     super.PartialStatement(node);

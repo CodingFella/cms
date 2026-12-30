@@ -87,8 +87,7 @@ describe('Container rendering', () => {
     const context = buildContext(container, siteConfig);
     const html = renderCompositionGrid(grid, context);
 
-    // These depend on how your container template maps enum values to classes
-    expect(html).toContain('dark');
+    expect(html).toContain('class="bg-dark mx-auto p-16 max-w-300"');
   });
   it('nested container renders blocks two levels deep', () => {
     const deepHero = createEntry({
@@ -198,7 +197,7 @@ describe('Container rendering', () => {
     const context = buildContext(emptyContainer, siteConfig);
     const html = renderCompositionGrid(grid, context);
 
-    expect(html).toContain('container-block');
+    expect(html).toContain('class="bg-none mx-auto');
     expect(html).not.toContain('undefined');
   });
 });

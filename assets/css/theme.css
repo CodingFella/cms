@@ -1,0 +1,61 @@
+/* Names for what templates may use, with the generic look's values.
+   A theme gives them other values. */
+@theme {
+  --breakpoint-sm: 36rem; /* 576px */
+  --breakpoint-md: 48rem; /* 768px */
+  --breakpoint-lg: 62rem; /* 992px */
+
+  --font-heading: system-ui, -apple-system, sans-serif;
+
+  /* The line height of the page, unless a size has its own */
+  --text-sm--line-height: 1.6;
+  --text-base--line-height: 1.6;
+  --text-xl--line-height: 1.6;
+
+  /* Headings */
+  --text-page-title: 2rem;
+  --text-page-title--line-height: 1.6;
+  --font-weight-page-title: 700;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.6;
+  --text-card-title: 1.5rem;
+  --text-card-title--line-height: 1.6;
+  --text-side-title: 1.25rem;
+  --text-side-title--line-height: 1.6;
+  --text-byline: 1rem;
+  --text-byline--line-height: 1.6;
+
+  /* Between things side by side */
+  --spacing-gutter: 1.5rem;
+
+  --color-line: #e0e0e0;
+  --color-card: #fff;
+  --color-card-line: #e0e0e0;
+  --color-card-cap: #f5f5f5; /* the top and bottom of a side card */
+
+  /* The colored bars of the header and footer; their text is white */
+  --color-bar: #1a1a1a;
+  --color-bar-strong: #000;
+  --color-bar-line: #d0d0d0;
+  --color-bar-muted: #555;
+}
+
+/* These have the value of a variable that changes with the place on the page:
+   the background, the sidebar or the width of the screen. */
+@theme inline {
+  --color-body: var(--text);
+  --color-heading: var(--heading);
+  --color-muted: var(--muted);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+
+  --text-hero: var(--hero-size);
+  --text-hero--line-height: var(--hero-leading);
+  --spacing-hero-gutter: var(--hero-gutter);
+  --spacing-hero-height: var(--hero-height);
+  --text-story-title: var(--story-title);
+  --text-story-title--line-height: var(--story-title-leading);
+}
+
+/* In the sidebar, e.g. side:p-0 */
+@custom-variant side (.page-side &);

@@ -1,15 +1,11 @@
-export default function driver(entry, context) {
-  const paddingMap = {
-    none: '0',
-    small: '1rem',
-    medium: '2rem',
-    large: '4rem',
-  };
-  const maxWidthMap = { full: '100%', wide: '1200px', narrow: '800px' };
+// Complete class names, because Tailwind reads them from this file.
+const PADDING = { none: 'p-0', small: 'p-4', medium: 'p-8', large: 'p-16' };
+const WIDTH = { full: 'max-w-full', wide: 'max-w-300', narrow: 'max-w-200' };
 
+export default function driver(entry, context) {
   return {
     ...entry,
-    paddingValue: paddingMap[entry.padding] || '2rem',
-    maxWidthValue: maxWidthMap[entry.maxWidth] || '100%',
+    paddingClass: PADDING[entry.padding] || PADDING.medium,
+    widthClass: WIDTH[entry.maxWidth] || WIDTH.full,
   };
 }

@@ -33,7 +33,7 @@ export const MarkerBulletList = BulletList.extend({
  * wrapping back to disc). Any list ancestor advances the cycle - ol too -
  * matching how the UA stylesheet counts nesting.
  *
- * Must mirror the depth CSS in index.css and assets/css/main.css; that CSS
+ * Must mirror the depth CSS in index.css and assets/css/components.css; that CSS
  * stops cycling past six list ancestors (deeper stays square), hence the
  * clamp.
  *

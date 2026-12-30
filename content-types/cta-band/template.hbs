@@ -1,11 +1,11 @@
-<section class="cta-band bg-{{background}}">
-  <div class="cta-band-inner">
-    <h2 class="cta-band-headline">{{headline}}</h2>
+<section class="cta-band bg-{{background}} px-8 py-12 text-center">
+  <div class="mx-auto max-w-160">
+    <h2 class="mb-2 font-heading text-title text-heading">{{headline}}</h2>
     {{#if subhead}}
-      <p class="cta-band-subhead">{{subhead}}</p>
+      <p class="mb-6 opacity-85">{{subhead}}</p>
     {{/if}}
     {{#if hasButton}}
-      <a href="{{buttonUrl}}" class="cta-band-button">{{buttonText}}</a>
+      <a href="{{buttonUrl}}" class="btn">{{buttonText}}</a>
     {{/if}}
   </div>
 </section>

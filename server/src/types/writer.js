@@ -9,6 +9,7 @@ import { isDeepStrictEqual } from 'util';
 import { all } from '../db/index.js';
 import { sanitizeFields } from '../sanitize.js';
 import { validateFields, ValidationError } from '../validation.js';
+import { refreshStyles } from '../styles.js';
 import { getTypesDir, loadType } from './loader.js';
 import { getAllTypes, getType, hasType } from './registry.js';
 import {
@@ -356,6 +357,7 @@ export async function createType({ name, schema: edit, template, guide, usedIn }
 
   await loadType(getTypesDir(), name);
   await writeAndReload(usageWrites(name, usedIn));
+  await refreshStyles();
   return readType(name);
 }
 
@@ -393,6 +395,7 @@ export async function updateType(name, { version, schema: edit, template, guide,
   // A container can hold containers: that change is to the schema just edited.
   await writeAndReload(writes);
   if (current.usage.length > 0) await writeAndReload(usageWrites(name, usedIn));
+  if (template !== current.template) await refreshStyles();
 
   return readType(name);
 }

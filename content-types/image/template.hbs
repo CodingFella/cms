@@ -1,8 +1,8 @@
 {{#if image}}
-  <figure class="image">
-    {{{renderImage image}}}
+  <figure class="image page-gutter py-6 side:py-0">
+    {{{renderImage image class="mx-auto block h-auto max-w-full"}}}
     {{#if caption}}
-      <figcaption>{{caption}}</figcaption>
+      <figcaption class="mt-2 text-sm text-muted">{{caption}}</figcaption>
     {{/if}}
   </figure>
 {{/if}}

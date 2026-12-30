@@ -1,9 +1,9 @@
-export default function driver(entry, context) {
-  // Map the maxWidth enum to a concrete CSS value (same pattern as container).
-  const maxWidthMap = { narrow: '720px', wide: '1100px', full: '100%' };
+// Complete class names, because Tailwind reads them from this file.
+const WIDTH = { narrow: 'max-w-180', wide: 'max-w-275', full: 'max-w-full' };
 
+export default function driver(entry, context) {
   return {
     ...entry,
-    maxWidthValue: maxWidthMap[entry.maxWidth] || '720px',
+    widthClass: WIDTH[entry.maxWidth] || WIDTH.narrow,
   };
 }

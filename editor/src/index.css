@@ -101,7 +101,7 @@
    disc, circle, square, then wrapping. Any list ancestor advances the cycle
    (ol too), matching the UA stylesheet's counting; past six ancestors it
    stays square. Must mirror defaultBulletMarker() in richTextLists.js and
-   the public-site rules in assets/css/main.css. */
+   the public-site rules in assets/css/components.css. */
 .richtext-body :is(ol, ul) ul {
   list-style-type: circle;
 }

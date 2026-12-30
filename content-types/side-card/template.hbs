@@ -1,9 +1,9 @@
-<section class="side-card">
+<section class="side-card card mb-4 side:mb-0">
   {{#if title}}
-    <h2 class="side-card-title">{{title}}</h2>
+    <h2 class="border-b border-card-line bg-card-cap px-5 py-3 font-heading text-side-title text-heading">{{title}}</h2>
   {{/if}}
-  <div class="side-card-body">{{{body}}}</div>
+  <div class="rich-text rich-text-ruled p-5">{{{body}}}</div>
   {{#if footer}}
-    <p class="side-card-footer">{{footer}}</p>
+    <p class="border-t border-card-line bg-card-cap px-5 py-3">{{footer}}</p>
   {{/if}}
 </section>

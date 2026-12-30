@@ -1,0 +1,26 @@
+{{!-- An accordion, for any content type:
+        {{> shared/accordion items=questions allowMultipleOpen=true}}
+
+      items: a list of { heading, body, openByDefault }. `body` is printed as HTML,
+        so it must come from a richText field.
+      allowMultipleOpen: without it, opening one item closes the others.
+      group: a name for each, when one block has several accordions. --}}
+<div class="accordion page-gutter">
+  {{#if allowMultipleOpen}}
+    {{#if items.[1]}}
+      {{! The button needs its script; the items work without. }}
+      {{useScript "accordion"}}
+      <button type="button" class="accordion-toggle">
+        <span class="accordion-expand">Expand all items <span aria-hidden="true">+</span></span>
+        <span class="accordion-collapse">Collapse all items <span aria-hidden="true">−</span></span>
+      </button>
+    {{/if}}
+  {{/if}}
+  {{#each items}}
+    {{! Browsers keep only one <details> open among those that share a name. }}
+    <details class="accordion-item"{{#unless ../allowMultipleOpen}} name="accordion-{{@root._context.meta.id}}{{#if ../group}}-{{../group}}{{/if}}"{{/unless}}{{#if openByDefault}} open{{/if}}>
+      <summary class="accordion-heading">{{{renderHeading heading}}}</summary>
+      <div class="accordion-body rich-text rich-text-compact">{{{body}}}</div>
+    </details>
+  {{/each}}
+</div>

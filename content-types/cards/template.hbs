@@ -1,16 +1,19 @@
-<div class="cards has-{{#if columns}}{{columns}}{{else}}3{{/if}}">
+<div class="cards page-gutter" data-columns="{{#if columns}}{{columns}}{{else}}3{{/if}}">
   {{#each items}}
-    <div class="card">
+    <div class="card overflow-hidden">
       {{#if image}}
-        {{{renderImage image class="card-image" sizes="(min-width: 576px) 50vw, 100vw"}}}
+        {{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 50vw, 100vw"}}}
       {{/if}}
-      <div class="card-body">
+      <div class="p-5">
         {{#if url}}
-          <a class="card-link" href="{{url}}">{{{renderHeading heading}}}</a>
+          {{! The underline takes the heading's size, not the link's. }}
+          <a class="no-underline" href="{{url}}">{{{renderHeading heading class="font-heading text-card-title underline"}}}</a>
         {{else}}
-          {{{renderHeading heading}}}
+          {{{renderHeading heading class="font-heading text-card-title"}}}
         {{/if}}
-        {{{text}}}
+        {{#if text}}
+          <div class="rich-text rich-text-card">{{{text}}}</div>
+        {{/if}}
       </div>
     </div>
   {{/each}}

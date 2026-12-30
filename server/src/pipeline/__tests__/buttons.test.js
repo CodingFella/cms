@@ -16,13 +16,13 @@ it('gives each button its own style', () => {
       { label: 'B', url: '/b', style: 'tertiary' },
     ],
   });
-  expect(html).toContain('class="buttons has-3"');
-  expect(html).toContain('<a class="is-primary" href="/a">A</a>');
-  expect(html).toContain('<a class="is-tertiary" href="/b">B</a>');
+  expect(html).toContain('data-columns="3"');
+  expect(html).toMatch(/<a class="btn btn-primary" href="\/a">A<\/a>/);
+  expect(html).toMatch(/<a class="btn btn-tertiary" href="\/b">B<\/a>/);
 });
 
 it('falls back to two outlined columns for blocks without the settings', () => {
   const html = template({ items: [{ label: 'A', url: '/a' }] });
-  expect(html).toContain('class="buttons has-2"');
-  expect(html).toContain('<a class="is-secondary" href="/a">A</a>');
+  expect(html).toContain('data-columns="2"');
+  expect(html).toMatch(/<a class="btn btn-secondary" href="\/a">A<\/a>/);
 });

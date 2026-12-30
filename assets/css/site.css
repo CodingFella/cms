@@ -1,0 +1,24 @@
+/* The public site's CSS, compiled by server/src/styles.js to build/site.css.
+   A theme in themes/ imports this file and changes what it needs to.
+
+   Everything is in a layer, and new CSS must be too: rules outside of a layer
+   beat every Tailwind class. `site` is for what a theme must change about a
+   template's own classes; everything else belongs in the layers before it. */
+@layer theme, base, components, utilities, site;
+
+@import "../../server/node_modules/tailwindcss/theme.css" layer(theme);
+@import "./theme.css";
+@import "./base.css" layer(base);
+@import "./components.css" layer(components);
+
+@layer utilities {
+  @tailwind utilities source(none);
+}
+
+/* Where class names are found. They must be complete there: Tailwind can't see
+   one that is put together from a field. */
+@source "../../content-types/*/template.hbs";
+@source "../../content-types/*/driver.js";
+@source "../../templates/shared/partials/*.hbs";
+@source "../../server/src/pipeline/*.js";
+@source inline("col-span-{1,2,3,4,5,6,7,8,9,10,11,12}");

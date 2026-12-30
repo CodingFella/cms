@@ -34,8 +34,16 @@ Once the type is deployed, add the block to pages on the live site.
 
 - **A block has to be allowed somewhere before editors can add it.**
   Choose the places under "Used in" on the Settings tab.
-- **A new block has no styling.**
-  Its HTML has class names, and you write the CSS for them in `assets/css/`.
+- **Style a block with Tailwind classes in its template**, such as `class="p-5 text-heading"`.
+  They work as soon as you save.
+  Use the names in `assets/css/theme.css` for colors and headings, so that the block fits the site's look.
+- **Use the ready-made parts where they fit:** `btn` for a button (`btn btn-secondary` for an outlined one) and `card` for a box.
+  Classes you add beside them win, as in `class="btn mt-4"`.
+- **Any block can have an accordion:** `{{> shared/accordion items=questions}}`, for a list with a `heading` and a rich text `body` in each item.
+  Add `allowMultipleOpen=true` to let visitors open several at once.
+- **Write class names out in full.**
+  `grid-cols-{{columns}}` does nothing, because Tailwind can't see which classes it stands for.
+  Print the choice as `data-columns="{{columns}}"` instead, and use `data-[columns=3]:grid-cols-3`.
 - **Some things are fixed once saved:** a type's name, and a field's key and type.
   Existing content depends on them.
 - **Removing a field keeps what was written in it.**

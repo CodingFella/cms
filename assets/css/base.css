@@ -1,0 +1,67 @@
+/* Tailwind's own reset isn't used: it also takes the looks off headings and
+   lists, which rich text needs. */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid; /* so that `border-l border-dotted` draws one line */
+}
+
+:root {
+  --hero-size: 2rem;
+  --hero-leading: 1.6;
+  --hero-gutter: 2rem;
+  --hero-height: 24rem;
+  --story-title: 1.17rem;
+  --story-title-leading: 1.6;
+}
+
+/* What the colors are for. Use these for text, links and buttons, so that they
+   change with the background they are on. */
+:root,
+.bg-light,
+.card {
+  --text: #1a1a1a;
+  --heading: #1a1a1a;
+  --muted: #555;
+  --link: #0000ee;
+  --link-hover: #0000ee;
+  --btn-primary-bg: #1a1a1a;
+  --btn-primary-bg-hover: #333;
+  --btn-primary-text: #fff;
+  --btn-secondary-line: #1a1a1a;
+  --btn-secondary-bg-hover: rgb(0 0 0 / 0.06);
+}
+
+.bg-dark,
+.bg-brand {
+  --text: #f5f5f5;
+  --heading: #fff;
+  --muted: #d0d0d0;
+  --link: #fff;
+  --link-hover: #fff;
+  --btn-primary-bg: #fff;
+  --btn-primary-bg-hover: #e8e8e8;
+  --btn-primary-text: #1a1a1a;
+  --btn-secondary-line: #fff;
+  --btn-secondary-bg-hover: rgb(255 255 255 / 0.15);
+}
+
+.bg-brand {
+  --text: #fff;
+  --muted: #fff; /* gray is hard to read on a color */
+}
+
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+a {
+  color: var(--link);
+}
+
+a:hover {
+  color: var(--link-hover);
+}

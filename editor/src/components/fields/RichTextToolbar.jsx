@@ -18,7 +18,7 @@ import {
 // List style pickers, shown in the toolbar while the cursor is inside a list.
 // Ordered lists ride on the native <ol type> attribute; bullet lists have no
 // HTML equivalent, so the marker travels as a class (styled in index.css for
-// editing and assets/css/main.css for the public site). Both must stay on the
+// editing and assets/css/components.css for the public site). Both must stay on the
 // sanitizer's allowlist (server/src/sanitize.js) or they vanish on save.
 const BULLET_MARKERS = [
   { value: 'disc', title: 'Disc bullets', glyph: '•' },
