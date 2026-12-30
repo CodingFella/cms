@@ -114,7 +114,9 @@ describe('convertPage', () => {
     const settings = (html) => blocks(html).map(([, { columns, style }]) => [columns, style]);
     expect(settings(framed.repeat(2))).toEqual([['2', 'plain']]);
     expect(settings(framed + item(''))).toEqual([['2', 'plain']]);
-    expect(settings(framed + item('<img src="/b.jpg" alt="B">'))).toEqual([['2', undefined]]);
+    const unframed = item('<img src="/b.jpg" alt="B">');
+    expect(settings(framed + unframed)).toEqual([['2', undefined]]);
+    expect(settings(unframed + item('') + unframed)).toEqual([['2', 'unframed']]);
   });
 
   it('keeps photos in headings and lead text, but not icons', () => {
@@ -215,6 +217,97 @@ describe('convertPage', () => {
     expect(type).toBe('cards');
     expect(items[0].heading.text).toBe('Study');
     expect(items[0].text).toBe('<p>In a <a href="https://www.scu.edu/b/">nook</a></p>');
+  });
+
+  it('makes a slideshow of a carousel whose slides have no names', () => {
+    const slide = (name, caption = '') => `<div class="carousel-item"><img src="/${name}.jpg" alt="${name}">
+      <div class="carousel-caption"><p>${caption}</p></div></div>`;
+    expect(blocks(`<div class="carousel">${slide('a', 'See <a href="/here/">here</a>')}${slide('b')}</div>`)).toEqual([
+      [
+        'carousel',
+        {
+          items: [
+            { photo: { url: 'https://www.scu.edu/a.jpg', alt: 'a' }, caption: '<p>See <a href="/here/">here</a></p>' },
+            { photo: { url: 'https://www.scu.edu/b.jpg', alt: 'b' } },
+          ],
+        },
+      ],
+    ]);
+  });
+
+  it('keeps big numbers with the color behind them, or as a list when they do not fit', () => {
+    const stats = (number) => `<div class="large-stats bg-agave-dark"><div><div class="large-stats-numbers"><strong>${number}</strong></div>
+      <div>of students</div><div>&nbsp;</div></div></div>`;
+    expect(blocks(stats('1/3'))).toEqual([['stats', { items: [{ number: '1/3', label: 'of students' }] }, 'accent']]);
+    expect(blocks(stats('More than a thousand'))[0][0]).toBe('rich-text-section');
+  });
+
+  it('makes a split display of photos beside text', () => {
+    const photo = '<div class="splitdisplay-col"><img src="/a.jpg" alt="A"></div>';
+    const text = '<div class="splitdisplay-col"><h2>Name</h2><p>Text</p><a class="btn btn-tertiary" href="/here/">Go</a></div>';
+    const item = {
+      heading: { text: 'Name', level: 'h2' },
+      photo: { url: 'https://www.scu.edu/a.jpg', alt: 'A' },
+      text: '<p>Text</p>',
+      linkLabel: 'Go',
+      linkUrl: '/here/',
+      linkStyle: 'tertiary',
+    };
+    const panel = (columns) => `<div class="row sd-bg">${columns}</div>`;
+    expect(blocks(`<div class="bg-slate-dark">${panel(photo + text)}${panel(text + photo)}</div>`)).toEqual([
+      ['split-display', { style: 'panels', items: [item, item] }, 'dark'],
+    ]);
+    expect(blocks(`<div class="row">${photo}${text}</div>`)).toEqual([['split-display', { style: 'plain', items: [item] }]]);
+    // More than fits in one stays text and images.
+    expect(blocks(`<div class="row">${photo}<div><h2>One</h2><h2>Two</h2></div></div>`).map(([type]) => type)).toEqual([
+      'image',
+      'rich-text-section',
+    ]);
+  });
+
+  it('makes tiles of photos with a link on a bar', () => {
+    const tile = (name, url) => `<div class="grid-item"><a class="site-pointer" href="${url}"><img src="/${name}.jpg" alt="">
+      <span class="btn">${name}</span></a></div>`;
+    const [, [type, { style, items }]] = blocks(`<h2>Arts</h2>${tile('Museum', '/here/')}${tile('Nowhere', '')}`);
+    expect([type, style]).toEqual(['cards', 'tile']);
+    expect(items[0]).toMatchObject({ heading: { text: 'Museum', level: 'h3' }, url: '/here/' });
+    expect(items[1]).not.toHaveProperty('url');
+  });
+
+  it('makes a large call to action of a dark band without a photo', () => {
+    expect(
+      blocks('<div class="jumbotron dark-cta"><h2>Join</h2><div class="lead">Now</div><a class="btn" href="/here/">Go</a></div>'),
+    ).toEqual([
+      ['cta-band', { headline: 'Join', background: 'accent', size: 'large', subhead: 'Now', buttons: [{ label: 'Go', url: '/here/' }] }],
+    ]);
+  });
+
+  it('keeps videos in the text, and the buttons beside it', () => {
+    expect(blocks('<p>A</p><div><iframe title="V" data-src="https://www.youtube-nocookie.com/embed/a-B_1"></iframe></div>')[1]).toEqual([
+      'video',
+      { url: 'https://www.youtube.com/watch?v=a-B_1', title: 'V' },
+    ]);
+    expect(blocks('<iframe src="https://example.com/embed/a"></iframe>')).toEqual([]);
+    const { side } = convert('', { aside: '<a class="btn" href="/here/">A</a> <a class="btn" href="/b/">B</a>' }).nav;
+    expect(side).toHaveLength(1);
+    expect(side[0][1]).toMatchObject({ columns: '1', items: [{ label: 'A' }, { label: 'B' }] });
+  });
+
+  it('skips the dialog about leaving the site, and links to what is behind it', () => {
+    const dialog = `<div class="modal" id="warning"><p>You are leaving</p><a class="btn" href="https://example.com/x">Proceed</a></div>
+      <script>function openIt() { $('#warning').modal(); }</script>`;
+    const link = '<a href="https://example.com/x">Go</a>';
+    expect(blocks(`<p><a href="#warning">Go</a></p>${dialog}`)).toEqual([['rich-text-section', { body: `<p>${link}</p>` }]]);
+    expect(blocks(`<p><a href="javascript:openIt()">Go</a></p>${dialog}`)[0][1].body).toBe(`<p>${link}</p>`);
+    expect(blocks('<p><a href="javascript:other()">Go</a></p>')[0][1].body).toBe('<p>Go</p>');
+  });
+
+  it('reads which part of the photo behind the headline shows', () => {
+    const focus = (style) =>
+      convertPage(`<style>${style}</style><div class="jumbotron hero" style="background-image:url(/a.jpg)"><h1>A</h1></div><main></main>`, URL_, (l) => l)
+        .banner.focus;
+    expect(focus('.jumbotron.hero { background-position: 0 69% !important; }')).toBe('bottom');
+    expect(focus('')).toBeUndefined();
   });
 
   it('reads a story: its own title, the credit below the picture, author and date', () => {

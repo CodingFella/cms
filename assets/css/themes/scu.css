@@ -46,6 +46,10 @@
   --text-photo-title: min(1.475rem + 2.7vw, 3.5rem);
   --text-photo-title--line-height: 1.15;
 
+  --text-display-title: clamp(1.75rem, 1.4091rem + 1.4545vw, 2.5rem);
+  --text-tile-title: 1.25rem;
+  --text-stat: clamp(3rem, 2.3rem + 3vw, 4.5rem);
+
   --spacing-gutter: 30px;
 
   --color-card-line: rgb(0 0 0 / 0.125);
@@ -185,7 +189,8 @@
   }
 
   .bg-dark,
-  .bg-brand {
+  .bg-brand,
+  .bg-accent {
     --text: var(--white);
     --heading: var(--white);
     --link: var(--white);
@@ -250,6 +255,10 @@
 
   .bg-brand {
     background: var(--santa-clara-red);
+  }
+
+  .bg-accent {
+    background: var(--agave-dark);
   }
 
   /* Pointing at a button slides an arrow in from the left. The room for it is
@@ -593,6 +602,14 @@
     margin-top: 32px;
   }
 
+  .page-content > .row:has(.carousel) + .row {
+    margin-top: 24px;
+  }
+
+  .page-side .buttons {
+    row-gap: 8px;
+  }
+
   .page-side .row:has(.rich-text-section) + .row:has(.video) {
     margin-top: 18px;
   }
@@ -681,6 +698,13 @@
     background-image: url("https://assets.scu.edu/public/media/images/scu/split-jumbo-shield.svg");
     background-position: 15% 80%;
     background-repeat: no-repeat;
+  }
+
+  /* White panels are a little wider than the text above and below them. */
+  @media (min-width: 75rem) {
+    :is(main, main > .band) > .row > .col-span-12 > .split-display[data-style="panels"] > * {
+      margin-inline: -15px;
+    }
   }
 
   /* The slanted side of a photo beside a call to action */

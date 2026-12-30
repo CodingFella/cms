@@ -9,7 +9,8 @@
   "backgrounds": [
     { "value": "light", "label": "Light gray", "color": "#f3f5f5" },
     { "value": "dark", "label": "Dark slate", "color": "#2a373f" },
-    { "value": "brand", "label": "Santa Clara red", "color": "#a32035" }
+    { "value": "brand", "label": "Santa Clara red", "color": "#a32035" },
+    { "value": "accent", "label": "Dark teal", "color": "#115d6f" }
   ],
   "server": {
     "port": 3000

@@ -14,7 +14,7 @@ const LINK_FIXES = {
     '/academics/stories/boosting-small-businesses.html',
 };
 
-// Pages at the top whose path here isn't that of the live site
+// Sections whose path here isn't that of the live site
 const RENAMED = { '/aboutscu/': '/about', '/globalengagement/': '/global' };
 
 // Alt texts that say nothing about the photo on the live site, are a credit, or
@@ -33,6 +33,19 @@ const ALT_FIXES = {
   'Sofia-Ervin-Agudelo-Square-2026-360x360.png': 'Sofie Ervin-Agudelo',
   'Blog-Sophia-5.png': 'Sophia',
   'Blog-Jocelyn-5.png': 'Jocelyn',
+  'SCUvsGonzaga-87-2500x1667.jpg': 'Basketball players and a packed student section celebrating at a home game',
+  'lacrosse.jpg': 'The women’s lacrosse team in a huddle with their sticks raised',
+  'https://www.scu.edu/media/institutional-pages/campus-life/images/laptop.jpg':
+    'Students sitting on a stage, making music with laptops',
+  'https://www.scu.edu/media/institutional-pages/campus-life/images/orchestra.jpg':
+    'A conductor and orchestra performing in the Mission Church',
+  'ohlone-life-211x167.jpg': 'A museum display of a traditional Ohlone house in front of a painted landscape',
+  'https://www.scu.edu/media/institutional-pages/campus-life/images/amy-tan.jpg': 'Amy Tan speaking at a lectern',
+  'elena-mozhvilo-znhEe1cbbQE-unsplash.jpg': 'Watercolor painting of the globe',
+  'Worldflagsdark_Aug2023_square.png': 'Flags of many countries on flagpoles',
+  'CULTURE_Kelsey-Taylor_Florence-Italy.jpg': 'The marble front and bell tower of the cathedral in Florence, Italy',
+  'dancing-square.png': 'People in colorful traditional clothing dancing in a street',
+  'SCU_GLOABALENGAG_TEAMPHOTOS.jpg': 'The Global Engagement team in front of Varsi Hall',
   'JL15__3755_BioLab_0028-760x258.jpg': 'A student working with cells in a tissue culture lab',
 };
 
@@ -59,7 +72,10 @@ export function normalize(href) {
 
 /** Where a page of the live site is here: /a/story.html -> /a/story */
 export function localPath(url) {
-  const { pathname } = new URL(url);
+  let { pathname } = new URL(url);
+  for (const [live, here] of Object.entries(RENAMED)) {
+    if (pathname.startsWith(live)) pathname = `${here}/${pathname.slice(live.length)}`;
+  }
   const slugs = pathname.replace(/\.html$/, '').split('/').filter(Boolean);
   return `/${slugs.map((slug) => slugify(slug, { lower: true, strict: true })).join('/')}`;
 }
@@ -72,13 +88,16 @@ export const linkerTo = (local) => (href) => {
   if (!/^https?:/.test(href)) return href; // mailto: and tel:
   const url = normalize(href);
   if (!url.startsWith(`${LIVE}/`)) return url;
-  const { pathname, hash } = new URL(url);
-  const at = RENAMED[pathname] || localPath(url);
+  const { hash } = new URL(url);
+  const at = localPath(url);
   return at !== '/' && (local.has(at) || getDraftByPath(at)) ? at + hash : url;
 };
 
-/** Swaps the photos of a block and its items for images in the library. */
-export async function withImages([type, { photo, items, ...fields }], options) {
+/**
+ * Swaps the photos of a block and its items for images in the library. When one
+ * can't be fetched, a slide is left out, and a split display becomes cards.
+ */
+export async function withImages([type, { photo, items, ...fields }, background], options) {
   if (items) {
     fields.items = [];
     for (const { photo: file, ...item } of items) {
@@ -90,5 +109,19 @@ export async function withImages([type, { photo, items, ...fields }], options) {
     fields.image = await importPhoto(photo, options);
     if (!fields.image && type === 'image') return null;
   }
-  return [type, fields];
+  const rest = background ? [background] : [];
+  if (type === 'carousel') {
+    fields.items = fields.items.filter(({ image }) => image);
+    if (fields.items.length < 2) return null;
+  }
+  if (type === 'split-display' && fields.items.some(({ image }) => !image)) {
+    const cards = fields.items.map(({ heading, text, image, linkUrl }) => ({
+      heading,
+      ...(text && { text }),
+      ...(image && { image }),
+      ...(linkUrl && { url: linkUrl }),
+    }));
+    return ['cards', { items: cards, columns: '2' }, ...rest];
+  }
+  return [type, fields, ...rest];
 }

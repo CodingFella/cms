@@ -103,14 +103,15 @@ async function videoTitle({ url, title }) {
   return title || 'Video';
 }
 
-/** The blocks beside a page, with the real names of its videos. */
-async function withTitles(side) {
+/** Blocks with the real names of their videos, and no more links than fit. */
+async function withTitles(list) {
   const blocks = [];
-  for (const [type, fields] of side) {
+  for (const block of list) {
+    const [type, fields] = block;
     if (type === 'video') blocks.push([type, { ...fields, title: await videoTitle(fields) }]);
     else if (type === 'related-links') {
       blocks.push([type, { ...fields, links: fields.links.slice(0, MAX_RELATED_LINKS) }]);
-    } else blocks.push([type, fields]);
+    } else blocks.push(block);
   }
   return blocks;
 }
@@ -123,7 +124,7 @@ async function heroBlocks(title, banner, split, pageTitle) {
   const image = banner && (await importPhoto(banner.photo, { byName: !banner.isFrame }));
   const headline = { text: title, level: 'h1' };
   const ownHeadline = title !== pageTitle && ['hero', { headline }];
-  if (image && !split) return [['hero', { headline, image, caption: banner.caption }]];
+  if (image && !split) return [['hero', { headline, image, caption: banner.caption, photoFocus: banner.focus }]];
   if (!split) return [ownHeadline].filter(Boolean);
   if (image) return [['split-hero', { headline, image, ...split }]];
   // A split display needs its photo, so its parts go below each other.
@@ -146,9 +147,9 @@ function savePage({ url, title, blocks, sidebar, ...ownFields }) {
     existing || createEntry({ contentType: 'page', fields, slug: path.basename(at) });
 
   const rowsOf = (list) =>
-    list.map(([contentType, blockFields]) => {
+    list.map(([contentType, blockFields, background]) => {
       const block = createEntry({ contentType, fields: blockFields, parentId: page.id });
-      return { row: [{ blockId: block.id, span: 12 }] };
+      return { row: [{ blockId: block.id, span: 12 }], ...(background && { background }) };
     });
   updateEntry(page.id, {
     fields: {
@@ -284,7 +285,7 @@ async function importSection(section, { depth, replace }) {
     }
     const pageTitle = isRoot && department ? department.name : title;
     const content = [];
-    for (const block of blocks) content.push(await withImages(block));
+    for (const block of await withTitles(blocks)) content.push(await withImages(block));
     const item = menus.get(path.dirname(at))?.find((link) => link.url === at);
     pages.push({
       url,

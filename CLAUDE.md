@@ -329,7 +329,9 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **`import-scu.js` copies a section from the live site**, e.g. `node server/src/import-scu.js /academics/`.
   Run it after `seed-scu.js`, which removes the imported pages again.
   It skips pages that exist unless given `--replace`, and points links across the site at the new pages.
-  `seed-scu.js` makes `/academics` itself, so that section needs `--replace`.
+  `seed-scu.js` makes the pages in the header itself, such as `/academics`, so those sections need `--replace`.
+  `--depth 0` copies only the page itself, as was done for `/athletics/`, `/campus-life/` and `/globalengagement/`.
+- **`/globalengagement/` is `/global` here**, with everything below it: `localPath` (`scu/site.js`) renames sections.
 - **The import gives a department its layout, name, menu and footer** (`readDepartment` in `scu/convert.js`), and leaves `layout` empty on the pages below it.
   `scu/layouts.js` has both layouts, for the seed and the import.
 - **The import and the seed make a `hero` only for a photo, or a headline that differs from the page's title.**
@@ -337,6 +339,11 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   One beside a headline (`sdj` there, "split display jumbotron") becomes a `split-hero`, which plays the live site's file over a still image.
 - **A colored band with a photo beside its text becomes a `cta-band` with `photoPosition: "beside"`**, as on `/faculty-and-staff/`.
   It is as wide as the content and its element is `cta-beside`, because the CSS for `cta-band` is for bands that go from edge to edge.
+- **A block from `convertPage` can have a third part, the background of its row**, by what the live site's color is called here (`BACKGROUNDS`).
+- **Slides become a `carousel`, unless their captions start with a name** ("Study: ..."); those become cards.
+- **A photo beside a heading, text and at most one link becomes a `split-display`**; with more than that it stays an image and text.
+- **Links that open the "Leave Santa Clara University's Website?" dialog lead straight to the other site** (`leavingTo`).
+- **The Translate box of department pages is left out**, because its links translate the live page.
 - **A table that only puts links in columns becomes a list with columns and no bullets** (`linkColumns` in `scu/convert.js`), as on `/services/`.
 - **The import takes the menu from the live site**: its order, its names, a `link` for each item that isn't a page here, and `hideFromMenu` for pages it leaves out.
 - **The imported text isn't in git**, because this repo is public.
@@ -545,6 +552,7 @@ Storage is unchanged: `body` is still a list of block entries.
   It doesn't turn text into a card, because the toolbar shows it.
 - **A background belongs to the page, not to the block**: it is on the row in `body`, `{ row: [...], background: 'light' }`, with no key for none.
   `renderCompositionGrid` puts neighboring rows of one color in one `<div class="band bg-light">`.
+  A new color goes in `pipeline/backgrounds.js`, `site.config.json`, `base.css`, `components.css` and each theme.
   `pipeline/backgrounds.js` has the colors, and `backgrounds` in `site.config.json` their names and what the editor shows; a test compares those with the theme.
 - **Only a composition field with `"backgrounds": true` offers them** (the page's `body`), and never for a type with `"ownBackground": true`, such as `hero`.
 - **`blockBackground.js` decides the color of what is new or moved** (`settle`): a block takes the color of the band it moves into and leaves it behind when it moves out.
@@ -552,7 +560,6 @@ Storage is unchanged: `body` is still a list of block entries.
 - **`sectionKey` ties text to its entry.**
   It is a node attribute that never reaches the HTML.
   `readSections` splits the document by it, so untouched neighbours keep their own entries and don't turn "Modified".
-  A new color goes in `pipeline/backgrounds.js`, `site.config.json`, `base.css`, `components.css` and each theme.
 - **Blocks have the same `RowHandle` as rows elsewhere** (see "Reordering rows"), with `native`, because Tiptap does the dragging here.
   A selected block (click its header) also moves with Alt+Up/Down and goes with Backspace.
   Layouts ask before removing, because they have no undo.
