@@ -12,6 +12,7 @@ const MAX_CARDS = 12;
 const MAX_CAPTION = 250;
 const MAX_SUBHEAD = 250;
 const MAX_BAND_BUTTONS = 3;
+const MAX_ICON = 64; // pixels
 
 const escape = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -166,6 +167,11 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     const fits = caption && caption.length <= MAX_CAPTION;
     blocks.push(['image', { photo: file, ...(fits && { caption }) }]);
     if (caption && !fits) addText(`<p>${escape(caption)}</p>`);
+  }
+
+  /** The photos in a heading or lead, which only take text here. Icons aren't photos. */
+  function addPhotosIn(node) {
+    every(node, (n) => isTag(n, 'img') && !(Number(attr(n, 'width')) <= MAX_ICON)).forEach((img) => addImage(img));
   }
 
   /** Text of a card or lead; `open` starts its paragraphs outside of lists. */
@@ -332,6 +338,7 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     // Text on a photo, with buttons below it
     if (hasClass(node, 'jumbotron') && backgroundOf(node)) return addPhotoBand(node);
     if (hasClass(node, 'lead')) {
+      addPhotosIn(node);
       addText(cardText(getChildren(node), '<p class="lead">'));
       return;
     }
@@ -350,6 +357,11 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     if (isTag(node, 'a') && hasClass(node, 'btn')) {
       const button = readButton(node);
       if (button) addItem('buttons', button, { columns: '2' });
+      return;
+    }
+    // A grid can have all its cards in one item.
+    if (hasClass(node, 'grid-item') && every(node, (n) => hasClass(n, 'card')).length > 1) {
+      getChildren(node).forEach(walk);
       return;
     }
     if (hasClass(node, 'media') || hasClass(node, 'card') || hasClass(node, 'grid-item')) {
@@ -393,6 +405,7 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
       const text = paragraphs(getChildren(node)).replace(/<\/?p>/g, '').replace(/<\/?(strong|em)>/g, '');
       const tag = Number(node.name[1]) === top ? 'h2' : 'h3';
       continues = false;
+      addPhotosIn(node);
       if (text) addText(`<${tag}>${text}</${tag}>`);
       return;
     }

@@ -28,6 +28,9 @@ const ALT_FIXES = {
   'https://image.mux.com/48KYhEeLXx003iszsFXoarIlCZcub39RI57uUS1FIYUI/thumbnail.jpg?width=1920&time=1':
     'A crowd of cheering students at a game',
   'toby_mcchesneyDONJ9096-web-200x200.jpg': 'Toby McChesney',
+  'Sofia-Ervin-Agudelo-Square-2026-360x360.png': 'Sofie Ervin-Agudelo',
+  'Blog-Sophia-5.png': 'Sophia',
+  'Blog-Jocelyn-5.png': 'Jocelyn',
   'JL15__3755_BioLab_0028-760x258.jpg': 'A student working with cells in a tissue culture lab',
 };
 

@@ -97,6 +97,26 @@ describe('convertPage', () => {
     expect(settings(framed + item('<img src="/b.jpg" alt="B">'))).toEqual([['2', undefined]]);
   });
 
+  it('keeps photos in headings and lead text, but not icons', () => {
+    const img = (name, width) => `<img src="/${name}.jpg" alt="${name}" width="${width}">`;
+    const image = (name) => ['image', { photo: { url: `https://www.scu.edu/${name}.jpg`, alt: name } }];
+    const text = (body) => ['rich-text-section', { body }];
+    expect(
+      blocks(`<h2>One</h2><h1>${img('a', 1800)}</h1><p class="lead">Two</p>
+        <h2 class="lead">${img('b', 700)}</h2><h2><a href="/x/">${img('icon', 45)}</a></h2><p>Three</p>`),
+    ).toEqual([text('<h2>One</h2>'), image('a'), text('<p class="lead">Two</p>'), image('b'), text('<p>Three</p>')]);
+  });
+
+  it('keeps all cards of a grid that has them in one item', () => {
+    const card = (name) => `<div class="card"><img src="/${name}.jpg" alt=""><div class="h5 card-title">${name}</div></div>`;
+    const [[type, { items }]] = blocks(`<div class="grid-item"><div class="card-deck">${card('A')}${card('B')}</div></div>`);
+    expect(type).toBe('cards');
+    expect(items.map(({ heading, photo }) => [heading.text, photo.url])).toEqual([
+      ['A', 'https://www.scu.edu/A.jpg'],
+      ['B', 'https://www.scu.edu/B.jpg'],
+    ]);
+  });
+
   it('puts buttons two in a row, however many there are', () => {
     const button = '<div class="grid-item"><a class="btn" href="/here/">Go</a></div>';
     expect(blocks(button.repeat(3))[0][1]).toMatchObject({ columns: '2', items: { length: 3 } });
