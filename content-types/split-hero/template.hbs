@@ -5,13 +5,7 @@
       {{#if text}}
         <div class="rich-text rich-text-compact text-xl">{{{text}}}</div>
       {{/if}}
-      {{#if links}}
-        <ul class="flex list-none flex-col items-start gap-4 {{#if text}}mt-6{{/if}}">
-          {{#each links}}
-            <li><a class="btn btn-{{#if style}}{{style}}{{else}}tertiary{{/if}} text-xl/7.5 [&.btn-tertiary]:py-0" href="{{url}}">{{label}}</a></li>
-          {{/each}}
-        </ul>
-      {{/if}}
+      {{> shared/button-list items=links fallback="tertiary" class="flex list-none flex-col items-start gap-4 not-first:mt-6" buttonClass="text-xl/7.5 [&.btn-tertiary]:py-0"}}
     </div>
   </div>
   <div class="relative aspect-video lg:aspect-auto">

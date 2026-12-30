@@ -295,6 +295,11 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   Its comment says what it takes.
   The accordion prints each `body` as HTML, so pass it richText only; map other field names in the driver.
   A partial that needs a type's `component.js` asks for it with `{{useScript "accordion"}}`.
+- **Every link that looks like a button comes from `shared/button` or `shared/button-list`**, which leave out half-filled ones.
+  Pass the style as `style`, and what it is without a choice as `fallback`.
+- **A partial also sees the fields of the block that uses it**, so pass every option whose name the block could use for something else.
+- **Some partials take HTML**, such as `{{#> shared/header-menu}}...{{/shared/header-menu}}` and `shared/record-list`, whose block is one item.
+  In such a block, `../` doesn't reach the partial: use `@root` for the fields of the list.
 - **A silent video in the background needs `{{> shared/video-toggle}}` beside it**, which starts it, unless motion is turned off, and lets visitors pause it.
   Never use `autoplay` instead.
 - **A type's own class name comes first in its template** and is what the CSS for the space between blocks goes by.
@@ -505,7 +510,7 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
   Never load all children of a page, and check the query plan of anything that looks for them (`idx_entries_parent`, `idx_entries_live_parent`, `idx_entries_pending_blocks`).
   An `OR`, `CASE` or type condition can make SQLite read every page; the `+` in some queries is there to prevent that.
 - **Their details are edited above the text** (`RecordFields`), and `useRecordFields` holds them until the same Save.
-- **List blocks get their items from `context.queryList`**, which also makes the page links: plain links with `?list=<block id>&page=2`.
+- **List blocks show `shared/record-list` with what `context.queryList` returns**, which also makes the page links: plain links with `?list=<block id>&page=2`.
 - **`treeUrl(entry)` gives the editor's address** of a page, link or record.
 
 ## Taxonomies and terms

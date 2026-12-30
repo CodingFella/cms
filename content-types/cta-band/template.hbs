@@ -7,47 +7,25 @@
         {{#if subhead}}
           <p class="mt-3">{{subhead}}</p>
         {{/if}}
-        {{#if buttons}}
-          <ul class="mt-6 flex list-none flex-wrap gap-4">
-            {{#each buttons}}
-              <li><a href="{{url}}" class="btn btn-secondary">{{label}}</a></li>
-            {{/each}}
-          </ul>
-        {{/if}}
+        {{> shared/button-list items=buttons fallback="secondary" class="mt-6 flex list-none flex-wrap gap-4"}}
       </div>
       <div class="cta-beside-photo relative aspect-video lg:col-span-7 lg:aspect-auto">
         {{{renderImage image class="absolute inset-0 size-full object-cover" sizes="(min-width: 62rem) 50vw, 100vw"}}}
       </div>
     </section>
   </div>
-{{else if image}}
-  {{! The dark layer keeps white text readable on any photo, also a white one (4.7:1). }}
-  <section class="cta-band cta-photo relative isolate flex min-h-122.5 flex-col items-center justify-center bg-[#333] px-8 py-16 text-center text-white before:absolute before:inset-0 before:-z-1 before:bg-black/55">
-    {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover"}}}
-    <h2 class="text-photo-title font-bold">{{headline}}</h2>
-    {{#if subhead}}
-      <p class="mt-4 max-w-230 text-xl/7.5 font-medium">{{subhead}}</p>
-    {{/if}}
-    {{#if buttons}}
-      <ul class="mt-12 flex w-full list-none flex-wrap justify-center gap-x-gutter gap-y-4">
-        {{#each buttons}}
-          <li class="w-full max-w-87.5"><a href="{{url}}" class="btn w-full text-[1.375rem] focus-visible:outline-white">{{label}}</a></li>
-        {{/each}}
-      </ul>
-    {{/if}}
-  </section>
 {{else if isLarge}}
-  <section class="cta-band bg-{{background}} px-8 py-16 text-center">
-    <h2 class="text-photo-title font-bold text-heading">{{headline}}</h2>
+  {{! The dark layer keeps white text readable on any photo, also a white one (4.7:1). }}
+  <section class="cta-band {{#if image}}cta-photo relative isolate flex min-h-122.5 flex-col items-center justify-center bg-[#333] text-white before:absolute before:inset-0 before:-z-1 before:bg-black/55{{else}}bg-{{background}}{{/if}} px-8 py-16 text-center">
+    {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover"}}}
+    <h2 class="text-photo-title font-bold{{#unless image}} text-heading{{/unless}}">{{headline}}</h2>
     {{#if subhead}}
-      <p class="mx-auto mt-2 max-w-230 text-xl/7.5">{{subhead}}</p>
+      <p class="mx-auto max-w-230 text-xl/7.5 {{#if image}}mt-4 font-medium{{else}}mt-2{{/if}}">{{subhead}}</p>
     {{/if}}
-    {{#if buttons}}
-      <ul class="mt-12 flex list-none flex-wrap justify-center gap-x-gutter gap-y-4">
-        {{#each buttons}}
-          <li class="w-full max-w-87.5"><a href="{{url}}" class="btn btn-secondary w-full text-[1.375rem]">{{label}}</a></li>
-        {{/each}}
-      </ul>
+    {{#if image}}
+      {{> shared/button-list items=buttons class="mt-12 flex w-full list-none flex-wrap justify-center gap-x-gutter gap-y-4" itemClass="w-full max-w-87.5" buttonClass="w-full text-[1.375rem] focus-visible:outline-white"}}
+    {{else}}
+      {{> shared/button-list items=buttons fallback="secondary" class="mt-12 flex w-full list-none flex-wrap justify-center gap-x-gutter gap-y-4" itemClass="w-full max-w-87.5" buttonClass="w-full text-[1.375rem]"}}
     {{/if}}
   </section>
 {{else}}
@@ -57,13 +35,7 @@
       {{#if subhead}}
         <p class="mb-6 opacity-85">{{subhead}}</p>
       {{/if}}
-      {{#if buttons}}
-        <ul class="flex list-none flex-wrap justify-center gap-4">
-          {{#each buttons}}
-            <li><a href="{{url}}" class="btn">{{label}}</a></li>
-          {{/each}}
-        </ul>
-      {{/if}}
+      {{> shared/button-list items=buttons class="flex list-none flex-wrap justify-center gap-4"}}
     </div>
   </section>
 {{/if}}

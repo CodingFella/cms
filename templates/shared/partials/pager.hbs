@@ -1,0 +1,12 @@
+{{! Previous and next page of a list. Takes pages, from context.queryList, and name, what the list is called. }}
+{{#if pages}}
+  <nav class="pager" aria-label="Pages of {{name}}">
+    {{#if pages.previous}}
+      <a href="{{pages.previous}}">Previous<span class="sr-only"> page</span></a>
+    {{/if}}
+    <span>Page {{pages.current}} of {{pages.last}}</span>
+    {{#if pages.next}}
+      <a href="{{pages.next}}">Next<span class="sr-only"> page</span></a>
+    {{/if}}
+  </nav>
+{{/if}}

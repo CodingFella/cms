@@ -16,7 +16,7 @@
           <div class="rich-text rich-text-compact mt-2{{#unless ../isPlain}} text-xl{{/unless}}">{{{text}}}</div>
         {{/if}}
         {{#if hasLink}}
-          <p class="mt-6"><a class="{{linkClass}}" href="{{linkUrl}}">{{linkLabel}}</a></p>
+          <p class="mt-6">{{> shared/button label=linkLabel url=linkUrl style=linkStyle fallback="tertiary"}}</p>
         {{/if}}
       </div>
     </div>

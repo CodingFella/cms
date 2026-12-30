@@ -16,7 +16,9 @@
   {{#if subhead}}
     <p class="{{#if image}}mx-hero-gutter mt-6{{else}}mt-4{{/if}} max-w-180 text-xl">{{subhead}}</p>
   {{/if}}
-  {{#if hasButton}}
-    <a href="{{buttonUrl}}" class="btn {{#if image}}mx-hero-gutter mt-6{{else}}mt-4{{/if}}">{{buttonText}}</a>
+  {{#if image}}
+    {{> shared/button label=buttonText url=buttonUrl class="mx-hero-gutter mt-6"}}
+  {{else}}
+    {{> shared/button label=buttonText url=buttonUrl class="mt-4"}}
   {{/if}}
 </section>

@@ -46,4 +46,4 @@ Relative path preferred (/products, /pricing). Absolute URL for external links o
 ## Anti-patterns
 - Don't use a hero without a photo just to repeat the page's title.
 - Don't use hero blocks for body content. If the text is more than two lines, it belongs in a different block.
-- Don't leave buttonText filled but buttonUrl empty (or vice versa). The driver computes hasButton from both.
+- Don't leave buttonText filled but buttonUrl empty (or vice versa). The button only shows with both.

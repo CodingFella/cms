@@ -1,0 +1,7 @@
+{{!-- A link that looks like a button. Prints nothing without both a label and an address:
+        {{> shared/button label=buttonText url=buttonUrl class="mt-4"}}
+
+      style: primary, secondary or tertiary, as the editor chose it.
+      fallback: the style when none is chosen; primary by default.
+      class: more classes, for this place only. --}}
+{{#if label}}{{#if url}}<a class="btn btn-{{#if style}}{{style}}{{else if fallback}}{{fallback}}{{else}}primary{{/if}}{{#if class}} {{class}}{{/if}}" href="{{url}}">{{label}}</a>{{/if}}{{/if}}

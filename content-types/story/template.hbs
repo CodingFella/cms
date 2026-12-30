@@ -20,16 +20,7 @@
   {{#if publishDate}}
     <p class="story-date mt-4 text-heading"><time datetime="{{publishDate}}">{{formatDate publishDate}}</time></p>
   {{/if}}
-  {{#if topics}}
-    <div class="mt-8 border-t border-line pt-4">
-      <h2 class="text-xl" id="topics-{{id}}">Topics</h2>
-      <ul class="link-row mt-2" aria-labelledby="topics-{{id}}">
-        {{#each topics}}
-          <li><a href="{{url}}">{{name}}</a></li>
-        {{/each}}
-      </ul>
-    </div>
-  {{/if}}
+  {{> shared/topics}}
   {{#if related}}
     <div class="mt-8 border-t border-line pt-4">
       <h2 class="text-xl" id="related-{{id}}">Related stories</h2>

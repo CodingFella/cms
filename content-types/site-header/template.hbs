@@ -1,5 +1,5 @@
 <header class="site-header">
-  <a class="absolute top-0 left-0 z-1 -translate-y-full bg-white px-4 py-2 focus:translate-none" href="#content">Skip to main content</a>
+  {{> shared/skip-link}}
   {{#if utilityLinks}}
     <nav class="hidden border-b border-bar-line lg:block" aria-label="Utility">
       <ul class="site-container flex list-none justify-end">
@@ -17,28 +17,10 @@
     {{/if}}
   </div>
   <div class="bg-bar">
-    <div class="site-container flex min-h-15 items-center justify-between lg:min-h-[59px]">
-      {{! The popover opens without JavaScript. On wide screens CSS shows it as a plain row. }}
-      <button class="menu-button" type="button" popovertarget="site-menu">Menu</button>
-      {{#if searchUrl}}
-        {{> shared/search class="lg:hidden"}}
-      {{/if}}
-      {{! On phones it opens over the page and closes with its button, Escape or a tap outside. }}
-      <nav class="fixed inset-x-0 top-0 bottom-auto m-0 max-h-dvh w-full max-w-none overflow-y-auto bg-bar px-[15px] py-4 text-white backdrop:bg-black/40 lg:static lg:block lg:overflow-visible lg:px-2 lg:py-0" id="site-menu" popover aria-label="Primary">
-        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="hide">Close menu</button>
-        <ul class="menu">
-          {{#each mainLinks}}
-            <li><a href="{{url}}">{{label}}</a></li>
-          {{/each}}
-        </ul>
-        {{#if utilityLinks}}
-          <ul class="menu mt-4 border-t border-white/50 pt-4 lg:hidden">
-            {{#each utilityLinks}}
-              <li><a href="{{url}}">{{label}}</a></li>
-            {{/each}}
-          </ul>
-        {{/if}}
-      </nav>
-    </div>
+    {{#> shared/header-menu menuId="site-menu" menuLabel="Primary" navClass="bg-bar lg:static lg:px-2 lg:py-0"}}
+      {{#each mainLinks}}
+        <li><a href="{{url}}">{{label}}</a></li>
+      {{/each}}
+    {{/shared/header-menu}}
   </div>
 </header>

@@ -1,0 +1,30 @@
+{{!-- A list of stories, people or other records, in one of three styles, with its pager:
+        {{#> shared/record-list class="story-list" empty="No story fits this list yet."}}
+          <li class="record-item">...</li>
+        {{/shared/record-list}}
+
+      The block is one item, for the styles "cards" and "list"; its fields are those of
+      the record, and those of the list are in @root, such as @root.isList.
+      The style "links" shows only titles, so it doesn't use the block.
+      Everything else comes from context.queryList.
+      linksClass: more classes for the style "links".
+      empty: what a preview says when nothing fits. Visitors see nothing. --}}
+{{#if items}}
+  <div class="record-list {{class}} page-gutter" id="list-{{id}}">
+    {{#if heading}}
+      {{{renderHeading heading}}}
+    {{/if}}
+    <ul class="record-items mt-4 grid list-none first:mt-0 {{#if isLinks}}gap-2{{#if linksClass}} {{linksClass}}{{/if}}{{else if isList}}is-list gap-6{{else}}gap-6 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]{{/if}}">
+      {{#each items}}
+        {{#if ../isLinks}}
+          <li><a href="{{url}}">{{title}}</a></li>
+        {{else}}
+          {{> @partial-block}}
+        {{/if}}
+      {{/each}}
+    </ul>
+    {{> shared/pager}}
+  </div>
+{{else if isEmptyPreview}}
+  <p class="record-list page-gutter">{{empty}}</p>
+{{/if}}

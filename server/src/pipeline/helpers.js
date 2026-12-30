@@ -23,6 +23,12 @@ export function registerHelpers() {
     return '';
   });
 
+  // {{#each (completeLinks buttons)}}: those with both a label and an address, so
+  // that a half-filled one never shows
+  Handlebars.registerHelper('completeLinks', (links) =>
+    (Array.isArray(links) ? links : []).filter(({ label, url }) => label && url),
+  );
+
   Handlebars.registerHelper('json', (value) => {
     return new Handlebars.SafeString(JSON.stringify(value));
   });

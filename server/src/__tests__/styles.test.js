@@ -67,6 +67,7 @@ it('escapes the class of a heading', () => {
 it('accepts a partial that the template makes itself', () => {
   expect(templateError('{{#*inline "a"}}<p>{{x}}</p>{{/inline}}{{> a x="1"}}')).toBeNull();
   expect(templateError('{{> missing}}')).toContain('no partial named "missing"');
+  expect(templateError('{{#> missing}}<p>A</p>{{/missing}}')).toContain('no partial named "missing"');
 });
 
 it('shows the backgrounds in the editor as they are on the site', async () => {

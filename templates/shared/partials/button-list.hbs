@@ -1,0 +1,13 @@
+{{!-- Several buttons, as a list. Leaves out half-filled ones, and prints nothing without any:
+        {{> shared/button-list items=buttons class="mt-6 flex list-none gap-4"}}
+
+      items: a list of { label, url, style }.
+      fallback: the style of items that have none; see shared/button.
+      class, itemClass, buttonClass: for the list, each item and each button. --}}
+{{#if (completeLinks items)}}
+  <ul class="{{class}}">
+    {{#each (completeLinks items)}}
+      <li{{#if ../itemClass}} class="{{../itemClass}}"{{/if}}>{{> shared/button fallback=../fallback class=../buttonClass}}</li>
+    {{/each}}
+  </ul>
+{{/if}}

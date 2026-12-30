@@ -40,6 +40,7 @@ Once the type is deployed, add the block to pages on the live site.
 - **Use the ready-made parts where they fit:** `btn` for a button (`btn btn-secondary` for an outlined one) and `card` for a box.
   Classes you add beside them win, as in `class="btn mt-4"`.
 - **Any block can have an accordion:** `{{> shared/accordion items=questions}}`, for a list with a `heading` and a rich text `body` in each item.
+- **Any block can have a button:** `{{> shared/button label=buttonText url=buttonUrl}}`, or `{{> shared/button-list items=buttons}}` for several. Half-filled buttons are left out.
   Add `allowMultipleOpen=true` to let visitors open several at once.
 - **Write class names out in full.**
   `grid-cols-{{columns}}` does nothing, because Tailwind can't see which classes it stands for.

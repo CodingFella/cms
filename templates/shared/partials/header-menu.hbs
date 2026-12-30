@@ -1,0 +1,32 @@
+{{!-- The bar of a header with its menu, a row of links on wide screens. On phones a
+      button opens it over the page; its own button, Escape or a tap outside closes it.
+        {{#> shared/header-menu menuId="site-menu" menuLabel="Primary" navClass="bg-bar lg:static"}}
+          <li><a href="/about">About</a></li>
+        {{/shared/header-menu}}
+
+      The block holds the items of the menu.
+      menuId: the id of the menu, one per page. menuLabel: its name for screen readers.
+      navClass: the background, and what is special about it on wide screens.
+      menuClass: more classes for the lists.
+      utilityLinks: the links above the header, which phones show in here.
+      searchUrl: shows the search box on phones. --}}
+<div class="site-container flex min-h-15 items-center justify-between lg:min-h-[59px]">
+  {{! The popover opens without JavaScript. On wide screens CSS shows it as a plain row. }}
+  <button class="menu-button" type="button" popovertarget="{{menuId}}">Menu</button>
+  {{#if searchUrl}}
+    {{> shared/search class="lg:hidden"}}
+  {{/if}}
+  <nav class="fixed inset-x-0 top-0 bottom-auto m-0 max-h-dvh w-full max-w-none overflow-y-auto px-[15px] py-4 text-white backdrop:bg-black/40 lg:block lg:overflow-visible {{navClass}}" id="{{menuId}}" popover aria-label="{{menuLabel}}">
+    <button class="menu-button" type="button" popovertarget="{{menuId}}" popovertargetaction="hide">Close menu</button>
+    <ul class="menu{{#if menuClass}} {{menuClass}}{{/if}}">
+      {{> @partial-block}}
+    </ul>
+    {{#if utilityLinks}}
+      <ul class="menu{{#if menuClass}} {{menuClass}}{{/if}} mt-4 border-t border-white/50 pt-4 lg:hidden">
+        {{#each utilityLinks}}
+          <li><a href="{{url}}">{{label}}</a></li>
+        {{/each}}
+      </ul>
+    {{/if}}
+  </nav>
+</div>

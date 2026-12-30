@@ -316,12 +316,20 @@ class NameChecker extends Handlebars.Visitor {
     if (node.path.original === 'inline') this.inline.add(node.params[0]?.value);
     super.DecoratorBlock(node);
   }
-  PartialStatement(node) {
+  checkPartial(node) {
     const { original: name } = node.name;
     if (!this.inline.has(name) && !(name in Handlebars.partials)) {
-      this.problem ??= `Line ${node.loc.start.line}: there is no partial named "${node.name.original}"`;
+      this.problem ??= `Line ${node.loc.start.line}: there is no partial named "${name}"`;
     }
+  }
+  PartialStatement(node) {
+    this.checkPartial(node);
     super.PartialStatement(node);
+  }
+  // Without its partial, Handlebars would show only what is inside the block.
+  PartialBlockStatement(node) {
+    this.checkPartial(node);
+    super.PartialBlockStatement(node);
   }
 }
 

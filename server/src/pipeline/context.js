@@ -39,10 +39,12 @@ import { runDriver } from './driver.js';
  *   department that the page is in; see buildDepartment. Set by renderPage
  * @property {{ list?: string, page?: number }} [request] - Which page of which
  *   list was asked for; set by renderPage
- * @property {(entry: Object, options: Object) => { items: Object[], pages: Object|null }} queryList -
- *   What a list block shows. Options: collection, fields (the names of its `terms`
- *   fields), chosen (ids), count, sort. `pages`: { current, last, previous?,
- *   next? }, the last two as links, or null for a list with one page
+ * @property {(entry: Object, options: Object) => Object} queryList -
+ *   What a list block shows, as shared/record-list takes it. Options: collection,
+ *   fields (the names of its `terms` fields), chosen (ids), count, sort, and name,
+ *   what the list is called without a heading. Returns, among others:
+ *   `items`; `pages`: { current, last, previous?, next? }, the last two as links,
+ *   or null for a list with one page; `level`: that of the items' headings
  */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -116,7 +118,7 @@ export function buildContext(entry, siteConfig, mode) {
       };
     },
 
-    queryList(entry, { collection, fields, chosen, count: limit, sort }) {
+    queryList(entry, { collection, fields, chosen, count: limit, sort, name }) {
       const ids = chosen.filter(Boolean);
       const options = ids.length
         ? { ids }
@@ -141,7 +143,16 @@ export function buildContext(entry, siteConfig, mode) {
         ({ items } = load(current));
       }
       const linkTo = (page) => `?list=${encodeURIComponent(id)}&page=${page}#list-${id}`;
+      const heading = entry.heading?.text ? entry.heading : null;
       return {
+        id,
+        heading,
+        name: heading?.text || name,
+        // One level below the block's own heading
+        level: heading ? (heading.level === 'h3' ? 'h4' : 'h3') : 'h2',
+        isLinks: entry.style === 'links',
+        isList: entry.style === 'list',
+        isEmptyPreview: !items.length && mode === 'preview',
         items,
         pages:
           entry.paging && last > 1

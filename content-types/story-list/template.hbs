@@ -1,47 +1,19 @@
-{{#if items}}
-<div class="record-list story-list page-gutter" id="list-{{id}}">
-  {{#if heading}}
-    {{{renderHeading heading}}}
-  {{/if}}
-  <ul class="record-items mt-4 grid list-none first:mt-0 {{#if isLinks}}gap-2{{else if isList}}is-list gap-6{{else}}gap-6 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]{{/if}}">
-    {{#each items}}
-      {{#if ../isLinks}}
-        <li><a href="{{url}}">{{title}}</a></li>
-      {{else}}
-        <li class="record-item {{#if ../isList}}border-b border-line pb-6{{#if image}} sm:grid sm:grid-cols-[min(14rem,40%)_minmax(0,1fr)] sm:gap-6{{/if}}{{else}}overflow-hidden rounded border border-line{{/if}}">
-          {{#if image}}
-            <div class="record-photo{{#if ../isList}} mb-4 max-w-56 sm:mb-0{{/if}}">{{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 33vw, 100vw"}}}</div>
-          {{/if}}
-          <div class="*:not-first:mt-1{{#unless ../isList}} p-5{{/unless}}">
-            {{#if topic}}
-              <p class="text-sm">{{topic}}</p>
-            {{/if}}
-            <{{../level}} class="record-name text-story-title"><a class="wrap-anywhere" href="{{url}}">{{title}}</a></{{../level}}>
-            {{#if publishDate}}
-              <p class="text-sm"><time datetime="{{publishDate}}">{{formatDate publishDate}}</time></p>
-            {{/if}}
-            {{#if summary}}
-              <p>{{summary}}</p>
-            {{/if}}
-          </div>
-        </li>
+{{#> shared/record-list class="story-list" empty="No published or draft story fits this list yet. Visitors see nothing here."}}
+  <li class="record-item {{#if @root.isList}}border-b border-line pb-6{{#if image}} sm:grid sm:grid-cols-[min(14rem,40%)_minmax(0,1fr)] sm:gap-6{{/if}}{{else}}overflow-hidden rounded border border-line{{/if}}">
+    {{#if image}}
+      <div class="record-photo{{#if @root.isList}} mb-4 max-w-56 sm:mb-0{{/if}}">{{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 33vw, 100vw"}}}</div>
+    {{/if}}
+    <div class="*:not-first:mt-1{{#unless @root.isList}} p-5{{/unless}}">
+      {{#if topic}}
+        <p class="text-sm">{{topic}}</p>
       {{/if}}
-    {{/each}}
-  </ul>
-  {{#if pages}}
-    <nav class="pager" aria-label="Pages of {{name}}">
-      {{#if pages.previous}}
-        <a href="{{pages.previous}}">Previous<span class="sr-only"> page</span></a>
+      <{{@root.level}} class="record-name text-story-title"><a class="wrap-anywhere" href="{{url}}">{{title}}</a></{{@root.level}}>
+      {{#if publishDate}}
+        <p class="text-sm"><time datetime="{{publishDate}}">{{formatDate publishDate}}</time></p>
       {{/if}}
-      <span>Page {{pages.current}} of {{pages.last}}</span>
-      {{#if pages.next}}
-        <a href="{{pages.next}}">Next<span class="sr-only"> page</span></a>
+      {{#if summary}}
+        <p>{{summary}}</p>
       {{/if}}
-    </nav>
-  {{/if}}
-</div>
-{{else}}
-  {{#if isEmptyPreview}}
-    <p class="record-list page-gutter">No published or draft story fits this list yet. Visitors see nothing here.</p>
-  {{/if}}
-{{/if}}
+    </div>
+  </li>
+{{/shared/record-list}}

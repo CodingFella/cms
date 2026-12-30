@@ -1,12 +1,19 @@
 // The Buttons block's styles and columns, as rendered.
 
-import { expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import Handlebars from 'handlebars';
+import { registerHelpers } from '../helpers.js';
+import { registerPartials } from '../partials.js';
 
 const template = Handlebars.compile(
   readFileSync(new URL('../../../../content-types/buttons/template.hbs', import.meta.url), 'utf8'),
 );
+
+beforeAll(() => {
+  registerHelpers();
+  registerPartials();
+});
 
 it('gives each button its own style', () => {
   const html = template({

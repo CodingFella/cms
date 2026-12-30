@@ -14,10 +14,6 @@ it('shows a link only with both a label and an address', () => {
   expect(links.map(({ hasLink }) => hasLink)).toEqual([true, false, false]);
 });
 
-it('gives a link the style that the editor shows when none is chosen', () => {
-  expect(itemsOf({}, { linkStyle: 'primary' }).map(({ linkClass }) => linkClass)).toEqual(['btn btn-tertiary', 'btn']);
-});
-
 it('has white panels without a choice', () => {
   expect(driver({}).isPlain).toBe(false);
   expect(driver({ style: 'plain' }).isPlain).toBe(true);
