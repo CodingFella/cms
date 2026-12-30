@@ -28,7 +28,7 @@ const every = (node, test) => findAll(test, getChildren(node));
 /** Things visitors don't see, or that only work with the live site's scripts. */
 const isHidden = (node) =>
   ['script', 'style', 'comment', 'directive'].includes(node.type) ||
-  isTag(node, 'button', 'hr', 'iframe') ||
+  isTag(node, 'button', 'hr', 'iframe', 'nav', 'video') ||
   (node.type === 'tag' &&
     (hasClass(node, 'd-none') ||
       hasClass(node, 'sr-only') ||
@@ -43,13 +43,17 @@ const isHidden = (node) =>
  * @param {{ asRecord?: boolean }} [options] - Leaves the photo, author and date of
  *   a story out of the blocks, for a story that has fields for them
  * @returns {{ title: string, banner: Object|null, blocks: [string, Object][],
- *   nav: Object, story: Object|null }} The title, the photo behind it as { photo, caption? }, the
- *   blocks as [type, fields] with each image as `photo: { url, alt }`, and what
- *   is in the column beside them. `story`: { photo?, caption?, author, date }
+ *   nav: Object, department: Object|null, story: Object|null }} The title, the photo
+ *   behind it as { photo, caption?, isFrame? }, the blocks as [type, fields] with
+ *   each image as `photo: { url, alt }`, and what is in the column beside them.
+ *   `department`: see readDepartment. `story`: { photo?, caption?, author, date }
  */
 export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
   const doc = parseDocument(html);
   const main = first(doc, (n) => isTag(n, 'main'));
+  // On the site of a department it is in the main content.
+  const headline = first(doc, (n) => isTag(n, 'h1'));
+  const column = sideColumn(doc);
   const href = (value) => {
     try {
       return linkTo(new URL(value.trim().replace(/['"]+$/, ''), url).href);
@@ -233,6 +237,30 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     addText(`<ul>${items.join('')}</ul>`);
   }
 
+  /** The address of the photo behind something, or null. */
+  function backgroundOf(node) {
+    const src = (attr(node, 'style') || '').match(/background-image:\s*url\(\s*["']?([^"')]+)/)?.[1];
+    return src ? new URL(src.trim(), url).href : null;
+  }
+
+  function addPhotoBand(node) {
+    const heading = first(node, isHeading);
+    const subhead = first(node, (n) => hasClass(n, 'lead') && !!textOf(n));
+    const isShort = subhead && textOf(subhead).length <= 200; // what a hero takes
+    if (!heading) return getChildren(node).forEach(walk);
+    blocks.push([
+      'hero',
+      {
+        headline: { text: textOf(heading), level: 'h2' },
+        photo: { url: backgroundOf(node), alt: '' },
+        photoFocus: 'center',
+        ...(isShort && { subhead: textOf(subhead) }),
+      },
+    ]);
+    if (subhead && !isShort) walk(subhead);
+    every(node, (n) => isTag(n, 'a') && hasClass(n, 'btn')).forEach(walk);
+  }
+
   function addQuote(node) {
     const source = first(node, (n) => isTag(n, 'footer', 'cite'));
     const quote = first(node, (n) => isTag(n, 'p')) || node;
@@ -253,7 +281,7 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     }
     return false;
   };
-  const levels = every(main, (n) => isHeading(n) && !!textOf(n) && !inCard(n))
+  const levels = every(main, (n) => isHeading(n) && n !== headline && !!textOf(n) && !inCard(n))
     .filter((n) => !hasClass(n, 'media-heading'))
     .map((n) => Number(n.name[1]));
   const top = Math.min(...levels);
@@ -264,8 +292,10 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
       if (node.data.trim()) addText(`<p>${escape(tidy(node.data))}</p>`);
       return;
     }
-    if (node.type !== 'tag' || isHidden(node)) return;
+    if (node.type !== 'tag' || isHidden(node) || node === headline || node === column) return;
 
+    // Text on a photo, with buttons below it
+    if (hasClass(node, 'jumbotron') && backgroundOf(node)) return addPhotoBand(node);
     if (hasClass(node, 'lead')) {
       addText(cardText(getChildren(node), '<p class="lead">'));
       return;
@@ -285,7 +315,8 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     if (isTag(node, 'a') && hasClass(node, 'btn')) {
       const label = textOf(node);
       const to = href(attr(node, 'href') || '');
-      if (label && to) addItem('buttons', { label, url: to, style: 'primary' }, { columns: '2' });
+      const style = ['secondary', 'tertiary'].find((name) => hasClass(node, `btn-${name}`)) || 'primary';
+      if (label && to) addItem('buttons', { label, url: to, style }, { columns: '2' });
       return;
     }
     if (hasClass(node, 'media') || hasClass(node, 'card') || hasClass(node, 'grid-item')) {
@@ -299,15 +330,17 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     if (hasClass(node, 'bg-primary') && first(node, (n) => /background-image/.test(attr(n, 'style') || ''))) {
       const heading = first(node, isHeading);
       const subhead = first(node, (n) => isTag(n, 'p') && !!textOf(n));
-      blocks.push([
-        'cta-band',
-        {
-          headline: textOf(heading),
-          ...(subhead && { subhead: textOf(subhead) }),
-          background: 'brand',
-        },
-      ]);
-      return;
+      if (heading) {
+        blocks.push([
+          'cta-band',
+          {
+            headline: textOf(heading),
+            ...(subhead && { subhead: textOf(subhead) }),
+            background: 'brand',
+          },
+        ]);
+        return;
+      }
     }
     if (isTag(node, 'figure')) {
       const img = first(node, (n) => isTag(n, 'img'));
@@ -363,23 +396,40 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
 
   /**
    * The photo at the top of the page, which is outside of its main content.
-   * It is a background there, so it has no alt text.
+   * It is a background there, so it has no alt text. Of a video next to the
+   * headline, it is a frame.
    */
   function readBanner() {
+    const split = first(
+      doc,
+      (n) => hasClass(n, 'jumbotron-video') || (hasClass(n, 'sdj') && !!first(n, (h) => h === headline)),
+    );
+    const video = split && first(split, (n) => isTag(n, 'source'));
+    const id = video && attr(video, 'src')?.match(/^https:\/\/stream\.mux\.com\/(\w+)\//)?.[1];
+    if (id) {
+      return {
+        photo: { url: `https://image.mux.com/${id}/thumbnail.jpg?width=1920&time=1`, alt: '' },
+        isFrame: true,
+      };
+    }
+
     const hero = first(doc, (n) => hasClass(n, 'jumbotron') && hasClass(n, 'hero'));
-    const src = hero && (attr(hero, 'style') || '').match(/background-image:\s*url\(\s*["']?([^"')]+)/)?.[1];
+    const src = hero && backgroundOf(hero);
     if (!src) return null;
     const note = first(hero, (n) => hasClass(n, 'caption'));
     const caption = note && cardText(getChildren(note));
-    return { photo: { url: new URL(src.trim(), url).href, alt: '' }, ...(caption && { caption }) };
+    return { photo: { url: src, alt: '' }, ...(caption && { caption }) };
   }
 
   // --- Stories -------------------------------------------------------------
 
   const storyBody = first(main, (n) => attr(n, 'id') === 'storyBody');
   const storyTitle = storyBody && first(main, (n) => hasClass(n, 'media-heading'));
-  const headline = first(doc, (n) => isTag(n, 'h1'));
-  let title = headline ? textOf(headline) : '';
+  // The headline of a profile only becomes the person's name by script, and some
+  // pages have a picture for a headline.
+  const named = (main && first(main, (n) => hasClass(n, 'profile-name'))) || headline;
+  const tab = first(doc, (n) => isTag(n, 'title'));
+  let title = (named && textOf(named)) || (tab ? textOf(tab).split(' - ')[0] : '');
   let story = null;
 
   if (storyTitle) {
@@ -413,17 +463,24 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     getChildren(main).forEach(walk);
   }
 
-  return { title, banner: readBanner(), blocks, nav: readNav(doc, url, href), story };
+  const department = readDepartment(doc, href, { list, paragraphs });
+  return { title, banner: readBanner(), blocks, nav: readNav(column, url, href), department, story };
+}
+
+/** The column beside the content. Some pages of departments have it inside of it. */
+function sideColumn(doc) {
+  const aside = first(doc, (n) => isTag(n, 'aside'));
+  return aside || first(doc, (n) => isTag(n, 'nav') && hasClass(n, 'sidebar'))?.parent || null;
 }
 
 /**
- * The column beside the content.
- * @returns {{ links: Object[], side: [string, Object][] }} links: the section
- *   menu, as { label, url, links? }; side: the blocks below it
+ * What the column beside the content has.
+ * @returns {{ links: Object[], side: [string, Object][], shown: boolean }} links:
+ *   the section menu, as { label, url, links? }; side: the blocks below it; shown:
+ *   whether the page has such a column at all
  */
-function readNav(doc, url, href) {
-  const aside = first(doc, (n) => isTag(n, 'aside'));
-  if (!aside) return { links: [], side: [] };
+function readNav(column, url, href) {
+  if (!column) return { links: [], side: [], shown: false };
   // The open page isn't a link there, and for a story that is the page above it.
   const self = new URL('.', url).href;
 
@@ -441,9 +498,13 @@ function readNav(doc, url, href) {
         return [{ label, url: to, ...(links.length && { links }) }];
       });
 
-  const nav = first(aside, (n) => isTag(n, 'nav'));
+  const nav = first(column, (n) => isTag(n, 'nav'));
   const menu = nav && first(nav, (n) => isTag(n, 'ul'));
-  return { links: menu ? linksIn(menu) : [], side: getChildren(aside).flatMap(sideBlocks) };
+  return {
+    links: menu ? linksIn(menu) : [],
+    side: getChildren(column).flatMap(sideBlocks),
+    shown: true,
+  };
 
   function sideBlocks(node) {
     if (node.type !== 'tag' || node.name === 'nav') return [];
@@ -475,4 +536,55 @@ function readNav(doc, url, href) {
         ]
       : [];
   }
+}
+
+/**
+ * What the site of a department has around each of its pages.
+ * @returns {{ name: string, url: string, menu: { label: string, url: string,
+ *   showBelow: boolean }[], footer: Object }|null} null for a page with the main
+ *   header, or with a logo for a name. `footer`: as on a page, without `department`
+ */
+function readDepartment(doc, href, { list, paragraphs }) {
+  const name = first(doc, (n) => isTag(n, 'a') && hasClass(n, 'nameText'));
+  if (!name) return null;
+
+  const items = every(doc, (n) => isTag(n, 'li') && /^toplink\d+$/.test(attr(n, 'id') || ''));
+  const menu = items.flatMap((item) => {
+    const link = first(item, (n) => isTag(n, 'a'));
+    const url = link && href(attr(link, 'href') || '');
+    every(item, (n) => hasClass(n, 'sr-only')).forEach((n) => DomUtils.removeElement(n));
+    const showBelow = !!first(item, (n) => hasClass(n, 'dropdown-item'));
+    return url ? [{ label: textOf(link), url, showBelow }] : [];
+  });
+
+  const footer = first(doc, (n) => isTag(n, 'footer'));
+  const row = footer && first(footer, (n) => hasClass(n, 'row'));
+  const [main, ...others] = row ? getChildren(row).filter((n) => isTag(n, 'div')) : [];
+  const isTitle = (n) => hasClass(n, 'h6');
+  const titleIn = (n) => first(n, isTitle);
+  return {
+    name: textOf(name),
+    url: href(attr(name, 'href')),
+    menu,
+    footer: main
+      ? {
+          FooterHeading: titleIn(main) ? textOf(titleIn(main)) : '',
+          Address: every(main, (n) => isTag(n, 'p'))
+            .map((n) => paragraphs(getChildren(n)))
+            .join(''),
+          SocialLinks: every(main, (n) => isTag(n, 'a') && hasClass(n.parent, 'list-inline-item')).map(
+            (n) => ({ platform: attr(n, 'aria-label'), url: attr(n, 'href') }),
+          ),
+          Columns: others.filter(titleIn).map((column) => {
+            const heading = titleIn(column);
+            const place = first(heading, (n) => isTag(n, 'a') && /\/map\//.test(attr(n, 'href')));
+            const map = place ? `<ul><li><p><a href="${escape(href(attr(place, 'href')))}">Map</a></p></li></ul>` : '';
+            const text = textOf(heading);
+            DomUtils.removeElement(heading);
+            const links = every(column, (n) => isTag(n, 'ul')).slice(0, 1).map(list).join('');
+            return { heading: text, links: (map + links).replace('</ul><ul>', '') };
+          }),
+        }
+      : {},
+  };
 }

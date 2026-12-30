@@ -23,6 +23,10 @@ const ALT_FIXES = {
   'lg-1609-academics.jpg': 'A student wearing earphones taking notes next to a laptop',
   'lg-1512-npi.jpg': 'San Jose Mayor Sam Liccardo talking to two students in front of balloons',
   '42271822770_927eb47fe0_o.jpg': 'Illustration of a brain made of glowing circuits around a computer chip',
+  'https://image.mux.com/g02QumwaIAwHZMRF8s6ZVAmR4xKFsJUoQ2fAU8w00rqN00/thumbnail.jpg?width=1920&time=1':
+    'Students walking and skateboarding along a palm-lined path on campus',
+  'https://image.mux.com/48KYhEeLXx003iszsFXoarIlCZcub39RI57uUS1FIYUI/thumbnail.jpg?width=1920&time=1':
+    'A crowd of cheering students at a game',
   'toby_mcchesneyDONJ9096-web-200x200.jpg': 'Toby McChesney',
   'JL15__3755_BioLab_0028-760x258.jpg': 'A student working with cells in a tissue culture lab',
 };
@@ -33,7 +37,7 @@ export const importPhoto = ({ url, alt }, options) =>
     {
       // A folder that was renamed, though stories still use its old name
       url: url.replace('/news-amp-events/', '/news--events/'),
-      alt: ALT_FIXES[path.basename(url)] || alt,
+      alt: ALT_FIXES[path.basename(url)] || ALT_FIXES[url] || alt,
     },
     options,
   );
@@ -79,7 +83,7 @@ export async function withImages([type, { photo, items, ...fields }], options) {
   }
   if (photo) {
     fields.image = await importPhoto(photo, options);
-    if (!fields.image) return null;
+    if (!fields.image && type === 'image') return null;
   }
   return [type, fields];
 }

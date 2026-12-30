@@ -8,6 +8,9 @@
 // below it. Pages that exist here are left alone unless --replace is given, which
 // overwrites their content with that of the live site.
 //
+// A department, such as /admission/, gets the Department layout, with the name,
+// menu and footer that it has there.
+//
 // The text comes from the live site each time and isn't in git, like the
 // photos, because this repo is public.
 
@@ -25,12 +28,14 @@ import {
 } from './models/entries.js';
 import { childrenOf, reorderTree } from './models/tree.js';
 import { convertPage } from './scu/convert.js';
+import { departmentLayout } from './scu/layouts.js';
 import { importPhoto, LIVE, linkerTo, localPath, normalize, withImages } from './scu/site.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
 
 const MAX_RELATED_LINKS = 20;
+const AT_ONCE = 5; // pages fetched at the same time
 
 /** @returns {Promise<string|null>} null for a file or a page that isn't there */
 async function fetchPage(url) {
@@ -72,7 +77,9 @@ async function crawl(root, depth) {
       }
     }
     level = [...found];
-    for (const url of level) await add(url);
+    for (let at = 0; at < level.length; at += AT_ONCE) {
+      await Promise.all(level.slice(at, at + AT_ONCE).map(add));
+    }
   }
 
   // A page needs the one above it, even if no link leads there.
@@ -110,7 +117,7 @@ async function withTitles(side) {
 
 /** The hero of a page; without its photo if that can't be fetched. */
 async function heroBlock(title, banner) {
-  const image = banner && (await importPhoto(banner.photo));
+  const image = banner && (await importPhoto(banner.photo, { byName: !banner.isFrame }));
   return [
     'hero',
     {
@@ -121,13 +128,13 @@ async function heroBlock(title, banner) {
 }
 
 /** Creates a page or replaces its content, and publishes it. */
-function savePage({ url, title, blocks, sidebar, ...menuFields }, layout) {
+function savePage({ url, title, blocks, sidebar, ...ownFields }) {
   const at = localPath(url);
   const existing = getDraftByPath(at);
   const parent = getDraftByPath(path.dirname(at));
   const fields = existing
     ? { ...existing.fields }
-    : { title, layout, ...(parent && { parent: parent.id }) };
+    : { title, ...(parent && { parent: parent.id }) };
   const page =
     existing || createEntry({ contentType: 'page', fields, slug: path.basename(at) });
 
@@ -140,9 +147,8 @@ function savePage({ url, title, blocks, sidebar, ...menuFields }, layout) {
     fields: {
       ...fields,
       body: rowsOf(blocks),
-      sidebarType: sidebar ? 'menu' : 'inherit',
       sidebar: rowsOf(sidebar || []),
-      ...menuFields,
+      ...ownFields,
     },
   });
   approveEntry(page.id);
@@ -177,6 +183,32 @@ function saveMenu(at, items) {
   reorderTree(parent, [...ids, ...rest.map(({ id }) => id)]);
 }
 
+/**
+ * Gives the main page of a department the name, menu and footer that it has on the
+ * live site. After all pages are saved, because the menu refers to them.
+ */
+function saveDepartment(at, { name, url, menu, footer }) {
+  const { id, fields } = getDraftByPath(at);
+  const items = menu.map(({ label, url: to, showBelow }) => {
+    const page = to.startsWith('/') && getDraftByPath(to);
+    if (!page) return { label, url: to, showBelow };
+    const own = page.fields.menuLabel || page.fields.title;
+    return { page: page.id, showBelow, ...(label !== own && { label }) };
+  });
+  const details = Object.entries(footer).map(([key, value]) => [`department${key}`, value]);
+  updateEntry(id, {
+    fields: {
+      ...fields,
+      departmentStart: true,
+      departmentName: name === fields.title ? '' : name,
+      departmentUrl: url === at ? '' : url,
+      departmentMenu: items,
+      ...Object.fromEntries(details),
+    },
+  });
+  approveEntry(id);
+}
+
 /** Whether a link leads to a page here, right below the one at `at`. */
 const isBelow = (url, at) => url.startsWith('/') && path.dirname(url) === at;
 
@@ -206,8 +238,8 @@ function relink(linkTo) {
 
 async function importSection(section, { depth, replace }) {
   const root = normalize(new URL(section, LIVE).href);
-  const layout = getDraftByPath('/home')?.fields.layout;
-  if (!layout) throw new Error('Run seed-scu.js first');
+  const mainLayout = getDraftByPath('/home')?.fields.layout;
+  if (!mainLayout) throw new Error('Run seed-scu.js first');
 
   const found = await crawl(root, depth);
   const local = new Set([...found.keys()].map(localPath));
@@ -215,19 +247,29 @@ async function importSection(section, { depth, replace }) {
 
   // The menu items below each page, and the blocks beside it. A page gets a
   // sidebar of its own only if it differs from that of the page above.
+  const converted = [...found].map(([url, html]) => ({
+    url,
+    at: localPath(url),
+    isRoot: url === root,
+    ...convertPage(html, url, linkTo),
+  }));
+  const { department } = converted[0];
   const menus = new Map();
   const sides = new Map();
   const pages = [];
-  for (const [url, html] of found) {
-    const at = localPath(url);
-    const { title, banner, blocks, nav } = convertPage(html, url, linkTo);
-    const isRoot = url === root;
-    menus.set(at, isRoot ? nav.links : findItem(nav.links, at)?.links || []);
-    sides.set(at, nav.side);
+  for (const { url, at, isRoot, title, banner, blocks, nav, ...page } of converted) {
+    const itemsIn = ({ links }) => (isRoot ? links : findItem(links, at)?.links) || [];
+    // A page without the menu beside it can still have pages below it in that menu.
+    const menu = [nav, ...converted.map((other) => other.nav)].map(itemsIn);
+    menus.set(at, menu.find((items) => items.length) || []);
+    sides.set(at, nav);
     const above = sides.get(path.dirname(at));
     const inherits = above
-      ? JSON.stringify(nav.side) === JSON.stringify(above)
+      ? above.shown && JSON.stringify(nav.side) === JSON.stringify(above.side)
       : !nav.side.length;
+    if (page.department?.name !== department?.name) {
+      console.warn(`${at} has the header of ${page.department?.name || 'the main site'} there`);
+    }
 
     if (getDraftByPath(at) && !replace) {
       console.log(`  kept      ${at}`);
@@ -238,12 +280,13 @@ async function importSection(section, { depth, replace }) {
     const item = menus.get(path.dirname(at))?.find((link) => link.url === at);
     pages.push({
       url,
-      title,
+      title: isRoot && department ? department.name : title,
       blocks: [
         await heroBlock(title, banner),
         ...content.filter(Boolean),
       ],
-      sidebar: inherits ? null : await withTitles(nav.side),
+      sidebarType: nav.shown ? (inherits ? 'inherit' : 'menu') : 'none',
+      sidebar: nav.shown && !inherits ? await withTitles(nav.side) : null,
       sectionMenu: isRoot,
       hideFromMenu: !isRoot && !item,
       menuLabel: item && item.label !== title ? item.label : '',
@@ -252,8 +295,13 @@ async function importSection(section, { depth, replace }) {
 
   // All or nothing: a failed import leaves the site as it was.
   const count = transaction(() => {
-    pages.forEach((page) => savePage(page, layout));
+    // Pages below the first have none of their own, so that they follow it.
+    const rootLayout = department ? departmentLayout().id : mainLayout;
+    pages.forEach((page) => savePage({ ...page, layout: page.sectionMenu ? rootLayout : '' }));
     for (const { url } of pages) saveMenu(localPath(url), menus.get(localPath(url)));
+    if (department && pages.some(({ sectionMenu }) => sectionMenu)) {
+      saveDepartment(localPath(root), department);
+    }
     return relink(linkTo);
   })();
   pages.forEach(({ url }) => console.log(`  imported  ${localPath(url)}`));

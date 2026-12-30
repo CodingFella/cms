@@ -52,6 +52,11 @@
   --color-bar-strong: var(--bronco-red);
   --color-bar-line: var(--slate-light);
   --color-bar-muted: var(--slate);
+
+  --text-department-name: clamp(1.75rem, 5vw, 2.375rem);
+  --text-department-name--line-height: 1.1;
+  --color-department-bar: var(--slate-dark);
+  --color-department-bar-strong: var(--slate);
 }
 
 /* Lines a block up with the header and footer, directly on a page */
@@ -521,6 +526,19 @@
     font-size: 2rem;
     line-height: 1.3;
     color: var(--heading);
+  }
+
+  /* Rows without space of their own, around a photo and at the end of a page */
+  main .row + .row:has(.hero-banner) {
+    margin-top: 48px;
+  }
+
+  main .row:has(.hero-banner, .cards, .buttons) + .row:has(.cards, .buttons) {
+    margin-top: 32px;
+  }
+
+  main > .row:last-child:has(.cards, .buttons, .accordion) {
+    padding-bottom: 48px;
   }
 
   /* A line below cards and accordions, before whatever comes next. */

@@ -1,5 +1,5 @@
 // server/src/seed-scu.js
-// Seeds the Santa Clara University site: the layout with its header and footer,
+// Seeds the Santa Clara University site: the layouts with their headers and footers,
 // an empty home page, and the pages linked from the header.
 //
 // Replaces every page, layout and block in the local database, but keeps the
@@ -10,16 +10,12 @@ import { fileURLToPath } from 'url';
 import { initDatabase, run, transaction } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
 import { createEntry, updateEntry, approveEntry } from './models/entries.js';
+import { createDepartmentLayout, createMainLayout, link, linkList } from './scu/layouts.js';
 import { photoId } from './scu/photos.js';
+import { LIVE } from './scu/site.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
-
-const LIVE = 'https://www.scu.edu';
-
-const link = (label, url) => ({ label, url });
-const linkList = (links) =>
-  `<ul>${links.map(([label, url]) => `<li><p><a href="${url}">${label}</a></p></li>`).join('')}</ul>`;
 
 const card = (text, url, body, photo) => ({
   heading: { text, level: 'h2' },
@@ -28,93 +24,6 @@ const card = (text, url, body, photo) => ({
   ...(photo && { photo }),
 });
 const section = (text, body) => ({ heading: { text, level: 'h3' }, body });
-
-// Pages that exist here are linked by path, everything else on the live site.
-const HEADER = {
-  mainLinks: [
-    link('About', '/about'),
-    link('Academics', '/academics'),
-    link('Admission', '/admission'),
-    link('Athletics', '/athletics'),
-    link('Campus Life', '/campus-life'),
-    link('Giving', '/giving'),
-    link('Global', '/global'),
-    link('News', 'https://news.scu.edu'),
-    link('Events', 'https://events.scu.edu/'),
-  ],
-  utilityLinks: [
-    link('Students', '/students'),
-    link('Faculty & Staff', `${LIVE}/faculty-and-staff/`),
-    link('Families', `${LIVE}/families/`),
-    link('Alumni', `${LIVE}/alumni/`),
-    link('Visitors', `${LIVE}/visitors/`),
-    { ...link('Offices & Services', `${LIVE}/services/`), highlight: true },
-    {
-      ...link('Schools & Centers', `${LIVE}/schools-and-centers/`),
-      highlight: true,
-    },
-  ],
-  searchUrl: `${LIVE}/search/`,
-};
-
-const FOOTER = {
-  heading: 'Santa Clara University',
-  address:
-    '<p>500 El Camino Real<br>Santa Clara, CA 95053<br>(408) 554-4000</p>' +
-    linkList([
-      ['Maps &amp; Directions', `${LIVE}/map/`],
-      ['Contact Us', `${LIVE}/phonebook`],
-    ]),
-  columns: [
-    {
-      heading: 'Resources',
-      links: linkList([
-        ['Emergency Info', `${LIVE}/emergency/`],
-        ['Title IX', `${LIVE}/title-ix/`],
-        ['Disclosures', `${LIVE}/aboutscu/disclosures/`],
-        ['Login', `${LIVE}/login`],
-      ]),
-    },
-    {
-      heading: 'Our Campus',
-      links: linkList([
-        [
-          'Our Jesuit Mission',
-          `${LIVE}/mission-and-ministry/jesuit-catholic-tradition/`,
-        ],
-        ['Careers', `${LIVE}/hr/careers/`],
-        ['Event Calendar', 'https://events.scu.edu/'],
-        ['News', 'https://news.scu.edu/'],
-      ]),
-    },
-  ],
-  socialLinks: [
-    {
-      platform: 'facebook',
-      url: 'https://www.facebook.com/SantaClaraUniversity',
-    },
-    { platform: 'x', url: 'https://twitter.com/SantaClaraUniv' },
-    {
-      platform: 'linkedin',
-      url: 'https://www.linkedin.com/edu/santa-clara-university-17914',
-    },
-    {
-      platform: 'youtube',
-      url: 'https://www.youtube.com/channel/UCsii-lMGVZ5tL3lj2No6i7A?sub_confirmation=1',
-    },
-    {
-      platform: 'instagram',
-      url: 'https://instagram.com/santaclarauniversity/',
-    },
-    { platform: 'tiktok', url: 'https://www.tiktok.com/@santaclarauniv' },
-  ],
-  policyLinks: [
-    link('Accessibility', `${LIVE}/accessibility`),
-    link('Terms of Use', `${LIVE}/terms-and-conditions-of-use/`),
-    link('Privacy', `${LIVE}/website-privacy-statement/`),
-  ],
-  copyright: 'Santa Clara University',
-};
 
 // Each page, from the live site. `blocks` is for pages with more than an opening text.
 const PAGES = [
@@ -167,6 +76,7 @@ const PAGES = [
   },
   {
     title: 'Admission',
+    isDepartment: true, // its menu comes with import-scu.js
     headline: 'Come Build a Brighter Future Here',
     subhead:
       "At Santa Clara University, you'll find people who want to make the world a better place.",
@@ -388,27 +298,6 @@ const clearContent = transaction(() => {
   run('DELETE FROM entries');
 });
 
-function createLayout() {
-  const fields = { name: 'Main', isDefault: true, composition: [] };
-  const layout = createEntry({ contentType: 'layout', fields });
-  const header = createEntry({
-    contentType: 'site-header',
-    fields: HEADER,
-    parentId: layout.id,
-  });
-  const footer = createEntry({
-    contentType: 'site-footer',
-    fields: FOOTER,
-    parentId: layout.id,
-  });
-
-  updateEntry(layout.id, {
-    fields: { ...fields, composition: [row(header), row(footer)] },
-  });
-  approveEntry(layout.id);
-  return layout;
-}
-
 /** Swaps the photos of a page and its cards for images in the library. */
 async function withImages({ photo, blocks, ...page }) {
   const result = photo ? { ...page, photo, image: await photoId(photo) } : page;
@@ -479,14 +368,15 @@ async function seed() {
   // All or nothing: a failed seed leaves the old content in place.
   const paths = transaction(() => {
     clearContent();
-    const layout = createLayout();
+    const layout = createMainLayout();
+    const department = createDepartmentLayout();
     // The page slugged "home" is served at /. Its sections come later.
     const home = createEntry({
       contentType: 'page',
       fields: { title: 'Home', layout: layout.id, body: [] },
     });
     approveEntry(home.id);
-    return ['/', ...pages.map((page) => createPage(layout, page).path)];
+    return ['/', ...pages.map((page) => createPage(page.isDepartment ? department : layout, page).path)];
   })();
 
   for (const p of paths) console.log(`→ http://localhost:3000${p}`);

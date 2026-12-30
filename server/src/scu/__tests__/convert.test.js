@@ -7,7 +7,7 @@ import { convertPage } from '../convert.js';
 const URL_ = 'https://www.scu.edu/section/page/';
 const convert = (main, { aside = '', url = URL_ } = {}) =>
   convertPage(
-    `<h1> The  Page </h1><main>${main}</main><aside>${aside}</aside>`,
+    `<h1> The  Page </h1><main>${main}</main>${aside && `<aside>${aside}</aside>`}`,
     url,
     (link) => link.replace('https://www.scu.edu/here/', '/here/'),
   );
@@ -152,6 +152,7 @@ describe('convertPage', () => {
           { url: 'https://www.youtube.com/watch?v=a-B_1', title: 'Film', caption: 'About it' },
         ],
       ],
+      shown: true,
     };
     expect(convert('', { aside }).nav).toEqual(nav);
     // On a story, the marked page is the one above it.
@@ -160,6 +161,76 @@ describe('convertPage', () => {
 
   it('leaves out related links that lead nowhere', () => {
     const aside = '<div class="related-links"><h2>Related</h2><ul><li>Only text</li></ul></div>';
-    expect(convert('', { aside }).nav).toEqual({ links: [], side: [] });
+    expect(convert('', { aside }).nav).toEqual({ links: [], side: [], shown: true });
+    expect(convert('').nav.shown).toBe(false);
+  });
+
+  it('keeps the title and column of a department page out of its text', () => {
+    const { blocks: content, nav } = convertPage(
+      `<main><h1>The Page</h1><nav aria-label="Breadcrumb">Home</nav>
+      <div class="col"><nav class="sidebar"><ul><li><a href="/here/">Here</a></li></ul></nav>
+        <div class="related-links"><b class="related-links-header">Related</b><a href="/here/">Here</a></div></div>
+      <p>Text</p></main>`,
+      URL_,
+      (url) => url.replace('https://www.scu.edu/here/', '/here/'),
+    );
+    expect(content).toEqual([['rich-text-section', { body: '<p>Text</p>' }]]);
+    expect(nav.links).toEqual([{ label: 'Here', url: '/here/' }]);
+    expect(nav.side.map(([type]) => type)).toEqual(['related-links']);
+  });
+
+  it('finds the title of profiles, and of pages without a headline', () => {
+    const titleOf = (html) => convertPage(html, URL_, (url) => url).title;
+    expect(titleOf('<h1>Staff</h1><main><div class="profile-name d-none">Jo Doe </div></main>')).toBe('Jo Doe');
+    expect(titleOf('<title>Blog - Office - University</title><h1></h1><main></main>')).toBe('Blog');
+  });
+
+  it('makes a hero of text on a photo, with its buttons below it', () => {
+    const [[type, fields], [next, { items }]] = blocks(`<div class="jumbotron"
+      style="background-image:url(/p.jpg);color:#fff"><h2>Come</h2><div class="lead">Now</div>
+      <a class="btn btn-tertiary" href="/here/">Visit</a></div>`);
+    expect([type, fields.headline.text, fields.subhead, fields.photo.url]).toEqual([
+      'hero',
+      'Come',
+      'Now',
+      'https://www.scu.edu/p.jpg',
+    ]);
+    expect([next, items]).toEqual([
+      'buttons',
+      [{ label: 'Visit', url: '/here/', style: 'tertiary' }],
+    ]);
+  });
+
+  it('reads the name, menu and footer of a department', () => {
+    const html = `<a class="nameText" href="/here/">Office</a><ul>
+        <li id="toplink1"><a href="/here/a/">A<span class="sr-only">category links</span></a>
+          <div><a class="dropdown-item" href="/here/a/b/">B</a></div></li>
+        <li id="toplink2"><a href="/c/">C</a></li></ul>
+      <h1>The Page</h1><main></main>
+      <footer><div class="row"><div><h2 class="h6">The Office</h2><p>Call us</p>
+          <ul><li class="list-inline-item"><a aria-label="x" href="https://x.com/office"></a></li></ul></div>
+        <div><ul><li><h2 class="h6"><a href="/map/1">Some Hall</a></h2></li><li>Phone</li></ul></div></div></footer>`;
+    const { department } = convertPage(html, URL_, (url) => url.replace('https://www.scu.edu/here/', '/here/'));
+    expect(department).toEqual({
+      name: 'Office',
+      url: '/here/',
+      menu: [
+        { label: 'A', url: '/here/a/', showBelow: true },
+        { label: 'C', url: 'https://www.scu.edu/c/', showBelow: false },
+      ],
+      footer: {
+        FooterHeading: 'The Office',
+        Address: '<p>Call us</p>',
+        SocialLinks: [{ platform: 'x', url: 'https://x.com/office' }],
+        Columns: [
+          {
+            heading: 'Some Hall',
+            links:
+              '<ul><li><p><a href="https://www.scu.edu/map/1">Map</a></p></li><li><p>Phone</p></li></ul>',
+          },
+        ],
+      },
+    });
+    expect(convert('').department).toBeNull();
   });
 });

@@ -15,7 +15,7 @@ import { createMedia, getMedia, listMedia, updateMediaAlt } from '../models/medi
  * @returns {Promise<string|undefined>} The image's ID
  */
 export async function photoId({ url, alt }, { byName = true } = {}) {
-  const filename = path.basename(url);
+  const filename = path.basename(new URL(url).pathname);
   const known = byName
     ? listMedia({ search: filename }).items.find((m) => m.filename === filename)
     : getMedia(importOf(url)?.target_id);
