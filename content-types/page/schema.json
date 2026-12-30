@@ -89,7 +89,7 @@
       "maxLength": 60
     },
     "departmentUrl": {
-      "type": "text",
+      "type": "url",
       "label": "Link of the name",
       "description": "Leave empty for this page."
     },
@@ -113,7 +113,7 @@
             "maxLength": 40
           },
           "url": {
-            "type": "text",
+            "type": "url",
             "label": "URL",
             "description": "Only for an item without a page. Needs a label."
           },

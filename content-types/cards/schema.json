@@ -24,7 +24,7 @@
             "levels": ["h2", "h3"]
           },
           "url": {
-            "type": "text",
+            "type": "url",
             "label": "URL"
           },
           "image": {

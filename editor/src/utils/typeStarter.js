@@ -30,6 +30,8 @@ export function snippetFor({ key, def, items = [] }) {
       return `{{#if ${key}}}{{/if}}`;
     case 'date':
       return `<time datetime="{{${key}}}">{{formatDate ${key}}}</time>`;
+    case 'url':
+      return `<a href="{{${key}}}">{{${key}}}</a>`;
     case 'list':
       return `{{#each ${key}}}\n${indent(markup(items), 2)}\n{{/each}}`;
     default:

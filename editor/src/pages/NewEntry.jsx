@@ -12,11 +12,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useContentTypes } from '@/hooks/useContentTypes';
 import { newPagePath, useCreateTreeEntry } from '@/hooks/useCreateTreeEntry';
 import { getPagePath, treeLabel, treeUrl } from '@/hooks/usePageTree';
+import { toHref } from '@/utils/links';
 import Button from '@/components/Button';
 import Breadcrumb from '@/components/nav/Breadcrumb';
 import { LinkIcon, PageIcon } from '@/components/icons';
-import { Field } from '@/components/fields/Field';
-import { inputClass, titleInputClass } from '@/components/fields/styles';
+import { UrlField } from '@/components/fields/UrlField';
+import { titleInputClass } from '@/components/fields/styles';
 
 const KINDS = [
   {
@@ -49,6 +50,7 @@ export default function NewEntry() {
   const { create, creating, error, clearError } = useCreateTreeEntry(refreshPages);
   const [url, setUrl] = useState('');
   const urlRef = useRef(null);
+  const formRef = useRef(null);
   // With a mouse, choosing "Link" leads on to its URL. By keyboard it must not,
   // because the arrow keys choose while going through the options.
   const [pointed, setPointed] = useState(false);
@@ -74,7 +76,7 @@ export default function NewEntry() {
   async function handleSubmit(event) {
     event.preventDefault();
     if (!complete || creating) return;
-    const fields = isLink ? { label: title, url: url.trim() } : { title, body: [] };
+    const fields = isLink ? { label: title, url: toHref(url) ?? url.trim() } : { title, body: [] };
     const entry = await create(newEntry.kind, fields, parentId);
     // Replaced, so that Back doesn't lead to this form again.
     if (entry) navigate(treeUrl(entry), { replace: true, state: { startWriting: !isLink } });
@@ -91,6 +93,7 @@ export default function NewEntry() {
 
   return (
     <form
+      ref={formRef}
       onSubmit={handleSubmit}
       onKeyDown={(e) => e.key === 'Escape' && !creating && cancel()}
       className="flex min-h-0 flex-1 flex-col overflow-y-auto [--gutter:3.75rem]"
@@ -185,20 +188,20 @@ export default function NewEntry() {
             </div>
           </fieldset>
           {isLink && linkFields && (
-            <Field schema={linkFields.url} name="url" htmlFor="new-link-url">
-              <input
-                id="new-link-url"
-                ref={urlRef}
-                autoFocus={pointed && !!title}
-                value={url}
-                onChange={(e) => {
-                  setUrl(e.target.value);
-                  clearError();
-                }}
-                readOnly={creating}
-                className={inputClass()}
-              />
-            </Field>
+            <UrlField
+              name="url"
+              schema={linkFields.url}
+              pageId={parentId}
+              value={url}
+              onChange={(value) => {
+                setUrl(value);
+                clearError();
+              }}
+              onEnter={() => formRef.current.requestSubmit()}
+              ref={urlRef}
+              autoFocus={pointed && !!title}
+              readOnly={creating}
+            />
           )}
         </div>
       )}

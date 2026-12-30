@@ -24,7 +24,7 @@ function itemTitle(item, itemFields, index, entryLabels) {
         ? typeof val === 'string'
           ? val
           : val?.text
-        : ['text', 'longText'].includes(fs.type) && typeof val === 'string'
+        : ['text', 'longText', 'url'].includes(fs.type) && typeof val === 'string'
           ? val
           : null;
     if (text && text.trim()) return text;

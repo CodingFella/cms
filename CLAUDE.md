@@ -139,6 +139,10 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   lone `npm i @tiptap/foo` (latest) can refuse to resolve.
 - **Links have one popup** (`LinkPopup`), a card that shows where a clicked link leads, or the form to set that.
   The editor holds which text it is for (`richTextLinks.js`), so open it with `openLinkForm`; anything that shows a rich text editor must also render `LinkPopup`.
+- **A field for where something leads has the type `url`** (`UrlField`), a string that is a path here or a full address, checked on save.
+  It has the same search as links in text (`useLinkOptions`, `LinkOptions`).
+  Use `text` for an address that is never a page here, such as a video or a social profile.
+  What counts as an address is in `toHref` (`utils/links.js`) and `URL_VALUE` (`server/src/validation.js`); if you change one, change both.
 - **`findLinkedPage` (`models/links.js`) decides which page a URL leads to**, for the previews and for the card's "No page at this address".
   Don't look it up in the page tree, which has no stories or people.
   Links in text still store a path, not an ID, so they break when a page moves.

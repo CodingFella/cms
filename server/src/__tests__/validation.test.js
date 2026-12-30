@@ -225,6 +225,25 @@ describe('validateFields — list fields', () => {
   });
 });
 
+describe('url fields', () => {
+  const errorFor = (value, def) =>
+    validateFields({ fields: { url: { type: 'url', ...def } } }, { url: value }).errors.url;
+
+  it.each(['/', '/about?a=1#b', '#fees', 'https://scu.edu', 'mailto:a@scu.edu', 'tel:+1408', ''])(
+    'accepts %j',
+    (value) => expect(errorFor(value)).toBeUndefined(),
+  );
+
+  it.each(['about', 'scu.edu', 'javascript:alert(1)', '/two words', 5])('refuses %j', (value) =>
+    expect(errorFor(value)).toMatch(/^Choose a page/),
+  );
+
+  it('also checks the pattern of the field', () => {
+    const def = { pattern: '^https://', patternError: 'Only https' };
+    expect(errorFor('/about', def)).toBe('Only https');
+  });
+});
+
 describe('createEntry validation', () => {
   it('throws ValidationError when required field is missing', () => {
     expect(() => {

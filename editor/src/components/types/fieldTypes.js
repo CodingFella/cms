@@ -4,6 +4,7 @@
 export const FIELD_TYPES = {
   text: { name: 'Text', hint: 'One line, such as a name or button label' },
   longText: { name: 'Long text', hint: 'Several lines, no formatting' },
+  url: { name: 'Link', hint: 'A page of this site, or an address elsewhere' },
   richText: { name: 'Rich text', hint: 'Formatted text with links and lists' },
   heading: { name: 'Heading', hint: 'Text with a heading level' },
   number: { name: 'Number', hint: 'A number, with optional limits' },

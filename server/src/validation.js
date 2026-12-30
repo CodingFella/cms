@@ -11,6 +11,10 @@ export class ValidationError extends Error {
   }
 }
 
+// A path for a page here, else a full address. Nothing that could be a script.
+// As toHref in the editor (utils/links.js).
+const URL_VALUE = /^(https?:\/\/|mailto:|tel:|[/#])\S*$/i;
+
 const plural = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 /**
@@ -69,6 +73,15 @@ function validateField(fieldName, fieldDef, value, errors) {
         errors[fieldName] = `Must be at most ${fieldDef.maxLength} characters`;
       }
       if (fieldDef.pattern && !new RegExp(fieldDef.pattern).test(value)) {
+        errors[fieldName] = fieldDef.patternError || 'Does not match required pattern';
+      }
+      break;
+    }
+
+    case 'url': {
+      if (typeof value !== 'string' || !URL_VALUE.test(value)) {
+        errors[fieldName] = 'Choose a page, or enter a full address that starts with https://';
+      } else if (fieldDef.pattern && !new RegExp(fieldDef.pattern).test(value)) {
         errors[fieldName] = fieldDef.patternError || 'Does not match required pattern';
       }
       break;

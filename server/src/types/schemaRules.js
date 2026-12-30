@@ -9,6 +9,7 @@ import { getTaxonomy } from '../taxonomies.js';
 const FIELD_TYPES = [
   'text',
   'longText',
+  'url',
   'richText',
   'heading',
   'number',

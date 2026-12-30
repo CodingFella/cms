@@ -11,6 +11,7 @@ import { EnumField } from './EnumField';
 import { DateField } from './DateField';
 import { ImageField } from './ImageField';
 import { TermsField } from './TermsField';
+import { UrlField } from './UrlField';
 import { ArrayField } from './ArrayField';
 
 /**
@@ -35,6 +36,9 @@ export function FieldRenderer({ name, schema, value, onChange, error, itemErrors
 
     case 'longText':
       return <TextArea {...commonProps} />;
+
+    case 'url':
+      return <UrlField {...commonProps} />;
 
     case 'richText':
       return <RichTextField {...commonProps} />;

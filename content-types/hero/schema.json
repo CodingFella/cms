@@ -46,7 +46,7 @@
       "maxLength": 40
     },
     "buttonUrl": {
-      "type": "text",
+      "type": "url",
       "label": "Button URL"
     }
   }

@@ -29,7 +29,7 @@
             "maxLength": 80
           },
           "url": {
-            "type": "text",
+            "type": "url",
             "label": "URL",
             "required": true
           }

@@ -36,7 +36,7 @@
             "maxLength": 60
           },
           "url": {
-            "type": "text",
+            "type": "url",
             "label": "URL",
             "required": true
           },

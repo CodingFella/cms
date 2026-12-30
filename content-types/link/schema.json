@@ -14,7 +14,7 @@
       "maxLength": 80
     },
     "url": {
-      "type": "text",
+      "type": "url",
       "label": "URL",
       "required": true,
       "description": "The full address, or a path like /about for a page of this site."

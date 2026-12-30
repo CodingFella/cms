@@ -10,6 +10,7 @@ import { controlClass } from './styles';
  * @param {Function} onChange       - (newValue) => void
  * @param {boolean}  [singleLine]   - Long text wraps, but can't have line breaks
  * @param {string}   [error]
+ * @param {boolean}  [bare]         - Without a frame, for inside of another control
  * @param {string}   [className]    - Classes for the box, such as its minimum height
  * Other props go to the textarea.
  */
@@ -18,6 +19,7 @@ export function GrowingTextarea({
   onChange,
   singleLine = false,
   error,
+  bare = false,
   className = '',
   ...props
 }) {
@@ -42,7 +44,7 @@ export function GrowingTextarea({
   return (
     <div
       data-text={value}
-      className={`${controlClass(error)} grid grid-cols-1 after:pointer-events-none after:invisible after:col-start-1 after:row-start-1 after:px-3.75 after:py-2.25 after:wrap-break-word after:whitespace-pre-wrap after:content-[attr(data-text)_'_'] ${className}`}
+      className={`${bare ? '' : controlClass(error)} grid grid-cols-1 after:pointer-events-none after:invisible after:col-start-1 after:row-start-1 after:px-3.75 after:py-2.25 after:wrap-break-word after:whitespace-pre-wrap after:content-[attr(data-text)_'_'] ${className}`}
     >
       <textarea
         rows={1}

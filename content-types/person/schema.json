@@ -119,7 +119,7 @@
             "required": true
           },
           "url": {
-            "type": "text",
+            "type": "url",
             "label": "URL",
             "required": true,
             "pattern": "^(https?://|/)\\S+$",
