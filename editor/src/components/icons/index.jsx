@@ -347,11 +347,3 @@ export function ExternalLinkIcon({ className = '' }) {
     </svg>
   );
 }
-
-export function CheckIcon({ className = '' }) {
-  return (
-    <svg viewBox="0 0 14 16" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
-      <path d="M2 8.5l3.5 3.5L12 4.5" />
-    </svg>
-  );
-}

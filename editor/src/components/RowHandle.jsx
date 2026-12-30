@@ -2,12 +2,12 @@
 
 import { Children, useEffect, useRef, useState } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, DragHandle, TrashIcon } from '@/components/icons';
-import { rowMenuItemClass } from '@/components/rowMenuStyles';
 import { moveByKey } from '@/utils/sorting';
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-const itemClass = `${rowMenuItemClass} min-h-9`;
+const itemClass =
+  'flex min-h-9 w-full items-center gap-2.5 px-3 text-left hover:bg-panel focus-visible:-outline-offset-2 aria-disabled:cursor-default aria-disabled:text-ink-faint aria-disabled:hover:bg-transparent pointer-coarse:min-h-11';
 
 /**
  * RowHandle - the dots beside a row that can be put in another order. Dragging

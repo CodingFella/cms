@@ -19,7 +19,7 @@ Pick "Text" to go back.
 A long list of short items, such as an index of offices, is easier to scan in columns.
 
 1. Point at the list and press the dots beside it.
-2. Pick "Two columns" or "Three columns".
+2. Next to "Columns", press 2 or 3.
 
 The list reads down the first column and then the next, so an alphabetical list stays in order.
 Phones and other narrow places show fewer columns.
