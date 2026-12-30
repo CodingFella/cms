@@ -20,7 +20,7 @@ A paragraph with `<p class="lead">` is shown in larger type.
 Use it for the opening of a page, to say what the page is about, so a visitor can tell whether they are in the right place.
 - One or two sentences, under 60 words, plain and confident.
 - Don't repeat the headline or the hero's subhead.
-- Put it on whole paragraphs outside of lists and quotes.
+- Put it on whole paragraphs outside of lists and quotes, or on a whole list: `<ul class="lead">`, never on its items.
 
 #### Lists without bullets
 `<ul class="list-none">` leaves out the bullets, and screen readers still announce a list.

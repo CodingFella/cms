@@ -39,9 +39,13 @@ function sanitizeRichText(value, fieldDef) {
     allowedTags: fieldDef.allowedTags || sanitizeHtml.defaults.allowedTags,
     allowedAttributes: ALLOWED_ATTRIBUTES,
     transformTags: { ul: listRole },
-    // Lead paragraphs (<p class="lead">), only where the schema offers them.
+    // Lead text (class="lead" on a paragraph or list), only where the schema offers them.
     allowedClasses: fieldDef.textStyles?.includes('lead')
-      ? { ...ALLOWED_CLASSES, p: ['lead'] }
+      ? {
+          p: ['lead'],
+          ul: [...ALLOWED_CLASSES.ul, 'lead'],
+          ol: [...ALLOWED_CLASSES.ol, 'lead'],
+        }
       : ALLOWED_CLASSES,
   });
 }

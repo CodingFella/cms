@@ -139,9 +139,10 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   lone `npm i @tiptap/foo` (latest) can refuse to resolve.
 - **The paragraph style is one choice**: Text, Lead, Heading 2 or Heading 3.
   `buildTextStyles` (`fields/richTextStyles.js`) feeds both the toolbar's and selection bubble's `TextStyleMenu` and the slash menu, so add a style there.
-- **Lead text is `<p class="lead">`**, offered only by richText fields with `"textStyles": ["lead"]` in their schema.
+- **Lead text is `<p class="lead">`, or `<ul class="lead">` for a whole list**, offered only by richText fields with `"textStyles": ["lead"]` in their schema.
   The editor extension (`LeadParagraph`), the sanitizer, and the CSS in `index.css` and `components.css` must agree, as with list styles.
-  It is for whole paragraphs outside of lists and quotes; the extension takes it off elsewhere.
+  It is for whole paragraphs and lists that aren't inside of a list or quote; the extension takes it off elsewhere.
+  On a list it is on the `ul` or `ol`, never on its items, so that the bullets grow too.
 - **List styles are a three-way contract.** The toolbar's list-style picker
   writes `<ol type>` (native attribute; `1`/`a`/`i`) and marker classes on
   `<ul>` (`list-disc`/`list-circle`/`list-square`/`list-none` - no HTML attribute exists

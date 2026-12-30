@@ -21,6 +21,7 @@ import {
   filterSlashItems,
   slashExtension,
 } from '@/components/fields/richTextSlash';
+import { currentTextStyle } from '@/components/fields/richTextStyles';
 
 // Mirrors content-types/rich-text-section body.
 const FULL_SCHEMA = {
@@ -314,12 +315,41 @@ describe('lead paragraphs', () => {
     editor.destroy();
   });
 
-  it('loses the style inside a list or quote, and leaves the list to get it', () => {
+  it('is a style of a whole list, and of text selected with it', () => {
+    const items = '<li><p>One</p><ul><li><p>In</p></li></ul></li><li><p>Two</p></li>';
+    const editor = editorWith(`<h2>Head</h2><ul>${items}</ul><p>After</p>`);
+    editor.commands.setTextSelection(16); // in the inner list
+    editor.commands.setLead();
+    const lead = `<h2>Head</h2><ul class="lead">${items}</ul><p>After</p>`;
+    expect(editor.getHTML()).toBe(lead);
+    expect(currentTextStyle(editor.state.selection)).toBe('lead');
+    editor.commands.setLead(); // again: nothing changes
+    expect(editor.getHTML()).toBe(lead);
+    editor.commands.setParagraph();
+    expect(editor.getHTML()).toBe(`<h2>Head</h2><ul>${items}</ul><p>After</p>`);
+
+    editor.commands.setNodeSelection(6); // the list, as its dots select it
+    editor.commands.setLead();
+    expect(editor.getHTML()).toBe(lead);
+    expect(currentTextStyle(editor.state.selection)).toBe('lead');
+
+    editor.commands.selectAll();
+    editor.commands.setParagraph();
+    expect(editor.getHTML()).toBe(`<p>Head</p><ul>${items}</ul><p>After</p>`);
+    editor.commands.selectAll();
+    editor.commands.setLead();
+    expect(editor.getHTML()).toBe(
+      `<p class="lead">Head</p><ul class="lead">${items}</ul><p class="lead">After</p>`,
+    );
+    editor.destroy();
+  });
+
+  it('loses the style inside a list or quote', () => {
     const editor = editorWith('<p class="lead">Hello</p>');
     editor.commands.toggleBulletList();
     expect(editor.getHTML()).toBe('<ul><li><p>Hello</p></li></ul>');
+    editor.commands.toggleBulletList();
     editor.commands.setLead();
-    expect(editor.getHTML()).toBe('<p class="lead">Hello</p>');
     editor.commands.toggleBlockquote();
     expect(editor.getHTML()).toBe('<blockquote><p>Hello</p></blockquote>');
     editor.destroy();

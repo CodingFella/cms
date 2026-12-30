@@ -8,6 +8,12 @@ While the cursor is in a list, the end of the toolbar shows its bullet styles: d
 A list without bullets looks like lines of text, but screen readers still announce it as a list.
 So use it instead of separate paragraphs for a plain index of links.
 
+## Larger text
+
+Put the cursor in a list, or press the dots beside it, and pick "Lead" in the toolbar's style menu.
+The whole list gets the larger type, with its bullets or numbers.
+Pick "Text" to go back.
+
 ## Columns
 
 A long list of short items, such as an index of offices, is easier to scan in columns.

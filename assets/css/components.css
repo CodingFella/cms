@@ -266,7 +266,7 @@
   break-inside: avoid;
 }
 
-.rich-text p.lead {
+.rich-text :is(p, ul, ol).lead {
   font-size: 1.25rem;
 }
 

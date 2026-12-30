@@ -5,25 +5,66 @@
 
 import Paragraph from '@tiptap/extension-paragraph';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { LISTS, isList } from './richTextLists';
+
+const leadAttribute = {
+  default: false,
+  parseHTML: (el) => el.classList.contains('lead'),
+  renderHTML: (attrs) => (attrs.lead ? { class: 'lead' } : {}),
+};
+
+/**
+ * Switches the selected lists, and the text selected along with them, to lead or
+ * back. Returns false if there is no list to do that to.
+ */
+const styleLists =
+  (lead) =>
+  ({ state, tr, dispatch }) => {
+    const { paragraph } = state.schema.nodes;
+    const lists = [];
+    const text = [];
+    const { from, to } = tr.selection;
+    tr.doc.nodesBetween(from, to, (node, pos) => {
+      if (isList(node)) lists.push({ node, pos });
+      else if (node.isTextblock) text.push({ node, pos });
+      return false; // only what is directly on the page
+    });
+    // "Text" in a list that isn't lead takes the text out of the list instead.
+    if (!lists.some(({ node }) => lead || node.attrs.lead)) return false;
+    if (dispatch) {
+      for (const { node, pos } of lists) {
+        if (node.attrs.lead !== lead) tr.setNodeAttribute(pos, 'lead', lead);
+      }
+      for (const { node, pos } of text) {
+        const attrs = { ...node.attrs, lead };
+        if (!node.hasMarkup(paragraph, attrs)) tr.setNodeMarkup(pos, paragraph, attrs);
+      }
+    }
+    return true;
+  };
 
 /**
  * Paragraph with a "lead" style, for opening text in larger type. It travels
  * as <p class="lead">, which the sanitizer (server/src/sanitize.js) keeps only
  * for fields with "lead" in their schema's `textStyles`.
  *
- * Only for paragraphs that stand by themselves, not in a list or quote.
+ * A list has the style as a whole (<ul class="lead">), so that its bullets and
+ * numbers grow along and new items get it too. Otherwise it is only for paragraphs
+ * that stand by themselves: not for those in a list or quote, or for a list in a list.
  */
 export const LeadParagraph = Paragraph.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
       lead: {
-        default: false,
+        ...leadAttribute,
         keepOnSplit: false, // Enter at the end goes back to plain text
-        parseHTML: (el) => el.classList.contains('lead'),
-        renderHTML: (attrs) => (attrs.lead ? { class: 'lead' } : {}),
       },
     };
+  },
+
+  addGlobalAttributes() {
+    return [{ types: LISTS, attributes: { lead: leadAttribute } }];
   },
 
   addCommands() {
@@ -32,16 +73,23 @@ export const LeadParagraph = Paragraph.extend({
       setParagraph:
         () =>
         ({ commands }) =>
-          commands.setNode(this.name, { lead: false }),
+          commands.first([
+            styleLists(false),
+            ({ commands }) => commands.setNode(this.name, { lead: false }),
+          ]),
       setLead:
         () =>
-        ({ chain }) =>
-          chain()
-            .command(({ state, commands }) =>
-              state.selection.$from.depth > 1 ? commands.clearNodes() : true,
-            )
-            .setNode(this.name, { lead: true })
-            .run(),
+        ({ commands }) =>
+          commands.first([
+            styleLists(true),
+            ({ chain }) =>
+              chain()
+                .command(({ state, commands }) =>
+                  state.selection.$from.depth > 1 ? commands.clearNodes() : true,
+                )
+                .setNode(this.name, { lead: true })
+                .run(),
+          ]),
     };
   },
 
@@ -121,7 +169,8 @@ export function buildTextStyles(allowed, textStyles = []) {
 export function currentTextStyle(selection) {
   const node = selection.node ?? selection.$from.parent; // a whole one, or the text at the cursor
   if (node.type.name === 'heading') return `h${node.attrs.level}`;
-  return node.attrs.lead ? 'lead' : 'paragraph';
+  const onPage = selection.$from.node(1); // the list, for text in one
+  return node.attrs.lead || onPage?.attrs.lead ? 'lead' : 'paragraph';
 }
 
 /** What an empty heading or lead says, e.g. "Heading 2"; null for plain text. */

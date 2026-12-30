@@ -30,7 +30,7 @@ export const MarkerBulletList = BulletList.extend({
   },
 });
 
-const LISTS = ['bulletList', 'orderedList'];
+export const LISTS = ['bulletList', 'orderedList'];
 
 export const isList = (node) => LISTS.includes(node.type.name);
 
