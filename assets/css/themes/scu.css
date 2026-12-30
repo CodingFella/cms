@@ -328,7 +328,7 @@
 
   /* A link with an arrow that is always there, and moves a little. */
   .btn-tertiary,
-  .btn-tertiary:hover {
+  .btn-tertiary:is(:hover, :focus-visible) {
     justify-content: flex-start;
     min-width: 0;
     padding: 0.65em 0;
