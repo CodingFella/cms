@@ -12,6 +12,7 @@ const MAX_CARDS = 12;
 const MAX_CAPTION = 250;
 const MAX_SUBHEAD = 250;
 const MAX_BAND_BUTTONS = 3;
+const MAX_LIST_COLUMNS = 3;
 const MAX_ICON = 64; // pixels
 
 const escape = (text) =>
@@ -276,6 +277,32 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     addText(`<ul>${items.join('')}</ul>`);
   }
 
+  /**
+   * The cells of a table that only puts a list of links in columns: one row, with
+   * mostly links, each in a paragraph of its own. Null for any other table.
+   */
+  function linkColumns(table) {
+    const rows = every(table, (n) => isTag(n, 'tr') && !isHidden(n));
+    if (rows.length !== 1) return null;
+    const cells = getChildren(rows[0]).filter((n) => isTag(n, 'td') && !!textOf(n));
+    const lines = cells.flatMap((cell) => getChildren(cell).filter((n) => !!textOf(n)));
+    const isLink = (n) => {
+      const link = first(n, (a) => isTag(a, 'a'));
+      return !!link && textOf(link) === textOf(n);
+    };
+    const isList = lines.every((n) => isTag(n, 'p')) && lines.filter(isLink).length > lines.length / 2;
+    return isList && cells.length > 1 ? cells : null;
+  }
+
+  /** The links as one list, without bullets and with as many columns as the table. */
+  function addColumnList(cells) {
+    const lines = cells.flatMap((cell) => getChildren(cell).filter((n) => isTag(n, 'p')));
+    const items = lines.map((n) => paragraphs(getChildren(n))).filter(Boolean);
+    const columns = Math.min(cells.length, MAX_LIST_COLUMNS);
+    addText(`<ul class="list-none list-columns-${columns}">${items.map((item) => `<li>${item}</li>`).join('')}</ul>`);
+    continues = false; // a list below it is another one
+  }
+
   /** The address of the photo behind something, or null. */
   function backgroundOf(node) {
     const src = (attr(node, 'style') || '').match(/background-image:\s*url\(\s*["']?([^"')]+)/)?.[1];
@@ -395,6 +422,8 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
       return;
     }
     if (isTag(node, 'img')) return addImage(node);
+    const columns = isTag(node, 'table') && linkColumns(node);
+    if (columns) return addColumnList(columns);
     if (isTag(node, 'ul', 'ol')) {
       const cards = every(node, (n) => hasClass(n, 'media'));
       if (cards.length) cards.forEach(walk);

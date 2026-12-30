@@ -50,6 +50,26 @@ describe('convertPage', () => {
     );
   });
 
+  it('makes a list with columns of a table with columns of links', () => {
+    const table = (cells) =>
+      `<div class="card"><table><tr style="display: none;"><th>All</th></tr><tr>${cells}</tr></table></div>`;
+    const links = `<td><p><a href="/here/a/">A &amp; B</a></p><p><span><a href="/c/">C</a></span></p></td>
+      <td><p>No page</p><p>&nbsp;</p><p><a href="/d/">D</a></p></td>`;
+    expect(blocks(table(links))).toEqual([
+      [
+        'rich-text-section',
+        {
+          body:
+            '<ul class="list-none list-columns-2"><li><p><a href="/here/a/">A &amp; B</a></p></li><li><p><a href="https://www.scu.edu/c/">C</a></p></li>' +
+            '<li><p>No page</p></li><li><p><a href="https://www.scu.edu/d/">D</a></p></li></ul>',
+        },
+      ],
+    ]);
+    // A list below it stays another one, and any other table is only text.
+    expect(blocks(`${table(links)}<ul><li>E</li></ul>`)[0][1].body).toContain('D</a></p></li></ul><ul><li><p>E');
+    expect(blocks(table('<td><p>Monday</p></td><td><p>9 to 5</p></td>'))[0][1].body).not.toContain('<ul');
+  });
+
   it('makes cards of teasers and grids, and buttons of button links', () => {
     const teaser = (name) => `<div class="news"><ul><li class="media">
       <a><img src="/${name}.jpg" alt="Photo of ${name}. image link to story"></a>
