@@ -13,9 +13,9 @@ import { navigationState } from '@/utils/navigation';
 
 /**
  * PageDetails - the line under a page's title: its URL, and "Page settings" with
- * its layout, its sidebar, its breadcrumbs and its place in the section navigation. What the
- * layout puts above and below the page is shared between pages, so it is edited
- * on the layout.
+ * its layout, its sidebar, whether its title and breadcrumbs show, and its place in
+ * the section navigation. What the layout puts above and below the page is shared
+ * between pages, so it is edited on the layout.
  *
  * @param {Object}   page
  * @param {Object[]} above          - The pages above it, top first
@@ -43,6 +43,10 @@ export default function PageDetails({
   const layout = sidebar?.layout;
   // Stories and people are in no navigation, and have nothing below them.
   const inTree = !page.collection;
+  // Stories and people always show their title. The home page never has breadcrumbs,
+  // because nothing is above it.
+  const hasTitleSwitch = typeof sidebar?.showTitle === 'boolean';
+  const hasBreadcrumbsSwitch = typeof sidebar?.breadcrumbs === 'boolean';
   const { section, hiddenBy, listed } = inTree ? navigationState(page, above) : {};
 
   return (
@@ -95,19 +99,32 @@ export default function PageDetails({
                 </SidebarSettings>
               </Group>
             )}
-            {/* The home page has none, because nothing is above it. */}
-            {typeof sidebar?.breadcrumbs === 'boolean' && (
+            {(hasTitleSwitch || hasBreadcrumbsSwitch) && (
               <Group>
-                <BooleanField
-                  name="breadcrumbs"
-                  schema={{
-                    label: 'Show breadcrumbs',
-                    description: 'Links to the pages above this one, at the top of the page.',
-                  }}
-                  value={page.fields?.breadcrumbs ?? sidebar.breadcrumbs}
-                  disabled={!onChange}
-                  onChange={(breadcrumbs) => onChange({ breadcrumbs })}
-                />
+                {hasTitleSwitch && (
+                  <BooleanField
+                    name="showTitle"
+                    schema={{
+                      label: 'Show title',
+                      description: 'The title above, as the headline at the top of the page.',
+                    }}
+                    value={page.fields?.showTitle ?? sidebar.showTitle}
+                    disabled={!onChange}
+                    onChange={(showTitle) => onChange({ showTitle })}
+                  />
+                )}
+                {hasBreadcrumbsSwitch && (
+                  <BooleanField
+                    name="breadcrumbs"
+                    schema={{
+                      label: 'Show breadcrumbs',
+                      description: 'Links to the pages above this one, at the top of the page.',
+                    }}
+                    value={page.fields?.breadcrumbs ?? sidebar.breadcrumbs}
+                    disabled={!onChange}
+                    onChange={(breadcrumbs) => onChange({ breadcrumbs })}
+                  />
+                )}
               </Group>
             )}
             {sidebar?.department && (

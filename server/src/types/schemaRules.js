@@ -54,6 +54,7 @@ const LOCKED_FIELDS = {
     'body',
     'sidebarType',
     'sidebar',
+    'showTitle',
     'breadcrumbs',
     'sectionMenu',
     'hideFromMenu',

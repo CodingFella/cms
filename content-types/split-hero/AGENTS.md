@@ -3,6 +3,7 @@
 ## Purpose
 Opens the main page of a department or campaign: a headline, a short text and a few links on one half, a photo or silent video on the other.
 One per page, as its first block, instead of a Hero Banner.
+With an `h1` it also takes the place of the page's title at the top.
 
 ## Voice and tone
 Warm and confident.

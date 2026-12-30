@@ -23,6 +23,14 @@ Leave it empty to follow the layout, which fits most pages.
 - `content`: only this page's `sidebar`
 - `none`: no sidebar, for pages that need the full width
 
+### title
+The headline at the top of the page, and its name in breadcrumbs, search results and browser tabs.
+Never repeat it in `body`, neither as a heading nor in a Hero Banner.
+
+### showTitle
+Leave it unset: the title then shows at the top, unless the page opens with a banner whose headline is an `h1`.
+Use `false` only if something else at the top already says what the page is.
+
 ### breadcrumbs
 Leave it unset: pages in a section and pages with a sidebar then have them.
 Use `false` only for a page that has to stand on its own, such as the main page of a department.

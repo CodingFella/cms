@@ -36,7 +36,7 @@ async function seed() {
   const header = createEntry({
     contentType: 'hero',
     fields: {
-      headline: { text: 'My CMS', level: 'h1' },
+      headline: { text: 'My CMS', level: 'h2' },
       subhead: 'Built from scratch',
     },
     parentId: layout.id,
@@ -130,14 +130,9 @@ async function seed() {
     fields: { title: 'About', layout: layout.id },
   });
 
-  const hero = createEntry({
-    contentType: 'hero',
-    fields: {
-      headline: { text: 'About Us', level: 'h1' },
-      subhead: 'Learn more about our mission',
-      buttonText: 'Get Started',
-      buttonUrl: '/contact',
-    },
+  const aboutIntro = createEntry({
+    contentType: 'rich-text-section',
+    fields: { body: '<p class="lead">Learn more about our mission</p>' },
     parentId: aboutPage.id,
   });
   const accordion = createEntry({
@@ -181,7 +176,7 @@ async function seed() {
       title: 'About',
       layout: layout.id,
       body: [
-        { row: [{ blockId: hero.id, span: 12 }] },
+        { row: [{ blockId: aboutIntro.id, span: 12 }] },
         { row: [{ blockId: accordion.id, span: 12 }] },
       ],
       sidebarType: 'menu',
@@ -207,12 +202,9 @@ async function seed() {
     fields: { title: 'Team', parent: aboutPage.id, layout: layout.id },
   });
 
-  const teamHero = createEntry({
-    contentType: 'hero',
-    fields: {
-      headline: { text: 'Our Team', level: 'h1' },
-      subhead: 'The people behind the project',
-    },
+  const teamIntro = createEntry({
+    contentType: 'rich-text-section',
+    fields: { body: '<p class="lead">The people behind the project</p>' },
     parentId: teamPage.id,
   });
 
@@ -221,7 +213,7 @@ async function seed() {
       title: 'Team',
       parent: aboutPage.id,
       layout: layout.id,
-      body: [{ row: [{ blockId: teamHero.id, span: 12 }] }],
+      body: [{ row: [{ blockId: teamIntro.id, span: 12 }] }],
     },
   });
   approveEntry(teamPage.id);

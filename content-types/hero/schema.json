@@ -2,7 +2,7 @@
   "name": "hero",
   "label": "Hero Banner",
   "entryType": "block",
-  "description": "A prominent banner with headline, subhead, and optional photo and call-to-action.",
+  "description": "A wide photo with a headline on it, and an optional subhead and button. Pages show their title without it.",
   "placement": "banner",
   "display": {
     "title": ["headline"],

@@ -650,6 +650,18 @@ describe('a page of a department', () => {
     expect(api.mock.calls.find(([, o]) => o?.method)[1].body.fields.breadcrumbs).toBe(false);
   });
 
+  it('hides the title that the page shows by itself', async () => {
+    sidebar = { ...HOME_SIDEBAR, showTitle: true, breadcrumbs: null };
+    renderHome();
+    fireEvent.click(await screen.findByRole('button', { name: 'Page settings' }));
+    const toggle = await screen.findByRole('switch', { name: 'Show title' });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('switch', { name: 'Show breadcrumbs' })).toBeNull();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(api.mock.calls.find(([, o]) => o?.method)[1].body.fields.showTitle).toBe(false);
+  });
+
   it('has no switch on the page that brings in the layout', async () => {
     sidebar = { ...HOME_SIDEBAR, department: { ...department, page: HOME, items: 1 } };
     renderHome();

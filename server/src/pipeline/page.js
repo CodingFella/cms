@@ -1,13 +1,13 @@
 // src/pipeline/page.js
 
 import Handlebars from 'handlebars';
-import { getEntry } from '../models/entries.js';
 import { getMedia } from '../models/media.js';
 import { pagesAbove, resolveLayout } from '../models/pages.js';
 import { renderCompositionGrid } from './composition.js';
 import { renderSectionMenu } from './sectionMenu.js';
 import { buildDepartment } from './department.js';
 import { hasBreadcrumbs, resolveSidebar } from './sidebar.js';
+import { bannerRows, hasTitle } from './title.js';
 import { buildContext } from './context.js';
 import { getTypeById } from '../types/registry.js';
 import { runDriver } from './driver.js';
@@ -32,6 +32,21 @@ function renderBreadcrumbs(page, above) {
   return `<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>${items.join('')}</ol></nav>`;
 }
 
+/**
+ * The page's title as its headline. A page that hides it still has it for screen
+ * readers, unless its content has a headline of its own.
+ * @param {string} content - The HTML of the page's body
+ */
+function renderTitle(page, content, context) {
+  const isRecord = !!page.collection;
+  // "titleAbove" puts a record's title over both columns, so its template leaves it out.
+  const isShown = isRecord
+    ? getTypeById(page.content_type_id)?.schema.titleAbove
+    : hasTitle(page, context.mode, context.drafts);
+  if (!isShown && (isRecord || /<h1[\s>]/.test(content))) return '';
+  return `<h1 class="${isShown ? 'page-title' : 'sr-only'}">${esc(page.fields.title)}</h1>`;
+}
+
 /** A story or person through its own template, which prints its body. */
 function renderRecord(page, context) {
   const type = getTypeById(page.content_type_id);
@@ -51,8 +66,8 @@ function describePage({ fields }, { site }) {
 /**
  * Render a page's body, with its sidebar in a column beside it.
  *
- * See resolveSidebar for what is in it, and hasBreadcrumbs for when there are
- * links to the pages above.
+ * See resolveSidebar for what is in it, hasTitle for when the title is at the
+ * top, and hasBreadcrumbs for when there are links to the pages above.
  *
  * Blocks whose type has `placement: "banner"` stay full width at the top, if
  * they are the first thing on the page.
@@ -60,12 +75,6 @@ function describePage({ fields }, { site }) {
  * A story or person has a template, which puts its fields around the body.
  */
 function renderBody(page, context) {
-  const isBanner = (row) => {
-    const { blockId } = row.row[0] || {};
-    const block = context.drafts?.get(blockId) ?? (blockId && getEntry(blockId));
-    return !!block && getTypeById(block.content_type_id)?.schema.placement === 'banner';
-  };
-
   const content = page.fields.body || [];
   const above = pagesAbove(page, context.mode);
   const { type, owners } = resolveSidebar(page, above, context.mode);
@@ -75,21 +84,13 @@ function renderBody(page, context) {
     ...owners.map(({ fields }) => renderCompositionGrid(fields.sidebar || [], context)),
   ].join('');
   const breadcrumbs = hasBreadcrumbs(page, owners, !!menu) ? renderBreadcrumbs(page, above) : '';
-  if (!side.trim() && !breadcrumbs && !page.collection) return renderCompositionGrid(content, context);
 
-  const first = page.collection ? 0 : content.findIndex((row) => !isBanner(row));
-  const banners = first === -1 ? content.length : first;
-  // "titleAbove" puts a record's title over both columns, so its template leaves it out.
-  const title = getTypeById(page.content_type_id)?.schema.titleAbove
-    ? `<h1 class="page-title">${esc(page.fields.title)}</h1>`
-    : '';
-  const top =
-    title +
-    renderCompositionGrid(content.slice(0, banners), context) +
-    breadcrumbs;
+  const banners = page.collection ? [] : bannerRows(content, context.drafts);
+  const bannerHtml = renderCompositionGrid(banners, context);
   const main = page.collection
     ? renderRecord(page, context)
-    : renderCompositionGrid(content.slice(banners), context);
+    : renderCompositionGrid(content.slice(banners.length), context);
+  const top = renderTitle(page, bannerHtml + main, context) + bannerHtml + breadcrumbs;
   if (!side.trim()) return top + main;
   return [
     top,

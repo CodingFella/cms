@@ -384,6 +384,14 @@ A type's `placement` in its `schema.json` says where the live page puts its bloc
 - **`"banner"` (hero, split-hero): full width at the top**, but only as the first blocks of the body.
 - **Everything else goes below it**, in the order of the body.
 
+A page's title is the `h1` at its top, above any banner, so no block needs to repeat it:
+
+- **`hasTitle` (`pipeline/title.js`) decides, for the site and the editor.**
+  Without a choice, it shows unless a banner with an `h1` opens the page; the home page doesn't show it.
+  The page field `showTitle` overrides that, and is unset until someone uses the switch in "Page settings".
+- **A page that hides it still has it for screen readers** (`sr-only`), unless its content has an `h1`.
+- **Stories and people have no such switch**; see `titleAbove`.
+
 A page's sidebar is a second list of blocks, `sidebar`, apart from `body`:
 
 - **`sidebarType` says what shows**: `menu` (the section navigation, then the page's own blocks), `content` (only its own blocks), `none`, or `inherit`.

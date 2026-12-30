@@ -141,6 +141,67 @@ describe('placement', () => {
     expect(html.indexOf('breadcrumbs')).toBeLessThan(html.indexOf('Words'));
   });
 
+  describe('title', () => {
+    const titles = (html) => [...html.matchAll(/<h1.*?<\/h1>/gs)].map(([h1]) => h1);
+    const shown = (title) => `<h1 class="page-title">${title}</h1>`;
+    const hidden = (title) => `<h1 class="sr-only">${title}</h1>`;
+    const save = (page, fields) => {
+      updateEntry(page.id, { fields: { ...getEntry(page.id).fields, ...fields } });
+      return describeSidebar(getEntry(page.id)).showTitle;
+    };
+
+    it('is at the top, above the breadcrumbs', () => {
+      makePage('Q & A', [text('Words')], { side: [sidebar('S')] });
+      const html = live('/q-and-a');
+      expect(titles(html)).toEqual([shown('Q &amp; A')]);
+      expect(html).toMatch(/page-title[\s\S]*breadcrumbs[\s\S]*page-columns/);
+    });
+
+    it('leaves its place to a banner with a headline of the first level', () => {
+      const banner = makePage('Banner', [hero('Big')]);
+      expect(describeSidebar(banner).showTitle).toBe(false);
+      expect(titles(live('/banner'))).toHaveLength(1);
+      expect(live('/banner')).not.toContain(shown('Banner'));
+
+      makePage('Lower', [['hero', { headline: { text: 'Second', level: 'h2' } }]]);
+      expect(titles(live('/lower'))).toEqual([shown('Lower')]);
+      makePage('Further down', [text('First'), hero('Later')]);
+      expect(live('/further-down')).toContain(shown('Further down'));
+    });
+
+    it('goes by the banner that visitors get, until the new one is approved', () => {
+      const page = makePage('Pending banner', [['hero', { headline: { text: 'Sub', level: 'h2' } }]]);
+      const { blockId } = page.fields.body[0].row[0];
+      updateEntry(blockId, { fields: { headline: { text: 'Main', level: 'h1' } } });
+      expect(live('/pending-banner')).toContain(shown('Pending banner'));
+      const preview = () => renderPage(getEntry(page.id), siteConfig, 'preview');
+      expect(preview()).not.toContain('page-title">Pending banner');
+      const draft = { ...getEntry(blockId), fields: { headline: { text: 'Sub', level: 'h2' } } };
+      const unsaved = renderPage(getEntry(page.id), siteConfig, 'preview', new Map([[blockId, draft]]));
+      expect(unsaved).toContain(shown('Pending banner'));
+    });
+
+    it('shows or not, as a page chooses, but stays there for screen readers', () => {
+      const page = makePage('Chosen', [text('Words')]);
+      expect(describeSidebar(page).showTitle).toBe(true);
+      expect(save(page, { showTitle: false })).toBe(false);
+      expect(titles(live('/chosen'))).toEqual([shown('Chosen')]); // until it is approved
+      approveEntry(page.id);
+      expect(titles(live('/chosen'))).toEqual([hidden('Chosen')]);
+
+      const banner = makePage('Both', [hero('Big')]);
+      expect(save(banner, { showTitle: true })).toBe(true);
+      approveEntry(banner.id);
+      expect(live('/both')).toMatch(/page-title">Both<[\s\S]*Big/);
+    });
+
+    it('is only for screen readers on the home page', () => {
+      const home = getEntryByPath('/home') || makePage('Home', []);
+      expect(describeSidebar(home).showTitle).toBe(false);
+      expect(titles(live('/home'))).toEqual([hidden('Home')]);
+    });
+  });
+
   it('hides the sidebar of a page without one, and keeps its content', () => {
     const page = makePage('Switched', [text('Words')], { side: [sidebar('Kept')] });
     const turn = (sidebarType) => {

@@ -51,6 +51,11 @@
       "textType": "rich-text-section",
       "allowedTypes": ["related-links", "side-card", "video", "rich-text-section", "image", "buttons", "accordion", "story-list"]
     },
+    "showTitle": {
+      "type": "boolean",
+      "label": "Show title",
+      "description": "The page's title as the headline at the top. Without a choice, it shows unless a banner with a headline of its own opens the page."
+    },
     "breadcrumbs": {
       "type": "boolean",
       "label": "Show breadcrumbs",

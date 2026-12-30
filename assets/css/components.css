@@ -362,13 +362,17 @@ details[open] > .accordion-heading::before {
   padding: 0;
 }
 
-/* The headline of a page, a story or a person */
+/* The headline of a page, a story or a person. On a page it lines up with a hero. */
 h1.page-title {
   font-family: var(--font-heading);
   font-size: var(--text-page-title);
   font-weight: var(--font-weight-page-title);
   line-height: var(--text-page-title--line-height);
   color: var(--heading);
+}
+
+main > .page-title {
+  padding: 2rem 2rem 0;
 }
 
 /* Header and footer */

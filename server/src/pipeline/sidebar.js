@@ -4,6 +4,7 @@ import { getEntry } from '../models/entries.js';
 import { findLayout, pagesAbove, resolveLayout } from '../models/pages.js';
 import { departmentOwner, isDepartmentLayout } from './department.js';
 import { buildSectionMenu } from './sectionMenu.js';
+import { hasTitle } from './title.js';
 
 /**
  * What a page shows beside its content. The page's `sidebarType` decides, or
@@ -52,8 +53,10 @@ export function hasBreadcrumbs(page, owners, inSection) {
  * The same for the editor, which shows where each part of a draft comes from:
  * the layout, the page above, the section menu and each page's own blocks. Also
  * what the page gets from others besides its sidebar: `inherited`, the layout it
- * has without one of its own, `department`, whose details its layout shows, and
- * `breadcrumbs`, whether it has them, or null for the home page, which never does.
+ * has without one of its own, `department`, whose details its layout shows,
+ * `breadcrumbs`, whether it has them, or null for the home page, which never does,
+ * and `showTitle`, the same for its title, or null for a story or person, which
+ * always has it.
  * `from` is the page that picked the layout, or null for the default.
  * @param {import('../models/entries.js').Entry} page
  */
@@ -89,6 +92,7 @@ export function describeSidebar(page) {
     parent: above[0] ? nameOf(above[0]) : null,
     menu,
     breadcrumbs: page.path === '/home' ? null : hasBreadcrumbs(page, owners, !!menu),
+    showTitle: page.collection ? null : hasTitle(page, 'preview'),
     parts: owners.map((owner) => ({
       page: nameOf(owner),
       blocks: (owner.fields.sidebar || [])

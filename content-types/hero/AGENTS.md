@@ -1,7 +1,12 @@
 # Hero Banner
 
 ## Purpose
-A prominent banner placed at the top of a page. One per page, as its first block. Sets the tone for everything below it.
+A wide photo with a headline on it, at the top of a page.
+One per page, as its first block.
+
+Most pages don't need one: a page shows its title at the top by itself.
+Use a hero for a photo, or for a headline that says more than the title.
+With an `h1` it takes the place of the title.
 
 ## Voice and tone
 Bold, concise, action-oriented. Headline should be 3–8 words. Subhead adds one supporting detail — not a paragraph.
@@ -39,5 +44,6 @@ One sentence. Expands on the headline with a specific detail.
 Relative path preferred (/products, /pricing). Absolute URL for external links only.
 
 ## Anti-patterns
+- Don't use a hero without a photo just to repeat the page's title.
 - Don't use hero blocks for body content. If the text is more than two lines, it belongs in a different block.
 - Don't leave buttonText filled but buttonUrl empty (or vice versa). The driver computes hasButton from both.

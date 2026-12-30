@@ -20,6 +20,18 @@ Below another page, pick what to add:
 
 Nothing exists until then, so `Esc` or "Cancel" leaves nothing behind.
 
+## The title
+
+A page shows its title as the headline at the top, so you don't need a block for it.
+To hide it, open "Page settings" under the title and turn off "Show title".
+Screen readers still get it.
+
+It hides by itself when the page opens with a "Hero Banner" or "Split Display Hero", because those have a headline of their own.
+Use one of them for a large photo, or for a headline that says more than the title.
+The home page doesn't show its title either, unless you turn it on.
+
+Like other changes, this goes live when you publish the page.
+
 ## After that
 
 Visitors can't see a new page or link until you press "Publish".
