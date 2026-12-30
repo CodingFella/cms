@@ -74,7 +74,7 @@ describe('convertPage', () => {
     ]);
   });
 
-  it('leaves out the border of cards that have none there, unless they have photos', () => {
+  it('leaves out the border of cards that have none there, unless they have photos without a frame', () => {
     const teaser = (name, img = '') =>
       `<li class="media">${img}<div class="media-body"><div class="h4">${name}</div><p>Text</p></div></li>`;
     const settings = (html) => blocks(html).map(([, { columns, style }]) => [columns, style]);
@@ -86,6 +86,15 @@ describe('convertPage', () => {
     const script = (size) => `<script>$( '.grid-item.grid-01' ).addClass( '${size}' ).addClass( 'mb-3' );</script>`;
     expect(settings(script('col-lg-4') + item.repeat(3))).toEqual([['3', 'plain']]);
     expect(settings(script('col-md-6') + item.repeat(2))).toEqual([['2', 'plain']]);
+  });
+
+  it('leaves out the border of cards whose photos have a frame there', () => {
+    const item = (photo) => `<div class="grid-item">${photo}<h4><a href="/a/">A</a></h4><p>Text</p></div>`;
+    const framed = item('<figure class="image thumbnail"><img src="/a.jpg" alt="A"></figure>');
+    const settings = (html) => blocks(html).map(([, { columns, style }]) => [columns, style]);
+    expect(settings(framed.repeat(2))).toEqual([['2', 'plain']]);
+    expect(settings(framed + item(''))).toEqual([['2', 'plain']]);
+    expect(settings(framed + item('<img src="/b.jpg" alt="B">'))).toEqual([['2', undefined]]);
   });
 
   it('puts buttons two in a row, however many there are', () => {

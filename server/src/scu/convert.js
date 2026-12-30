@@ -131,6 +131,7 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
   const blocks = [];
   const last = () => blocks[blocks.length - 1];
   const plain = new Map(); // cards without a border on the live site, and how many are in a row
+  const framed = new Set(); // those of them whose photo has a white frame there
   let continues = false; // whether more of the same text, cards or buttons may follow
 
   function addText(html) {
@@ -204,7 +205,11 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
       },
       { columns: '2' },
     );
-    if (!hasClass(node, 'card')) plain.set(last()[1].items.at(-1), hasClass(node, 'media') ? '1' : gridColumns(node));
+    if (hasClass(node, 'card')) return;
+    const item = last()[1].items.at(-1);
+    const isRow = hasClass(node, 'media'); // its photo is beside the text there
+    plain.set(item, isRow ? '1' : gridColumns(node));
+    if (img && !isRow && first(node, (n) => hasClass(n, 'thumbnail') && !!first(n, (child) => child === img))) framed.add(item);
   }
 
   /** Cards per row of a grid. The live site sets them by script, for each kind of grid. */
@@ -216,11 +221,11 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     return '2';
   }
 
-  /** Cards without photos look here as they do there. Those with photos stay in boxes, two in a row. */
+  /** Cards look here as they do there, but photos without a frame keep them in boxes, two in a row. */
   function styleCards() {
     for (const [type, block] of blocks) {
       if (type !== 'cards') continue;
-      const columns = new Set(block.items.map((item) => !item.photo && plain.get(item)));
+      const columns = new Set(block.items.map((item) => (!item.photo || framed.has(item)) && plain.get(item)));
       if (columns.size === 1 && !columns.has(false) && !columns.has(undefined)) {
         Object.assign(block, { style: 'plain', columns: [...columns][0] });
       }
