@@ -29,6 +29,7 @@
   color: var(--btn-primary-text);
   text-align: center;
   text-decoration: none;
+  overflow-wrap: anywhere; /* long words, when the text is large */
 }
 
 .btn:hover {
@@ -101,7 +102,7 @@
 }
 
 .menu a {
-  @apply block px-4 py-2 leading-[27px] font-medium text-white no-underline hover:bg-bar-strong focus-visible:outline-white;
+  @apply block px-4 py-2 leading-[1.6875rem] font-medium text-white no-underline hover:bg-bar-strong focus-visible:outline-white;
 }
 
 /* A dotted line between the links */
@@ -314,7 +315,7 @@ h1.page-title {
 }
 
 .footer-text li {
-  line-height: 27px;
+  line-height: 1.6875rem;
 }
 
 /* A page with a side column, and the breadcrumbs above it */

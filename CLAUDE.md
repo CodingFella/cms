@@ -559,6 +559,8 @@ Follow this whenever you create or change one; numbers are WCAG success criteria
 - **Never remove the focus outline** without a replacement, and check that `overflow: hidden` doesn't cut it off (2.4.7).
   Sticky elements must not cover what has focus (2.4.11).
 - **Controls are at least 24 by 24 CSS pixels**, or spaced as if they were; links in a sentence are exempt (2.5.8).
+- **Give text sizes and line heights in rem, not px**, or they ignore the font size set in the browser.
+  Test that with Chrome's own setting; zooming in doesn't show it.
 - **It works at 320px wide and at 200% text size** without cut-off text or sideways scrolling (1.4.4, 1.4.10).
   So don't give anything that holds text a fixed height.
 - **Put motion behind `prefers-reduced-motion`**, and let visitors pause anything that moves by itself for over 5 seconds (2.2.2).

@@ -59,9 +59,10 @@ export function renderCompositionGrid(compositionData, context) {
       rowHtml += `<div class="col-span-${cell.span}">${blockHtml}</div>`;
     }
 
-    // `row` is what the CSS for the space between blocks goes by.
+    // `row` is what the CSS for the space between blocks goes by. The gaps have a
+    // limit because there are 11: with large text they would be wider than a phone.
     if (!rowHtml) continue; // e.g. a block that isn't approved yet
-    html += `<div class="row grid grid-cols-12 gap-6 side:block">${rowHtml}</div>`;
+    html += `<div class="row grid grid-cols-12 gap-x-[min(1.5rem,2%)] gap-y-6 side:block">${rowHtml}</div>`;
   }
 
   return html;

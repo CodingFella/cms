@@ -1,5 +1,5 @@
 <article class="person">
-  <header class="mb-6 grid gap-6{{#if image}} sm:grid-cols-[15rem_minmax(0,1fr)] sm:items-start{{/if}}">
+  <header class="mb-6 grid gap-6{{#if image}} sm:grid-cols-[min(15rem,40%)_minmax(0,1fr)] sm:items-start{{/if}}">
     {{#if image}}
       <div class="max-w-60">{{{renderImage image class="block h-auto w-full" loading="eager" sizes="240px"}}}</div>
     {{/if}}
