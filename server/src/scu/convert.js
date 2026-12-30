@@ -130,6 +130,7 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
 
   const blocks = [];
   const last = () => blocks[blocks.length - 1];
+  const plain = new Map(); // cards without a border on the live site, and how many are in a row
   let continues = false; // whether more of the same text, cards or buttons may follow
 
   function addText(html) {
@@ -203,6 +204,27 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
       },
       { columns: '2' },
     );
+    if (!hasClass(node, 'card')) plain.set(last()[1].items.at(-1), hasClass(node, 'media') ? '1' : gridColumns(node));
+  }
+
+  /** Cards per row of a grid. The live site sets them by script, for each kind of grid. */
+  function gridColumns(item) {
+    const scripts = every(main, (n) => n.type === 'script').map((n) => textContent(n)).join('\n');
+    for (const [, name, size] of scripts.matchAll(/'\.grid-item\.([\w-]+)'\s*\)\.addClass\(\s*'col-\w+-(\d+)'/g)) {
+      if (hasClass(item, name)) return size === '4' ? '3' : '2';
+    }
+    return '2';
+  }
+
+  /** Cards without photos look here as they do there. Those with photos stay in boxes, two in a row. */
+  function styleCards() {
+    for (const [type, block] of blocks) {
+      if (type !== 'cards') continue;
+      const columns = new Set(block.items.map((item) => !item.photo && plain.get(item)));
+      if (columns.size === 1 && !columns.has(false) && !columns.has(undefined)) {
+        Object.assign(block, { style: 'plain', columns: [...columns][0] });
+      }
+    }
   }
 
   /** A slide has no heading, but its text starts with one: "Study: You'll ..." */
@@ -490,6 +512,7 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     getChildren(main).forEach(walk);
   }
 
+  styleCards();
   const department = readDepartment(doc, href, { list, paragraphs });
   return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, href), department, story };
 }
