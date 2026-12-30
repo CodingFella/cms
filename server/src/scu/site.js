@@ -21,6 +21,8 @@ const RENAMED = { '/aboutscu/': '/about', '/globalengagement/': '/global' };
 // are missing because the photo is a background there
 const ALT_FIXES = {
   'lg-1609-academics.jpg': 'A student wearing earphones taking notes next to a laptop',
+  'graduate-commencement-91-img-web.jpg':
+    'Faculty in academic regalia applauding on a stage, beside a speaker at a lectern',
   'lg-1512-npi.jpg': 'San Jose Mayor Sam Liccardo talking to two students in front of balloons',
   '42271822770_927eb47fe0_o.jpg': 'Illustration of a brain made of glowing circuits around a computer chip',
   'https://image.mux.com/g02QumwaIAwHZMRF8s6ZVAmR4xKFsJUoQ2fAU8w00rqN00/thumbnail.jpg?width=1920&time=1':

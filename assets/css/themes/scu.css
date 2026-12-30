@@ -481,6 +481,15 @@
     line-height: 1.5rem;
   }
 
+  /* The breadcrumbs' own space is enough, and opening text is close to what it introduces. */
+  main > .breadcrumbs + .row:has(.rich-text-section, .image, .record-list) {
+    padding-top: 0;
+  }
+
+  main > .breadcrumbs + .row:has(.rich-text-section) + .row:has(.cards, .buttons) {
+    margin-top: 16px;
+  }
+
   /* A headline without a photo is closer. */
   .row:has(.hero):not(:has(.hero-banner)) + .breadcrumbs,
   .page-title + .breadcrumbs {
@@ -672,6 +681,13 @@
     background-image: url("https://assets.scu.edu/public/media/images/scu/split-jumbo-shield.svg");
     background-position: 15% 80%;
     background-repeat: no-repeat;
+  }
+
+  /* The slanted side of a photo beside a call to action */
+  @media (min-width: 62rem) {
+    .cta-beside-photo {
+      clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%);
+    }
   }
 
   /* Small capitals for the headings of sidebars */

@@ -329,7 +329,7 @@ function blocksOf({ title, headline, photo, image, subhead, lead, body, blocks =
   const text = (intro ? `<p class="lead">${intro}</p>` : '') + (body || '');
   return [
     hero && ['hero', hero],
-    text && ['rich-text-section', { body: text, maxWidth: 'narrow' }],
+    text && ['rich-text-section', { body: text }],
     ...blocks,
   ].filter(Boolean);
 }

@@ -137,6 +137,52 @@ describe('convertPage', () => {
     ]);
   });
 
+  it('keeps the boxes, links and grid of cards, and the grid of buttons', () => {
+    const script = (grid, size) => `<script>$( '.grid-item.${grid}' ).addClass( '${size}' );</script>`;
+    const card = `<div class="grid-item g1"><div class="card"><div class="card-body"><h2><a href="/a/">A</a></h2><p>Text</p></div>
+      <ul class="list-group"><li><a href="/b/">B</a></li></ul></div></div>`;
+    const button = '<div class="grid-item g2"><a class="btn" href="/here/">Go</a></div>';
+    const [cards, buttons] = blocks(script('g1', 'col-lg-4') + card.repeat(3) + script('g2', 'col-lg-3') + button.repeat(4));
+    expect(cards[1]).toMatchObject({ columns: '3', items: { length: 3 } });
+    expect(cards[1]).not.toHaveProperty('style');
+    expect(cards[1].items[0].text).toBe(
+      '<p>Text</p><ul><li><p><a href="https://www.scu.edu/b/">B</a></p></li></ul>',
+    );
+    expect(buttons[1]).toMatchObject({ columns: '4', items: { length: 4 } });
+  });
+
+  it('reads a page whose headline is on the photo and again in its content', () => {
+    const page = convertPage(
+      `<div class="jumbotron hero" style="background-image:url(/p.jpg)"><h1>Staff</h1></div>
+       <main><h1 class="x">Staff</h1><nav aria-label="Breadcrumb"><a href="/">Home</a></nav>
+       <p><span class="lead">Welcome </span></p><p>Some <span class="lead">big</span> words</p></main>`,
+      URL_,
+      (link) => link,
+    );
+    expect(page).toMatchObject({ title: 'Staff', breadcrumbs: true });
+    expect(page.blocks).toEqual([
+      ['rich-text-section', { body: '<p class="lead">Welcome</p><p>Some big words</p>' }],
+    ]);
+  });
+
+  it('makes a call to action of a band with a photo beside its text', () => {
+    const [band, ...rest] = blocks(`<div class="bg-primary"><div class="bg-primary"><h2>Careers</h2><p>Join us</p>
+      <a class="btn" href="/jobs/">Explore</a></div>
+      <div role="img" aria-label="Portraits" style="background-image:url(/p.jpg);"></div></div>`);
+    expect(band).toEqual([
+      'cta-band',
+      {
+        headline: 'Careers',
+        subhead: 'Join us',
+        photo: { url: 'https://www.scu.edu/p.jpg', alt: 'Portraits' },
+        photoPosition: 'beside',
+        background: 'brand',
+        buttons: [{ label: 'Explore', url: 'https://www.scu.edu/jobs/' }],
+      },
+    ]);
+    expect(rest).toEqual([]);
+  });
+
   it('puts buttons two in a row, however many there are', () => {
     const button = '<div class="grid-item"><a class="btn" href="/here/">Go</a></div>';
     expect(blocks(button.repeat(3))[0][1]).toMatchObject({ columns: '2', items: { length: 3 } });

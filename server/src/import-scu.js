@@ -264,7 +264,7 @@ async function importSection(section, { depth, replace }) {
   const menus = new Map();
   const sides = new Map();
   const pages = [];
-  for (const { url, at, isRoot, title, banner, split, blocks, nav, ...page } of converted) {
+  for (const { url, at, isRoot, title, banner, split, blocks, nav, breadcrumbs, ...page } of converted) {
     const itemsIn = ({ links }) => (isRoot ? links : findItem(links, at)?.links) || [];
     // A page without the menu beside it can still have pages below it in that menu.
     const menu = [nav, ...converted.map((other) => other.nav)].map(itemsIn);
@@ -296,6 +296,8 @@ async function importSection(section, { depth, replace }) {
       sidebarType: nav.shown ? (inherits ? 'inherit' : 'menu') : 'none',
       sidebar: nav.shown && !inherits ? await withTitles(nav.side) : null,
       sectionMenu: isRoot,
+      // Pages with a sidebar have them by themselves.
+      ...(breadcrumbs && !nav.shown && { breadcrumbs }),
       hideFromMenu: !isRoot && !item,
       menuLabel: item && item.label !== title ? item.label : '',
     });

@@ -332,6 +332,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **The import and the seed make a `hero` only for a photo, or a headline that differs from the page's title.**
 - **A video behind a headline becomes a still image** of it.
   One beside a headline (`sdj` there, "split display jumbotron") becomes a `split-hero`, which plays the live site's file over a still image.
+- **A colored band with a photo beside its text becomes a `cta-band` with `photoPosition: "beside"`**, as on `/faculty-and-staff/`.
+  It is as wide as the content and its element is `cta-beside`, because the CSS for `cta-band` is for bands that go from edge to edge.
 - **A table that only puts links in columns becomes a list with columns and no bullets** (`linkColumns` in `scu/convert.js`), as on `/services/`.
 - **The import takes the menu from the live site**: its order, its names, a `link` for each item that isn't a page here, and `hideFromMenu` for pages it leaves out.
 - **The imported text isn't in git**, because this repo is public.

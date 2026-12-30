@@ -47,7 +47,7 @@ const isHidden = (node) =>
  * @param {{ asRecord?: boolean }} [options] - Leaves the photo, author and date of
  *   a story out of the blocks, for a story that has fields for them
  * @returns {{ title: string, banner: Object|null, split: Object|null, blocks: [string, Object][],
- *   nav: Object, department: Object|null, story: Object|null }} The title, the photo
+ *   nav: Object, breadcrumbs: boolean, department: Object|null, story: Object|null }} The title, the photo
  *   behind it as { photo, caption?, isFrame? }, the blocks as [type, fields] with
  *   each image as `photo: { url, alt }`, and what is in the column beside them.
  *   `split`: the text, links and videoUrl of a headline that has them beside its photo.
@@ -58,6 +58,8 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
   const main = first(doc, (n) => isTag(n, 'main'));
   // On the site of a department it is in the main content.
   const headline = first(doc, (n) => isTag(n, 'h1'));
+  // Below a photo with the headline, some pages have it again for screen readers.
+  const isHeadline = (n) => n === headline || (isTag(n, 'h1') && !!headline && textOf(n) === textOf(headline));
   const column = sideColumn(doc);
   // That headline and its text beside a photo or video
   const split =
@@ -133,7 +135,8 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
   const blocks = [];
   const last = () => blocks[blocks.length - 1];
   const plain = new Map(); // cards without a border on the live site, and how many are in a row
-  const framed = new Set(); // those of them whose photo has a white frame there
+  const boxed = new Map(); // cards with a border there, and how many are in a row
+  const framed = new Set(); // plain ones whose photo has a white frame there
   let continues = false; // whether more of the same text, cards or buttons may follow
 
   function addText(html) {
@@ -201,7 +204,10 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     const link = first(heading, (n) => isTag(n, 'a'));
     // Everything beside the heading, wherever the image left it
     const rest = getChildren(heading.parent).filter((n) => n !== heading);
-    const text = cardText(rest);
+    const card = hasClass(node, 'card') ? node : first(node, (n) => hasClass(n, 'card'));
+    // The links at the bottom of a card are outside of the part with its text.
+    const lists = card && card !== heading.parent ? getChildren(card).filter((n) => hasClass(n, 'list-group')) : [];
+    const text = cardText([...rest, ...lists]);
     addItem(
       'cards',
       {
@@ -212,8 +218,11 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
       },
       { columns: '2' },
     );
-    if (hasClass(node, 'card')) return;
     const item = last()[1].items.at(-1);
+    if (card) {
+      boxed.set(item, gridColumns(node));
+      return;
+    }
     const isRow = hasClass(node, 'media'); // its photo is beside the text there
     plain.set(item, isRow ? '1' : gridColumns(node));
     if (img && !isRow && first(node, (n) => hasClass(n, 'thumbnail') && !!first(n, (child) => child === img))) framed.add(item);
@@ -223,15 +232,23 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
   function gridColumns(item) {
     const scripts = every(main, (n) => n.type === 'script').map((n) => textContent(n)).join('\n');
     for (const [, name, size] of scripts.matchAll(/'\.grid-item\.([\w-]+)'\s*\)\.addClass\(\s*'col-\w+-(\d+)'/g)) {
-      if (hasClass(item, name)) return size === '4' ? '3' : '2';
+      if (hasClass(item, name)) return { 3: '4', 4: '3' }[size] || '2';
     }
     return '2';
+  }
+
+  /** The item of a grid that something is in, or the thing itself. */
+  function gridItemOf(node) {
+    for (let n = node; n && n !== main; n = n.parent) if (hasClass(n, 'grid-item')) return n;
+    return node;
   }
 
   /** Cards look here as they do there, but photos without a frame keep them in boxes, two in a row. */
   function styleCards() {
     for (const [type, block] of blocks) {
       if (type !== 'cards') continue;
+      const perRow = new Set(block.items.map((item) => boxed.get(item)));
+      if (perRow.size === 1 && !perRow.has(undefined)) block.columns = [...perRow][0];
       const columns = new Set(block.items.map((item) => (!item.photo || framed.has(item)) && plain.get(item)));
       if (columns.size === 1 && !columns.has(false) && !columns.has(undefined)) {
         Object.assign(block, { style: 'plain', columns: [...columns][0] });
@@ -349,7 +366,7 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
     }
     return false;
   };
-  const levels = every(main, (n) => isHeading(n) && n !== headline && !!textOf(n) && !inCard(n))
+  const levels = every(main, (n) => isHeading(n) && !isHeadline(n) && !!textOf(n) && !inCard(n))
     .filter((n) => !hasClass(n, 'media-heading'))
     .map((n) => Number(n.name[1]));
   const top = Math.min(...levels);
@@ -360,11 +377,12 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
       if (node.data.trim()) addText(`<p>${escape(tidy(node.data))}</p>`);
       return;
     }
-    if (node.type !== 'tag' || isHidden(node) || [headline, column, split].includes(node)) return;
+    if (node.type !== 'tag' || isHidden(node) || isHeadline(node) || [column, split].includes(node)) return;
 
     // Text on a photo, with buttons below it
     if (hasClass(node, 'jumbotron') && backgroundOf(node)) return addPhotoBand(node);
-    if (hasClass(node, 'lead')) {
+    const isLead = (n) => hasClass(n, 'lead') && !!textOf(n) && textOf(n) === textOf(node);
+    if (hasClass(node, 'lead') || (isTag(node, 'p') && first(node, isLead))) {
       addPhotosIn(node);
       addText(cardText(getChildren(node), '<p class="lead">'));
       return;
@@ -383,7 +401,7 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
 
     if (isTag(node, 'a') && hasClass(node, 'btn')) {
       const button = readButton(node);
-      if (button) addItem('buttons', button, { columns: '2' });
+      if (button) addItem('buttons', button, { columns: gridColumns(gridItemOf(node)) });
       return;
     }
     // A grid can have all its cards in one item.
@@ -398,19 +416,26 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
       );
       if (heading) return addCard(node, heading);
     }
-    // A colored band with a photo as its background
-    if (hasClass(node, 'bg-primary') && first(node, (n) => /background-image/.test(attr(n, 'style') || ''))) {
+    // A colored band with a photo beside its text
+    const beside = hasClass(node, 'bg-primary') && first(node, (n) => !!backgroundOf(n));
+    if (beside) {
       const heading = first(node, isHeading);
       const subhead = first(node, (n) => isTag(n, 'p') && !!textOf(n));
+      const links = every(node, (n) => isTag(n, 'a') && hasClass(n, 'btn'));
+      const buttons = links.map(readButton).filter(Boolean);
       if (heading) {
         blocks.push([
           'cta-band',
           {
             headline: textOf(heading),
             ...(subhead && { subhead: textOf(subhead) }),
+            photo: { url: backgroundOf(beside), alt: tidy(attr(beside, 'aria-label') || '') },
+            photoPosition: 'beside',
             background: 'brand',
+            buttons: buttons.slice(0, MAX_BAND_BUTTONS).map(({ label, url: to }) => ({ label, url: to })),
           },
         ]);
+        links.filter(readButton).slice(MAX_BAND_BUTTONS).forEach(walk);
         return;
       }
     }
@@ -561,7 +586,8 @@ export function convertPage(html, url, linkTo, { asRecord = false } = {}) {
 
   styleCards();
   const department = readDepartment(doc, href, { list, paragraphs });
-  return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, href), department, story };
+  const breadcrumbs = !!first(doc, (n) => isTag(n, 'nav') && /^breadcrumb$/i.test(attr(n, 'aria-label') || ''));
+  return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, href), breadcrumbs, department, story };
 }
 
 /** The column beside the content. Some pages of departments have it inside of it. */
