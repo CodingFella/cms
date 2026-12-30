@@ -101,8 +101,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   walks dotted/indexed paths, unwraps `heading` objects (`{level, text}`), and
   strips richText HTML. Consequence: a block card's header is **read-only** —
   you rename a block by editing its real content in the card body. Only add a
-  stored `label` field to a type with no human-readable content at all
-  (`container`).
+  stored `label` field to a type with no human-readable content at all.
 - **Resolve a known entry's schema by `content_type_id`** (`byId[…]`); find types
   by role via `entryType`; use `byName` only for user-picked types (block picker).
   Don't hardcode type-name strings in logic.
@@ -510,7 +509,7 @@ Saving writes the files in `content-types/<name>/`, so the files stay the source
   Stored content is found by them.
   A new field also can't reuse a key that stored content already holds: old plain text could become richText and render unsanitized.
 - **`lockedFields` in `types/schemaRules.js` names the fields the code depends on.**
-  Add to it when code starts relying on another field of page, layout, container or the page's text type.
+  Add to it when code starts relying on another field of page, layout or the page's text type.
 - **Removing a field keeps its stored values.**
   The impact check warns first, counting only entries in the local database.
 - **Saves send a `version`**, a hash of the files, so a stale save gets a 409 instead of overwriting a hand edit.

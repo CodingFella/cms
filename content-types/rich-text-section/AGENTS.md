@@ -1,7 +1,7 @@
 # Rich Text Section
 
 ## Purpose
-A block of formatted prose placed inside a page or container. The default home for body copy — explanations, articles, policy text, anything longer than a heading. When in doubt, body text belongs here, not in a hero or accordion.
+A block of formatted prose placed on a page. The default home for body copy — explanations, articles, policy text, anything longer than a heading. When in doubt, body text belongs here, not in a hero or accordion.
 
 ## Voice and tone
 Match the page's voice. Write for scanning: short paragraphs, meaningful subheadings, lists where they help. Lead each section with its point.
@@ -26,7 +26,7 @@ Use it for the opening of a page, to say what the page is about, so a visitor ca
 Controls the measure (line length) of the text column.
 - `narrow` (default) — best for readability of long prose; ~70–80 characters per line.
 - `wide` — for text that sits alongside other wide blocks or needs more room.
-- `full` — edge to edge; use sparingly, usually only inside a styled container.
+- `full` — edge to edge; use sparingly, because long lines are hard to read.
 
 ## Anti-patterns
 - Don't use lead text more than once per page, or to make ordinary text stand out.

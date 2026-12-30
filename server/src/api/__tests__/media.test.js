@@ -208,23 +208,4 @@ describe('deleting', () => {
     expect((await send('get', url)).status).toBe(404);
     expect(fs.existsSync(path.join(mediaDir, media.id))).toBe(false);
   });
-
-  it('finds the page through a container', async () => {
-    const media = await add('nested.jpg');
-    const page = createEntry({ contentType: 'page', fields: { title: 'Outer', body: [] } });
-    const image = createEntry({ contentType: 'image', fields: { image: media.id }, parentId: page.id });
-    const box = createEntry({
-      contentType: 'container',
-      fields: { grid: [{ row: [{ blockId: image.id, span: 12 }] }] },
-      parentId: page.id,
-    });
-    updateEntry(page.id, {
-      fields: { title: 'Outer', body: [{ row: [{ blockId: box.id, span: 12 }] }] },
-    });
-    const url = `/editor/media/${media.id}`;
-    expect((await send('get', url)).body.data.usage.map((u) => u.title)).toEqual(['Outer']);
-
-    deleteEntry(page.id);
-    expect((await send('get', url)).body.data.usage).toEqual([]);
-  });
 });

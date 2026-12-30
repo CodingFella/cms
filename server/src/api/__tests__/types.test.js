@@ -196,7 +196,7 @@ describe('editing a type', () => {
   });
 
   it("formats a schema the way the repo's are written", () => {
-    for (const name of ['page', 'layout', 'container', 'hero', 'accordion', 'cta-band']) {
+    for (const name of ['page', 'layout', 'hero', 'accordion', 'cta-band']) {
       const source = fs.readFileSync(path.join(REPO_TYPES, name, 'schema.json'), 'utf-8');
       expect(`${formatSchema(JSON.parse(source))}\n`).toBe(source);
     }
@@ -245,7 +245,7 @@ describe('editing a type', () => {
     ['page', 'title'],
     ['page', 'body'],
     ['layout', 'isDefault'],
-    ['container', 'grid'],
+    ['layout', 'composition'],
     ['rich-text-section', 'body'],
   ])('refuses to remove %s.%s', async (name, key) => {
     const res = await save(name, (s) => delete s.fields[key]);
@@ -254,12 +254,12 @@ describe('editing a type', () => {
   });
 
   it('ignores edits to what a composition allows', async () => {
-    const before = schemaOf('container').fields.grid.allowedTypes;
-    await save('container', (s) => {
-      s.fields.grid.allowedTypes = [];
-      s.fields.grid.label = 'Blocks inside';
+    const before = schemaOf('layout').fields.composition.allowedTypes;
+    await save('layout', (s) => {
+      s.fields.composition.allowedTypes = [];
+      s.fields.composition.label = 'Blocks inside';
     });
-    expect(schemaOf('container').fields.grid).toMatchObject({
+    expect(schemaOf('layout').fields.composition).toMatchObject({
       label: 'Blocks inside',
       allowedTypes: before,
     });
@@ -291,7 +291,6 @@ describe('editing a type', () => {
   it('turns usage on and off, but keeps the text type on pages', async () => {
     await save('hero', undefined, { usedIn: ['layout.composition'] });
     expect(schemaOf('page').fields.body.allowedTypes).not.toContain('hero');
-    expect(schemaOf('container').fields.grid.allowedTypes).not.toContain('hero');
     expect(schemaOf('layout').fields.composition.allowedTypes).toContain('hero');
 
     await save('rich-text-section', undefined, { usedIn: [] });
@@ -312,13 +311,6 @@ describe('editing a type', () => {
     await save('accordion', undefined, { usedIn: ['page.body', 'page.sidebar'] });
     expect(schemaOf('page').fields.body.allowedTypes).toContain('accordion');
     expect(schemaOf('page').fields.sidebar.allowedTypes).toContain('accordion');
-  });
-
-  it('saves a container that allows itself together with its own edits', async () => {
-    const res = await save('container', (s) => (s.label = 'Box'), { usedIn: ['page.body'] });
-    expect(res.status).toBe(200);
-    expect(schemaOf('container').label).toBe('Box');
-    expect(schemaOf('container').fields.grid.allowedTypes).not.toContain('container');
   });
 
   it('returns 404 for a type that does not exist', async () => {

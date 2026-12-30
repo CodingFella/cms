@@ -61,26 +61,16 @@ describe('validateFields', () => {
   });
 
   it('fails when enum value is invalid', () => {
-    const schema = getType('container').schema;
-    const { valid, errors } = validateFields(schema, {
-      padding: 'huge',
-      background: 'none',
-      maxWidth: 'full',
-      grid: [],
-    });
+    const schema = getType('cta-band').schema;
+    const { valid, errors } = validateFields(schema, { headline: 'Apply', background: 'huge' });
 
     expect(valid).toBe(false);
-    expect(errors.padding).toBeDefined();
+    expect(errors.background).toBeDefined();
   });
 
   it('passes with valid enum values', () => {
-    const schema = getType('container').schema;
-    const { valid } = validateFields(schema, {
-      padding: 'large',
-      background: 'dark',
-      maxWidth: 'wide',
-      grid: [],
-    });
+    const schema = getType('cta-band').schema;
+    const { valid } = validateFields(schema, { headline: 'Apply', background: 'dark' });
 
     expect(valid).toBe(true);
   });

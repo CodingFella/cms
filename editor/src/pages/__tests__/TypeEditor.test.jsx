@@ -22,7 +22,7 @@ const listed = (name) => {
   const schema = JSON.parse(file(name, 'schema.json'));
   return { id: `ct_${name}`, name, entryType: schema.entryType, schema };
 };
-const TYPES = ['page', 'layout', 'container', 'hero', 'accordion'].map(listed);
+const TYPES = ['page', 'layout', 'hero', 'accordion'].map(listed);
 
 let editable;
 let impact;

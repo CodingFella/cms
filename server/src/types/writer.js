@@ -76,7 +76,7 @@ const placeOf = ({ name, field }) => `${name}.${field}`;
  * `locked` marks a page's text type, which its content can't do without.
  */
 function usageOf(name, entryType) {
-  if (entryType !== 'block' && entryType !== 'container') return [];
+  if (entryType !== 'block') return [];
   const all = compositions();
   return all.map((place) => {
     const { name: parent, schema, field, def } = place;
@@ -392,7 +392,6 @@ export async function updateType(name, { version, schema: edit, template, guide,
   }
   if (template !== current.template) add('template.hbs', template);
   if (guide !== current.guide) add('AGENTS.md', guide);
-  // A container can hold containers: that change is to the schema just edited.
   await writeAndReload(writes);
   if (current.usage.length > 0) await writeAndReload(usageWrites(name, usedIn));
   if (template !== current.template) await refreshStyles();

@@ -95,12 +95,6 @@ describe('getDisplayTitle', () => {
       );
     });
 
-    it('labels a container by its editor label', () => {
-      expect(getDisplayTitle(schemaFor('container'), { label: 'Feature row' })).toBe(
-        'Feature row',
-      );
-    });
-
     it('labels a page by its title', () => {
       expect(getDisplayTitle(schemaFor('page'), { title: 'About' })).toBe('About');
     });
