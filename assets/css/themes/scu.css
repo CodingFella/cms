@@ -144,16 +144,16 @@
     --headline-accent: var(--santa-clara-red);
     --statement-accent: var(--wisteria);
     /* The faint shields, and what continues their straight sides upwards */
-    --hero-mark-outer: url("https://assets.scu.edu/public/homepage/v2/images/hero_outer_shield.svg");
-    --hero-mark-inner: url("https://assets.scu.edu/public/homepage/v2/images/hero_inner_shield.svg");
-    --band-mark-outer: url("https://assets.scu.edu/public/homepage/v2/images/learn_more_outer_shield.svg");
-    --band-mark-inner: url("https://assets.scu.edu/public/homepage/v2/images/learn_more_inner_shield.svg");
+    --hero-mark-outer: url("/assets/images/scu/hero_outer_shield.svg");
+    --hero-mark-inner: url("/assets/images/scu/hero_inner_shield.svg");
+    --band-mark-outer: url("/assets/images/scu/learn_more_outer_shield.svg");
+    --band-mark-inner: url("/assets/images/scu/learn_more_inner_shield.svg");
     --mark-outer-fill: #e7e3de;
     --mark-inner-fill: #e1dcd5;
     --news-bg: #d8f1e5;
-    --news-texture: url("https://assets.scu.edu/public/homepage/v2/images/feature_stories_texture.webp");
-    --collage-backdrop: url("https://assets.scu.edu/public/homepage/v1/images/progress_cutout/wisteria-sunrise-blob.svg");
-    --glow: url("https://assets.scu.edu/public/homepage/v2/images/sunrise-terracotta.png") 205.5% 44.8% / 98.64% 161.82% no-repeat;
+    --news-texture: url("/assets/images/scu/feature_stories_texture.webp");
+    --collage-backdrop: url("/assets/images/scu/wisteria-sunrise-blob.svg");
+    --glow: url("/assets/images/scu/sunrise-terracotta.webp") 205.5% 44.8% / 98.64% 161.82% no-repeat;
     --cursor-1: var(--terracotta-light);
     --cursor-2: var(--sunrise-light);
     --cursor-3: var(--palm-light);
@@ -748,7 +748,7 @@
 
   /* The faint shield behind the text. It isn't in git; without it the color stays. */
   .split-hero {
-    background-image: url("https://assets.scu.edu/public/media/images/scu/split-jumbo-shield.svg");
+    background-image: url("/assets/images/scu/split-jumbo-shield.svg");
     background-position: 15% 80%;
     background-repeat: no-repeat;
   }

@@ -335,6 +335,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **News and events are fetched by the visitor's browser** from WordPress and LiveWhale.
   Use only text and links from there, never HTML, and always give the block a link for when they fail.
 - **The shapes in `assets/images/shapes/` are masks**, which browsers only load from the same site, so they can't stay on assets.scu.edu.
+  The theme's own images are in `assets/images/scu/`, so that they load without a connection to another server.
 
 ## Santa Clara site
 
