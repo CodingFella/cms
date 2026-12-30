@@ -11,24 +11,28 @@ const ELSEWHERE = ['title', 'layout', 'sidebarType'];
 
 /**
  * RecordFields - what a story or person has besides its text, such as dates and
- * topics. The parent holds the unsaved values and saves them with the text.
+ * topics, or some fields of a page on a screen of their own. The parent holds the
+ * unsaved values and saves them with the text.
  *
  * @param {Object}   schema
  * @param {Object}   fields   - Saved values with the unsaved ones over them
  * @param {Function} onChange - (name, value) => void
  * @param {Object}   errors   - Messages by field name or dotted path
  * @param {boolean}  [disabled]
+ * @param {string}   [title]
+ * @param {string[]} [only]   - The fields to show; all of them if left out
  */
-export default function RecordFields({ schema, fields, onChange, errors, disabled }) {
+export default function RecordFields({ schema, fields, onChange, errors, disabled, title, only }) {
   const [expanded, setExpanded] = useState(true);
   const shown = Object.entries(schema.fields).filter(
-    ([name, { type }]) => type !== 'composition' && !ELSEWHERE.includes(name),
+    ([name, { type }]) =>
+      only ? only.includes(name) : type !== 'composition' && !ELSEWHERE.includes(name),
   );
   const hasErrors = shown.some(([name]) => fieldError(errors, name));
 
   return (
     <BlockCard
-      name={`${schema.label} details`}
+      name={title || `${schema.label} details`}
       expanded={expanded || hasErrors}
       onExpandedChange={setExpanded}
     >

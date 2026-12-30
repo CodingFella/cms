@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { FieldRenderer } from './FieldRenderer';
 import AddButton from '@/components/AddButton';
 import { ChevronDown, ChevronRight, TrashIcon } from '@/components/icons';
+import { useEntryLabels } from '@/hooks/useEntryOptions';
 import { nestedErrors } from '@/utils/fieldErrors';
 import { Field } from './Field';
 import { SetAllField } from './SetAllField';
 
-// Derive a row title from the item's first text-like sub-field, else "Item N".
-function itemTitle(item, itemFields, index) {
+// Derive a row title from the item's first text-like sub-field, else from the entry
+// it refers to, else "Item N".
+function itemTitle(item, itemFields, index, entryLabels) {
   for (const [fieldName, fs] of Object.entries(itemFields)) {
     const val = item[fieldName];
     const text =
@@ -22,8 +24,13 @@ function itemTitle(item, itemFields, index) {
           : null;
     if (text && text.trim()) return text;
   }
-  return `Item ${index + 1}`;
+  const [reference] = referenceIn(itemFields) || [];
+  return entryLabels?.get(item[reference]) || `Item ${index + 1}`;
 }
+
+/** The first field of the items that picks another entry: [name, schema]. */
+const referenceIn = (itemFields) =>
+  Object.entries(itemFields).find(([, { type }]) => type === 'reference');
 
 /** An item's option for a `setAll` field. Items from before the field have none. */
 const optionOf = (item, fieldName, fieldSchema) => item[fieldName] || fieldSchema.default;
@@ -119,7 +126,19 @@ function ItemRow({ name, title, note, item, itemFields, errors, open, onToggle, 
  * @param {string}   error     - Validation error message
  * @param {Object}   [itemErrors] - Messages inside the items ("1.heading")
  */
-export function ArrayField({ name, schema, value = [], onChange, error, itemErrors = {} }) {
+export function ArrayField(props) {
+  const reference = referenceIn(props.schema.of?.fields || {});
+  return reference ? <ListOfReferences {...props} reference={reference} /> : <List {...props} />;
+}
+
+/** A list whose items can be named by the entry they refer to. */
+function ListOfReferences({ reference: [fieldName, { to }], ...props }) {
+  const items = Array.isArray(props.value) ? props.value : [];
+  const { labels } = useEntryLabels(to, items.map((item) => item[fieldName]).filter(Boolean));
+  return <List {...props} entryLabels={labels} />;
+}
+
+function List({ name, schema, value = [], onChange, error, itemErrors = {}, entryLabels }) {
   const { minItems, maxItems } = schema;
   const itemFields = schema.of?.fields || {};
   const [openIndex, setOpenIndex] = useState(null);
@@ -187,7 +206,7 @@ export function ArrayField({ name, schema, value = [], onChange, error, itemErro
             <ItemRow
               key={index}
               name={`${name}-${index}`}
-              title={itemTitle(item, itemFields, index)}
+              title={itemTitle(item, itemFields, index, entryLabels)}
               note={setAllFields
                 .map(([fieldName, fs]) => {
                   const option = optionOf(item, fieldName, fs);

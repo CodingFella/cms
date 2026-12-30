@@ -3,6 +3,7 @@
 import { Link } from 'react-router-dom';
 import { ReferenceField } from '@/components/fields/ReferenceField';
 import { ChevronDown } from '@/components/icons';
+import { DepartmentSettings } from '@/components/PageDepartment';
 import { ListedInNavigation, StartNavigation } from '@/components/NavigationSettings';
 import { SidebarDot, SidebarSettings } from '@/components/PageSidebar';
 import PageUrl from '@/components/PageUrl';
@@ -24,6 +25,7 @@ import { navigationState } from '@/utils/navigation';
  * @param {Function} [onSlugChange] - See PageUrl
  * @param {Function} [onChange]     - (fields) => void; omit for roles that can't edit
  * @param {Function} [onOpenSidebar] - See SidebarSettings
+ * @param {Function} [onOpenDepartment] - The same for DepartmentSettings
  */
 export default function PageDetails({
   page,
@@ -35,6 +37,7 @@ export default function PageDetails({
   onSlugChange,
   onChange,
   onOpenSidebar,
+  onOpenDepartment,
 }) {
   const layout = sidebar?.layout;
   // Stories and people are in no navigation, and have nothing below them.
@@ -62,7 +65,8 @@ export default function PageDetails({
                 type: 'reference',
                 to: 'layout',
                 label: 'Layout',
-                placeholder: 'Default layout',
+                placeholder: inheritedLayout(sidebar?.inherited),
+                description: page.fields?.layout ? undefined : layoutSource(sidebar?.inherited),
               }}
               value={page.fields?.layout || ''}
               onChange={(layoutId) => onChange?.({ layout: layoutId })}
@@ -88,6 +92,16 @@ export default function PageDetails({
                     <StartNavigation page={page} section={section} onChange={onChange} />
                   )}
                 </SidebarSettings>
+              </Group>
+            )}
+            {sidebar?.department && (
+              <Group>
+                <DepartmentSettings
+                  page={page}
+                  department={sidebar.department}
+                  onChange={onChange}
+                  onOpen={onOpenDepartment}
+                />
               </Group>
             )}
             {section && (
@@ -126,6 +140,18 @@ export default function PageDetails({
       {section && !listed && <span className="text-ink-muted">Not in navigation</span>}
     </div>
   );
+}
+
+/** What a page without a layout of its own has: "Default layout (Main)". */
+function inheritedLayout(inherited) {
+  const name = inherited?.layout ? ` (${inherited.layout})` : '';
+  return `${inherited?.from ? 'Same as the page above' : 'Default layout'}${name}`;
+}
+
+function layoutSource(inherited) {
+  if (!inherited?.from) return undefined;
+  const { from, levels } = inherited;
+  return `Comes from ${from.title}${levels > 1 ? `, ${levels} levels up` : ''}.`;
 }
 
 /** Settings that belong together, with a line across the panel above them. */

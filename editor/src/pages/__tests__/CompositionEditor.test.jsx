@@ -136,6 +136,9 @@ const api = vi.fn(async (url, options) => {
   if (url === '/editor/entries/page/pg_home') return { data: HOME_PAGE };
   if (url === '/editor/pages/pg_home/sidebar') return { data: sidebar };
   if (url === '/editor/entries/layout/lay_main') return { data: LAYOUT };
+  if (url.startsWith('/editor/options/page')) {
+    return { data: [{ id: 'pg_visits', label: 'Visits', path: '/visits' }] };
+  }
   if (url === '/editor/entries/layout') return { data: [LAYOUT] };
   const blockMatch = url.match(/^\/editor\/entries\/block\/(.+)$/);
   if (blockMatch) return { data: { ...BLOCKS, ...LAYOUT_BLOCKS }[blockMatch[1]] || { id: blockMatch[1], fields: {} } };
@@ -159,6 +162,7 @@ function renderHome({ at = '/pages/pg_home', pageMap } = {}) {
     [
       { path: '/pages/:id', element: <PageWithPreview pageMap={pageMap} /> },
       { path: '/pages/:id/sidebar', element: <PageWithPreview part="sidebar" pageMap={pageMap} /> },
+      { path: '/pages/:id/department', element: <PageWithPreview part="department" pageMap={pageMap} /> },
     ],
     { initialEntries: [at] },
   );
@@ -604,6 +608,60 @@ describe('the sidebar of a page', () => {
     expect(section.textContent).toContain('TopHomeBelow');
     expect(screen.getByRole('region', { name: 'From Top' }).textContent).toContain('Our section');
     expect(document.querySelector('.page-document').contains(section)).toBe(false);
+  });
+});
+
+describe('a page of a department', () => {
+  const HOME = { id: 'pg_home', title: 'Home' };
+  const ABOVE = { id: 'pg_admission', title: 'Admission' };
+  const department = { page: ABOVE, name: 'Admission', items: 7, byLayout: true };
+  afterEach(() => {
+    sidebar = HOME_SIDEBAR;
+    delete HOME_PAGE.fields.departmentMenu;
+    HOME_PAGE.fields.layout = 'lay_main';
+  });
+
+  it('says where its layout, name and menu come from, and can have its own', async () => {
+    HOME_PAGE.fields.layout = '';
+    sidebar = {
+      ...HOME_SIDEBAR,
+      parent: ABOVE,
+      inherited: { layout: 'Department', from: ABOVE, levels: 2 },
+      department,
+    };
+    renderHome();
+    fireEvent.click(await screen.findByRole('button', { name: 'Page settings' }));
+    await screen.findByRole('option', { name: 'Same as the page above (Department)' });
+    screen.getByText('Comes from Admission, 2 levels up.');
+    screen.getByText('Name and menu from Admission, 7 menu items');
+    fireEvent.click(screen.getByRole('switch', { name: 'Own name and menu' }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(api.mock.calls.find(([, o]) => o?.method)[1].body.fields.departmentStart).toBe(true);
+  });
+
+  it('has no switch on the page that brings in the layout', async () => {
+    sidebar = { ...HOME_SIDEBAR, department: { ...department, page: HOME, items: 1 } };
+    renderHome();
+    fireEvent.click(await screen.findByRole('button', { name: 'Page settings' }));
+    await screen.findByText('Name and menu of this page, 1 menu item');
+    expect(screen.queryByRole('switch', { name: 'Own name and menu' })).toBeNull();
+  });
+
+  it('edits the details on a screen of their own, with the pages of the menu by name', async () => {
+    HOME_PAGE.fields.departmentMenu = [{ page: 'pg_visits', showBelow: true }];
+    sidebar = { ...HOME_SIDEBAR, department: { ...department, page: HOME } };
+    renderHome({ at: '/pages/pg_home/department' });
+    await screen.findByRole('heading', { name: 'Home department details' });
+    await screen.findByRole('button', { name: 'Visits' });
+    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
+
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Start' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    const { fields } = api.mock.calls.find(([, o]) => o?.method)[1].body;
+    expect(fields.departmentName).toBe('Start');
+    expect(fields.body).toEqual(HOME_PAGE.fields.body);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

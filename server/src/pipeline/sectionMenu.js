@@ -6,6 +6,19 @@ import { childrenOf } from '../models/tree.js';
 const esc = Handlebars.escapeExpression;
 
 /**
+ * A page or link as a menu shows it.
+ * @param {import('../models/entries.js').Entry} entry
+ * @param {{ id: string }} page - The page that the menu is on
+ */
+export function toMenuItem({ id, entry_type: type, path, fields }, page) {
+  const [url, label] =
+    type === 'link'
+      ? [fields.url, fields.label]
+      : [path === '/home' ? '/' : path, fields.menuLabel || fields.title];
+  return { id, url, label, current: id === page.id };
+}
+
+/**
  * The menu of the section a page is in: the pages and links below the nearest
  * page, itself or above, that has `sectionMenu` on. Pages below those only show
  * in the branch the page is in.
@@ -27,22 +40,16 @@ export function buildSectionMenu(page, above, mode) {
   if (!root) return null;
   const inBranch = new Set(branch.map(({ id }) => id));
 
-  function toItem({ id, entry_type: type, path, fields }) {
-    const [url, label] =
-      type === 'link' ? [fields.url, fields.label] : [path, fields.menuLabel || fields.title];
-    return { id, url, label, current: id === page.id };
-  }
-
   const itemsBelow = (pageId) =>
     childrenOf(pageId, mode)
       .filter(({ fields }) => !fields.hideFromMenu)
       .map((entry) => ({
-        ...toItem(entry),
+        ...toMenuItem(entry, page),
         ...(inBranch.has(entry.id) && { items: itemsBelow(entry.id) }),
       }));
 
   const items = itemsBelow(root.id);
-  return items.length ? { ...toItem(root), items } : null;
+  return items.length ? { ...toMenuItem(root, page), items } : null;
 }
 
 /** @returns {string} The menu as HTML, empty for a page that is in no section */

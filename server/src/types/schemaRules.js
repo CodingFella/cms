@@ -45,7 +45,7 @@ const RICH_TEXT_TAGS = [
 const TEXT_STYLES = ['lead'];
 
 // Fields the code reads by name (models/entries.js, pipeline/page.js,
-// pipeline/sectionMenu.js, pipeline/sidebar.js, and the page, link and layout editors).
+// pipeline/sectionMenu.js, pipeline/sidebar.js, pipeline/department.js, and the page, link and layout editors).
 const LOCKED_FIELDS = {
   page: [
     'title',
@@ -57,6 +57,14 @@ const LOCKED_FIELDS = {
     'sectionMenu',
     'hideFromMenu',
     'menuLabel',
+    'departmentStart',
+    'departmentName',
+    'departmentUrl',
+    'departmentMenu',
+    'departmentFooterHeading',
+    'departmentAddress',
+    'departmentColumns',
+    'departmentSocialLinks',
   ],
   link: ['label', 'url', 'parent'],
   layout: ['name', 'isDefault', 'sidebarType', 'composition'],

@@ -392,6 +392,24 @@ A page's sidebar is a second list of blocks, `sidebar`, apart from `body`:
 - **A page with a side column, or in a section with a menu, also gets breadcrumbs**, built from the pages above it.
   Other pages don't, so there is no setting for it.
 
+## Departments
+
+A department's site, such as Admission, has a header, menu and footer of its own.
+
+- **All departments share one layout**, with a `department-header` block and a `site-footer` with `useDepartment`.
+  Don't make a layout for each.
+- **What differs is in the page fields `department...`** of the department's main page, so it has drafts and goes live on approval.
+  `buildDepartment` (`pipeline/department.js`) reads them; blocks get them from `context.loadDepartment()`.
+- **A page uses the details of the nearest page, itself or above, with `departmentStart`**, else those of the page that picked the layout (`departmentOwner`).
+  A page that picks another layout takes the pages below it along.
+- **So don't set `layout` on a page that should follow the one above.**
+  `findLayout` also says which page picked it, for the page settings.
+- **Top items of the menu are picked; dropdowns come from the page tree** (`childrenOf`), without `hideFromMenu`.
+- **A layout is one for departments if a block's type has `"department": true`** in its schema.
+- **The details have their own screen**, `/pages/:id/department`: `CompositionEditor` with `part="department"`.
+  It has no document, so `documentRef` is empty there.
+- **The dropdowns are `<details>` that CSS opens for the mouse**; `component.js` only closes them.
+
 ## Section navigation and page tree
 
 **The editor calls it "section navigation"; the code and stored fields say `sectionMenu`, `hideFromMenu` and `menuLabel`.**

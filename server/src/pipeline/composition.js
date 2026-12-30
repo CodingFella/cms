@@ -51,6 +51,7 @@ export function renderCompositionGrid(compositionData, context) {
       // renderPage can load each type's client script once.
       blockContext.components = context.components;
       blockContext.request = context.request;
+      blockContext.loadDepartment = context.loadDepartment;
       if (type.hasComponent) context.components?.add(type.name);
 
       const enriched = runDriver(type.name, blockEntry, blockContext);

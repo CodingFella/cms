@@ -18,7 +18,7 @@ const SEARCH_DELAY = 200;
 export function useEntryOptions(type, text, chosen) {
   const api = useApi();
   const [found, setFound] = useState({ text: null, options: [] });
-  const [labels, setLabels] = useState(() => new Map());
+  const { labels, error: labelsError, remember } = useEntryLabels(type, chosen);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -40,19 +40,41 @@ export function useEntryOptions(type, text, chosen) {
     };
   }, [api, type, text]);
 
-  const missing = chosen.filter((id) => !labels.has(id)).join(',');
+  return {
+    options: found.options,
+    labels,
+    loading: found.text !== text,
+    error: error || labelsError,
+    remember,
+  };
+}
+
+/**
+ * The titles of entries.
+ *
+ * @param {string}   type - Content type name, such as 'page'
+ * @param {string[]} ids
+ * @returns {{ labels: Map<string, string|null>, error: string|null, remember: Function }}
+ *   labels: once loaded; null for one that was deleted
+ */
+export function useEntryLabels(type, ids) {
+  const api = useApi();
+  const [labels, setLabels] = useState(() => new Map());
+  const [error, setError] = useState(null);
+
+  const missing = ids.filter((id) => !labels.has(id)).join(',');
   useEffect(() => {
     if (!missing) return;
     let cancelled = false;
     async function load() {
-      const ids = missing.split(',');
+      const wanted = missing.split(',');
       try {
         const { data } = await api(
-          `/editor/options/${type}?${new URLSearchParams(ids.map((id) => ['id', id]))}`,
+          `/editor/options/${type}?${new URLSearchParams(wanted.map((id) => ['id', id]))}`,
         );
         if (cancelled) return;
         const titles = new Map(data.map((entry) => [entry.id, entry.label]));
-        setLabels((prev) => new Map([...prev, ...ids.map((id) => [id, titles.get(id) ?? null])]));
+        setLabels((prev) => new Map([...prev, ...wanted.map((id) => [id, titles.get(id) ?? null])]));
       } catch (err) {
         if (!cancelled) setError(err.message);
       }
@@ -64,9 +86,7 @@ export function useEntryOptions(type, text, chosen) {
   }, [api, type, missing]);
 
   return {
-    options: found.options,
     labels,
-    loading: found.text !== text,
     error,
     /** Its title is known from the options, so it needn't be loaded. */
     remember: ({ id, label }) => setLabels((prev) => new Map(prev).set(id, label)),

@@ -114,6 +114,66 @@
   @apply cursor-pointer bg-transparent px-4 py-2 text-white [font:inherit] focus-visible:outline-white lg:hidden;
 }
 
+/* The menu of a department. An item is a link; pointing at it, or the arrow
+   beside it, opens the pages below. On phones only the arrow does. */
+.department-menu a {
+  @apply hover:bg-department-bar-strong;
+}
+
+.department-menu > li + li {
+  @apply lg:before:border-solid lg:before:border-white/50;
+}
+
+.menu-group {
+  @apply relative lg:flex lg:items-center lg:py-2;
+}
+
+.menu-group > a {
+  @apply pr-14 lg:pr-0;
+}
+
+.menu-group summary {
+  @apply absolute top-0 right-0 grid size-11 cursor-pointer list-none place-items-center text-white hover:bg-department-bar-strong focus-visible:outline-white lg:static lg:w-8 lg:justify-items-start lg:pl-1.5;
+}
+
+.menu-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu-group [open] svg {
+  rotate: 180deg;
+}
+
+.menu-group ul {
+  @apply list-none pb-2 pl-4 lg:absolute lg:top-full lg:left-0 lg:z-1 lg:w-max lg:max-w-80 lg:min-w-full lg:bg-department-bar lg:py-2 lg:shadow-[0_8px_16px_rgb(0_0_0/0.15)];
+}
+
+.menu-group ul a {
+  @apply text-base font-normal focus-visible:-outline-offset-2 lg:px-6 lg:py-1 lg:leading-6;
+}
+
+/* The last one would stick out of a narrow window. */
+.menu-group:last-child:not(:first-child) ul {
+  @apply lg:right-0 lg:left-auto;
+}
+
+/* Shows what is in a closed <details>. Browsers that can't do this have the
+   arrow. Escape sets data-closed (department-header/component.js). */
+@media (hover: hover) and (min-width: 62rem) {
+  .menu-group:hover:not([data-closed]) > details::details-content {
+    content-visibility: visible;
+  }
+
+  .menu-group:hover > a,
+  .menu-group:hover summary {
+    @apply bg-department-bar-strong;
+  }
+
+  .menu-group:hover:not([data-closed]) svg {
+    rotate: 180deg;
+  }
+}
+
 /* Rich text: rich-text, with one of the classes below it for its spacing */
 
 /* The editor (Tiptap) wraps list item content in <p>; the item spacing comes

@@ -87,6 +87,12 @@
       "label": "Copyright holder",
       "maxLength": 80,
       "description": "Shown after the © sign and the current year."
+    },
+    "useDepartment": {
+      "type": "boolean",
+      "label": "Use the department's details",
+      "description": "For a layout that departments share: the heading, contact details, columns and social links come from the page that starts the department.",
+      "default": false
     }
   }
 }

@@ -1,0 +1,39 @@
+{
+  "name": "department-header",
+  "label": "Department Header",
+  "entryType": "block",
+  "description": "The top of a department's site: the university's logo, then the department's name and menu, which are set on its main page. Used once, at the top of a layout.",
+  "department": true,
+  "display": {
+    "title": ["utilityLinks.0.label"],
+    "list": []
+  },
+  "fields": {
+    "utilityLinks": {
+      "type": "list",
+      "label": "Links beside the logo",
+      "maxItems": 4,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 40
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
+    },
+    "searchUrl": {
+      "type": "text",
+      "label": "Search page URL",
+      "description": "The search text is added as ?q=. Leave empty to hide the search box."
+    }
+  }
+}

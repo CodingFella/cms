@@ -65,6 +65,107 @@
       "type": "text",
       "label": "Name in the navigation",
       "maxLength": 80
+    },
+    "departmentStart": {
+      "type": "boolean",
+      "label": "Own department details",
+      "description": "For this page and those below it, with a layout for departments."
+    },
+    "departmentName": {
+      "type": "text",
+      "label": "Name",
+      "description": "At the top of every page. Leave empty to use this page's title.",
+      "maxLength": 60
+    },
+    "departmentUrl": {
+      "type": "text",
+      "label": "Link of the name",
+      "description": "Leave empty for this page."
+    },
+    "departmentMenu": {
+      "type": "list",
+      "label": "Menu",
+      "maxItems": 9,
+      "of": {
+        "type": "object",
+        "fields": {
+          "page": {
+            "type": "reference",
+            "to": "page",
+            "label": "Page",
+            "placeholder": "Search by title, or leave empty and give a URL"
+          },
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "description": "Leave empty to use the page's name.",
+            "maxLength": 40
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "description": "Only for an item without a page. Needs a label."
+          },
+          "showBelow": {
+            "type": "boolean",
+            "label": "Show the pages below it",
+            "description": "In a dropdown, in the order of the page tree. Pages hidden from navigation are left out.",
+            "default": true
+          }
+        }
+      }
+    },
+    "departmentFooterHeading": {
+      "type": "text",
+      "label": "Footer heading",
+      "maxLength": 80
+    },
+    "departmentAddress": {
+      "type": "richText",
+      "label": "Footer contact details",
+      "allowedTags": ["p", "br", "strong", "em", "a", "ul", "li"]
+    },
+    "departmentColumns": {
+      "type": "list",
+      "label": "Footer link columns",
+      "maxItems": 3,
+      "of": {
+        "type": "object",
+        "fields": {
+          "heading": {
+            "type": "text",
+            "label": "Heading",
+            "required": true,
+            "maxLength": 80
+          },
+          "links": {
+            "type": "richText",
+            "label": "Links",
+            "allowedTags": ["p", "a", "ul", "li"]
+          }
+        }
+      }
+    },
+    "departmentSocialLinks": {
+      "type": "list",
+      "label": "Footer social links",
+      "maxItems": 8,
+      "of": {
+        "type": "object",
+        "fields": {
+          "platform": {
+            "type": "enum",
+            "label": "Platform",
+            "required": true,
+            "values": ["facebook", "x", "linkedin", "youtube", "instagram", "tiktok"]
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
     }
   }
 }

@@ -1,12 +1,12 @@
 <footer class="site-footer border-t border-bar-line">
-  <div class="site-container grid grid-cols-1 gap-x-7.5 gap-y-6 pt-12 pb-6 text-center md:auto-cols-fr md:grid-flow-col md:grid-cols-[calc(50%-15px)] md:text-left">
+  <div class="site-container grid grid-cols-1 gap-x-7.5 gap-y-6 pt-12 pb-6 text-center md:auto-cols-fr md:grid-flow-col md:text-left {{#if evenColumns}}md:grid-cols-4{{else}}md:grid-cols-[calc(50%-15px)]{{/if}}">
     <div>
       <h2 class="mb-2 text-lg/[1.2] text-heading">{{heading}}</h2>
       <div class="footer-text">{{{address}}}</div>
       {{#if social}}
         <ul class="mt-4 flex list-none flex-wrap justify-center gap-3 md:justify-start">
           {{#each social}}
-            <li class="leading-[1.6875rem]"><a class="block text-heading no-underline hover:text-black" href="{{url}}" aria-label="Santa Clara University on {{name}}"><svg class="block h-6 fill-current" viewBox="{{viewBox}}" aria-hidden="true"><path d="{{path}}"/></svg></a></li>
+            <li class="leading-[1.6875rem]"><a class="block text-heading no-underline hover:text-black" href="{{url}}" aria-label="{{../heading}} on {{name}}"><svg class="block h-6 fill-current" viewBox="{{viewBox}}" aria-hidden="true"><path d="{{path}}"/></svg></a></li>
           {{/each}}
         </ul>
       {{/if}}

@@ -18,6 +18,7 @@ import { canPublish } from '@/utils/status';
 import { APPROVER_ROLES } from '@/utils/roles';
 import EntryHeader from '@/components/EntryHeader';
 import RecordFields from '@/components/RecordFields';
+import { DepartmentHeader } from '@/components/PageDepartment';
 import PageDetails from '@/components/PageDetails';
 import { SidebarFixedParts, SidebarHeader } from '@/components/PageSidebar';
 import CompositionCanvas from '@/components/CompositionCanvas';
@@ -50,14 +51,21 @@ const EDITOR_CONFIG = {
   },
 };
 
+/** What the screen with a page's department details shows. */
+const departmentFields = (schema) =>
+  Object.keys(schema.fields).filter(
+    (name) => name.startsWith('department') && name !== 'departmentStart',
+  );
+
 /**
  * CompositionEditor — the shared editor shell for pages and layouts. Owns entry
  * fetch, block resolution, approval, header, and actions; delegates the
  * domain-specific middle to CompositionCanvas (page) or LayoutCanvas (layout).
  *
  * Props: kind ('page' | 'layout'), onChanged (refresh the owning list).
- * Page-only: part ('body' | 'sidebar'; a page's sidebar has its own screen, but
- * is saved and approved as part of the page), pageMap (the tree, for the breadcrumb and URL), preview (from usePreviewPanel; omit
+ * Page-only: part ('body' | 'sidebar' | 'department'; a page's sidebar and department
+ * details have screens of their own, but are saved and approved as part of the
+ * page), pageMap (the tree, for the breadcrumb and URL), preview (from usePreviewPanel; omit
  * for no side-by-side preview), orderCount (from usePageTree), collection ({ name,
  * label } for a story or person, which is a page with more fields; give it a `key`).
  */
@@ -78,6 +86,8 @@ export default function CompositionEditor({
       }
     : EDITOR_CONFIG[kind];
   const isSidebar = kind === 'page' && part === 'sidebar';
+  const isDepartment = kind === 'page' && part === 'department';
+  const isMain = !isSidebar && !isDepartment;
   const compositionField = isSidebar ? 'sidebar' : cfg.compositionField;
   const { id } = useParams();
   const { state: arrival } = useLocation();
@@ -133,7 +143,7 @@ export default function CompositionEditor({
     setSaveError(null);
     try {
       await record.save();
-      await documentRef.current.save();
+      await documentRef.current?.save(); // none on the screen with department details
       return true;
     } catch (err) {
       setSaveError(err.message);
@@ -277,9 +287,12 @@ export default function CompositionEditor({
       label: page.fields?.title || 'Untitled',
       to: `/pages/${page.id}`,
     })),
-    ...(isSidebar
-      ? [{ label: title, to: url, onClick: saveFirst(url) }, { label: 'Sidebar' }]
-      : [{ label: title }]),
+    ...(isMain
+      ? [{ label: title }]
+      : [
+          { label: title, to: url, onClick: saveFirst(url) },
+          { label: isSidebar ? 'Sidebar' : 'Department details' },
+        ]),
   ];
   const canEdit = user?.role !== 'viewer';
   const sidebarHidden = isSidebar && sidebar?.type === 'none';
@@ -300,6 +313,8 @@ export default function CompositionEditor({
           hidden={sidebarHidden}
           onBack={saveFirst(url)}
         />
+      ) : isDepartment ? (
+        <DepartmentHeader page={entry} sidebar={sidebar} onBack={saveFirst(url)} />
       ) : (
         <EntryHeader
           entry={entry}
@@ -319,6 +334,7 @@ export default function CompositionEditor({
               onSlugChange={canEdit ? handleSaveSlug : undefined}
               onChange={canEdit ? handleSaveFields : undefined}
               onOpenSidebar={saveFirst(`${url}/sidebar`)}
+              onOpenDepartment={saveFirst(`${url}/department`)}
             />
           )}
         </EntryHeader>
@@ -329,27 +345,41 @@ export default function CompositionEditor({
         previewUrl={kind === 'page' ? `/preview/page/${id}` : undefined}
         previewOpen={previewOpen}
         onTogglePreview={preview?.toggle}
-        note={isSidebar ? 'Goes live when the page is published' : undefined}
+        note={isMain ? undefined : 'Goes live when the page is published'}
         dirty={dirty}
         saving={saving}
         onSave={kind === 'page' && canEdit ? handleSave : undefined}
         saveError={saveError}
         canApprove={dirty || canPublish(entry)}
         // These act on the whole page, so they are on its main screen only.
-        onApprove={isApprover && !isSidebar ? handleApprove : undefined}
+        onApprove={isApprover && isMain ? handleApprove : undefined}
         approving={approving}
         approveError={approveError}
         onAdd={
-          kind === 'page' && !collection && canEdit && !isSidebar
+          kind === 'page' && !collection && canEdit && isMain
             ? () => saveAndGo(newEntryUrl(id))
             : undefined
         }
-        onDelete={isSidebar ? undefined : onDelete}
+        onDelete={isMain ? onDelete : undefined}
       />
 
       {/* Must not shrink, or the sticky preview runs out of room to stick in. */}
       <div className="flex flex-[1_0_auto] items-start">
-        {kind === 'page' ? (
+        {isDepartment ? (
+          <div className="min-w-0 flex-1 self-stretch px-(--gutter) py-7.5">
+            {schema && (
+              <RecordFields
+                schema={schema}
+                title="Name, menu and footer"
+                only={departmentFields(schema)}
+                fields={record.fields}
+                onChange={record.change}
+                errors={record.errors}
+                disabled={!canEdit}
+              />
+            )}
+          </div>
+        ) : kind === 'page' ? (
           <div
             inert={sidebarHidden}
             className={`min-w-0 flex-1 self-stretch ${sidebarHidden ? 'opacity-50' : ''}`}
@@ -442,7 +472,7 @@ export default function CompositionEditor({
             ref={previewRef}
             page={entry}
             documentRef={documentRef}
-            fieldsRef={collection && !isSidebar ? record.unsavedRef : undefined}
+            fieldsRef={(collection && isMain) || isDepartment ? record.unsavedRef : undefined}
             panel={preview}
           />
         )}

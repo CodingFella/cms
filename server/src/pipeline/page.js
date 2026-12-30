@@ -6,6 +6,7 @@ import { getMedia } from '../models/media.js';
 import { pagesAbove, resolveLayout } from '../models/pages.js';
 import { renderCompositionGrid } from './composition.js';
 import { renderSectionMenu } from './sectionMenu.js';
+import { buildDepartment } from './department.js';
 import { resolveSidebar } from './sidebar.js';
 import { buildContext } from './context.js';
 import { getTypeById } from '../types/registry.js';
@@ -114,6 +115,7 @@ export function renderPage(pageEntry, siteConfig, mode, drafts, query = {}) {
     ...buildContext(pageEntry, siteConfig, mode),
     drafts,
     components: new Set(),
+    loadDepartment: () => buildDepartment(pageEntry, pagesAbove(pageEntry, mode), mode),
     request: {
       list: String(query.list),
       page: Math.max(1, Number.parseInt(query.page, 10) || 1),

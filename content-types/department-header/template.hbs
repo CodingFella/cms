@@ -1,0 +1,76 @@
+{{! relative z-1: the shadow of the bar lies on a photo below it. }}
+<header class="department-header relative z-1">
+  <a class="absolute top-0 left-0 z-1 -translate-y-full bg-white px-4 py-2 focus:translate-none" href="#content">Skip to main content</a>
+  <div class="border-b border-bar-line">
+    <div class="site-container flex items-center justify-center lg:justify-between">
+      <a class="py-3.5 min-[81.25rem]:-ml-15" href="/"><img class="block" src="/assets/images/scu-logo.svg" width="205" height="68" alt="Santa Clara University home"></a>
+      <div class="hidden items-center lg:flex">
+        {{#if utilityLinks}}
+          <nav aria-label="Utility">
+            <ul class="flex list-none">
+              {{#each utilityLinks}}
+                <li><a class="block px-4 py-2 leading-[1.6875rem] text-link no-underline hover:underline" href="{{url}}">{{label}}</a></li>
+              {{/each}}
+            </ul>
+          </nav>
+        {{/if}}
+        {{#if searchUrl}}
+          <details class="relative">
+            <summary class="grid size-11 cursor-pointer list-none place-items-center text-link hover:text-link-hover [&::-webkit-details-marker]:hidden">
+              <span class="sr-only">Search</span>
+              <svg class="size-4.5 fill-current" viewBox="0 0 512 512" aria-hidden="true"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg>
+            </summary>
+            <div class="absolute top-full right-0 z-2 rounded border border-bar-line bg-white p-4 shadow-[0_8px_16px_rgb(0_0_0/0.15)]">
+              {{> shared/search}}
+            </div>
+          </details>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+  <div class="site-container py-4 lg:pt-[74px] lg:pb-[41px]">
+    <p class="text-department-name font-bold"><a class="text-heading no-underline hover:underline" href="{{url}}">{{name}}</a></p>
+  </div>
+  {{! Without a menu there is still one on phones, for the links beside the logo. }}
+  <div class="bg-department-bar shadow-[0_8px_16px_rgb(0_0_0/0.15)]{{#unless menu}} lg:hidden{{/unless}}">
+    <div class="site-container flex min-h-15 items-center justify-between lg:min-h-[59px]">
+      {{! The popover opens without JavaScript. On wide screens CSS shows it as a plain row. }}
+      <button class="menu-button" type="button" popovertarget="{{menuId}}">Menu</button>
+      {{#if searchUrl}}
+        {{> shared/search class="lg:hidden"}}
+      {{/if}}
+      <nav class="fixed inset-x-0 top-0 bottom-auto m-0 max-h-dvh w-full max-w-none overflow-y-auto bg-department-bar px-[15px] py-4 text-white backdrop:bg-black/40 lg:relative lg:inset-auto lg:z-1 lg:block lg:overflow-visible lg:p-0" id="{{menuId}}" popover aria-label="{{name}}">
+        <button class="menu-button" type="button" popovertarget="{{menuId}}" popovertargetaction="hide">Close menu</button>
+        <ul class="menu department-menu">
+          {{#each menu}}
+            {{#if items}}
+              <li class="menu-group">
+                <a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>
+                <details name="{{../menuId}}">
+                  <summary>
+                    <span class="sr-only">{{label}} pages</span>
+                    <svg class="h-2 w-3 fill-none stroke-current stroke-2" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg>
+                  </summary>
+                  <ul>
+                    {{#each items}}
+                      <li><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a></li>
+                    {{/each}}
+                  </ul>
+                </details>
+              </li>
+            {{else}}
+              <li class="lg:py-2"><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a></li>
+            {{/if}}
+          {{/each}}
+        </ul>
+        {{#if utilityLinks}}
+          <ul class="menu department-menu mt-4 border-t border-white/50 pt-4 lg:hidden">
+            {{#each utilityLinks}}
+              <li><a href="{{url}}">{{label}}</a></li>
+            {{/each}}
+          </ul>
+        {{/if}}
+      </nav>
+    </div>
+  </div>
+</header>

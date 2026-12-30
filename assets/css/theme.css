@@ -38,6 +38,12 @@
   --color-bar-strong: #000;
   --color-bar-line: #d0d0d0;
   --color-bar-muted: #555;
+
+  /* The header of a department: its name, and the bar with its menu */
+  --text-department-name: 1.75rem;
+  --text-department-name--line-height: 1.2;
+  --color-department-bar: #1a1a1a;
+  --color-department-bar-strong: #444; /* hover */
 }
 
 /* These have the value of a variable that changes with the place on the page:

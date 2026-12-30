@@ -146,7 +146,15 @@ export function publishUrl(id) {
  * @returns {import("./entries.js").Entry|null} The layout, likewise with the
  *   fields to render
  */
-export function resolveLayout(pageEntry, mode) {
+export const resolveLayout = (pageEntry, mode) => findLayout(pageEntry, mode).layout;
+
+/**
+ * The same, with the page that picked the layout: itself or one above, or null
+ * for the default.
+ * @returns {{ layout: import("./entries.js").Entry|null,
+ *   from: import("./entries.js").Entry|null }}
+ */
+export function findLayout(pageEntry, mode) {
   // Preview shows a layout's draft. Live shows its approved revision, and keeps
   // doing so while newer edits wait, so don't gate on `status` here.
   const allowDraft = mode === 'preview' || mode === 'draft';
@@ -160,7 +168,7 @@ export function resolveLayout(pageEntry, mode) {
   // (from its fields, not `layout_id`, which already follows the draft)
   if (pageEntry.fields.layout) {
     const layout = getEntry(pageEntry.fields.layout);
-    if (usable(layout)) return toRender(layout);
+    if (usable(layout)) return { layout: toRender(layout), from: pageEntry };
   }
 
   // 2. Walk up the parent chain
@@ -169,7 +177,7 @@ export function resolveLayout(pageEntry, mode) {
     current = allowDraft ? getEntry(current.parent_id) : livePage(current.parent_id);
     if (current?.fields.layout) {
       const layout = getEntry(current.fields.layout);
-      if (usable(layout)) return toRender(layout);
+      if (usable(layout)) return { layout: toRender(layout), from: current };
     }
   }
 
@@ -185,8 +193,8 @@ export function resolveLayout(pageEntry, mode) {
          WHERE entry_type = 'layout' AND status != 'inactive' AND deleted_at IS NULL
          AND json_extract(revisions.fields, '$.isDefault') = true`,
   );
-  if (defaultLayout) return toRender(getEntry(defaultLayout.id));
+  if (defaultLayout) return { layout: toRender(getEntry(defaultLayout.id)), from: null };
 
   // 4. No layout
-  return null;
+  return { layout: null, from: null };
 }

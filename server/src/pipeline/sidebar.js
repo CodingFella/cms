@@ -1,7 +1,8 @@
 // server/src/pipeline/sidebar.js
 
 import { getEntry } from '../models/entries.js';
-import { pagesAbove, resolveLayout } from '../models/pages.js';
+import { findLayout, pagesAbove, resolveLayout } from '../models/pages.js';
+import { departmentOwner, isDepartmentLayout } from './department.js';
 import { buildSectionMenu } from './sectionMenu.js';
 
 /**
@@ -33,13 +34,19 @@ export function resolveSidebar(page, above, mode) {
 
 /**
  * The same for the editor, which shows where each part of a draft comes from:
- * the layout, the page above, the section menu and each page's own blocks.
+ * the layout, the page above, the section menu and each page's own blocks. Also
+ * what the page gets from others besides its sidebar: `inherited`, the layout it
+ * has without one of its own, and `department`, whose details its layout shows.
+ * `from` is the page that picked the layout, or null for the default.
  * @param {import('../models/entries.js').Entry} page
  */
 export function describeSidebar(page) {
   const above = pagesAbove(page, 'preview');
   const { type, owners } = resolveSidebar(page, above, 'preview');
-  const layout = resolveLayout(page, 'preview');
+  const { layout, from } = findLayout(page, 'preview');
+  const inherited = findLayout({ ...page, fields: { ...page.fields, layout: '' } }, 'preview');
+  const owner =
+    layout && isDepartmentLayout(layout) ? departmentOwner(page, above, 'preview') : null;
   const nameOf = ({ id, fields }) => ({ id, title: fields.title });
 
   return {
@@ -49,6 +56,17 @@ export function describeSidebar(page) {
       name: layout.fields.name,
       sidebarType: layout.fields.sidebarType || 'inherit',
       hasBlocks: !!layout.fields.composition?.length,
+    },
+    inherited: {
+      layout: inherited.layout?.fields.name || null,
+      from: inherited.from && nameOf(inherited.from),
+      levels: above.findIndex(({ id }) => id === inherited.from?.id) + 1,
+    },
+    department: owner && {
+      page: nameOf(owner),
+      name: owner.fields.departmentName || owner.fields.title,
+      items: owner.fields.departmentMenu?.length || 0,
+      byLayout: owner.id === from?.id, // so it always has details of its own
     },
     parent: above[0] ? nameOf(above[0]) : null,
     menu: buildSectionMenu(page, above, 'preview'),

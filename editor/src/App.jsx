@@ -48,6 +48,7 @@ const router = createBrowserRouter(
         <Route path="pages/new" element={<NewEntry />} />
         <Route path="pages/:id" element={<PagesSection />} />
         <Route path="pages/:id/sidebar" element={<PagesSection part="sidebar" />} />
+        <Route path="pages/:id/department" element={<PagesSection part="department" />} />
         <Route path="records/:type" element={<RecordsSection />} />
         <Route path="records/:type/new" element={<NewRecord />} />
         <Route path="records/:type/:id" element={<RecordEditor />} />
