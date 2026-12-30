@@ -1,10 +1,9 @@
 // editor/src/components/fields/RichTextToolbar.jsx
 
 import { useState } from 'react';
-import { findParentNode } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
-import { defaultBulletMarker } from './richTextLists';
+import { defaultBulletMarker, setListAttributes } from './richTextLists';
 import { DEFAULT_TAGS } from './richTextExtensions';
 import { buildTextStyles, currentTextStyle } from './richTextStyles';
 import TextStyleMenu from './TextStyleMenu';
@@ -25,6 +24,7 @@ const BULLET_MARKERS = [
   { value: 'disc', title: 'Disc bullets', glyph: '•' },
   { value: 'circle', title: 'Circle bullets', glyph: '◦' },
   { value: 'square', title: 'Square bullets', glyph: '▪' },
+  { value: 'none', title: 'No bullets', glyph: 'None' },
 ];
 const ORDERED_TYPES = [
   { value: '1', title: 'Decimal numbering', glyph: '1.' },
@@ -114,26 +114,6 @@ export default function RichTextToolbar({ editor, allowedTags, textStyles, class
     setLinkOpen(false);
   }
 
-  // Restyle the innermost list of the given type around the cursor. This must
-  // target ONE node: updateAttributes would also restyle every ancestor list
-  // of the same type when the cursor sits in a nested list.
-  function setListAttr(typeName, attrs) {
-    const found = findParentNode((n) => n.type.name === typeName)(editor.state.selection);
-    if (!found) return;
-    // Re-picking the current style must not dispatch: the doc wouldn't
-    // change, but the transaction would still fire onUpdate and mark the
-    // entry dirty.
-    if (Object.entries(attrs).every(([k, v]) => found.node.attrs[k] === v)) return;
-    editor
-      .chain()
-      .focus()
-      .command(({ tr }) => {
-        tr.setNodeMarkup(found.pos, undefined, { ...found.node.attrs, ...attrs });
-        return true;
-      })
-      .run();
-  }
-
   if (!state) return null;
 
   // With only plain text there is nothing to choose.
@@ -175,8 +155,9 @@ export default function RichTextToolbar({ editor, allowedTags, textStyles, class
           </ToolbarButton>
         )}
 
+        {/* Not before the first button, in a field with only lists. */}
         {(allowed.has('ul') || allowed.has('ol') || allowed.has('blockquote')) && (
-          <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
+          <span className="mx-1 h-4 w-px bg-line first:hidden" aria-hidden="true" />
         )}
         {allowed.has('ul') && (
           <ToolbarButton
@@ -235,7 +216,7 @@ export default function RichTextToolbar({ editor, allowedTags, textStyles, class
                 onClick={() =>
                   // Picking this depth's default stores null (clean <ul>);
                   // anything else is an explicit class.
-                  setListAttr('bulletList', {
+                  setListAttributes(editor, 'bulletList', {
                     marker: m.value === state.bulletDefault ? null : m.value,
                   })
                 }
@@ -254,7 +235,7 @@ export default function RichTextToolbar({ editor, allowedTags, textStyles, class
                 title={t.title}
                 active={state.orderedType === t.value}
                 onClick={() =>
-                  setListAttr('orderedList', {
+                  setListAttributes(editor, 'orderedList', {
                     type: t.value === '1' ? null : t.value,
                   })
                 }

@@ -144,17 +144,23 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   It is for whole paragraphs outside of lists and quotes; the extension takes it off elsewhere.
 - **List styles are a three-way contract.** The toolbar's list-style picker
   writes `<ol type>` (native attribute; `1`/`a`/`i`) and marker classes on
-  `<ul>` (`list-disc`/`list-circle`/`list-square` - no HTML attribute exists
+  `<ul>` (`list-disc`/`list-circle`/`list-square`/`list-none` - no HTML attribute exists
   for ul). All three layers must agree: the editor extension
   (`MarkerBulletList` + `defaultBulletMarker` in `fields/richTextLists.js`,
-  picker in `RichTextField.jsx`), the sanitizer allowlist
+  picker in `RichTextToolbar.jsx`), the sanitizer allowlist
   (`ALLOWED_ATTRIBUTES`/`ALLOWED_CLASSES` in `server/src/sanitize.js`), and
   CSS in BOTH `.richtext-body` (where `ol[type]` needs explicit re-mapping -
   the author-level `list-style: decimal` beats the presentational hint) and
   `assets/css/components.css` (where `<ol type>` renders natively). Adding a style
   variant means touching all three or it silently vanishes on save. Restyling
-  targets the innermost list via `findParentNode` + `setNodeMarkup`, NOT
+  targets the selected or innermost list with `setListAttributes`, NOT
   `updateAttributes` (which would also hit ancestor lists of the same type).
+- **A list without bullets is still a list to screen readers.**
+  Safari forgets that when CSS takes the bullets away, so `sanitize.js` puts `role="list"` on `<ul class="list-none">` at every save; don't write the role anywhere else.
+- **A list's columns are a class too** (`list-columns-2`, `list-columns-3`; none for one), so a list with columns stays plain text and needs no block type.
+  They are set in the menu of the dots beside the list (`ListColumns`), only in the page document.
+  The extension (`ListColumnsAttribute`), the sanitizer, and the CSS in `index.css` and `components.css` must agree here as well.
+  Such a list is wider than the text around it, which the driver of `rich-text-section` sees to.
 - **Bullet markers default to a depth cycle.** A bare `<ul>` means "auto":
   markers cycle disc → circle → square per list ancestor (ol counts too, like
   the UA stylesheet) and wrap after three levels; the classes above are

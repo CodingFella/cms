@@ -1,13 +1,13 @@
 // editor/src/components/RowHandle.jsx
 
-import { useEffect, useRef, useState } from 'react';
+import { Children, useEffect, useRef, useState } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, DragHandle, TrashIcon } from '@/components/icons';
+import { rowMenuItemClass } from '@/components/rowMenuStyles';
 import { moveByKey } from '@/utils/sorting';
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-const itemClass =
-  'flex min-h-9 w-full items-center gap-2.5 px-3 text-left hover:bg-panel focus-visible:-outline-offset-2 aria-disabled:cursor-default aria-disabled:text-ink-faint aria-disabled:hover:bg-transparent pointer-coarse:min-h-11';
+const itemClass = `${rowMenuItemClass} min-h-9`;
 
 /**
  * RowHandle - the dots beside a row that can be put in another order. Dragging
@@ -160,7 +160,9 @@ export default function RowHandle({
               {moveItem(1, 'Move down', <ArrowDownIcon className="h-4 w-3.5" />, '↓', canMoveDown)}
             </>
           )}
-          {children && <div className="my-1 border-y border-line">{children}</div>}
+          {Children.toArray(children).length > 0 && (
+            <div className="my-1 divide-y divide-line border-y border-line">{children}</div>
+          )}
           {onRemove && (
             <button
               type="button"

@@ -4,14 +4,17 @@
 // keeps a single component export (React Fast Refresh) and the pure pieces
 // are unit-testable.
 
+import { Extension, findParentNode } from '@tiptap/core';
 import { BulletList } from '@tiptap/extension-list';
 
-// Marker order for depth-based defaults AND the picker's explicit values.
-export const MARKER_CYCLE = ['disc', 'circle', 'square'];
+// Marker order for depth-based defaults.
+const MARKER_CYCLE = ['disc', 'circle', 'square'];
+// The picker's explicit values. `none` is never a default.
+const MARKERS = [...MARKER_CYCLE, 'none'];
 
 // BulletList with a switchable marker. `null` means "auto": the depth-cycled
 // default below, serialized as an attribute-free <ul>. An explicit marker
-// travels as a class (list-disc / list-circle / list-square), which must stay
+// travels as a class (list-disc / list-circle / list-square / list-none), which must stay
 // on the sanitizer's allowlist (server/src/sanitize.js).
 export const MarkerBulletList = BulletList.extend({
   addAttributes() {
@@ -20,12 +23,85 @@ export const MarkerBulletList = BulletList.extend({
       marker: {
         default: null,
         parseHTML: (el) =>
-          MARKER_CYCLE.find((m) => el.classList.contains(`list-${m}`)) || null,
+          MARKERS.find((m) => el.classList.contains(`list-${m}`)) || null,
         renderHTML: (attrs) => (attrs.marker ? { class: `list-${attrs.marker}` } : {}),
       },
     };
   },
 });
+
+const LISTS = ['bulletList', 'orderedList'];
+
+export const isList = (node) => LISTS.includes(node.type.name);
+
+/**
+ * Columns of a list. `null` means one; two or three travel as a class
+ * (list-columns-2 / list-columns-3), which must stay on the sanitizer's allowlist.
+ * Only a list that isn't inside of another one shows them, and only the page
+ * document has a menu to set them, but every field keeps the ones it is given.
+ */
+export const ListColumnsAttribute = Extension.create({
+  name: 'listColumns',
+
+  addGlobalAttributes() {
+    return [
+      {
+        types: LISTS,
+        attributes: {
+          columns: {
+            default: null,
+            parseHTML: (el) => [2, 3].find((n) => el.classList.contains(`list-columns-${n}`)) || null,
+            renderHTML: ({ columns }) => (columns ? { class: `list-columns-${columns}` } : {}),
+          },
+        },
+      },
+    ];
+  },
+
+  addCommands() {
+    return {
+      /** Sets the columns of the list at `pos`. */
+      setListColumns:
+        (pos, columns) =>
+        ({ tr, dispatch }) => {
+          const value = columns > 1 ? columns : null;
+          const node = tr.doc.nodeAt(pos);
+          if (!node || !isList(node) || node.attrs.columns === value) return false;
+          if (dispatch) tr.setNodeAttribute(pos, 'columns', value);
+          return true;
+        },
+    };
+  },
+});
+
+/**
+ * Restyle the list that is selected as a whole, or else the innermost one of that
+ * type around the cursor. This must target ONE node: updateAttributes would also
+ * restyle every list of the type that the cursor's list is inside of.
+ * @param {'bulletList'|'orderedList'} typeName
+ */
+export function setListAttributes(editor, typeName, attrs) {
+  const { selection } = editor.state;
+  const found =
+    selection.node?.type.name === typeName
+      ? { node: selection.node, pos: selection.from }
+      : findParentNode((n) => n.type.name === typeName)(selection);
+  if (!found) return;
+  // Re-picking the current style must not dispatch: the doc wouldn't change, but
+  // the transaction would still fire onUpdate and mark the entry dirty.
+  const changes = Object.entries(attrs).filter(([name, value]) => found.node.attrs[name] !== value);
+  if (!changes.length) return;
+  editor
+    .chain()
+    // A long list that is selected as a whole would make the page jump.
+    .focus(null, { scrollIntoView: false })
+    .command(({ tr }) => {
+      // Unlike setNodeMarkup, this keeps the list selected.
+      for (const [name, value] of changes) tr.setNodeAttribute(found.pos, name, value);
+      return true;
+    })
+    .run();
+}
 
 /**
  * The marker a bullet list shows when no explicit one is set: defaults cycle
@@ -43,11 +119,11 @@ export const MarkerBulletList = BulletList.extend({
 export function defaultBulletMarker(selection) {
   const { $from } = selection;
 
-  let bulletDepth = -1;
-  for (let d = $from.depth; d >= 0; d--) {
+  // A list that is selected as a whole is one level below the selection.
+  let bulletDepth = selection.node?.type.name === 'bulletList' ? $from.depth + 1 : -1;
+  for (let d = $from.depth; d >= 0 && bulletDepth === -1; d--) {
     if ($from.node(d).type.name === 'bulletList') {
       bulletDepth = d;
-      break;
     }
   }
   if (bulletDepth === -1) return null;

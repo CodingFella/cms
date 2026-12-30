@@ -134,6 +134,23 @@ describe('sanitizeFields', () => {
     );
   });
 
+  it('keeps the columns of both kinds of list, next to a marker', () => {
+    const body =
+      '<ul class="list-circle list-columns-2"><li><p>one</p></li></ul>' +
+      '<ol class="list-columns-3"><li><p>two</p></li></ol>';
+    expect(sanitizeFields(RICH_SCHEMA, { title: 't', body }).body).toBe(body);
+    const other = '<ol class="list-columns-9 list-disc"><li><p>x</p></li></ol>';
+    expect(sanitizeFields(RICH_SCHEMA, { title: 't', body: other }).body).not.toContain('list-');
+  });
+
+  it('gives only a list without bullets the role that keeps it a list in Safari', () => {
+    const clean = (body) => sanitizeFields(RICH_SCHEMA, { title: 't', body }).body;
+    const bare = '<ul class="list-none list-columns-2" role="list"><li><p>one</p></li></ul>';
+    expect(clean(bare.replace(' role="list"', ''))).toBe(bare);
+    expect(clean(bare)).toBe(bare);
+    expect(clean('<ul role="menu"><li><p>x</p></li></ul>')).toBe('<ul><li><p>x</p></li></ul>');
+  });
+
   it('strips invalid ol types and unknown ul classes', () => {
     const out = sanitizeFields(RICH_SCHEMA, {
       title: 't',

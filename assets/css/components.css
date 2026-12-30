@@ -239,6 +239,33 @@
   list-style-type: square;
 }
 
+/* Safari then no longer calls it a list, so sanitize.js adds role="list". */
+.rich-text ul.list-none {
+  list-style-type: none;
+}
+
+/* A list inside of another one stays indented, to show that it is. */
+.rich-text > ul.list-none {
+  padding-left: 0;
+}
+
+/* Columns, from the menu beside a list in the editor: fewer where they would get
+   narrower than 12rem, which also goes by the text size. */
+.rich-text > :is(ul, ol).list-columns-2 {
+  columns: 2 12rem;
+  column-gap: 2.5rem;
+}
+
+.rich-text > :is(ul, ol).list-columns-3 {
+  columns: 3 12rem;
+  column-gap: 2.5rem;
+}
+
+.rich-text > :is(.list-columns-2, .list-columns-3) > li {
+  margin-bottom: 0.5rem;
+  break-inside: avoid;
+}
+
 .rich-text p.lead {
   font-size: 1.25rem;
 }

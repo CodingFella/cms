@@ -11,8 +11,10 @@ import StarterKit from '@tiptap/starter-kit';
 import { RichTextField } from '@/components/fields/RichTextField';
 import { buildExtensions } from '@/components/fields/richTextExtensions';
 import {
+  ListColumnsAttribute,
   MarkerBulletList,
   defaultBulletMarker,
+  setListAttributes,
 } from '@/components/fields/richTextLists';
 import {
   buildSlashItems,
@@ -199,6 +201,53 @@ describe('RichTextField', () => {
 
     expect(screen.getByText('Server copy')).toBeDefined();
     expect(screen.queryByText('Draft')).toBeNull();
+  });
+});
+
+describe('MarkerBulletList', () => {
+  it('keeps a list without bullets', () => {
+    const editor = new Editor({
+      extensions: [StarterKit.configure({ bulletList: false, trailingNode: false }), MarkerBulletList],
+      content: '<ul class="list-none" role="list"><li><p>a</p></li></ul>',
+    });
+    expect(editor.getHTML()).toBe('<ul class="list-none"><li><p>a</p></li></ul>');
+    editor.destroy();
+  });
+});
+
+describe('setListAttributes', () => {
+  // Regression: the toolbar's bullet styles did nothing after opening a list's menu.
+  it('restyles a list that is selected as a whole, and keeps it selected', () => {
+    const editor = new Editor({
+      extensions: [StarterKit.configure({ bulletList: false, trailingNode: false }), MarkerBulletList],
+      content: '<ul><li><p>a</p><ul><li><p>b</p></li></ul></li></ul>',
+    });
+    editor.commands.setNodeSelection(0);
+    expect(defaultBulletMarker(editor.state.selection)).toBe('disc');
+    setListAttributes(editor, 'bulletList', { marker: 'none' });
+    expect(editor.getHTML()).toBe('<ul class="list-none"><li><p>a</p><ul><li><p>b</p></li></ul></li></ul>');
+    expect(editor.state.selection.node?.type.name).toBe('bulletList');
+    editor.destroy();
+  });
+});
+
+describe('setListColumns', () => {
+  it('sets, keeps and clears the columns of a list, and nothing else', () => {
+    const editor = new Editor({
+      extensions: [StarterKit.configure({ bulletList: false, trailingNode: false }), MarkerBulletList, ListColumnsAttribute],
+      content: '<ul class="list-square list-columns-3"><li><p>a</p></li></ul><ol><li><p>b</p></li></ol><p>c</p>',
+    });
+    const html = editor.getHTML();
+    expect(html).toContain('<ul class="list-columns-3 list-square">');
+
+    editor.commands.setListColumns(0, 1);
+    expect(editor.getHTML()).toContain('<ul class="list-square">');
+    const numbered = editor.state.doc.child(0).nodeSize;
+    editor.commands.setListColumns(numbered, 2);
+    expect(editor.getHTML()).toContain('<ol class="list-columns-2">');
+    const text = numbered + editor.state.doc.child(1).nodeSize;
+    expect(editor.commands.setListColumns(text, 2)).toBe(false);
+    editor.destroy();
   });
 });
 

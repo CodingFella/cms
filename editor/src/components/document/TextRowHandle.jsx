@@ -3,10 +3,12 @@
 import DragGhost from '@/components/DragGhost';
 import DropLine from '@/components/DropLine';
 import RowHandle from '@/components/RowHandle';
+import { isList } from '@/components/fields/richTextLists';
 import { textRowName } from '@/components/fields/richTextStyles';
 import { useTextRow } from '@/hooks/useTextRow';
 import BackgroundSwatches from './BackgroundSwatches';
 import { backgroundAt } from './blockBackground';
+import ListColumns from './ListColumns';
 
 /**
  * TextRowHandle - the dots beside a paragraph, heading, list or quote of the page
@@ -57,6 +59,13 @@ export default function TextRowHandle({ editor, backgrounds, onRemove }) {
           onRemove={(byTouch) => onRemove(row.pos, name, byTouch)}
           className="pointer-events-auto top-[calc(var(--first-line)-1rem)] -left-7.25 h-8 w-7.25"
         >
+          {/* Stays open, so that the choices can be compared. */}
+          {isList(row.node) && (
+            <ListColumns
+              current={row.node.attrs.columns || 1}
+              onSelect={(columns) => editor.commands.setListColumns(row.pos, columns)}
+            />
+          )}
           {backgrounds.length > 0 && (
             <BackgroundSwatches
               backgrounds={backgrounds}

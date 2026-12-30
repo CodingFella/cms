@@ -9,6 +9,7 @@ const ALLOWED_ATTRIBUTES = {
   a: ['href', 'title'],
   // List numbering from the editor's style picker (RichTextField), plus
   // `start` so pasted list fragments keep their numbering.
+  ul: [{ name: 'role', values: ['list'] }], // only from listRole
   ol: [{ name: 'type', values: ['1', 'a', 'A', 'i', 'I'] }, 'start'],
 };
 
@@ -16,13 +17,28 @@ const ALLOWED_ATTRIBUTES = {
 // (RichTextField sets them; assets/css/components.css styles them). A bare <ul>
 // means "auto" - markers cycle with nesting depth - so list-disc appears only
 // as an explicit override of that cycle. Any other class is stripped.
-const ALLOWED_CLASSES = { ul: ['list-disc', 'list-circle', 'list-square'] };
+// Columns work the same way, for both kinds of list.
+const LIST_COLUMNS = ['list-columns-2', 'list-columns-3'];
+const ALLOWED_CLASSES = {
+  ul: ['list-disc', 'list-circle', 'list-square', 'list-none', ...LIST_COLUMNS],
+  ol: LIST_COLUMNS,
+};
+
+/**
+ * Safari doesn't tell screen readers about a list whose bullets CSS took away,
+ * unless it has this role. No other list needs it.
+ */
+function listRole(tagName, { role, ...attribs }) {
+  const isBare = attribs.class?.split(/\s+/).includes('list-none');
+  return { tagName, attribs: isBare ? { ...attribs, role: 'list' } : attribs };
+}
 
 function sanitizeRichText(value, fieldDef) {
   if (typeof value !== 'string') return value;
   return sanitizeHtml(value, {
     allowedTags: fieldDef.allowedTags || sanitizeHtml.defaults.allowedTags,
     allowedAttributes: ALLOWED_ATTRIBUTES,
+    transformTags: { ul: listRole },
     // Lead paragraphs (<p class="lead">), only where the schema offers them.
     allowedClasses: fieldDef.textStyles?.includes('lead')
       ? { ...ALLOWED_CLASSES, p: ['lead'] }

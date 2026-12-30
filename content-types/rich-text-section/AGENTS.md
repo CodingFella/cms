@@ -22,6 +22,18 @@ Use it for the opening of a page, to say what the page is about, so a visitor ca
 - Don't repeat the headline or the hero's subhead.
 - Put it on whole paragraphs outside of lists and quotes.
 
+#### Lists without bullets
+`<ul class="list-none">` leaves out the bullets, and screen readers still announce a list.
+Use it for short items that already look apart, such as an index of links.
+Keep the bullets when items wrap, because they show where the next one starts.
+
+#### Lists in columns
+`<ul class="list-columns-2">` or `list-columns-3` (also on `ol`) puts the items of a list in columns, which phones show below each other.
+Use it for an index of about ten or more short items that visitors scan for one name, such as offices, in alphabetical order.
+Don't use it for sentences.
+Use three columns only for names of one to three words, because longer ones wrap.
+A list in columns is as wide as the page, also in a `narrow` section.
+
 ### align
 - `left` (default) - for nearly all text.
 - `center` - only for a short introduction: a heading with one or two sentences below it, or a line above cards or a photo.
