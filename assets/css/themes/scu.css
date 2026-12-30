@@ -481,6 +481,11 @@
     margin-top: 16px;
   }
 
+  /* The space they give, on a page without them. */
+  main > :is(.page-columns, .story, .person):not(.breadcrumbs + *) {
+    margin-top: 32px;
+  }
+
   :is(.breadcrumbs, .section-menu, .related-links, .side-card) a {
     text-decoration: none;
   }
