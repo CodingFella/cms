@@ -66,7 +66,7 @@
 
 /* Lines a block up with the header and footer, directly on a page */
 @utility page-gutter {
-  main > .row > .col-span-12 > & {
+  :is(main, main > .band) > .row > .col-span-12 > & {
     margin-inline: var(--page-gutter);
   }
 }
@@ -519,23 +519,13 @@
     padding-bottom: 60px;
   }
 
-  /* Text of pages */
-  main .rich-text-section {
+  /* Text of stories and people without a side column */
+  main > :is(.story, .person) .rich-text-section {
     padding: 24px 0 48px;
   }
 
   :is(.page-content, .page-side) .rich-text-section {
     padding: 0;
-  }
-
-  /* A page of a section without a side column: its text reads on, without the
-     space that sets off text on other full-width pages. */
-  .breadcrumbs ~ .row:has(.rich-text-section) + .row .rich-text-section {
-    padding-top: 0;
-  }
-
-  .breadcrumbs ~ .row:has(+ .row .rich-text-section) .rich-text-section {
-    padding-bottom: 0;
   }
 
   /* Headings in text and of lists grow with the screen, as on the live site.
@@ -573,18 +563,14 @@
     color: var(--heading);
   }
 
-  /* Rows without space of their own, around a photo and at the end of a page */
-  main :is(.row, .page-title) + .row:has(.hero-banner, .cta-photo) {
+  /* Rows without space of their own. components.css has the other gaps. */
+  :is(.page-title, :is(.page-content, .story, .person) > .row) + .row:has(.hero-banner, .cta-photo) {
     margin-top: 48px;
   }
 
-  .page-title + .row:has(.cards, .buttons),
-  main .row:has(.hero-banner, .split-hero, .cards, .buttons) + .row:has(.cards, .buttons) {
+  .page-title + :is(.band, .row:has(.cards, .buttons)),
+  :is(.story, .person) > .row:has(.cards, .buttons) + .row:has(.cards, .buttons) {
     margin-top: 32px;
-  }
-
-  main > .row:last-child:has(.cards, .buttons, .accordion) {
-    padding-bottom: 48px;
   }
 
   /* A line below cards and accordions, before whatever comes next. */
