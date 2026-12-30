@@ -34,6 +34,9 @@ export default function EmbeddedBlock({ node, selected }) {
   useEffect(() => {
     function onDragStart(event) {
       if (!ref.current || event.target !== ref.current.closest('[draggable]')) return;
+      // Selecting text past the edge of its field also starts a drag, which Tiptap
+      // cancels. No `dragend` follows then, so the block would stay faded.
+      if (event.defaultPrevented) return;
       event.dataTransfer?.setDragImage(ghostRef.current, -10, 20);
       // Later, because Chrome ends a drag whose source changes as it starts.
       setTimeout(() => setDragging(true));

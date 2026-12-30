@@ -829,4 +829,14 @@ describe("a block's menu", () => {
     await click(item('Move down'));
     await waitFor(() => expect(item('Move down').getAttribute('aria-disabled')).toBe('true'));
   });
+
+  // Regression: the block faded, and stayed so.
+  it('ignores a drag that selecting text in a field starts', async () => {
+    renderHome();
+    const dots = await screen.findByRole('button', { name: 'Options for Hero Banner' });
+    const card = dots.closest('[data-row]');
+    fireEvent.dragStart(dots.closest('[draggable]'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(card.className).not.toContain('opacity-45');
+  });
 });
