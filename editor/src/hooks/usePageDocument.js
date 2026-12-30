@@ -363,6 +363,7 @@ export function usePageDocument({
     dismissRemoval: () => setRemovedName(null),
     addBlockAtEnd: (type) => addEmbed(editor, type, { atEnd: true }),
     context: {
+      pageId: page.id,
       getEmbed,
       changeEmbed,
       collapsed,

@@ -5,6 +5,7 @@
 import StarterKit from '@tiptap/starter-kit';
 import { Placeholder } from '@tiptap/extensions';
 import { ListColumnsAttribute, ListToggle, MarkerBulletList } from './richTextLists';
+import { LinkPopupState } from './richTextLinks';
 import { buildSlashItems, slashExtension } from './richTextSlash';
 import { LeadParagraph, styleHint } from './richTextStyles';
 
@@ -72,6 +73,7 @@ export function buildExtensions(allowedTags, slashRender, extra = {}) {
 
   /** @type {import('@tiptap/core').Extensions} */
   const extensions = [StarterKit.configure(options)];
+  if (allowed.has('a')) extensions.push(LinkPopupState);
   if (hasLead) extensions.push(LeadParagraph);
   if (allowed.has('ul')) extensions.push(MarkerBulletList);
   if (allowed.has('ul') || allowed.has('ol')) extensions.push(ListColumnsAttribute, ListToggle);

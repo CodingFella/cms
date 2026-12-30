@@ -137,6 +137,11 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   `document.body`, so nothing inside a card can clip them. Keep `@tiptap/*`
   packages on the SAME patch version: their peer deps are exact-pinned, so a
   lone `npm i @tiptap/foo` (latest) can refuse to resolve.
+- **Links have one popup** (`LinkPopup`), a card that shows where a clicked link leads, or the form to set that.
+  The editor holds which text it is for (`richTextLinks.js`), so open it with `openLinkForm`; anything that shows a rich text editor must also render `LinkPopup`.
+- **`findLinkedPage` (`models/links.js`) decides which page a URL leads to**, for the previews and for the card's "No page at this address".
+  Don't look it up in the page tree, which has no stories or people.
+  Links in text still store a path, not an ID, so they break when a page moves.
 - **The paragraph style is one choice**: Text, Lead, Heading 2 or Heading 3.
   `buildTextStyles` (`fields/richTextStyles.js`) feeds both the toolbar's and selection bubble's `TextStyleMenu` and the slash menu, so add a style there.
 - **Lead text is `<p class="lead">`, or `<ul class="lead">` for a whole list**, offered only by richText fields with `"textStyles": ["lead"]` in their schema.

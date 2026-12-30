@@ -29,6 +29,7 @@ Or point at it and click the dots beside it for a menu.
 
 - `Cmd+B`: bold
 - `Cmd+I`: italic
+- `Cmd+K`: link the selected text, or change the link at the cursor
 - `Cmd+Option+2`: Heading 2
 - `Cmd+Option+3`: Heading 3
 - `Cmd+Option+0`: back to plain text

@@ -14,6 +14,7 @@ import {
   isPublishable,
 } from '../models/entries.js';
 import { listDeleted, restoreEntry } from '../models/deleted.js';
+import { findLinkedPage, searchLinks, suggestLinks } from '../models/links.js';
 import { queryRecords } from '../models/records.js';
 import { listTree, pagesFrom, reorderTree } from '../models/tree.js';
 import { describeSidebar } from '../pipeline/sidebar.js';
@@ -131,6 +132,22 @@ router.get('/options/:type', (req, res) => {
       search: listOf(search)[0],
       ids: id === undefined ? undefined : listOf(id),
     }),
+  });
+});
+
+// GET /editor/links - pages, stories and people to link to: ?search=, or without
+// it suggestions for a text on the page ?from=
+router.get('/links', (req, res) => {
+  const search = listOf(req.query.search)[0];
+  res.json({ data: search?.trim() ? searchLinks(search) : suggestLinks(listOf(req.query.from)[0]) });
+});
+
+// GET /editor/links/target?url= - the page, story or person that a link leads to;
+// `data` is null when there is none
+router.get('/links/target', (req, res) => {
+  const target = findLinkedPage(listOf(req.query.url)[0] || '');
+  res.json({
+    data: target && { id: target.page.id, label: target.page.fields.title || target.page.slug },
   });
 });
 

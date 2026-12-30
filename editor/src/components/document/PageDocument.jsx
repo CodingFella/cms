@@ -9,6 +9,7 @@ import BackgroundMenu from '@/components/document/BackgroundMenu';
 import RemovedMessage from '@/components/document/RemovedMessage';
 import TextRowHandle from '@/components/document/TextRowHandle';
 import RichTextToolbar from '@/components/fields/RichTextToolbar';
+import LinkPopup from '@/components/fields/LinkPopup';
 import SlashMenu from '@/components/fields/SlashMenu';
 import AddButton from '@/components/AddButton';
 import BlockPicker from '@/components/blocks/BlockPicker';
@@ -88,6 +89,7 @@ export default function PageDocument({ ref, onDirtyChange, children, ...props })
           <RemovedMessage name={removedName} onUndo={undoRemoval} onDismiss={dismissRemoval} />
         </div>
       </div>
+      <LinkPopup editor={editor} />
       <SlashMenu slash={slash} updateSlash={updateSlash} />
 
       {pickerOpen && (

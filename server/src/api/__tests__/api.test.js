@@ -418,6 +418,55 @@ describe('POST /preview/page/:id', () => {
 // ROLES
 // ===========================================================================
 
+describe('GET /editor/links', () => {
+  let section;
+  let child;
+  let story;
+
+  beforeAll(async () => {
+    const make = async (type, title, parent) => {
+      const { json } = await api('POST', `/editor/entries/${type}`, {
+        fields: { title, parent },
+      });
+      return json.data;
+    };
+    section = await make('page', 'Linkable Section');
+    child = await make('page', 'Linkable Child', section.id);
+    story = await make('story', 'Linkable', section.id);
+  });
+
+  const labels = async (query) => {
+    const { json } = await api('GET', `/editor/links?${query}`);
+    return json.data.map(({ label }) => label);
+  };
+
+  it('finds pages by title or path, before stories', async () => {
+    expect(await labels('search=linkable')).toEqual([
+      'Linkable Child',
+      'Linkable Section',
+      'Linkable',
+    ]);
+    expect(await labels('search=section/linkable-c')).toEqual(['Linkable Child']);
+  });
+
+  it('suggests the pages below the open one, or else beside it', async () => {
+    expect(await labels(`from=${section.id}`)).toEqual(['Linkable Child']);
+    expect(await labels(`from=${child.id}`)).toEqual([]);
+    expect(await labels('')).toContain('Linkable Section');
+  });
+
+  it('says where a link leads', async () => {
+    const target = async (url) => {
+      const { json } = await api('GET', `/editor/links/target?${new URLSearchParams({ url })}`);
+      return json.data;
+    };
+    expect(await target(`${child.path}/?a=1#b`)).toEqual({ id: child.id, label: 'Linkable Child' });
+    expect(await target(story.path)).toEqual({ id: story.id, label: 'Linkable' });
+    expect(await target('/linkable-section/nowhere')).toBe(null);
+    expect(await target('https://example.com/linkable-section')).toBe(null);
+  });
+});
+
 describe('role enforcement on /editor', () => {
   const roleSessions = {};
   async function sessionFor(role) {

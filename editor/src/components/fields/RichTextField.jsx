@@ -5,6 +5,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { useSlashMenu } from '@/hooks/useSlashMenu';
 import { buildExtensions } from './richTextExtensions';
 import RichTextToolbar from './RichTextToolbar';
+import LinkPopup from './LinkPopup';
 import SlashMenu from './SlashMenu';
 import { Field } from './Field';
 import { controlClass } from './styles';
@@ -76,6 +77,7 @@ export function RichTextField({ name, schema, value = '', onChange, error }) {
         <EditorContent editor={editor} />
       </div>
 
+      <LinkPopup editor={editor} />
       <SlashMenu slash={slash} updateSlash={updateSlash} />
     </Field>
   );

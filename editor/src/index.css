@@ -223,8 +223,26 @@
 }
 
 .richtext-body a {
-  color: inherit;
-  text-decoration: underline;
+  color: var(--color-link);
+  text-decoration: underline var(--color-link-line) 1px;
+  text-underline-offset: 3px;
+  cursor: pointer; /* a click shows where it leads (LinkPopup) */
+}
+
+/* The link that is pointed at, or whose popup is open. While text is made into a
+   link, this also stands in for the selection, which hides without the focus. */
+.richtext-body a:is(:hover, :has(.link-popup-target)),
+.richtext-body .link-popup-target {
+  --fill: color-mix(in srgb, var(--color-link) 11%, transparent);
+  border-radius: 2px;
+  background: var(--fill);
+  box-shadow: 0 0 0 2px var(--fill);
+}
+
+/* In a link, which has the fill itself: two would add up. */
+.richtext-body a .link-popup-target {
+  background: none;
+  box-shadow: none;
 }
 
 /* Notes from docs/ (pages/DocsSection.jsx), read rather than edited. */

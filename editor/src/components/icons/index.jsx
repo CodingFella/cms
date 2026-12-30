@@ -347,3 +347,11 @@ export function ExternalLinkIcon({ className = '' }) {
     </svg>
   );
 }
+
+export function EditIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M2.5 13.5l.7-3 7.7-7.7a1.3 1.3 0 011.8 0l.5.5a1.3 1.3 0 010 1.8l-7.7 7.7z" />
+    </svg>
+  );
+}

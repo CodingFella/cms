@@ -1,9 +1,9 @@
 // editor/src/components/fields/RichTextToolbar.jsx
 
-import { useState } from 'react';
 import { useEditorState } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { defaultBulletMarker, setListAttributes } from './richTextLists';
+import { canLink, getLinkPopup, openLinkForm } from './richTextLinks';
 import { DEFAULT_TAGS } from './richTextExtensions';
 import { buildTextStyles, currentTextStyle } from './richTextStyles';
 import TextStyleMenu from './TextStyleMenu';
@@ -71,6 +71,7 @@ export default function RichTextToolbar({ editor, allowedTags, textStyles, class
         orderedList: editor.isActive('orderedList'),
         blockquote: editor.isActive('blockquote'),
         link: editor.isActive('link'),
+        linkForm: getLinkPopup(editor.state)?.mode === 'form',
         bulletDefault,
         bulletMarker: inBulletList
           ? editor.getAttributes('bulletList').marker || bulletDefault
@@ -78,41 +79,10 @@ export default function RichTextToolbar({ editor, allowedTags, textStyles, class
         orderedType: editor.isActive('orderedList')
           ? editor.getAttributes('orderedList').type || '1'
           : null,
-        // A link needs something to attach to: a selection, or a cursor
-        // already inside an existing link.
-        linkDisabled: editor.state.selection.empty && !editor.isActive('link'),
+        linkDisabled: !canLink(editor),
       };
     },
   });
-
-  // Inline link row (opens under the toolbar; Enter applies, Escape cancels).
-  const [linkOpen, setLinkOpen] = useState(false);
-  const [linkUrl, setLinkUrl] = useState('');
-
-  function toggleLinkRow() {
-    if (linkOpen) {
-      setLinkOpen(false);
-      return;
-    }
-    setLinkUrl(editor.getAttributes('link').href || '');
-    setLinkOpen(true);
-  }
-
-  function applyLink() {
-    const href = linkUrl.trim();
-    const chain = editor.chain().focus().extendMarkRange('link');
-    if (href) {
-      chain.setLink({ href }).run();
-    } else {
-      chain.unsetLink().run();
-    }
-    setLinkOpen(false);
-  }
-
-  function removeLink() {
-    editor.chain().focus().extendMarkRange('link').unsetLink().run();
-    setLinkOpen(false);
-  }
 
   if (!state) return null;
 
@@ -192,9 +162,9 @@ export default function RichTextToolbar({ editor, allowedTags, textStyles, class
             <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
             <ToolbarButton
               title="Link"
-              active={state.link || linkOpen}
-              disabled={state.linkDisabled && !linkOpen}
-              onClick={toggleLinkRow}
+              active={state.link || state.linkForm}
+              disabled={state.linkDisabled}
+              onClick={() => openLinkForm(editor)}
             >
               <LinkIcon className="size-(--toolbar-icon,0.75rem)" />
             </ToolbarButton>
@@ -247,43 +217,6 @@ export default function RichTextToolbar({ editor, allowedTags, textStyles, class
         )}
       </div>
 
-      {linkOpen && (
-        <div className="flex items-center gap-1.5 border-t border-line bg-panel px-(--toolbar-inset,0.5rem) py-1">
-          <input
-            type="url"
-            autoFocus
-            value={linkUrl}
-            placeholder="https://…"
-            onChange={(e) => setLinkUrl(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                applyLink();
-              } else if (e.key === 'Escape') {
-                setLinkOpen(false);
-              }
-            }}
-            className="min-w-0 flex-1 rounded-control border border-line-control bg-white px-2 py-0.5 text-xs outline-none focus:border-ink"
-          />
-          <button
-            type="button"
-            onClick={applyLink}
-            className="rounded-control px-2 py-0.5 text-xs font-medium hover:bg-panel-active"
-          >
-            Apply
-          </button>
-          {state.link && (
-            <button
-              type="button"
-              onClick={removeLink}
-              className="rounded-control px-2 py-0.5 text-xs font-medium hover:bg-panel-active"
-            >
-              Remove
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Selection bubble: the high-frequency marks, floating at the
           selection, and the style of its paragraph. Other block-level actions
           stay in the static toolbar and the slash menu. Appended to <body>: the card's rearrange-mode wrapper
@@ -299,35 +232,39 @@ export default function RichTextToolbar({ editor, allowedTags, textStyles, class
             from !== to &&
             !editor.state.selection.node // a selected block, not text
           }
-          className="flex items-center gap-0.5 rounded border border-line-strong bg-white p-0.5 shadow-lg"
         >
-          {styleMenu('')}
-          {allowed.has('strong') && (
-            <ToolbarButton
-              title="Bold"
-              active={state.bold}
-              onClick={() => editor.chain().focus().toggleBold().run()}
-            >
-              <span className="font-bold">B</span>
-            </ToolbarButton>
-          )}
-          {allowed.has('em') && (
-            <ToolbarButton
-              title="Italic"
-              active={state.italic}
-              onClick={() => editor.chain().focus().toggleItalic().run()}
-            >
-              <span className="font-serif italic">I</span>
-            </ToolbarButton>
-          )}
-          {allowed.has('a') && (
-            <ToolbarButton
-              title="Link"
-              active={state.link || linkOpen}
-              onClick={toggleLinkRow}
-            >
-              <LinkIcon className="size-(--toolbar-icon,0.75rem)" />
-            </ToolbarButton>
+          {/* The form for a link takes its place. */}
+          {!state.linkForm && (
+            <div className="flex items-center gap-0.5 rounded border border-line-strong bg-white p-0.5 shadow-lg">
+              {styleMenu('')}
+              {allowed.has('strong') && (
+                <ToolbarButton
+                  title="Bold"
+                  active={state.bold}
+                  onClick={() => editor.chain().focus().toggleBold().run()}
+                >
+                  <span className="font-bold">B</span>
+                </ToolbarButton>
+              )}
+              {allowed.has('em') && (
+                <ToolbarButton
+                  title="Italic"
+                  active={state.italic}
+                  onClick={() => editor.chain().focus().toggleItalic().run()}
+                >
+                  <span className="font-serif italic">I</span>
+                </ToolbarButton>
+              )}
+              {allowed.has('a') && (
+                <ToolbarButton
+                  title="Link"
+                  active={state.link || state.linkForm}
+                  onClick={() => openLinkForm(editor)}
+                >
+                  <LinkIcon className="size-(--toolbar-icon,0.75rem)" />
+                </ToolbarButton>
+              )}
+            </div>
           )}
         </BubbleMenu>
       )}

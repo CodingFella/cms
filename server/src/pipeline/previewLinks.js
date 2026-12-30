@@ -1,16 +1,13 @@
 // src/pipeline/previewLinks.js
 
-import { getDraftByPath } from '../models/entries.js';
+import { findLinkedPage } from '../models/links.js';
 
 const LINK = /<(a|form)\b([^>]*?)\s(href|action)="([^"]*)"/gi;
 
 /** The preview address for a link, or null if it doesn't lead to a page here. */
 function previewUrl(url) {
-  if (!url.startsWith('/') || url.startsWith('//')) return null;
-  const [, path, rest] = url.match(/^([^?#]*)(.*)$/s);
-  // The site root is the page slugged "home", as in api/public.js.
-  const page = getDraftByPath(path.replace(/\/+$/, '') || '/home');
-  return page && `/preview/page/${page.id}${rest}`;
+  const target = findLinkedPage(url);
+  return target && `/preview/page/${target.page.id}${target.rest}`;
 }
 
 /**
