@@ -415,9 +415,11 @@ A page's sidebar is a second list of blocks, `sidebar`, apart from `body`:
   Live pages use the approved sidebar of a published page only.
 - **Empty means the layout decides**, with its own `sidebarType`; a layout without one means `inherit`.
   On the top level, where there is nothing to inherit, that is `menu`.
+- **A sidebar that a page or layout picked keeps its column, also with nothing in it** (`chosen`).
+  Without a choice, a page with nothing to show has the full width.
 - **`resolveSidebar` (`pipeline/sidebar.js`) is the only place that works this out.**
   The editor asks it through `GET /editor/pages/:id/sidebar` (`usePageSidebar`), which also says which layout the page really has; don't repeat the rules there.
-- **A page with a side column, or in a section with a menu, also gets breadcrumbs**, built from the pages above it.
+- **A page with something in its side column, or in a section with a menu, also gets breadcrumbs**, built from the pages above it.
   The page field `breadcrumbs` overrides that for one page, and is unset until someone uses the switch in "Page settings".
   `hasBreadcrumbs` (`pipeline/sidebar.js`) decides, for the site and the editor; the home page never has them.
 

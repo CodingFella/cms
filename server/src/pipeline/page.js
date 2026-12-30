@@ -77,7 +77,7 @@ function describePage({ fields }, { site }) {
 function renderBody(page, context) {
   const content = page.fields.body || [];
   const above = pagesAbove(page, context.mode);
-  const { type, owners } = resolveSidebar(page, above, context.mode);
+  const { type, owners, chosen } = resolveSidebar(page, above, context.mode);
   const menu = renderSectionMenu(page, above, context.mode);
   const side = [
     type === 'menu' ? menu : '',
@@ -91,12 +91,14 @@ function renderBody(page, context) {
     ? renderRecord(page, context)
     : renderCompositionGrid(content.slice(banners.length), context);
   const top = renderTitle(page, bannerHtml + main, context) + bannerHtml + breadcrumbs;
-  if (!side.trim()) return top + main;
+  const isEmpty = !side.trim();
+  if (isEmpty && (type === 'none' || !chosen)) return top + main;
   return [
     top,
     '<div class="page-columns"><div class="page-content">',
     main,
-    `</div><aside class="page-side">${side}</aside></div>`,
+    // An empty column only takes up its space: there is nothing to announce.
+    `</div>${isEmpty ? '' : `<aside class="page-side">${side}</aside>`}</div>`,
   ].join('');
 }
 

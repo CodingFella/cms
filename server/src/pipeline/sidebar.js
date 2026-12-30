@@ -19,18 +19,20 @@ import { hasTitle } from './title.js';
  * @param {import('../models/entries.js').Entry} page - As for renderPage
  * @param {import('../models/entries.js').Entry[]} above - From pagesAbove
  * @param {string} mode - 'live' | 'preview'
- * @returns {{ type: 'menu'|'content'|'none', owners: import('../models/entries.js').Entry[] }}
- *   owners: the pages whose blocks show, in order. Empty for `none`
+ * @returns {{ type: 'menu'|'content'|'none', owners: import('../models/entries.js').Entry[], chosen: boolean }}
+ *   owners: the pages whose blocks show, in order. Empty for `none`.
+ *   chosen: whether a page or layout picked the type, so that its column shows even
+ *   with nothing in it
  */
 export function resolveSidebar(page, above, mode) {
   const owners = [];
   for (const entry of [page, ...above]) {
     owners.unshift(entry);
     const type = entry.fields.sidebarType || resolveLayout(entry, mode)?.fields.sidebarType;
-    if (type === 'none') return { type, owners: [] };
-    if (type && type !== 'inherit') return { type, owners };
+    if (type === 'none') return { type, owners: [], chosen: true };
+    if (type && type !== 'inherit') return { type, owners, chosen: true };
   }
-  return { type: 'menu', owners };
+  return { type: 'menu', owners, chosen: false };
 }
 
 /**

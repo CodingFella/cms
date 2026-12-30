@@ -16,6 +16,9 @@ Press "Page settings" under the page's title and pick a sidebar:
 **"Same as ..."** shows what the page above shows, with this page's own content below that.
 So what a whole section shares is edited only once.
 
+A sidebar you pick keeps its space beside the page, even while there is nothing in it.
+Pick "No sidebar" to use the full width.
+
 ## The default of a layout
 
 A page that hasn't chosen follows its layout.
@@ -39,7 +42,7 @@ Pages below that use the same sidebar show your content too.
 ## Breadcrumbs
 
 Breadcrumbs are the links to the pages above, such as "Home › Admission › Visits & Events", at the top of a page.
-Pages with a sidebar and pages in a section have them; other pages don't.
+Pages with something in their sidebar and pages in a section have them; other pages don't.
 To change that for one page, turn "Show breadcrumbs" on or off in its "Page settings".
 Pages below it keep their own.
 

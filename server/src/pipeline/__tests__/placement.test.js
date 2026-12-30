@@ -217,12 +217,28 @@ describe('placement', () => {
     expect(live('/switched')).toContain('Kept link');
   });
 
-  it("adds a page's own blocks to what it inherits, and shows none while its own is empty", () => {
+  it("adds a page's own blocks to what it inherits, and leaves its own empty", () => {
     const top = makePage('Parent', [], { side: [sidebar('Shared')] });
     makePage('Off', [text('o')], { parent: top, side: [sidebar('Mine')], type: 'inherit' });
     makePage('Empty', [text('e')], { parent: top, side: [] });
     expect(live('/parent/off')).toMatch(/Shared link[\s\S]*Mine link/);
-    expect(live('/parent/empty')).not.toContain('page-columns');
+    expect(live('/parent/empty')).not.toContain('Shared link');
+  });
+
+  it('keeps the space of an empty sidebar that was chosen, also for the pages that follow', () => {
+    const top = makePage('Bare', [text('b')], { type: 'content' });
+    makePage('Follower', [text('f')], { parent: top, type: 'inherit' });
+    makePage('Menu', [text('m')], { type: 'menu' });
+    for (const at of ['/bare', '/bare/follower', '/menu']) {
+      expect(live(at)).toContain('page-columns');
+      expect(live(at)).not.toContain('<aside');
+    }
+    makePage('Unset', [text('u')], { type: '' });
+    makePage('Nothing above', [text('n')], { type: 'inherit' });
+    makePage('Wide one', [text('w')], { type: 'none' });
+    for (const at of ['/unset', '/nothing-above', '/wide-one']) {
+      expect(live(at)).not.toContain('page-columns');
+    }
   });
 
   describe('with the default of a layout', () => {
