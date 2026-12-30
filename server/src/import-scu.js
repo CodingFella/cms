@@ -115,15 +115,20 @@ async function withTitles(side) {
   return blocks;
 }
 
-/** The blocks at the top of a page; without the photo if that can't be fetched. */
-async function heroBlocks(title, banner, split) {
+/**
+ * The blocks at the top of a page; without the photo if that can't be fetched.
+ * None for a headline that is only the page's title, which shows by itself.
+ */
+async function heroBlocks(title, banner, split, pageTitle) {
   const image = banner && (await importPhoto(banner.photo, { byName: !banner.isFrame }));
   const headline = { text: title, level: 'h1' };
-  if (!split) return [['hero', { headline, ...(image && { image, caption: banner.caption }) }]];
+  const ownHeadline = title !== pageTitle && ['hero', { headline }];
+  if (image && !split) return [['hero', { headline, image, caption: banner.caption }]];
+  if (!split) return [ownHeadline].filter(Boolean);
   if (image) return [['split-hero', { headline, image, ...split }]];
   // A split display needs its photo, so its parts go below each other.
   return [
-    ['hero', { headline }],
+    ownHeadline,
     split.text && ['rich-text-section', { body: split.text }],
     split.links.length && ['buttons', { items: split.links, columns: '2' }],
   ].filter(Boolean);
@@ -277,14 +282,15 @@ async function importSection(section, { depth, replace }) {
       console.log(`  kept      ${at}`);
       continue;
     }
+    const pageTitle = isRoot && department ? department.name : title;
     const content = [];
     for (const block of blocks) content.push(await withImages(block));
     const item = menus.get(path.dirname(at))?.find((link) => link.url === at);
     pages.push({
       url,
-      title: isRoot && department ? department.name : title,
+      title: pageTitle,
       blocks: [
-        ...(await heroBlocks(title, banner, split)),
+        ...(await heroBlocks(title, banner, split, getDraftByPath(at)?.fields.title ?? pageTitle)),
         ...content.filter(Boolean),
       ],
       sidebarType: nav.shown ? (inherits ? 'inherit' : 'menu') : 'none',

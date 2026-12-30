@@ -25,7 +25,9 @@ const card = (text, url, body, photo) => ({
 });
 const section = (text, body) => ({ heading: { text, level: 'h3' }, body });
 
-// Each page, from the live site. `blocks` is for pages with more than an opening text.
+// Each page, from the live site. `headline` is for pages that open with a hero,
+// `slug` for a URL that isn't made from the title, and `blocks` for pages with
+// more than an opening text.
 const PAGES = [
   {
     title: 'About',
@@ -67,7 +69,6 @@ const PAGES = [
   },
   {
     title: 'Academics',
-    headline: 'Academics',
     subhead:
       'Every student at SCU has the potential to do something extraordinary.',
     body:
@@ -86,7 +87,6 @@ const PAGES = [
   },
   {
     title: 'Athletics',
-    headline: 'Athletics',
     subhead: 'Find your favorite team at Santa Clara University',
     body:
       '<p>We’re home to champions at the highest levels, competitors who participate for the love of the game, and everything in between. Our NCAA Division I student-athletes have the backing of elite coaching and training staffs, faculty, and fellow students.</p>' +
@@ -94,19 +94,18 @@ const PAGES = [
   },
   {
     title: 'Campus Life',
-    headline: 'Campus Life',
     subhead:
       'Santa Clara offers hundreds of opportunities to pursue your interests and encounter new perspectives.',
     body: `<p>Whether you are a <a href="/athletics">Division I athlete</a> or a <a href="${LIVE}/campus-life/recreation/">Frisbee enthusiast</a>, an urban farmer or a singer, or an idealist who wants to change the world, you’ll find your place at SCU.</p>`,
   },
   {
-    title: 'Giving',
-    headline: 'Giving to Santa Clara',
+    title: 'Giving to Santa Clara',
+    slug: 'giving',
     body: '<p>Grounded in our commitment to the Jesuit, Catholic tradition and service to others, Santa Clara University has an extraordinary impact on its surrounding communities and across the globe. Your gifts in support of any area of the student experience help us form leaders who go on to build a more humane, just, and sustainable world.</p>',
   },
   {
-    title: 'Global',
-    headline: 'Global Engagement',
+    title: 'Global Engagement',
+    slug: 'global',
     subhead: 'Our world is global; you should be too.',
     body: '<p>At Santa Clara University, students, faculty, and staff engage in global programs and initiatives around the world.</p>',
   },
@@ -319,13 +318,17 @@ async function withImages({ photo, blocks, ...page }) {
 }
 
 /** The blocks of a page's main content, in order: [type, fields]. */
-function blocksOf({ headline, photo, image, subhead, lead, body, blocks = [] }) {
-  const hero = { headline: { text: headline, level: 'h1' } };
-  if (subhead) hero.subhead = subhead;
-  if (image) Object.assign(hero, { image, caption: photo.caption, photoFocus: photo.focus });
-  const text = (lead ? `<p class="lead">${lead}</p>` : '') + (body || '');
+function blocksOf({ title, headline, photo, image, subhead, lead, body, blocks = [] }) {
+  // A page without one shows its title at the top, and the subhead opens the text.
+  const hero = (image || (headline && headline !== title)) && {
+    headline: { text: headline, level: 'h1' },
+    ...(subhead && { subhead }),
+    ...(image && { image, caption: photo.caption, photoFocus: photo.focus }),
+  };
+  const intro = lead || (!hero && subhead);
+  const text = (intro ? `<p class="lead">${intro}</p>` : '') + (body || '');
   return [
-    ['hero', hero],
+    hero && ['hero', hero],
     text && ['rich-text-section', { body: text, maxWidth: 'narrow' }],
     ...blocks,
   ].filter(Boolean);
@@ -333,7 +336,7 @@ function blocksOf({ headline, photo, image, subhead, lead, body, blocks = [] }) 
 
 function createPage(layout, content) {
   const fields = { title: content.title, layout: layout.id };
-  const page = createEntry({ contentType: 'page', fields });
+  const page = createEntry({ contentType: 'page', fields, slug: content.slug });
   const rowsOf = (blocks) =>
     blocks.map(([contentType, blockFields]) =>
       row(createEntry({ contentType, fields: blockFields, parentId: page.id })),
