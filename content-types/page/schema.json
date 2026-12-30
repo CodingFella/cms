@@ -27,6 +27,12 @@
       "to": "layout",
       "label": "Layout"
     },
+    "summary": {
+      "type": "text",
+      "label": "Description",
+      "description": "For search engines and shared links. It doesn't show on the page.",
+      "maxLength": 300
+    },
     "body": {
       "type": "composition",
       "label": "Page body",

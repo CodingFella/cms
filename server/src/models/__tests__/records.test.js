@@ -218,12 +218,14 @@ describe('the pages of records', () => {
     expect((await request(app).get('/private/cy')).text).not.toContain('123456');
   });
 
-  it('describe themselves in the head of the layout', () => {
+  it('describe themselves in the head of the layout, as pages do', () => {
     const layout = live(createEntry({ contentType: 'layout', fields: { name: 'L', isDefault: true, composition: [] } }));
     const one = story({ parent: page('Head').id, summary: 'What it is "about"', hideFromSearch: true });
     const html = renderPage(one, site, 'preview');
     expect(html).toContain('<meta name="description" content="What it is &quot;about&quot;">');
     expect(html).toContain('content="noindex"');
+    const plain = createEntry({ contentType: 'page', fields: { title: 'Plain', summary: 'About it' } });
+    expect(renderPage(plain, site, 'preview')).toContain('<meta name="description" content="About it">');
     deleteEntry(layout.id);
   });
 });

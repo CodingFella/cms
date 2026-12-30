@@ -20,6 +20,12 @@ Below another page, pick what to add:
 
 Nothing exists until then, so `Esc` or "Cancel" leaves nothing behind.
 
+## The description
+
+Search engines and shared links show a short description of a page.
+Write it under "Page settings", in one or two sentences of about 150 characters.
+It doesn't show on the page itself, and goes live when you publish.
+
 ## The title
 
 A page shows its title as the headline at the top, so you don't need a block for it.

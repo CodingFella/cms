@@ -27,6 +27,11 @@ Leave it empty to follow the layout, which fits most pages.
 The headline at the top of the page, and its name in breadcrumbs, search results and browser tabs.
 Never repeat it in `body`, neither as a heading nor in a Hero Banner.
 
+### summary
+What the page offers, for search results and shared links; it doesn't show on the page.
+One or two sentences of about 150 characters, because search engines cut off longer ones.
+Say what is special about this page, and don't just repeat the title.
+
 ### showTitle
 Leave it unset: the title then shows at the top, unless the page opens with a banner whose headline is an `h1`.
 Use `false` only if something else at the top already says what the page is.

@@ -650,6 +650,17 @@ describe('a page of a department', () => {
     expect(api.mock.calls.find(([, o]) => o?.method)[1].body.fields.breadcrumbs).toBe(false);
   });
 
+  it('saves the description for search engines when leaving the field', async () => {
+    renderHome();
+    fireEvent.click(await screen.findByRole('button', { name: 'Page settings' }));
+    const field = await screen.findByRole('textbox', { name: /^Description/ });
+    fireEvent.change(field, { target: { value: ' What we offer ' } });
+    expect(writes()).toHaveLength(0);
+    fireEvent.blur(field);
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(api.mock.calls.find(([, o]) => o?.method)[1].body.fields.summary).toBe('What we offer');
+  });
+
   it('hides the title that the page shows by itself', async () => {
     sidebar = { ...HOME_SIDEBAR, showTitle: true, breadcrumbs: null };
     renderHome();

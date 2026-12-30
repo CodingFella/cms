@@ -9,11 +9,12 @@ import { ListedInNavigation, StartNavigation } from '@/components/NavigationSett
 import { SidebarDot, SidebarSettings } from '@/components/PageSidebar';
 import PageUrl from '@/components/PageUrl';
 import Popover from '@/components/Popover';
+import TextSetting from '@/components/TextSetting';
 import { navigationState } from '@/utils/navigation';
 
 /**
  * PageDetails - the line under a page's title: its URL, and "Page settings" with
- * its layout, its sidebar, whether its title and breadcrumbs show, and its place in
+ * its layout, its description, its sidebar, whether its title and breadcrumbs show, and its place in
  * the section navigation. What the layout puts above and below the page is shared
  * between pages, so it is edited on the layout.
  *
@@ -82,6 +83,19 @@ export default function PageDetails({
             )}
             {sidebar && !layout && (
               <p className="text-ink-muted">No layout is set as the default.</p>
+            )}
+            {/* Stories and people have it among their details. */}
+            {inTree && (
+              <TextSetting
+                name="summary"
+                schema={{
+                  label: 'Description',
+                  description: "For search engines and shared links. It doesn't show on the page.",
+                  maxLength: 300,
+                }}
+                value={page.fields?.summary}
+                onChange={onChange && ((summary) => onChange({ summary }))}
+              />
             )}
             {sidebar && (
               <Group>

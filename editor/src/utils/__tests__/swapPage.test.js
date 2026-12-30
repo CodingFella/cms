@@ -38,6 +38,20 @@ describe('swapPage', () => {
     expect(visibility(doc)).toBe('');
   });
 
+  it('keeps a stylesheet for browsers without scripts, which the preview is one of', async () => {
+    const doc = blank();
+    const withFonts = (title) =>
+      page(title, 'a').replace('</head>', '<noscript><link rel="stylesheet" href="/fonts.css"></noscript></head>');
+    swapPage(doc, withFonts('One'));
+    const fonts = doc.querySelector('noscript link');
+    expect(fonts).not.toBeNull();
+
+    swapPage(doc, withFonts('Two'));
+    expect(doc.querySelectorAll('noscript link')).toHaveLength(1);
+    expect(doc.querySelector('noscript link')).toBe(fonts);
+    expect(doc.title).toBe('Two');
+  });
+
   it('shows the page anyway if a stylesheet never answers', async () => {
     vi.useFakeTimers();
     const doc = blank();

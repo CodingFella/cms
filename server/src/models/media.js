@@ -2,8 +2,8 @@
 // Data access for the media library.
 
 import { all, generateId, get, run } from '../db/index.js';
-import { VARIANT_WIDTHS, processImage } from '../media/process.js';
-import { fileUrl, removeFiles, saveFiles } from '../media/storage.js';
+import { VARIANT_WIDTHS, missingCopies, processImage } from '../media/process.js';
+import { addFiles, fileUrl, readFile, removeFiles, saveFiles } from '../media/storage.js';
 import { isPublishable } from './entries.js';
 
 /** Alt text is read aloud, so it is kept short. */
@@ -105,6 +105,30 @@ export async function createMedia({ bytes, filename }) {
     throw err;
   }
   return getMedia(id);
+}
+
+/**
+ * Gives images that were uploaded before VARIANT_WIDTHS changed the sizes that they
+ * lack. Their other files stay as they are, because browsers keep those for a year.
+ * @returns {Promise<{ added: number, failed: { id: string, message: string }[] }>}
+ */
+export async function addMissingCopies() {
+  let added = 0;
+  const failed = [];
+  for (const { id, extension, variant_widths } of all('SELECT id, extension, variant_widths FROM media')) {
+    try {
+      const existing = JSON.parse(variant_widths);
+      const { widths, files } = await missingCopies(await readFile(id, `full.${extension}`), existing);
+      if (widths.length === 0) continue;
+      await addFiles(id, files);
+      const sorted = [...existing, ...widths].sort((a, b) => a - b);
+      run('UPDATE media SET variant_widths = ? WHERE id = ?', [JSON.stringify(sorted), id]);
+      added += 1;
+    } catch (err) {
+      failed.push({ id, message: err.message });
+    }
+  }
+  return { added, failed };
 }
 
 /** @returns {Media|null} null if there is no such image */

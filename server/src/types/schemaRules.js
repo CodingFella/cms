@@ -52,6 +52,7 @@ const LOCKED_FIELDS = {
     'title',
     'parent',
     'layout',
+    'summary',
     'body',
     'sidebarType',
     'sidebar',

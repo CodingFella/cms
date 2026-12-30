@@ -8,10 +8,11 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import sharp from 'sharp';
-import { initDatabase } from '../../db/index.js';
+import { initDatabase, run } from '../../db/index.js';
 import { setMediaDir } from '../../media/storage.js';
 import { MAX_BYTES } from '../../media/process.js';
 import { approveEntry, createEntry, deleteEntry, updateEntry } from '../../models/entries.js';
+import { addMissingCopies, getMedia } from '../../models/media.js';
 import { createSession } from '../../models/sessions.js';
 import { createUser } from '../../models/users.js';
 import { registerHelpers } from '../../pipeline/helpers.js';
@@ -70,6 +71,45 @@ function pageWith(title, media) {
   approveEntry(page.id);
   return page;
 }
+
+describe('responses', () => {
+  it('are compressed, except for images, which are already', async () => {
+    const media = await add('compressed.jpg');
+    const page = createEntry({ contentType: 'page', fields: { title: 'Compressed', body: [] } });
+    const text = createEntry({
+      contentType: 'rich-text-section',
+      fields: { body: `<p>${'Long enough to be worth it. '.repeat(50)}</p>` },
+      parentId: page.id,
+    });
+    updateEntry(page.id, { fields: { ...page.fields, body: [{ row: [{ blockId: text.id, span: 12 }] }] } });
+    approveEntry(page.id);
+    const encoding = async (url) => {
+      const { status, headers } = await request(server).get(url).set('Accept-Encoding', 'br, gzip');
+      expect(status).toBe(200);
+      return headers['content-encoding'];
+    };
+    expect(await encoding('/compressed')).toBe('br');
+    expect(await encoding('/assets/css/components.css')).toBe('br');
+    expect(await encoding(media.url)).toBeUndefined();
+    expect(await encoding(media.src)).toBeUndefined();
+  });
+});
+
+describe('addMissingCopies', () => {
+  it('adds only the sizes that an older image lacks', async () => {
+    const media = await add('older.jpg');
+    const file = (name) => path.join(mediaDir, media.id, name);
+    fs.rmSync(file('w768.webp'));
+    fs.writeFileSync(file('w480.webp'), 'kept');
+    run("UPDATE media SET variant_widths = '[480,960]' WHERE id = ?", [media.id]);
+
+    expect(await addMissingCopies()).toEqual({ added: 1, failed: [] });
+    expect(getMedia(media.id)).toEqual(media);
+    expect((await sharp(file('w768.webp')).metadata()).width).toBe(768);
+    expect(fs.readFileSync(file('w480.webp'), 'utf-8')).toBe('kept');
+    expect(await addMissingCopies()).toEqual({ added: 0, failed: [] });
+  });
+});
 
 describe('uploading', () => {
   it('stores the image and serves its files to visitors', async () => {

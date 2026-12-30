@@ -75,7 +75,8 @@ export function registerHelpers() {
   // {{{renderImage photo}}}, where `photo` is an image field. Options:
   //   sizes   - how wide it is shown, as in <img sizes>; full width by default
   //   class
-  //   loading - "eager" for an image at the top of the page
+  //   loading - "eager" for an image at the top of the page, which the browser then
+  //             also fetches before other images
   // Renders nothing if there is no image, or it was deleted.
   Handlebars.registerHelper('renderImage', (id, { hash = {} } = {}) => {
     const media = getMedia(id);
@@ -89,6 +90,7 @@ export function registerHelpers() {
       height: media.height,
       alt: media.alt,
       loading: hash.loading || 'lazy',
+      fetchpriority: hash.loading === 'eager' ? 'high' : undefined,
     };
     const html = Object.entries(attributes)
       .filter(([, value]) => value !== undefined && value !== null)

@@ -23,14 +23,23 @@ export function setMediaDir(dir) {
 /** Public address of a file. Not /media, which is a screen in the editor. */
 export const fileUrl = (id, name) => `/uploads/${id}/${name}`;
 
-/** @param {{ name: string, bytes: Buffer }[]} files */
+export const readFile = (id, name) => fs.promises.readFile(path.join(mediaDir, id, name));
+
+/** Adds files to an image that is stored already. */
+export async function addFiles(id, files) {
+  for (const { name, bytes } of files) {
+    await fs.promises.writeFile(path.join(mediaDir, id, name), bytes);
+  }
+}
+
+/**
+ * Stores a new image: all of its files, or none.
+ * @param {{ name: string, bytes: Buffer }[]} files
+ */
 export async function saveFiles(id, files) {
-  const dir = path.join(mediaDir, id);
-  await fs.promises.mkdir(dir, { recursive: true });
+  await fs.promises.mkdir(path.join(mediaDir, id), { recursive: true });
   try {
-    for (const { name, bytes } of files) {
-      await fs.promises.writeFile(path.join(dir, name), bytes);
-    }
+    await addFiles(id, files);
   } catch (err) {
     removeFiles(id);
     throw err;

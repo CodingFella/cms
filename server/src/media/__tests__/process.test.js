@@ -13,8 +13,8 @@ describe('processImage', () => {
   it('makes smaller copies, never one as wide as the image', async () => {
     const result = await processImage(await picture(1600, 800).jpeg().toBuffer());
 
-    expect(result).toMatchObject({ width: 1600, height: 800, extension: 'jpg', widths: [480, 960] });
-    expect(result.files.map((f) => f.name)).toEqual(['full.jpg', 'w480.webp', 'w960.webp']);
+    expect(result).toMatchObject({ width: 1600, height: 800, extension: 'jpg', widths: [480, 768, 960] });
+    expect(result.files.map((f) => f.name)).toEqual(['full.jpg', 'w480.webp', 'w768.webp', 'w960.webp']);
     expect(await sharp(named(result, 'w480.webp')).metadata()).toMatchObject({
       format: 'webp',
       width: 480,

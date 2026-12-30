@@ -12,7 +12,7 @@ export const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 100_000_000;
 
 /** Widths of the resized WebP copies that srcset offers. */
-export const VARIANT_WIDTHS = [480, 960, 1600, 2400];
+export const VARIANT_WIDTHS = [480, 768, 960, 1600, 2400];
 
 // Memory matters more than speed here: don't keep decoded images around.
 sharp.cache(false);
@@ -38,6 +38,34 @@ function detectFormat(bytes) {
   if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'webp';
   if (['GIF87a', 'GIF89a'].includes(ascii(0, 6))) return 'gif';
   return null;
+}
+
+/** The resized copies, which are named after their widths. */
+async function resize(bytes, widths) {
+  const files = [];
+  for (const width of widths) {
+    const data = await sharp(bytes, { limitInputPixels: MAX_PIXELS })
+      .rotate()
+      .keepIccProfile()
+      .resize({ width })
+      .webp({ quality: 80 })
+      .toBuffer();
+    files.push({ name: `w${width}.webp`, bytes: data });
+  }
+  return files;
+}
+
+/**
+ * The copies that a stored image doesn't have yet, after VARIANT_WIDTHS has changed.
+ * @param {Buffer} bytes - Its full-size file
+ * @param {number[]} existing - The widths it has
+ * @returns {Promise<{ widths: number[], files: { name: string, bytes: Buffer }[] }>}
+ */
+export async function missingCopies(bytes, existing) {
+  const { width, pages = 1 } = await sharp(bytes, { limitInputPixels: MAX_PIXELS }).metadata();
+  const widths =
+    pages > 1 ? [] : VARIANT_WIDTHS.filter((w) => w < width && !existing.includes(w));
+  return { widths, files: await resize(bytes, widths) };
 }
 
 async function convert(bytes, format) {
@@ -75,10 +103,7 @@ async function convert(bytes, format) {
 
   // A resized copy of an animation would stand still.
   const widths = pages > 1 ? [] : VARIANT_WIDTHS.filter((w) => w < full.width);
-  for (const w of widths) {
-    const data = await upright().resize({ width: w }).webp({ quality: 80 }).toBuffer();
-    files.push({ name: `w${w}.webp`, bytes: data });
-  }
+  files.push(...(await resize(bytes, widths)));
 
   return { ...full, extension: format, size: files[0].bytes.length, widths, files };
 }

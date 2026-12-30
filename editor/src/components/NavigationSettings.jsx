@@ -2,9 +2,8 @@
 // The settings of a page about section navigation, which the site builds from
 // the page tree. Stored as `sectionMenu`, `hideFromMenu` and `menuLabel`.
 
-import { useState } from 'react';
 import { BooleanField } from '@/components/fields/BooleanField';
-import { TextField } from '@/components/fields/TextField';
+import TextSetting from '@/components/TextSetting';
 
 const titleOf = (page) => page.fields?.title || 'Untitled';
 
@@ -64,28 +63,17 @@ export function ListedInNavigation({ page, section, hiddenBy, onChange }) {
   );
 }
 
-/** Saves like the page's title: on Enter, or when leaving the field. */
 function NavigationName({ page, onChange }) {
-  const saved = page.fields?.menuLabel || '';
-  const [label, setLabel] = useState(saved);
-  if (!onChange) return null;
-
-  function commit() {
-    if (label.trim() !== saved) onChange({ menuLabel: label.trim() });
-  }
-
   return (
-    <div onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()}>
-      <TextField
-        name="menuLabel"
-        schema={{
-          label: 'Name in the navigation',
-          description: "Leave empty to use the page's title.",
-          maxLength: 80,
-        }}
-        value={label}
-        onChange={setLabel}
-      />
-    </div>
+    <TextSetting
+      name="menuLabel"
+      schema={{
+        label: 'Name in the navigation',
+        description: "Leave empty to use the page's title.",
+        maxLength: 80,
+      }}
+      value={page.fields?.menuLabel}
+      onChange={onChange && ((menuLabel) => onChange({ menuLabel }))}
+    />
   );
 }

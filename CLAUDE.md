@@ -290,6 +290,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **Write class names out in full**, also in `driver.js`; Tailwind can't see `grid-cols-{{columns}}`.
   Print the choice as a data attribute and use `data-[columns=3]:…`, or let the driver return whole class names.
   `bg-{{background}}` and `btn-{{style}}` work because `components.css` has those itself.
+- **Give `renderImage` `loading="eager"` only for the photo at the top of a page**: it also gets `fetchpriority="high"`, which helps only if few images have it.
 - **What several templates share is a component** in `components.css`: `btn` (with `btn-secondary` or `btn-tertiary`), `card`, `link-row`, `pager`.
   Use those before writing the same classes again, and add one when a set of classes repeats; `@apply` works there.
   In the template, add only what is special about that place: `class="btn mt-4"`.
@@ -451,6 +452,7 @@ A type's `placement` in its `schema.json` says where the live page puts its bloc
 
 A page's title is the `h1` at its top, above any banner, so no block needs to repeat it:
 
+- **The page field `summary` is its description for search engines**, "Description" in "Page settings"; stories and people have the same field among their details.
 - **`hasTitle` (`pipeline/title.js`) decides, for the site and the editor.**
   Without a choice, it shows unless a banner with an `h1` opens the page; the home page doesn't show it.
   The page field `showTitle` overrides that, and is unset until someone uses the switch in "Page settings".
@@ -719,6 +721,7 @@ An `image` field (`fields/ImageField.jsx`) holds the image's ID; templates print
   `media/process.js` re-encodes it, because phone photos carry their location.
   GIFs are kept as they are.
 - **SVG is refused on purpose**: it can hold scripts, and the files are public.
+- **After adding a width to `VARIANT_WIDTHS`, run `node server/src/cli/resize-media.js`**, or images that were uploaded before don't get it.
 - **Alt text belongs to the image, not the page.**
   It has no draft: saving it changes every live page at once.
 - **An image in use can't be deleted.**

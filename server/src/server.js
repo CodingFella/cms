@@ -1,6 +1,7 @@
 // src/server.js
 
 import express from 'express';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 
 import authRoutes from './api/auth.js';
@@ -25,6 +26,7 @@ export function createApp(siteConfig) {
   const app = express();
   app.locals.siteConfig = siteConfig;
 
+  app.use(compression()); // before the routes, so that it covers all of them
   app.use(express.json());
   app.use(cookieParser());
 

@@ -38,9 +38,11 @@ export function swapPage(doc, html) {
 
   if (addresses(doc) === addresses(next)) {
     // Something else may have changed, such as the title or inline styles.
-    const rest = `:scope > :not(${STYLESHEET})`;
-    doc.head.querySelectorAll(rest).forEach((node) => node.remove());
-    doc.head.append(...next.head.querySelectorAll(rest));
+    // A stylesheet can also be inside of a <noscript>, which then stays too.
+    const rest = ({ head }) =>
+      [...head.children].filter((node) => !node.matches(STYLESHEET) && !node.querySelector(STYLESHEET));
+    rest(doc).forEach((node) => node.remove());
+    doc.head.append(...rest(next));
     doc.body.replaceWith(next.body);
     return;
   }
