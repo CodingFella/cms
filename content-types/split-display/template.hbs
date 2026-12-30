@@ -1,0 +1,24 @@
+<div class="split-display page-gutter {{#if isPlain}}grid gap-12{{/if}}" data-style="{{#if isPlain}}plain{{else}}panels{{/if}}">
+  {{#each items}}
+    {{! The photo comes first in the HTML, also where wide screens show it on the right:
+        nothing in it can have focus, and phones show it above its text. }}
+    <div class="{{#if ../isPlain}}grid gap-x-gutter gap-y-6{{else}}card grid rounded-none border-0{{/if}} grid-cols-1 lg:grid-cols-2">
+      {{#if ../isPlain}}
+        {{{renderImage image class="block h-auto w-full" sizes="(min-width: 62rem) 50vw, 100vw"}}}
+      {{else}}
+        <div class="{{#if isPhotoRight}}lg:col-start-2 lg:row-start-1{{/if}}">
+          {{{renderImage image class="block aspect-3/2 h-auto w-full object-cover lg:aspect-square lg:h-full" sizes="(min-width: 62rem) 50vw, 100vw"}}}
+        </div>
+      {{/if}}
+      <div class="self-center {{#if ../isPlain}}{{#if isPhotoRight}}lg:order-first{{/if}}{{else}}mx-auto w-full max-w-112.5 px-[15px] py-10{{#if isPhotoRight}} lg:col-start-1 lg:row-start-1{{/if}}{{/if}}">
+        {{{renderHeading heading class="text-display-title text-heading"}}}
+        {{#if text}}
+          <div class="rich-text rich-text-compact mt-2{{#unless ../isPlain}} text-xl{{/unless}}">{{{text}}}</div>
+        {{/if}}
+        {{#if hasLink}}
+          <p class="mt-6"><a class="{{linkClass}}" href="{{linkUrl}}">{{linkLabel}}</a></p>
+        {{/if}}
+      </div>
+    </div>
+  {{/each}}
+</div>

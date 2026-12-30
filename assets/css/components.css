@@ -6,13 +6,14 @@
 .bg-light { background: #f5f5f5; }
 .bg-dark  { background: #1a1a1a; }
 .bg-brand { background: #2563eb; }
+.bg-accent { background: #0f766e; }
 
 /* A box that is light on any background: base.css sets its colors back too. */
 .card {
   @apply rounded border border-card-line bg-card;
 }
 
-:is(.bg-light, .bg-dark, .bg-brand, .card) {
+:is(.bg-light, .bg-dark, .bg-brand, .bg-accent, .card) {
   color: var(--text);
 }
 
@@ -62,15 +63,15 @@
 /* Cards or buttons next to each other, as many as data-columns says */
 .cards,
 .buttons {
-  @apply grid gap-x-gutter gap-y-6 sm:data-[columns=2]:grid-cols-2 sm:data-[columns=3]:grid-cols-3 sm:data-[columns=4]:grid-cols-2 lg:data-[columns=4]:grid-cols-4;
+  @apply grid grid-cols-1 gap-x-gutter gap-y-6 sm:data-[columns=2]:grid-cols-2 sm:data-[columns=3]:grid-cols-3 sm:data-[columns=4]:grid-cols-2 lg:data-[columns=4]:grid-cols-4;
 }
 
 /* Without boxes around them, cards need more space to tell them apart. */
 .cards {
-  @apply data-[style=plain]:gap-y-8;
+  @apply data-[style=plain]:gap-y-8 data-[style=unframed]:gap-y-8;
 }
 
-.cards[data-style="plain"]:has(img) {
+.cards:is([data-style="plain"], [data-style="unframed"]):has(img) {
   @apply gap-y-12.5 pt-4;
 }
 
@@ -93,6 +94,31 @@
 
 .buttons > :only-child .btn {
   @apply inline-flex;
+}
+
+/* The round buttons on a slideshow. White and black, to show on any photo. */
+.carousel-button {
+  @apply pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full bg-black/75 text-white hover:bg-black;
+}
+
+.carousel-button svg {
+  @apply size-4 fill-none stroke-current stroke-3;
+}
+
+.carousel :is(.carousel-button, .carousel-dot):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #000;
+}
+
+/* A bar of 24 pixels high to click, of which the middle shows */
+.carousel-dot {
+  @apply h-6 max-w-7 min-w-0 flex-1 cursor-pointer bg-white/60 bg-clip-content py-2 aria-[current=true]:bg-white aria-[current=true]:py-1.5;
+}
+
+.carousel-toggle[data-playing] .carousel-play,
+.carousel-toggle:not([data-playing]) .carousel-pause {
+  display: none;
 }
 
 /* Plays and pauses a silent video: templates/shared/partials/video-toggle.hbs.
@@ -146,6 +172,10 @@
 
 /* The menu of a department. An item is a link; pointing at it, or the arrow
    beside it, opens the pages below. On phones only the arrow does. */
+.department-menu {
+  @apply lg:flex-nowrap; /* long names wrap instead */
+}
+
 .department-menu a {
   @apply hover:bg-department-bar-strong;
 }
@@ -329,7 +359,7 @@
 }
 
 /* More of it without a box, where the heading is further from the photo too */
-.cards[data-style="plain"] .rich-text-card > :is(p, ul, ol):first-child {
+.cards:is([data-style="plain"], [data-style="unframed"]) .rich-text-card > :is(p, ul, ol):first-child {
   margin-top: 1rem;
 }
 
@@ -450,6 +480,12 @@ details[open] > .accordion-heading::before {
   > .rich-text-section
   > :last-child {
   margin-bottom: 0;
+}
+
+/* Beside a sidebar only some blocks need a gap: text brings its own. */
+.page-content > .row:has(> * > :is(.carousel, .video, .split-display, .stats)) + .row,
+.page-content > .row:not(:has(.rich-text-section)) + .row:has(> * > :is(.carousel, .video, .split-display, .stats)) {
+  margin-top: 2rem;
 }
 
 /* Bands, and blocks that go from edge to edge. Two that touch have no gap. */

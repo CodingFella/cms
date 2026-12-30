@@ -36,6 +36,20 @@
       </ul>
     {{/if}}
   </section>
+{{else if isLarge}}
+  <section class="cta-band bg-{{background}} px-8 py-16 text-center">
+    <h2 class="text-photo-title font-bold text-heading">{{headline}}</h2>
+    {{#if subhead}}
+      <p class="mx-auto mt-2 max-w-230 text-xl/7.5">{{subhead}}</p>
+    {{/if}}
+    {{#if buttons}}
+      <ul class="mt-12 flex list-none flex-wrap justify-center gap-x-gutter gap-y-4">
+        {{#each buttons}}
+          <li class="w-full max-w-87.5"><a href="{{url}}" class="btn btn-secondary w-full text-[1.375rem]">{{label}}</a></li>
+        {{/each}}
+      </ul>
+    {{/if}}
+  </section>
 {{else}}
   <section class="cta-band bg-{{background}} px-8 py-12 text-center">
     <div class="mx-auto max-w-160">

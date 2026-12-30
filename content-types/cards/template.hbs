@@ -1,20 +1,43 @@
-<div class="cards page-gutter" data-columns="{{#if columns}}{{columns}}{{else}}3{{/if}}" data-style="{{#if isPlain}}plain{{else}}boxed{{/if}}">
-  {{#each items}}
-    <div{{#unless ../isPlain}} class="card overflow-hidden"{{/unless}}>
-      {{#if image}}
-        {{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 50vw, 100vw"}}}
-      {{/if}}
-      <div class="{{#if ../isPlain}}{{#if image}}pt-6{{/if}}{{else}}p-5{{/if}}">
-        {{#if url}}
-          {{! The underline takes the heading's size, not the link's. }}
-          <a class="no-underline" href="{{url}}">{{{renderHeading heading class="text-card-title underline"}}}</a>
-        {{else}}
-          {{{renderHeading heading class="text-card-title"}}}
-        {{/if}}
-        {{#if text}}
-          <div class="rich-text rich-text-card">{{{text}}}</div>
-        {{/if}}
+<div class="cards page-gutter" data-columns="{{#if columns}}{{columns}}{{else}}3{{/if}}" data-style="{{style}}">
+  {{#if isTile}}
+    {{#each items}}
+      <div class="relative bg-brand">
+        {{{renderImage image class="block aspect-5/4 h-auto w-full object-cover" sizes="(min-width: 576px) 33vw, 100vw"}}}
+        <div class="p-4">
+          {{#if url}}
+            {{! The link covers the whole tile, but its name is only the heading. }}
+            <a class="group/tile text-tile-title no-underline after:absolute after:inset-0" href="{{url}}">
+              {{{renderHeading heading class="inline font-body text-tile-title font-medium group-hover/tile:underline"}}}
+              <svg class="ml-1 inline-block size-[1.15em] align-[-0.2em] fill-none stroke-current stroke-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12h17M13.5 5l7 7-7 7"/></svg>
+            </a>
+          {{else}}
+            {{{renderHeading heading class="font-body text-tile-title font-medium"}}}
+          {{/if}}
+        </div>
       </div>
-    </div>
-  {{/each}}
+    {{/each}}
+  {{else}}
+    {{#each items}}
+      <div{{#unless ../isPlain}} class="card overflow-hidden"{{/unless}}>
+        {{#if image}}
+          {{#if ../isUnframed}}
+            {{{renderImage image class="block aspect-36/19 h-auto w-full object-cover" sizes="(min-width: 576px) 50vw, 100vw"}}}
+          {{else}}
+            {{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 50vw, 100vw"}}}
+          {{/if}}
+        {{/if}}
+        <div class="{{#if ../isPlain}}{{#if image}}pt-6{{/if}}{{else}}p-5{{/if}}">
+          {{#if url}}
+            {{! The underline takes the heading's size, not the link's. }}
+            <a class="no-underline" href="{{url}}">{{{renderHeading heading class="text-card-title underline"}}}</a>
+          {{else}}
+            {{{renderHeading heading class="text-card-title"}}}
+          {{/if}}
+          {{#if text}}
+            <div class="rich-text rich-text-card">{{{text}}}</div>
+          {{/if}}
+        </div>
+      </div>
+    {{/each}}
+  {{/if}}
 </div>

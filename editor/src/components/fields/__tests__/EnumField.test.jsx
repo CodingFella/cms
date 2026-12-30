@@ -22,7 +22,7 @@ describe('EnumField', () => {
     );
 
     const select = screen.getByLabelText('Background');
-    expect([...select.options].map((o) => o.value)).toEqual(['light', 'dark', 'brand']);
+    expect([...select.options].map((o) => o.value)).toEqual(ctaBand.fields.background.values);
     expect(select.value).toBe('brand');
 
     fireEvent.change(select, { target: { value: 'dark' } });
@@ -32,8 +32,9 @@ describe('EnumField', () => {
   it('shows the default for content saved before the setting existed', () => {
     render(<FieldRenderer name="style" schema={cards.fields.style} onChange={vi.fn()} />);
     const select = screen.getByLabelText('Style');
+    const { values, labels } = cards.fields.style;
     expect(select.value).toBe('boxed');
-    expect([...select.options].map((o) => o.text)).toEqual(['Boxed', 'Plain, no border']);
+    expect([...select.options].map((o) => o.text)).toEqual(values.map((value) => labels[value]));
   });
 
   it('can be left empty without a default', () => {

@@ -61,8 +61,15 @@
       "type": "enum",
       "label": "Background",
       "description": "Shows without a photo, or with one beside the text.",
-      "values": ["light", "dark", "brand"],
+      "values": ["light", "dark", "brand", "accent"],
       "default": "brand"
+    },
+    "size": {
+      "type": "enum",
+      "label": "Size",
+      "description": "Large has a bigger headline and wide outlined buttons. Only for a band without a photo.",
+      "values": ["regular", "large"],
+      "default": "regular"
     }
   }
 }

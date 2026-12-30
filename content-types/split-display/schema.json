@@ -1,0 +1,72 @@
+{
+  "name": "split-display",
+  "label": "Split Display",
+  "entryType": "block",
+  "description": "Photos beside a heading, text and a link. With several, the photo switches sides each time.",
+  "display": {
+    "title": ["items.0.heading"],
+    "list": ["style"]
+  },
+  "fields": {
+    "items": {
+      "type": "list",
+      "label": "Items",
+      "minItems": 1,
+      "maxItems": 6,
+      "of": {
+        "type": "object",
+        "fields": {
+          "heading": {
+            "type": "heading",
+            "label": "Heading",
+            "required": true,
+            "maxLength": 120,
+            "levels": ["h2", "h3"]
+          },
+          "text": {
+            "type": "richText",
+            "label": "Text",
+            "allowedTags": ["p", "strong", "em", "a", "ul", "ol", "li"]
+          },
+          "image": {
+            "type": "image",
+            "label": "Photo",
+            "required": true,
+            "description": "In white panels it is cut to a square on wide screens."
+          },
+          "linkLabel": {
+            "type": "text",
+            "label": "Link text",
+            "maxLength": 60
+          },
+          "linkUrl": {
+            "type": "url",
+            "label": "Link URL"
+          },
+          "linkStyle": {
+            "type": "enum",
+            "label": "Link style",
+            "values": ["primary", "secondary", "tertiary"],
+            "labels": {
+              "primary": "Primary",
+              "secondary": "Secondary",
+              "tertiary": "Tertiary"
+            },
+            "default": "tertiary",
+            "setAll": true
+          }
+        }
+      }
+    },
+    "style": {
+      "type": "enum",
+      "label": "Style",
+      "values": ["panels", "plain"],
+      "labels": {
+        "panels": "White panels",
+        "plain": "Plain, on the page itself"
+      },
+      "default": "panels"
+    }
+  }
+}

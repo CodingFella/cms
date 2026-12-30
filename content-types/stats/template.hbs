@@ -1,0 +1,10 @@
+{{#if items}}
+  <ul class="stats page-gutter flex list-none flex-wrap justify-center gap-x-gutter gap-y-8 text-center">
+    {{#each items}}
+      <li class="w-full sm:w-64">
+        <p class="text-stat font-bold text-heading">{{number}}</p>
+        <p class="leading-normal">{{label}}</p>
+      </li>
+    {{/each}}
+  </ul>
+{{/if}}

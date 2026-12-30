@@ -1,0 +1,35 @@
+{
+  "name": "carousel",
+  "label": "Slideshow",
+  "entryType": "block",
+  "description": "Photos with captions that take turns, one at a time. Visitors can pause it.",
+  "display": {
+    "title": ["items.0.caption"]
+  },
+  "fields": {
+    "items": {
+      "type": "list",
+      "label": "Slides",
+      "minItems": 2,
+      "maxItems": 12,
+      "of": {
+        "type": "object",
+        "fields": {
+          "image": {
+            "type": "image",
+            "label": "Photo",
+            "required": true,
+            "description": "Cut to four by three, so use photos of about that shape."
+          },
+          "caption": {
+            "type": "richText",
+            "label": "Caption",
+            "description": "One sentence. It shows on the bottom of the photo.",
+            "maxLength": 300,
+            "allowedTags": ["p", "strong", "em", "a"]
+          }
+        }
+      }
+    }
+  }
+}

@@ -47,6 +47,12 @@ Shows without a photo, or with one beside the text.
 - `brand` (default) — highest emphasis; use for the primary conversion point.
 - `dark` — strong contrast without brand color.
 - `light` — quieter; use when the band sits among other bold sections.
+- `accent` - a second color, for a band that shouldn't compete with one in the brand color.
+
+### size
+Only matters without a photo.
+- `regular` (default) - for most bands.
+- `large` - a big headline and wide outlined buttons, for the one band that closes a page.
 
 ## Anti-patterns
 - Don't put two competing actions in one band — split them or pick the primary one.

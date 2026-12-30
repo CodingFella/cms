@@ -19,3 +19,8 @@ it('puts the photo beside the text only when there is one', () => {
   expect(driver({ image: 'med_1' }).isBeside).toBe(false);
   expect(driver({ photoPosition: 'beside' }).isBeside).toBe(false);
 });
+
+it('is only large when that is chosen', () => {
+  expect(driver({}).isLarge).toBe(false);
+  expect(driver({ size: 'large' }).isLarge).toBe(true);
+});

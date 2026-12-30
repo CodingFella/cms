@@ -36,7 +36,8 @@
 }
 
 .bg-dark,
-.bg-brand {
+.bg-brand,
+.bg-accent {
   --text: #f5f5f5;
   --heading: #fff;
   --muted: #d0d0d0;
@@ -49,7 +50,8 @@
   --btn-secondary-bg-hover: rgb(255 255 255 / 0.15);
 }
 
-.bg-brand {
+.bg-brand,
+.bg-accent {
   --text: #fff;
   --muted: #fff; /* gray is hard to read on a color */
 }

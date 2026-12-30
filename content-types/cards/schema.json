@@ -49,10 +49,12 @@
     "style": {
       "type": "enum",
       "label": "Style",
-      "values": ["boxed", "plain"],
+      "values": ["boxed", "plain", "unframed", "tile"],
       "labels": {
         "boxed": "Boxed",
-        "plain": "Plain, no border"
+        "plain": "Plain, photos with a thin frame",
+        "unframed": "Plain, photos without a frame",
+        "tile": "Colored tiles, photo and heading only"
       },
       "default": "boxed"
     }

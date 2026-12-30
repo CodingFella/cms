@@ -3,13 +3,14 @@
 // names one: { row: [...], background: 'light' }.
 
 /** Class names by color. assets/css says what they look like. */
-const CLASSES = { light: 'bg-light', dark: 'bg-dark', brand: 'bg-brand' };
+const CLASSES = { light: 'bg-light', dark: 'bg-dark', brand: 'bg-brand', accent: 'bg-accent' };
 
 /** What the editor calls them, and shows of them, unless site.config.json has `backgrounds`. */
 const DEFAULTS = [
   { value: 'light', label: 'Light gray', color: '#f5f5f5' },
   { value: 'dark', label: 'Dark', color: '#1a1a1a' },
   { value: 'brand', label: 'Brand color', color: '#2563eb' },
+  { value: 'accent', label: 'Accent color', color: '#0f766e' },
 ];
 
 export const isBackground = (value) => Object.hasOwn(CLASSES, value);

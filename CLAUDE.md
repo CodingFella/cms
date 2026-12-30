@@ -188,6 +188,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   So write it as a plain module that listens on `document`, never as a `<script>` in the template.
 - **Client scripts are for what HTML and CSS can't do.**
   The accordion's items are `<details>` and work without it; the script only opens or closes them all, and CSS (`:has`) picks the button's label.
+  The slideshow (`carousel`) scrolls sideways without its script, which adds the buttons and the timer.
   Hide a control that needs its script with `@media (scripting: none)`, which also covers the side-by-side preview.
 
 ## Gotchas (these have bitten us)
@@ -283,7 +284,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **Every `h1` to `h6` gets `font-heading` from `base.css`**, so templates don't repeat it; use the class only for other elements, such as a byline.
   In the Santa Clara theme that is Minion Pro, and its few sans headings (accordions, footer) are one rule in `themes/scu.css`.
 - **Colors that depend on the background** are variables in `base.css` (`--text`, `--heading`, `--link`, `--btn-…`).
-  `.bg-dark` and `.bg-brand` change them; `card` sets them back, because a card is light on any background.
+  `.bg-dark`, `.bg-brand` and `.bg-accent` change them; `card` sets them back, because a card is light on any background.
 - **Write class names out in full**, also in `driver.js`; Tailwind can't see `grid-cols-{{columns}}`.
   Print the choice as a data attribute and use `data-[columns=3]:…`, or let the driver return whole class names.
   `bg-{{background}}` and `btn-{{style}}` work because `components.css` has those itself.
@@ -296,6 +297,8 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   A partial that needs a type's `component.js` asks for it with `{{useScript "accordion"}}`.
 - **A silent video in the background needs `{{> shared/video-toggle}}` beside it**, which starts it, unless motion is turned off, and lets visitors pause it.
   Never use `autoplay` instead.
+- **A type's own class name comes first in its template** and is what the CSS for the space between blocks goes by.
+  Beside a sidebar, `carousel`, `video`, `split-display` and `stats` get their gap from the rule for `.page-content` there.
 - **The rest of the CSS is for what classes can't reach**: rich text (`rich-text` with `rich-text-compact`, `-card` or `-ruled`), backgrounds, and the space between blocks.
   Each template keeps one class with its own name (`cards`, `accordion`) for those rules.
 - **`site` is for a theme that must change a template's own classes.** Prefer a token.
@@ -549,6 +552,7 @@ Storage is unchanged: `body` is still a list of block entries.
 - **`sectionKey` ties text to its entry.**
   It is a node attribute that never reaches the HTML.
   `readSections` splits the document by it, so untouched neighbours keep their own entries and don't turn "Modified".
+  A new color goes in `pipeline/backgrounds.js`, `site.config.json`, `base.css`, `components.css` and each theme.
 - **Blocks have the same `RowHandle` as rows elsewhere** (see "Reordering rows"), with `native`, because Tiptap does the dragging here.
   A selected block (click its header) also moves with Alt+Up/Down and goes with Backspace.
   Layouts ask before removing, because they have no undo.
@@ -629,7 +633,7 @@ Follow this whenever you create or change one; numbers are WCAG success criteria
 ### CSS
 
 - **Contrast**: 4.5:1 for text, 3:1 for large text (24px, or 18.66px bold), and 3:1 for meaningful icons, control borders and focus outlines (1.4.3, 1.4.11).
-  Check hover and focus too, on each of `.bg-light`, `.bg-dark` and `.bg-brand`; text over a photo needs a dark layer behind it.
+  Check hover and focus too, on each of `.bg-light`, `.bg-dark`, `.bg-brand` and `.bg-accent`; text over a photo needs a dark layer behind it.
 - **Never show something by color alone** (1.4.1): links in running text stay underlined.
 - **Never remove the focus outline** without a replacement, and check that `overflow: hidden` doesn't cut it off (2.4.7).
   Sticky elements must not cover what has focus (2.4.11).

@@ -26,3 +26,16 @@ it('leaves out the box of plain cards', () => {
   expect(html).not.toMatch(/class="card\b|p-5/);
   expect(html).toContain('<p>Text</p>');
 });
+
+it('leaves out the box and the frame of unframed cards', () => {
+  const html = render({ style: 'unframed' });
+  expect(html).toContain('data-style="unframed"');
+  expect(html).not.toMatch(/class="card\b|p-5/);
+});
+
+it('shows only the heading of a tile, as the name of its link', () => {
+  const html = render({ style: 'tile' });
+  expect(html).toContain('bg-brand');
+  expect(html).not.toContain('<p>Text</p>');
+  expect(html.match(/<a [^>]*>([\s\S]*)<\/a>/)[1].replace(/<[^>]*>/g, '').trim()).toBe('A');
+});

@@ -28,6 +28,13 @@
   --text-photo-title: 2.5rem; /* centered on a photo */
   --text-photo-title--line-height: 1.2;
 
+  --text-display-title: 2rem; /* beside a photo */
+  --text-display-title--line-height: 1.2;
+  --text-tile-title: 1.125rem;
+  --text-tile-title--line-height: 1.5;
+  --text-stat: clamp(2.5rem, 2rem + 3vw, 4rem); /* a big number */
+  --text-stat--line-height: 1.2;
+
   /* Between things side by side */
   --spacing-gutter: 1.5rem;
 

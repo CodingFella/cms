@@ -1,0 +1,34 @@
+{
+  "name": "stats",
+  "label": "Big Numbers",
+  "entryType": "block",
+  "description": "Up to four numbers in large type, each with a line that says what it counts.",
+  "display": {
+    "title": ["items.0.number"]
+  },
+  "fields": {
+    "items": {
+      "type": "list",
+      "label": "Numbers",
+      "minItems": 1,
+      "maxItems": 4,
+      "of": {
+        "type": "object",
+        "fields": {
+          "number": {
+            "type": "text",
+            "label": "Number",
+            "required": true,
+            "maxLength": 12
+          },
+          "label": {
+            "type": "text",
+            "label": "What it counts",
+            "required": true,
+            "maxLength": 120
+          }
+        }
+      }
+    }
+  }
+}
