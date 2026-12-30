@@ -6,6 +6,8 @@ import { usePageDocumentContext } from '@/contexts/PageDocumentContext';
 import DragGhost from '@/components/DragGhost';
 import RowHandle from '@/components/RowHandle';
 import EntryCard from '@/components/blocks/EntryCard';
+import BackgroundSwatches from '@/components/document/BackgroundSwatches';
+import { NO_BACKGROUND } from '@/components/document/blockBackground';
 
 /** EmbeddedBlock - a content-type block inside the page document. */
 export default function EmbeddedBlock({ node, selected }) {
@@ -20,8 +22,10 @@ export default function EmbeddedBlock({ node, selected }) {
     canMoveBlock,
     moveBlock,
     removeBlock,
+    backgrounds,
+    setBlockBackground,
   } = usePageDocumentContext();
-  const { key, type } = node.attrs;
+  const { key, type, background } = node.attrs;
   const { entry, schema, fields, errors } = getEmbed(key, type);
   const name = schema?.label || 'Block';
   const menuOpen = openMenu === key;
@@ -66,7 +70,15 @@ export default function EmbeddedBlock({ node, selected }) {
       canMoveDown={menuOpen && canMoveBlock(key, 1)}
       onMove={(direction) => moveBlock(key, direction)}
       onRemove={(byTouch) => removeBlock(key, name, byTouch)}
-    />
+    >
+      {backgrounds.length > 0 && schema && !schema.ownBackground && (
+        <BackgroundSwatches
+          backgrounds={backgrounds}
+          current={background || NO_BACKGROUND}
+          onSelect={(value) => setBlockBackground(key, value)}
+        />
+      )}
+    </RowHandle>
   );
 
   return (

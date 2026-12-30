@@ -35,6 +35,8 @@ Or click the dots beside the block for a menu.
 - `Cmd+Shift+8`: bullet list
 - `Cmd+Shift+7`: numbered list
 - `Cmd+Shift+B`: quote
+- `Cmd+Shift+E`: center the text up to the next block, or only the selected paragraphs
+- `Cmd+Shift+L`: back to the left
 - `Tab` and `Shift+Tab` in a list: move an item in or out
 
 A text field only has the styles that its toolbar shows.

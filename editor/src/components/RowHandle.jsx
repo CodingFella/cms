@@ -26,6 +26,7 @@ const itemClass =
  * @param {boolean}  [canMoveUp]
  * @param {boolean}  [canMoveDown]
  * @param {Function} [onRemove]    - (byTouch) => void; omit if it can't be removed
+ * @param {ReactNode} [children]   - More of the menu, between moving and removing
  * @param {boolean}  [open]        - Set together with `onOpenChange` when the
  *   parent holds this state
  * @param {Function} [onOpenChange] - (open) => void
@@ -41,6 +42,7 @@ export default function RowHandle({
   canMoveUp,
   canMoveDown,
   onRemove,
+  children,
   open: controlledOpen,
   onOpenChange,
   tabIndex = 0,
@@ -153,6 +155,7 @@ export default function RowHandle({
               {moveItem(1, 'Move down', <ArrowDownIcon className="h-4 w-3.5" />, '↓', canMoveDown)}
             </>
           )}
+          {children && <div className="my-1 border-y border-line">{children}</div>}
           {onRemove && (
             <button
               type="button"

@@ -8,6 +8,7 @@ import { defaultBulletMarker } from './richTextLists';
 import { DEFAULT_TAGS } from './richTextExtensions';
 import { buildTextStyles, currentTextStyle } from './richTextStyles';
 import TextStyleMenu from './TextStyleMenu';
+import ToolbarButton from './ToolbarButton';
 import {
   BlockquoteIcon,
   BulletListIcon,
@@ -31,26 +32,6 @@ const ORDERED_TYPES = [
   { value: 'i', title: 'Roman numbering', glyph: 'i.' },
 ];
 
-function ToolbarButton({ active = false, disabled = false, title, onClick, children }) {
-  return (
-    <button
-      type="button"
-      title={title}
-      aria-label={title}
-      aria-pressed={active}
-      disabled={disabled}
-      // Don't steal focus (and thereby the selection) from the editor.
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      className={`flex h-(--toolbar-button,1.5rem) min-w-(--toolbar-button,1.5rem) items-center justify-center rounded px-1 text-(length:--toolbar-text,0.75rem) font-medium
-        disabled:cursor-default disabled:opacity-40
-        ${active ? 'bg-panel-active' : 'text-ink-muted hover:bg-panel'}`}
-    >
-      {children}
-    </button>
-  );
-}
-
 /**
  * RichTextToolbar - formatting toolbar and selection bubble for a Tiptap
  * editor. Driven by `allowedTags`: a tag the sanitizer would strip on save
@@ -64,8 +45,9 @@ function ToolbarButton({ active = false, disabled = false, title, onClick, child
  *   --toolbar-inset    side padding of its rows
  *   --toolbar-outdent  how far the first button sticks out past the inset
  *   --toolbar-button, --toolbar-icon, --toolbar-text  sizes
+ * @param {ReactNode} [children] - More buttons, after the others
  */
-export default function RichTextToolbar({ editor, allowedTags, textStyles, className = '' }) {
+export default function RichTextToolbar({ editor, allowedTags, textStyles, className = '', children }) {
   const allowed = new Set(allowedTags || DEFAULT_TAGS);
   const styles = buildTextStyles(allowed, textStyles);
 
@@ -237,6 +219,8 @@ export default function RichTextToolbar({ editor, allowedTags, textStyles, class
             </ToolbarButton>
           </>
         )}
+
+        {children}
 
         {/* List style pickers - contextual, so they sit at the end of the
             toolbar where appearing/disappearing shifts nothing else. */}

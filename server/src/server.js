@@ -23,6 +23,7 @@ const PROJECT_ROOT = path.resolve(__dirname, '../..');
 
 export function createApp(siteConfig) {
   const app = express();
+  app.locals.siteConfig = siteConfig;
 
   app.use(express.json());
   app.use(cookieParser());

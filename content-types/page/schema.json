@@ -30,6 +30,7 @@
     "body": {
       "type": "composition",
       "label": "Page body",
+      "backgrounds": true,
       "textType": "rich-text-section",
       "allowedTypes": ["hero", "split-hero", "rich-text-section", "image", "video", "cards", "buttons", "cta-band", "accordion", "story-list", "people-list"]
     },

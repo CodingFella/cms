@@ -516,6 +516,15 @@ Storage is unchanged: `body` is still a list of block entries.
   `body.textType` in `content-types/page/schema.json` names it (`rich-text-section`); each stretch of text is one entry of that type.
   Every other type is an `embed` node that renders an `EntryCard`.
 - **A text entry with a non-default setting stays a card** (`isPlainText`), e.g. `maxWidth: "wide"`, because flowing text has nowhere to show it.
+- **Alignment (left or centered) is a setting of a text section, `align`, never HTML** (`sectionAlign.js`).
+  The toolbar aligns the section at the cursor, or only the selected paragraphs, which `readSections` then makes a section of their own.
+  It doesn't turn text into a card, because the toolbar shows it.
+- **A background belongs to the page, not to the block**: it is on the row in `body`, `{ row: [...], background: 'light' }`, with no key for none.
+  `renderCompositionGrid` puts neighboring rows of one color in one `<div class="band bg-light">`.
+  `pipeline/backgrounds.js` has the colors, and `backgrounds` in `site.config.json` their names and what the editor shows; a test compares those with the theme.
+- **Only a composition field with `"backgrounds": true` offers them** (the page's `body`), and never for a type with `"ownBackground": true`, such as `hero`.
+- **`blockBackground.js` decides the color of what is new or moved** (`settle`): a block takes the color of the band it moves into and leaves it behind when it moves out.
+  The editor shows a band as a bar at the side, because its real look is for the preview.
 - **`sectionKey` ties text to its entry.**
   It is a node attribute that never reaches the HTML.
   `readSections` splits the document by it, so untouched neighbours keep their own entries and don't turn "Modified".

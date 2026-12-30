@@ -4,6 +4,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { Editor } from '@tiptap/core';
 import richText from '../../../../../content-types/rich-text-section/schema.json';
 import { buildExtensions } from '@/components/fields/richTextExtensions';
+import { currentBackground } from '@/components/document/blockBackground';
+import { currentAlign } from '@/components/document/sectionAlign';
 import {
   assignSectionKeys,
   documentExtensions,
@@ -34,7 +36,11 @@ function open(blocks) {
       textStyles: richText.fields.body.textStyles,
       starterKit: { document: false },
     }),
-    ...documentExtensions({ nodeView: null, isKnown: (key) => known.has(key) }),
+    ...documentExtensions({
+      nodeView: null,
+      isKnown: (key) => known.has(key),
+      hasOwnBackground: (node) => node.attrs.key === 'cta',
+    }),
   ];
   editor = new Editor({ extensions, content: toDocument(blocks, TEXT, extensions) });
   return editor;
@@ -81,6 +87,151 @@ describe('page document', () => {
     expect(isPlainText(text('a', '<p>x</p>'), TEXT)).toBe(true);
     expect(isPlainText(text('a', '<p>x</p>', { maxWidth: 'wide' }), TEXT)).toBe(false);
     expect(isPlainText({ ...text('a', '<p>x</p>'), span: 6 }, TEXT)).toBe(false);
+  });
+
+  describe('alignment', () => {
+    const aligned = () =>
+      readSections(editor.state.doc).filter((s) => s.kind === 'text').map((s) => [s.key, s.align, s.html]);
+    const cursorIn = (needle) => editor.commands.setTextSelection(posOf(needle) + 1);
+
+    it('is read from the entry, which stays plain text', () => {
+      const block = text('a', '<p>One</p>', { align: 'center' });
+      expect(isPlainText(block, TEXT)).toBe(true);
+      open([block, text('b', '<p>Two</p>')]);
+      expect(aligned()).toEqual([['a', 'center', '<p>One</p>'], ['b', 'left', '<p>Two</p>']]);
+    });
+
+    it('changes all text up to the next block with only a cursor', () => {
+      open([text('a', '<h2>One</h2><p>Two</p><ul><li><p>x</p></li></ul>'), card('hero'), text('b', '<p>Three</p>')]);
+      cursorIn('Two');
+      editor.commands.setSectionAlign('center');
+      expect(currentAlign(editor.state)).toBe('center');
+      expect(aligned()).toEqual([
+        ['a', 'center', '<h2>One</h2><p>Two</p><ul><li><p>x</p></li></ul>'],
+        ['b', 'left', '<p>Three</p>'],
+      ]);
+      editor.commands.undo();
+      expect(aligned()[0][1]).toBe('left');
+    });
+
+    it('makes selected paragraphs a section of their own', () => {
+      open([text('a', '<h2>One</h2><p>Two</p><p>Three</p>')]);
+      editor.commands.setTextSelection({ from: posOf('One'), to: posOf('Two') + 1 });
+      editor.commands.setSectionAlign('center');
+      expect(aligned()).toEqual([['a', 'center', '<h2>One</h2><p>Two</p>'], [null, 'left', '<p>Three</p>']]);
+      assignSectionKeys(editor);
+      expect(aligned()[1][0]).toMatch(/^new-/);
+      cursorIn('One');
+      editor.commands.setSectionAlign('left');
+      expect(aligned().map(([, align]) => align)).toEqual(['left', 'left']);
+    });
+
+    it('is taken over by new and pasted text, and kept by lists', () => {
+      open([text('a', '<p>One</p><p>Two</p>', { align: 'center' })]);
+      editor.commands.insertContentAt(posOf('Two') - 1, '<p>Pasted</p>');
+      expect(aligned()).toEqual([['a', 'center', '<p>One</p><p>Pasted</p><p>Two</p>']]);
+      const all = () => ({ from: posOf('One'), to: posOf('Two') + 1 });
+      editor.chain().setTextSelection(all()).toggleBulletList().run();
+      expect(aligned().map(([, align]) => align)).toEqual(['center']);
+      editor.chain().setTextSelection(all()).toggleBulletList().run();
+      expect(aligned().map(([, align, html]) => [align, html])).toEqual([
+        ['center', '<p>One</p><p>Pasted</p><p>Two</p>'],
+      ]);
+    });
+
+    it('ignores blank lines', () => {
+      open([text('a', '<p>One</p><p></p><p>Two</p>')]);
+      editor.commands.setTextSelection({ from: posOf('One'), to: posOf('One') + 1 });
+      editor.commands.setSectionAlign('center');
+      editor.commands.setTextSelection({ from: posOf('Two'), to: posOf('Two') + 1 });
+      editor.commands.setSectionAlign('center');
+      expect(aligned()).toEqual([['a', 'center', '<p>One</p><p></p><p>Two</p>']]);
+    });
+
+    it('is not offered for a selected block', () => {
+      open([card('hero')]);
+      editor.commands.setNodeSelection(posOfEmbed('hero'));
+      expect(currentAlign(editor.state)).toBe(null);
+    });
+  });
+
+  describe('background', () => {
+    const on = (background, block) => ({ ...block, background });
+    const colors = () =>
+      readSections(editor.state.doc).map((s) => `${s.key ?? 'new'}:${s.background}`).join(' ');
+    const select = (from, to) => editor.commands.setTextSelection({ from: posOf(from), to: posOf(to) + 1 });
+
+    it('goes behind all that is selected, but not blocks with their own', () => {
+      open([text('a', '<h2>One</h2>'), card('x'), text('b', '<p>Two</p>'), card('cta'), text('c', '<p>Three</p>')]);
+      select('One', 'Three');
+      expect(currentBackground(editor)).toBe('none');
+      editor.commands.setBackground('light');
+      expect(colors()).toBe('a:light x:light b:light cta:none c:light');
+      expect(currentBackground(editor)).toBe('light');
+      editor.commands.undo();
+      expect(colors()).toBe('a:none x:none b:none cta:none c:none');
+    });
+
+    it('goes behind all text up to the next block with only a cursor', () => {
+      open([text('a', '<h2>One</h2><p>Two</p>'), card('x'), text('b', '<p>Three</p>')]);
+      editor.commands.setTextSelection(posOf('Two') + 1);
+      editor.commands.setBackground('dark');
+      expect(colors()).toBe('a:dark x:none b:none');
+    });
+
+    it('is not offered for a block with its own', () => {
+      open([card('cta')]);
+      editor.commands.setNodeSelection(posOfEmbed('cta'));
+      expect(currentBackground(editor)).toBe(null);
+      expect(editor.commands.setBackground('light')).toBe(false);
+    });
+
+    it('makes selected paragraphs a section of their own', () => {
+      open([text('a', '<p>One</p><p>Two</p>')]);
+      select('Two', 'Two');
+      editor.commands.setBackground('light');
+      expect(sections()).toEqual([['a', '<p>One</p>'], [null, '<p>Two</p>']]);
+      expect(colors()).toBe('a:none new:light');
+      select('One', 'Two');
+      expect(currentBackground(editor)).toBe('mixed');
+    });
+
+    it('is taken by a block that moves into a band, and left behind outside of it', () => {
+      open([on('light', text('a', '<p>One</p>')), on('light', card('x')), text('b', '<p>Two</p>'), text('c', '<p>Three</p>')]);
+      moveEmbed(editor, posOfEmbed('x'), 1);
+      expect(colors()).toBe('a:light b:none x:none c:none');
+      moveEmbed(editor, posOfEmbed('x'), -1); // to the edge of the band
+      expect(colors()).toBe('a:light x:none b:none c:none');
+      editor.destroy();
+      open([on('dark', text('a', '<p>One</p>')), on('dark', text('b', '<p>Two</p>')), card('x')]);
+      moveEmbed(editor, posOfEmbed('x'), -1);
+      expect(colors()).toBe('a:dark x:dark b:dark');
+    });
+
+    it('stays with a block that is a band by itself', () => {
+      open([on('brand', card('x')), text('a', '<p>One</p>'), text('b', '<p>Two</p>')]);
+      moveEmbed(editor, posOfEmbed('x'), 1);
+      expect(colors()).toBe('a:none x:brand b:none');
+    });
+
+    it('goes on with new text and blocks, and with lists', () => {
+      open([on('light', text('a', '<p>One</p><p>Two</p>')), card('cta')]);
+      editor.commands.setTextSelection(posOf('Two') + 3);
+      editor.chain().splitBlock().insertContent('Three').run();
+      expect(colors()).toBe('a:light cta:none');
+      editor.chain().setTextSelection({ from: posOf('One'), to: posOf('Three') + 1 }).toggleBulletList().run();
+      editor.chain().setTextSelection({ from: posOf('One'), to: posOf('Three') + 1 }).toggleBulletList().run();
+      expect(colors()).toBe('a:light cta:none');
+      editor.commands.setTextSelection(posOf('One') + 3);
+      insertEmbed(editor, { key: 'new-hero', type: 'cards' });
+      expect(colors()).toBe('a:light new-hero:light new:light cta:none');
+    });
+
+    it('does not spread to text typed on a blank line outside of the band', () => {
+      open([on('light', card('x')), card('cta')]);
+      editor.commands.insertContentAt(posOfEmbed('cta') - 1, 'Hi');
+      expect(colors()).toBe('x:light new:none cta:none');
+    });
   });
 
   it('leaves room to type around embeds without storing it', () => {

@@ -14,6 +14,17 @@
       "allowedTags": ["p", "h2", "h3", "strong", "em", "a", "ul", "ol", "li", "blockquote"],
       "textStyles": ["lead"]
     },
+    "align": {
+      "type": "enum",
+      "label": "Alignment",
+      "description": "Lists and quotes stay on the left.",
+      "values": ["left", "center"],
+      "labels": {
+        "left": "Left",
+        "center": "Centered"
+      },
+      "default": "left"
+    },
     "maxWidth": {
       "type": "enum",
       "label": "Max width",

@@ -1,6 +1,8 @@
 // src/validation.js
 // Validate that entry fields match their content type schema
 
+import { isBackground } from './pipeline/backgrounds.js';
+
 export class ValidationError extends Error {
   constructor(errors) {
     super('Validation failed');
@@ -165,6 +167,10 @@ function validateField(fieldName, fieldDef, value, errors) {
       for (let i = 0; i < value.length; i++) {
         if (!value[i].row || !Array.isArray(value[i].row)) {
           errors[fieldName] = `Row ${i} must have a row array`;
+          break;
+        }
+        if (value[i].background !== undefined && !isBackground(value[i].background)) {
+          errors[fieldName] = `Row ${i} has an unknown background`;
           break;
         }
         for (const cell of value[i].row) {

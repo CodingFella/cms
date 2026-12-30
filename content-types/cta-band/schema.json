@@ -3,6 +3,7 @@
   "label": "Call to Action",
   "entryType": "block",
   "description": "A full-width band that asks for one action, on a color or a photo, with up to three buttons.",
+  "ownBackground": true,
   "display": {
     "title": ["headline"],
     "list": ["subhead"]

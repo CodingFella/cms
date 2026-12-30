@@ -5,9 +5,11 @@ import fs from 'fs';
 import Handlebars from 'handlebars';
 import postcss from 'postcss';
 import { registerHelpers } from '../pipeline/helpers.js';
+import { listBackgrounds } from '../pipeline/backgrounds.js';
 import { compileStyles } from '../styles.js';
 import { templateError } from '../types/schemaRules.js';
 
+const SITE = new URL('../../../site.config.json', import.meta.url);
 const TYPES = new URL('../../../content-types/', import.meta.url);
 
 describe.each(['scu', undefined])('the CSS with theme %s', async (theme) => {
@@ -65,4 +67,20 @@ it('escapes the class of a heading', () => {
 it('accepts a partial that the template makes itself', () => {
   expect(templateError('{{#*inline "a"}}<p>{{x}}</p>{{/inline}}{{> a x="1"}}')).toBeNull();
   expect(templateError('{{> missing}}')).toContain('no partial named "missing"');
+});
+
+it('shows the backgrounds in the editor as they are on the site', async () => {
+  const siteConfig = JSON.parse(fs.readFileSync(SITE, 'utf-8'));
+  for (const [config, theme] of [[siteConfig, siteConfig.theme], [{}, undefined]]) {
+    const root = postcss.parse(await compileStyles(theme));
+    const values = {};
+    root.walkDecls((decl) => {
+      if (decl.prop.startsWith('--')) values[decl.prop] ??= decl.value;
+      if (decl.prop === 'background' && /^\.bg-\w+$/.test(decl.parent.selector)) values[decl.parent.selector] = decl.value;
+    });
+    for (const { value, color } of listBackgrounds(config)) {
+      const found = values[`.bg-${value}`];
+      expect(values[found?.match(/^var\((.*)\)$/)?.[1]] ?? found, value).toBe(color);
+    }
+  }
 });

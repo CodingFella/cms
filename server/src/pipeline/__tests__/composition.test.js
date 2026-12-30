@@ -89,4 +89,19 @@ describe('Composition renderer', () => {
 
     expect(html).toBe(''); // and leaves no empty row behind
   });
+
+  it('puts neighboring rows with the same background in one band', () => {
+    const text = createEntry({ contentType: 'rich-text-section', fields: { body: '<p>Words</p>' } });
+    const row = (background, { id } = text) => ({ row: [{ blockId: id, span: 12 }], background });
+    const outline = (rows) =>
+      renderCompositionGrid(rows, buildContext(hero1, siteConfig, 'preview'))
+        .match(/<div class="(band[^"]*|row)/g)
+        .map((tag) => tag.replace('<div class="', ''));
+
+    expect(outline([row('light'), row('light'), row('dark'), row()])).toEqual([
+      'band bg-light', 'row', 'row', 'band bg-dark', 'row', 'row',
+    ]);
+    // A hero has a background of its own, and an unknown one is no class.
+    expect(outline([row('light', hero1), row('"><script>')])).toEqual(['row', 'row']);
+  });
 });

@@ -3,6 +3,7 @@
 
 import { Router } from 'express';
 import { requireRole } from '../middleware/auth.js';
+import { listBackgrounds } from '../pipeline/backgrounds.js';
 import { getAllTypes } from '../types/registry.js';
 import {
   createType,
@@ -47,7 +48,8 @@ const forUser = (type, user) => ({
   editable: typesAreEditable() && TYPE_EDITOR_ROLES.includes(user.role),
 });
 
-// GET /editor/types - every content type with its schema
+// GET /editor/types - every content type with its schema, and the colors that
+// can go behind the blocks of a page
 router.get('/', (req, res) => {
   const types = getAllTypes().map((t) => ({
     id: t.id,
@@ -55,7 +57,11 @@ router.get('/', (req, res) => {
     entryType: t.entryType,
     schema: t.schema,
   }));
-  res.json({ data: types, editable: forUser({}, req.user).editable });
+  res.json({
+    data: types,
+    editable: forUser({}, req.user).editable,
+    backgrounds: listBackgrounds(req.app.locals.siteConfig),
+  });
 });
 
 // GET /editor/types/:name - one type with its template, AI guide and usage

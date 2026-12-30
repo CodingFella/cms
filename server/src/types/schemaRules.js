@@ -140,9 +140,10 @@ export function lockedFields(schema, isTextType) {
   for (const [key, def] of entries) {
     if (def.type === 'composition') locked.add(key);
   }
-  // The page document writes prose into the text type's first richText field.
+  // The page document writes prose into the text type's first richText field, and
+  // its toolbar sets the alignment.
   const prose = entries.find(([, def]) => def.type === 'richText');
-  if (isTextType && prose) locked.add(prose[0]);
+  if (isTextType && prose) locked.add(prose[0]).add('align');
   return entries.map(([key]) => key).filter((key) => locked.has(key));
 }
 

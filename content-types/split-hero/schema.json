@@ -4,6 +4,7 @@
   "entryType": "block",
   "description": "A headline, text and links beside a large photo or silent video.",
   "placement": "banner",
+  "ownBackground": true,
   "display": {
     "title": ["headline"]
   },

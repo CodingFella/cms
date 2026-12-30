@@ -22,6 +22,12 @@ Use it for the opening of a page, to say what the page is about, so a visitor ca
 - Don't repeat the headline or the hero's subhead.
 - Put it on whole paragraphs outside of lists and quotes.
 
+### align
+- `left` (default) - for nearly all text.
+- `center` - only for a short introduction: a heading with one or two sentences below it, or a line above cards or a photo.
+Never center several paragraphs: without a straight left edge, long text is hard to read.
+Lists and quotes stay on the left in a centered section.
+
 ### maxWidth
 Controls the measure (line length) of the text column.
 - `narrow` (default) — best for readability of long prose; ~70–80 characters per line.

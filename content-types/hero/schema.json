@@ -4,6 +4,7 @@
   "entryType": "block",
   "description": "A wide photo with a headline on it, and an optional subhead and button. Pages show their title without it.",
   "placement": "banner",
+  "ownBackground": true,
   "display": {
     "title": ["headline"],
     "list": ["subhead"]

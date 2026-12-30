@@ -8,7 +8,8 @@ import { createContext, useContext } from 'react';
  * { getEmbed(key, type), changeEmbed(key, fields), collapsed: { [key]: true },
  *   setCollapsed(key, value), editable, openMenu: key of the block whose menu is
  *   open, setOpenMenu(key, open), canMoveBlock(key, direction),
- *   moveBlock(key, direction), removeBlock(key, name, byTouch) }
+ *   moveBlock(key, direction), removeBlock(key, name, byTouch),
+ *   backgrounds: [{ value, label, color }], setBlockBackground(key, value) }
  */
 export const PageDocumentContext = createContext(null);
 

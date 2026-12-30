@@ -21,6 +21,11 @@ import {
   textFieldOf,
   toDocument,
 } from '@/components/document/documentModel';
+import { ALIGN_FIELD } from '@/components/document/sectionAlign';
+import { BACKGROUND, NO_BACKGROUND } from '@/components/document/blockBackground';
+
+/** What is stored of a text section, to compare it with what was saved. */
+const textState = ({ html, align }) => JSON.stringify([html, align]);
 
 /** Entries of the resolved blocks, keyed by id. */
 function entriesOf(blocks) {
@@ -39,9 +44,10 @@ function entriesOf(blocks) {
  * @param {Object}   opts
  * @param {Object}   opts.page
  * @param {string}   opts.field        - The composition to edit: 'body' or 'sidebar'
- * @param {Array}    opts.blocks       - Fully resolved [{ id, span, entry }]
+ * @param {Array}    opts.blocks       - Fully resolved [{ id, span, background, entry }]
  * @param {Object}   opts.byId         - Content types by id
  * @param {Object}   opts.byName       - Content types by name
+ * @param {Object[]} [opts.backgrounds] - Colors that can go behind blocks
  * @param {boolean}  opts.editable
  * @param {boolean}  [opts.autoFocus]  - Put the cursor in it when it opens
  * @param {Function} opts.onEdit       - Called on every edit, saved or not
@@ -54,6 +60,7 @@ export function usePageDocument({
   blocks,
   byId,
   byName,
+  backgrounds: siteBackgrounds = [],
   editable,
   autoFocus = false,
   onEdit,
@@ -66,6 +73,8 @@ export function usePageDocument({
   const fieldSchema = byId[page.content_type_id]?.schema.fields[field];
   const textType = byName[fieldSchema?.textType];
   const textField = textFieldOf(textType);
+  const canAlign = !!textType?.schema.fields[ALIGN_FIELD];
+  const backgrounds = fieldSchema?.backgrounds ? siteBackgrounds : [];
   const { allowedTags, textStyles } = textType?.schema.fields[textField] || {};
 
   // Entry id -> entry. Held here, not read from `blocks`, so that undoing the
@@ -125,14 +134,19 @@ export function usePageDocument({
       ...documentExtensions({
         nodeView: ReactNodeViewRenderer(EmbeddedBlock),
         isKnown: (key) => knownKeys.has(key),
+        backgrounds,
+        hasOwnBackground: ({ attrs: { key, type } }) => {
+          const entry = blocks.find((b) => b.id === key)?.entry;
+          return !!(entry ? byId[entry.content_type_id] : byName[type])?.schema.ownBackground;
+        },
       }),
     ];
     return { extensions, content: toDocument(blocks, textType, extensions) };
   });
 
-  // Text section key -> HTML as last saved. Read from the document, not the
+  // Text section key -> its HTML and alignment as last saved. Read from the document, not the
   // entries, so Tiptap's normalizing alone never counts as an edit.
-  const savedHtmlRef = useRef(null);
+  const savedTextRef = useRef(null);
 
   const editor = useEditor({
     extensions: setup.extensions,
@@ -151,8 +165,8 @@ export function usePageDocument({
       },
     },
     onCreate: ({ editor }) => {
-      savedHtmlRef.current = new Map(
-        readSections(editor.state.doc).map((s) => [s.key, s.html]),
+      savedTextRef.current = new Map(
+        readSections(editor.state.doc).map((s) => [s.key, textState(s)]),
       );
     },
     onUpdate: touch,
@@ -221,8 +235,13 @@ export function usePageDocument({
     const id = ids[key] ?? (key?.startsWith('new-') ? null : key);
     let fields = null; // null: nothing to save
     if (section.kind === 'text') {
-      if (!id || savedHtmlRef.current.get(key) !== section.html) {
-        fields = { ...entries[id]?.fields, [textField]: section.html };
+      if (!id || savedTextRef.current.get(key) !== textState(section)) {
+        const saved = entries[id]?.fields;
+        fields = { ...saved, [textField]: section.html };
+        // Left is the default, so it is only stored over something else.
+        if (canAlign && section.align !== (saved?.[ALIGN_FIELD] || 'left')) {
+          fields[ALIGN_FIELD] = section.align;
+        }
       }
     } else if (drafts[key] || !id) {
       fields = drafts[key] || {};
@@ -230,13 +249,15 @@ export function usePageDocument({
     return { id, type: section.kind === 'text' ? textType.name : section.type, fields };
   }
 
-  /** The row that holds a block: its current one, or a new full-width one. */
-  function rowFor(blockId, currentRows) {
-    return (
-      currentRows.find((r) => r.row?.some((cell) => cell.blockId === blockId)) || {
+  /** The row that holds a block, its current one or a new full-width one, with its color. */
+  function rowFor(blockId, currentRows, background) {
+    const row = {
+      ...(currentRows.find((r) => r.row?.some((cell) => cell.blockId === blockId)) || {
         row: [{ blockId, span: 12 }],
-      }
-    );
+      }),
+    };
+    delete row[BACKGROUND];
+    return background === NO_BACKGROUND ? row : { ...row, [BACKGROUND]: background };
   }
 
   /** The page as it stands, for the preview: rows, and unsaved blocks by id. */
@@ -248,7 +269,7 @@ export function usePageDocument({
       const { id, type, fields } = pendingChange(section);
       const blockId = id ?? section.key ?? `new-text-${i}`;
       if (fields) unsaved[blockId] = { type, fields };
-      rows.push(rowFor(blockId, currentRows));
+      rows.push(rowFor(blockId, currentRows, section.background));
     });
     return { [field]: rows, drafts: unsaved };
   }
@@ -280,7 +301,7 @@ export function usePageDocument({
           if (!id) setIds((prev) => ({ ...prev, [key]: data.id }));
           setEntries((prev) => ({ ...prev, [data.id]: data }));
           onBlockSaved(data.id, data);
-          if (isText) savedHtmlRef.current.set(key, section.html);
+          if (isText) savedTextRef.current.set(key, textState(section));
           // Keep a draft that was edited further while this was saving.
           else setDrafts((prev) => (prev[key] === draft ? { ...prev, [key]: undefined } : prev));
         } catch (err) {
@@ -288,7 +309,7 @@ export function usePageDocument({
         }
       }
       if (!savedId) continue;
-      rows.push(rowFor(savedId, currentRows));
+      rows.push(rowFor(savedId, currentRows, section.background));
     }
 
     setErrors(
@@ -329,6 +350,7 @@ export function usePageDocument({
     editor,
     allowedTags,
     textStyles,
+    canAlign,
     slash,
     updateSlash,
     dirty: version !== savedVersion,
@@ -352,6 +374,12 @@ export function usePageDocument({
       },
       moveBlock,
       removeBlock,
+      backgrounds,
+      setBlockBackground: (key, value) => {
+        setOpenMenuKey(null);
+        const pos = embedPosition(editor.state.doc, key);
+        editor.chain().setNodeSelection(pos).setBackground(value).run();
+      },
     },
   };
 }

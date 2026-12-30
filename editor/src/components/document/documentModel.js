@@ -11,6 +11,16 @@ import { Fragment } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { styleHint } from '@/components/fields/richTextStyles';
+import {
+  BACKGROUND,
+  NO_BACKGROUND,
+  backgroundsOf,
+  blockBackground,
+  markMoved,
+} from './blockBackground';
+import { ALIGN_FIELD, SectionAlign, alignOf } from './sectionAlign';
+import { selectIntoBlocks } from './selectIntoBlocks';
+import { isEmpty as isEmptyText } from './sectionSettings';
 
 const EMBED = 'embed';
 
@@ -29,7 +39,8 @@ export function textFieldOf(textType) {
 /**
  * Whether a block can be shown as plain text in the document. One with a
  * non-default setting (e.g. a wide column) or a partial-width cell stays a
- * card: as flowing text, there would be nowhere to see or change that.
+ * card: as flowing text, there would be nowhere to see or change that. The
+ * toolbar has buttons for the alignment, so that one doesn't count.
  */
 export function isPlainText(block, textType) {
   if (!textType || block.entry?.content_type_id !== textType.id) return false;
@@ -39,7 +50,7 @@ export function isPlainText(block, textType) {
     Object.entries(textType.schema.fields).every(([name, field]) => {
       const value = block.entry.fields?.[name];
       return (
-        name === textField || value === undefined || value === '' || value === field.default
+        name === textField || name === ALIGN_FIELD || value === undefined || value === '' || value === field.default
       );
     })
   );
@@ -62,14 +73,20 @@ function missingParagraphs(types) {
 export function toDocument(blocks, textType, extensions) {
   const textField = textFieldOf(textType);
   const nodes = blocks.flatMap((block) => {
+    const background = block.background || NO_BACKGROUND;
     if (!isPlainText(block, textType)) {
-      return [{ type: EMBED, attrs: { key: block.id } }];
+      return [{ type: EMBED, attrs: { key: block.id, [BACKGROUND]: background } }];
     }
     const html = block.entry.fields?.[textField];
     if (!html) return [];
     return generateJSON(html, extensions).content.map((node) => ({
       ...node,
-      attrs: { ...node.attrs, sectionKey: block.id },
+      attrs: {
+        ...node.attrs,
+        sectionKey: block.id,
+        align: block.entry.fields[ALIGN_FIELD] || 'left',
+        [BACKGROUND]: background,
+      },
     }));
   });
 
@@ -78,8 +95,6 @@ export function toDocument(blocks, textType, extensions) {
   }
   return { type: 'doc', content: nodes };
 }
-
-const isEmptyText = (node) => node.isTextblock && node.content.size === 0;
 
 /** A top-level node's section; wrapping text in a list moves the key inside. */
 function sectionKeyOf(node) {
@@ -95,27 +110,45 @@ function sectionKeyOf(node) {
  * Split the document into the sections it is stored as. Consecutive text
  * belongs to one section until text from another existing entry starts, so
  * entries the editor didn't touch keep their boundaries. Text with no entry
- * joins its neighbour; `key` is null when a stretch has none at all.
+ * joins its neighbour; `key` is null when a stretch has none at all. Text that
+ * is aligned otherwise, or has another background, is a section of its own; the
+ * first one keeps the entry.
  *
  * @param {import('@tiptap/pm/model').Node} doc
  * @returns {{ kind: 'text'|'embed', key: string|null, type?: string,
- *   html?: string, positions?: number[] }[]}
+ *   background: string, html?: string, align?: 'left'|'center', positions?: number[] }[]}
  */
 export function readSections(doc) {
   const sections = [];
   const used = new Set();
   let text = null;
+  const backgrounds = backgroundsOf(doc);
 
-  doc.forEach((node, pos) => {
+  doc.forEach((node, pos, index) => {
     if (node.type.name === EMBED) {
       text = null;
-      sections.push({ kind: 'embed', key: node.attrs.key, type: node.attrs.type });
+      sections.push({
+        kind: 'embed',
+        key: node.attrs.key,
+        type: node.attrs.type,
+        background: backgrounds[index],
+      });
       return;
     }
     let key = sectionKeyOf(node);
     if (used.has(key)) key = null; // pasted or moved away from its section
-    if (!text || (key && text.key)) {
-      text = { kind: 'text', key, nodes: [], positions: [] };
+    // Blank lines don't separate text, whatever their own alignment is.
+    const isBlank = text?.nodes.every(isEmptyText);
+    const align = text && isEmptyText(node) ? text.align : alignOf(node);
+    const background = text && isEmptyText(node) ? text.background : backgrounds[index];
+    if (isBlank) Object.assign(text, { align, background });
+    if (
+      !text ||
+      (key && text.key) ||
+      align !== text.align ||
+      background !== text.background
+    ) {
+      text = { kind: 'text', key, align, background, nodes: [], positions: [] };
       sections.push(text);
     }
     text.key ||= key;
@@ -165,8 +198,8 @@ export function embedKeys(doc) {
 export function insertEmbed(editor, attrs, { atEnd = false } = {}) {
   const { state } = editor;
   const { tr, schema, doc } = state;
-  const embed = schema.nodes[EMBED].create(attrs);
   const index = atEnd ? doc.childCount - 1 : state.selection.$from.index(0);
+  const embed = schema.nodes[EMBED].create({ ...attrs, [BACKGROUND]: backgroundsOf(doc)[index] });
   const node = doc.child(index);
   let from = 0;
   for (let i = 0; i < index; i++) from += doc.child(i).nodeSize;
@@ -262,7 +295,8 @@ export function moveEmbed(editor, pos, direction) {
   if (target === null) return;
   const node = doc.nodeAt(pos);
   tr.delete(pos, pos + node.nodeSize).insert(target, node);
-  editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, target)).scrollIntoView());
+  tr.setSelection(NodeSelection.create(tr.doc, target));
+  editor.view.dispatch(markMoved(tr).scrollIntoView());
 }
 
 /** Remove the embed at `pos`, as a step of its own for undo. */
@@ -286,8 +320,15 @@ function moveSelected(editor, direction) {
  * @param {(key: string) => boolean} opts.isKnown - Whether an embed belongs to
  *   this page. Others (pasted from another page) are dropped, since an entry
  *   can only live in one place.
+ * @param {Object[]} [opts.backgrounds] - The colors that can go behind blocks
+ * @param {(node) => boolean} [opts.hasOwnBackground] - See blockBackground
  */
-export function documentExtensions({ nodeView, isKnown }) {
+export function documentExtensions({
+  nodeView,
+  isKnown,
+  backgrounds = [],
+  hasOwnBackground = () => false,
+}) {
   const Doc = Node.create({
     name: 'doc',
     topNode: true,
@@ -328,6 +369,7 @@ export function documentExtensions({ nodeView, isKnown }) {
     },
     addProseMirrorPlugins() {
       return [
+        selectIntoBlocks(EMBED),
         new Plugin({
           key: new PluginKey('embedRules'),
           props: {
@@ -405,5 +447,12 @@ export function documentExtensions({ nodeView, isKnown }) {
     },
   });
 
-  return [Doc, SectionKey, Embed, StyleHints];
+  return [
+    Doc,
+    SectionKey,
+    SectionAlign,
+    blockBackground({ backgrounds, hasOwn: hasOwnBackground }),
+    Embed,
+    StyleHints,
+  ];
 }

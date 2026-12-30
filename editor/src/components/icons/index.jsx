@@ -144,6 +144,38 @@ export function FolderIcon({ className = '' }) {
   );
 }
 
+export function AlignLeftIcon({ className = '' }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 512 512"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="56"
+      strokeLinecap="round"
+      className={className}
+    >
+      <path d="M48 80h416M48 197h240M48 315h416M48 432h240" />
+    </svg>
+  );
+}
+
+export function AlignCenterIcon({ className = '' }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 512 512"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="56"
+      strokeLinecap="round"
+      className={className}
+    >
+      <path d="M48 80h416M136 197h240M48 315h416M136 432h240" />
+    </svg>
+  );
+}
+
 export function BulletListIcon({ className = '' }) {
   return (
     <svg

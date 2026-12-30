@@ -6,7 +6,7 @@ import { useApi } from '@/hooks/useApi';
 /** Flatten composition rows into ordered cells. */
 function cellsOf(rows) {
   return (rows || []).flatMap((row) =>
-    (row.row || []).map(({ blockId, span }) => ({ blockId, span })),
+    (row.row || []).map(({ blockId, span }) => ({ blockId, span, background: row.background })),
   );
 }
 
@@ -37,7 +37,7 @@ function merge(cache, resolved) {
  *                       entry.fields.composition. A stable reference is assumed
  *                       (comes from a useState-held entry), so the effect doesn't loop.
  * @returns {{ blocks, updateBlock, loading, error }}
- *          blocks: [{ id, span, entry }]
+ *          blocks: [{ id, span, background, entry }]
  */
 export function useCompositionBlocks(rows) {
   const api = useApi();
@@ -66,6 +66,7 @@ export function useCompositionBlocks(rows) {
       cells.map((cell) => ({
         id: cell.blockId,
         span: cell.span,
+        background: cell.background,
         entry: cache.get(cell.blockId) ?? (failed.has(cell.blockId) ? null : undefined),
       })),
     [cells, cache, failed],

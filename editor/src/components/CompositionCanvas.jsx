@@ -14,7 +14,7 @@ import PageDocument from '@/components/document/PageDocument';
  *
  * @param {Object}   page          - The page entry
  * @param {string}   field         - The page's field to edit: 'body' or 'sidebar'
- * @param {Array}    blocks        - Its resolved blocks [{ id, span, entry }]
+ * @param {Array}    blocks        - Its resolved blocks [{ id, span, background, entry }]
  * @param {boolean}  blocksLoading
  * @param {Object}   documentRef   - Receives the document's { save, readDraft }
  * @param {boolean}  [autoFocus]   - Put the cursor in the document when it opens
@@ -38,7 +38,7 @@ export default function CompositionCanvas({
   children,
 }) {
   const { user } = useAuth();
-  const { byId, byName, loading: typesLoading } = useContentTypes();
+  const { byId, byName, backgrounds, loading: typesLoading } = useContentTypes();
 
   // Once the document is open it holds unsaved work, so a later load must not
   // unmount it.
@@ -59,6 +59,7 @@ export default function CompositionCanvas({
       blocks={blocks}
       byId={byId}
       byName={byName}
+      backgrounds={backgrounds}
       // Mirrors the server's canEdit gate: every role but viewer can edit.
       editable={user?.role !== 'viewer'}
       autoFocus={autoFocus}

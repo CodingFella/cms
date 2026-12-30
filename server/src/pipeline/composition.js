@@ -5,10 +5,12 @@ import { getTypeById } from '../types/registry.js';
 import { runDriver } from './driver.js';
 import { renderBlock } from './renderer.js';
 import { buildContext } from './context.js';
+import { backgroundClass } from './backgrounds.js';
 
 /**
  * Takes a page's specifications and places content in the grid. Used by Handlebars helper.
  * From context, knows if this is Live or Preview
+ * Neighboring rows with the same background go in one band, without gaps between them.
  * @param {object} compositionData - json data that details rows
  * @param {import("./context").Context} context
  * @return {string} wrapped html content in 12-col grid
@@ -17,10 +19,11 @@ export function renderCompositionGrid(compositionData, context) {
   if (!compositionData || compositionData.length === 0) return '';
 
   const isLive = context.mode === 'live';
-  let html = '';
+  const bands = []; // { background, html }
 
   for (const row of compositionData) {
     let rowHtml = '';
+    let background = backgroundClass(row.background);
 
     for (const cell of row.row) {
       const entry = context.drafts?.get(cell.blockId) ?? getEntry(cell.blockId);
@@ -52,6 +55,7 @@ export function renderCompositionGrid(compositionData, context) {
       blockContext.components = context.components;
       blockContext.request = context.request;
       blockContext.loadDepartment = context.loadDepartment;
+      if (type.schema.ownBackground) background = null;
       if (type.hasComponent) context.components?.add(type.name);
 
       const enriched = runDriver(type.name, blockEntry, blockContext);
@@ -63,8 +67,15 @@ export function renderCompositionGrid(compositionData, context) {
     // `row` is what the CSS for the space between blocks goes by. The gaps have a
     // limit because there are 11: with large text they would be wider than a phone.
     if (!rowHtml) continue; // e.g. a block that isn't approved yet
-    html += `<div class="row grid grid-cols-12 gap-x-[min(1.5rem,2%)] gap-y-6 side:block">${rowHtml}</div>`;
+    const html = `<div class="row grid grid-cols-12 gap-x-[min(1.5rem,2%)] gap-y-6 side:block">${rowHtml}</div>`;
+    const last = bands.at(-1);
+    if (last?.background === background) last.html += html;
+    else bands.push({ background, html });
   }
 
-  return html;
+  return bands
+    .map(({ background, html }) =>
+      background ? `<div class="band ${background}">${html}</div>` : html,
+    )
+    .join('');
 }

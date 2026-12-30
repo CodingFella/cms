@@ -223,6 +223,78 @@
   min-height: 12rem;
 }
 
+/* Centered sections (sectionAlign.js). Lists and quotes are read from the left,
+   as on the public site (rich-text-section/driver.js). */
+.page-document > .is-centered {
+  text-align: center;
+}
+
+.page-document > :is(ul, ol, blockquote).is-centered {
+  width: fit-content;
+  margin-inline: auto;
+  text-align: left;
+}
+
+.page-document > .is-centered.is-empty {
+  position: relative;
+}
+
+.page-document > .is-centered.is-empty::before {
+  position: absolute;
+  inset-inline: 0;
+  float: none;
+}
+
+/* A band, blocks with the same color behind them (blockBackground.js): a bar at
+   the side with the color's name, because a band's own look is for the preview.
+   A light color is darkened a little, to show on white. */
+.page-document > .in-band {
+  position: relative;
+}
+
+.page-document > .in-band::after {
+  content: '';
+  position: absolute;
+  inset-block: -2rem 0; /* over the gap above it */
+  left: max(-2.75rem, 0.25rem - var(--gutter)); /* beside the dots, within the margin */
+  width: 5px;
+  border-radius: 3px;
+  background: oklch(from var(--band) min(l, 0.83) c h);
+  pointer-events: none;
+}
+
+.page-document > .is-band-start::after {
+  top: 0;
+}
+
+.page-document > .is-band-start::before {
+  content: attr(data-band);
+  content: attr(data-band) / '';
+  display: none;
+  position: absolute;
+  top: 0;
+  right: calc(100% + 3.375rem);
+  color: var(--color-ink-muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Only where the name fits beside the page's column */
+@container document (min-width: 72rem) {
+  .page-document > .is-band-start::before {
+    display: block;
+  }
+}
+
+/* What the alignment and background buttons change, while they are pointed at */
+.page-document > .is-align-target {
+  background: color-mix(in srgb, var(--color-sky) 12%, transparent);
+  box-shadow: 0 0 0 0.25em color-mix(in srgb, var(--color-sky) 12%, transparent);
+}
+
 .page-document > :is(p, h1, h2, h3, h4, h5, h6).is-empty::before {
   color: var(--color-ink-hint);
 }

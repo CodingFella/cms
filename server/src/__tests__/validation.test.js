@@ -25,6 +25,19 @@ afterAll(() => {
 });
 
 describe('validateFields', () => {
+  it('accepts only known backgrounds in a composition', () => {
+    const { schema } = getType('page');
+    const errorsWith = (background) =>
+      validateFields(schema, {
+        title: 'Page',
+        body: [{ row: [{ blockId: 'ent_1', span: 12 }], ...(background && { background }) }],
+      }).errors;
+
+    expect(errorsWith()).toEqual({});
+    expect(errorsWith('light')).toEqual({});
+    expect(Object.keys(errorsWith('purple'))).toHaveLength(1);
+  });
+
   it('passes when all required fields are present', () => {
     const schema = getType('hero').schema;
     const { valid, errors } = validateFields(schema, { headline: 'Hello' });

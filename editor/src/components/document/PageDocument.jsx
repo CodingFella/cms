@@ -4,6 +4,8 @@ import { useEffect, useImperativeHandle, useState } from 'react';
 import { EditorContent } from '@tiptap/react';
 import { PageDocumentContext } from '@/contexts/PageDocumentContext';
 import { usePageDocument } from '@/hooks/usePageDocument';
+import AlignButtons from '@/components/document/AlignButtons';
+import BackgroundMenu from '@/components/document/BackgroundMenu';
 import RemovedMessage from '@/components/document/RemovedMessage';
 import RichTextToolbar from '@/components/fields/RichTextToolbar';
 import SlashMenu from '@/components/fields/SlashMenu';
@@ -25,6 +27,7 @@ export default function PageDocument({ ref, onDirtyChange, children, ...props })
     editor,
     allowedTags,
     textStyles,
+    canAlign,
     slash,
     updateSlash,
     dirty,
@@ -59,9 +62,14 @@ export default function PageDocument({ ref, onDirtyChange, children, ...props })
           allowedTags={allowedTags}
           textStyles={textStyles}
           className="sticky top-14 z-9 border-b border-line bg-white [--toolbar-button:2.25rem] [--toolbar-icon:1rem] [--toolbar-inset:max(var(--gutter),(100%-53.75rem)/2)] [--toolbar-outdent:0.5rem] [--toolbar-text:0.9375rem] *:first:min-h-11.75"
-        />
+        >
+          {canAlign && <AlignButtons editor={editor} />}
+          {context.backgrounds.length > 0 && (
+            <BackgroundMenu editor={editor} backgrounds={context.backgrounds} />
+          )}
+        </RichTextToolbar>
       )}
-      <div className="px-(--gutter) py-7.5">
+      <div className="@container/document px-(--gutter) py-7.5">
         <div className="mx-auto flex max-w-215 flex-col gap-5">
           {children}
           <EditorContent editor={editor} />
