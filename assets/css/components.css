@@ -366,6 +366,97 @@ details[open] > .accordion-heading::before {
   content: "−" / "";
 }
 
+/* Space between the blocks of a page. In the main column a block has none of
+   its own: these rules set the gap between two rows, by what is in them. A band
+   is a run of rows with the same background (pipeline/composition.js). */
+.image,
+.record-list {
+  padding-block: 1.5rem;
+}
+
+.page-side .image {
+  padding-block: 0;
+}
+
+:is(main, .band) > .row > * > :is(.rich-text-section, .image, .record-list) {
+  padding-block: 0;
+}
+
+:is(main, .band) > .row + .row {
+  margin-top: 2rem;
+}
+
+:is(main, .band) > .row:not(:has(.cards)) + .row:has(.cards) {
+  margin-top: 3rem;
+}
+
+/* Text reads on, with the margins of its own paragraphs and headings. */
+:is(main, .band) > .row:has(.rich-text-section) + .row:has(.rich-text-section) {
+  margin-top: 0;
+}
+
+/* Next to another block those margins would add to the gap. */
+:is(
+    main > .band + .row,
+    .band > .row:first-child,
+    :is(main, .band) > .row:not(:has(.rich-text-section)) + .row
+  )
+  > *
+  > .rich-text-section
+  > :first-child {
+  margin-top: 0;
+}
+
+:is(main, .band)
+  > .row:not(:has(+ .row .rich-text-section))
+  > *
+  > .rich-text-section
+  > :last-child {
+  margin-bottom: 0;
+}
+
+/* Bands, and blocks that go from edge to edge. Two that touch have no gap. */
+.band {
+  padding-block: 4rem;
+}
+
+main > .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner) + .row,
+main > .row + .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner),
+main > .band + .row,
+main > .row + .band {
+  margin-top: 4rem;
+}
+
+main > .band + .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner),
+main > .row:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner) + .band {
+  margin-top: 0;
+}
+
+/* The first block, and the last one above the footer. A hero without a photo is
+   only a headline, so it counts as the page's title. */
+main > :not(.row, .band) + .row:has(.rich-text-section, .image, .record-list),
+main > .row:first-child:has(.rich-text-section, .image, .record-list) {
+  padding-top: 1.5rem;
+}
+
+main > .row:has(> * > .hero > .page-title) + .row {
+  margin-top: 1.5rem;
+}
+
+main > .row:last-child:not(:has(> * > .split-hero, > * > .cta-band, > * > .hero > .hero-banner)) {
+  padding-bottom: 4rem;
+}
+
+/* Beside a sidebar, a band is a box in the column. */
+.page-content > .band {
+  padding: 2rem 1.5rem;
+}
+
+.page-content > :is(.row, .band) + .band,
+.page-content > .band + .row {
+  margin-top: 2rem;
+}
+
 /* Hero: a banner with a photo reaches the edges of the page. */
 .hero {
   padding: 2rem;

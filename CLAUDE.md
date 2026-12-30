@@ -285,6 +285,10 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **`site` is for a theme that must change a template's own classes.** Prefer a token.
 - **`side:` styles a block in the sidebar**, e.g. `side:grid-cols-1`.
 - **There is no Tailwind reset**, because it takes the looks off headings and lists; `base.css` has ours.
+- **The space between blocks is in `components.css`** ("Space between the blocks of a page"), by what two neighboring rows hold.
+  In the main column blocks have no vertical padding of their own, so don't add any to a template: the gaps would add up.
+  The last block gets its space to the footer there too, unless it goes from edge to edge.
+  Stories, people and side columns keep the padding of their blocks.
 - **The rows of a composition have the class `row`**; use that in CSS, not `grid`, which other elements have too.
 
 ## Santa Clara site
