@@ -12,6 +12,7 @@
     { "value": "brand", "label": "Santa Clara red", "color": "#a32035" },
     { "value": "accent", "label": "Dark teal", "color": "#115d6f" }
   ],
+  "videoPlayer": "https://assets.scu.edu/public/vendor/scu-skin/videojs-10.3.0/",
   "server": {
     "port": 3000
   }

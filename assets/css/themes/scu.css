@@ -128,6 +128,59 @@
 
     --page-gutter: max(15px, calc((100% - 1110px) / 2));
 
+    /* The large blocks of the home page */
+    --display-lg: clamp(3rem, 2.3981rem + 2.4691vw, 3.5rem);
+    --display-md: clamp(3rem, 2.7593rem + 0.9877vw, 3.5rem);
+    --surface: color-mix(in srgb, var(--fog-light) 40%, var(--white));
+    --surface-strong: var(--fog-light);
+    --surface-strongest: var(--fog);
+    --rail: var(--fog);
+    --rail-mark: var(--palm-light);
+    --dot: var(--stone);
+    --highlight: var(--sunrise);
+    --disc: var(--palm-light);
+    --disc-alt: var(--sunrise);
+    --disc-text: var(--black);
+    --headline-accent: var(--santa-clara-red);
+    --statement-accent: var(--wisteria);
+    /* The faint shields, and what continues their straight sides upwards */
+    --hero-mark-outer: url("https://assets.scu.edu/public/homepage/v2/images/hero_outer_shield.svg");
+    --hero-mark-inner: url("https://assets.scu.edu/public/homepage/v2/images/hero_inner_shield.svg");
+    --band-mark-outer: url("https://assets.scu.edu/public/homepage/v2/images/learn_more_outer_shield.svg");
+    --band-mark-inner: url("https://assets.scu.edu/public/homepage/v2/images/learn_more_inner_shield.svg");
+    --mark-outer-fill: #e7e3de;
+    --mark-inner-fill: #e1dcd5;
+    --news-bg: #d8f1e5;
+    --news-texture: url("https://assets.scu.edu/public/homepage/v2/images/feature_stories_texture.webp");
+    --collage-backdrop: url("https://assets.scu.edu/public/homepage/v1/images/progress_cutout/wisteria-sunrise-blob.svg");
+    --glow: url("https://assets.scu.edu/public/homepage/v2/images/sunrise-terracotta.png") 205.5% 44.8% / 98.64% 161.82% no-repeat;
+    --cursor-1: var(--terracotta-light);
+    --cursor-2: var(--sunrise-light);
+    --cursor-3: var(--palm-light);
+    --cursor-4: var(--agave-light);
+    --cursor-5: var(--sky-light);
+    --cursor-6: var(--wisteria-light);
+    --red-tint: color-mix(in srgb, var(--santa-clara-red) 35%, var(--white));
+    --red-ring: color-mix(in srgb, var(--santa-clara-red) 67%, var(--white));
+    --red-edge: var(--santa-clara-red);
+    --red-ink: color-mix(in srgb, var(--bronco-red) 80%, var(--black));
+    --orange-tint: color-mix(in srgb, var(--terracotta-light) 64%, var(--white));
+    --orange-ring: color-mix(in srgb, var(--terracotta) 60%, var(--orange-tint));
+    --orange-edge: var(--terracotta-dark);
+    --orange-ink: color-mix(in srgb, var(--terracotta-dark) 60%, var(--black));
+    --yellow-tint: color-mix(in srgb, var(--sunrise) 50%, var(--white));
+    --yellow-ring: color-mix(in srgb, var(--sunrise-dark) 45%, var(--yellow-tint));
+    --yellow-edge: var(--sunrise-dark);
+    --yellow-ink: color-mix(in srgb, var(--terracotta-dark) 72%, var(--black));
+    --green-tint: color-mix(in srgb, var(--palm) 47%, var(--white));
+    --green-ring: color-mix(in srgb, var(--palm) 55%, var(--green-tint));
+    --green-edge: #244c0a;
+    --green-ink: #244c0a;
+    --blue-tint: color-mix(in srgb, var(--agave) 40%, var(--white));
+    --blue-ring: color-mix(in srgb, var(--agave) 60%, var(--blue-tint));
+    --blue-edge: var(--agave-dark);
+    --blue-ink: color-mix(in srgb, var(--agave-dark) 85%, var(--black));
+
     --hero-size: clamp(2rem, 1.5455rem + 1.9394vw, 3rem);
     --hero-leading: 1.1;
     --hero-gutter: var(--page-gutter);
@@ -698,6 +751,20 @@
     background-image: url("https://assets.scu.edu/public/media/images/scu/split-jumbo-shield.svg");
     background-position: 15% 80%;
     background-repeat: no-repeat;
+  }
+
+  /* A piece of the shield behind it is cut out of the corner of the photo: a mask
+     for the whole photo, less the shape. The shape hangs over the edge by 1px,
+     or a thin line of photo stays. */
+  @media (min-width: 62rem) {
+    .theater-photo img {
+      --notch: url("data:image/svg+xml,%3Csvg width='208' height='314' viewBox='0 0 208 314' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M208 314H0C158.563 207.492 206.315 90.4834 208 0V314Z'/%3E%3C/svg%3E");
+      mask-image: var(--notch), linear-gradient(#000 0 0);
+      mask-position: right -1px bottom -1px, left top;
+      mask-size: 14.4cqw calc(14.4cqw * 314 / 208), 100% 100%;
+      mask-repeat: no-repeat;
+      mask-composite: exclude, add;
+    }
   }
 
   /* White panels are a little wider than the text above and below them. */

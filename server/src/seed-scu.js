@@ -1,15 +1,18 @@
 // server/src/seed-scu.js
 // Seeds the Santa Clara University site: the layouts with their headers and footers,
-// an empty home page, and the pages linked from the header.
+// the home page, and the pages linked from the header.
 //
 // Replaces every page, layout and block in the local database, but keeps the
 // users (unlike seed.js, which starts from an empty file).
+//
+// With --home it only replaces the content of the home page, and publishes that.
 
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { initDatabase, run, transaction } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
-import { createEntry, updateEntry, approveEntry } from './models/entries.js';
+import { approveEntry, createEntry, getDraftByPath, updateEntry } from './models/entries.js';
+import { homeBlocks } from './scu/home.js';
 import { createDepartmentLayout, createMainLayout, link, linkList } from './scu/layouts.js';
 import { photoId } from './scu/photos.js';
 import { LIVE } from './scu/site.js';
@@ -358,11 +361,25 @@ function createPage(layout, content) {
   return page;
 }
 
+/** Gives the home page its blocks, instead of those that it has. */
+function fillHome(home, blocks) {
+  if (!home) throw new Error('There is no home page. Run this without --home first.');
+  const rows = blocks.map(([contentType, fields]) => row(createEntry({ contentType, fields, parentId: home.id })));
+  updateEntry(home.id, { fields: { ...home.fields, body: rows } });
+  approveEntry(home.id);
+}
+
 async function seed() {
   initDatabase(path.join(PROJECT_ROOT, 'data', 'cms.db'));
   await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));
 
   // Before the transaction, which can't wait for downloads.
+  const homeContent = await homeBlocks();
+  if (process.argv.includes('--home')) {
+    transaction(() => fillHome(getDraftByPath('/home'), homeContent))();
+    console.log('→ http://localhost:3000/');
+    return;
+  }
   const pages = [];
   for (const page of PAGES) {
     pages.push(await withImages(page));
@@ -373,12 +390,12 @@ async function seed() {
     clearContent();
     const layout = createMainLayout();
     const department = createDepartmentLayout();
-    // The page slugged "home" is served at /. Its sections come later.
+    // The page slugged "home" is served at /.
     const home = createEntry({
       contentType: 'page',
       fields: { title: 'Home', layout: layout.id, body: [] },
     });
-    approveEntry(home.id);
+    fillHome(home, homeContent);
     return ['/', ...pages.map((page) => createPage(page.isDepartment ? department : layout, page).path)];
   })();
 

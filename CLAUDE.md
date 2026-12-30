@@ -63,6 +63,7 @@ First-run / after a reset:
 ```bash
 node server/src/seed.js               # resets DB, seeds sample content
 node server/src/seed-scu.js           # or: the Santa Clara site; replaces all content, keeps users
+node server/src/seed-scu.js --home    # only the content of its home page
 node server/src/import-scu.js /academics/   # then: the pages below one of its sections
 T4_TOKEN=... node server/src/import-t4.js --section 13104 --url /academics/stories/ --dry-run
 node server/src/cli/create-admin.js   # creates the first admin (prompts)
@@ -348,6 +349,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **The header's phone menu is a `popover`**, because it needs no script and the preview blocks those.
 - **Photos aren't in git either.**
   `seed-scu.js` downloads them from scu.edu into the media library once, and makes the page without them when offline.
+- **The home page's content is in `scu/home.js`.**
+  `node server/src/seed-scu.js --home` replaces only the blocks of that page and publishes it.
 - **Nav links use a path for pages that exist here** and the full scu.edu URL for the rest.
   Change the link in `seed-scu.js` when a page is added.
 - **`import-scu.js` copies a section from the live site**, e.g. `node server/src/import-scu.js /academics/`.
