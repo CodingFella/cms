@@ -71,3 +71,11 @@
 
 /* In the sidebar, e.g. side:p-0 */
 @custom-variant side (.page-side &);
+
+/* A thin white frame around a photo, like that of a print. For @apply in the
+   CSS of cards and of themes. */
+@utility photo-frame {
+  padding: 3px;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.18);
+}

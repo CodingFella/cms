@@ -30,7 +30,7 @@ Name each list with an `h3` when there are several, and only in cards whose own 
 `1` for cards with longer texts, or in a narrow column. Not with photos: each would fill the whole width.
 
 ### style
-`boxed` for cards that stand by themselves. `plain` has no border, for cards that read on from the text above them.
+`boxed` for cards that stand by themselves. `plain` has no border, for cards that read on from the text above them; their photos get a thin white frame.
 Use one style for all the cards on a page.
 
 ## Anti-patterns

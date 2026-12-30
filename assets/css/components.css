@@ -70,6 +70,14 @@
   @apply data-[style=plain]:gap-y-8;
 }
 
+.cards[data-style="plain"]:has(img) {
+  @apply gap-y-12.5 pt-4;
+}
+
+.cards[data-style="plain"] img {
+  @apply photo-frame;
+}
+
 .buttons {
   @apply list-none gap-y-4 side:grid-cols-1;
 }

@@ -4,7 +4,7 @@
       {{#if image}}
         {{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 50vw, 100vw"}}}
       {{/if}}
-      <div class="{{#if ../isPlain}}{{#if image}}pt-4{{/if}}{{else}}p-5{{/if}}">
+      <div class="{{#if ../isPlain}}{{#if image}}pt-6{{/if}}{{else}}p-5{{/if}}">
         {{#if url}}
           {{! The underline takes the heading's size, not the link's. }}
           <a class="no-underline" href="{{url}}">{{{renderHeading heading class="font-heading text-card-title underline"}}}</a>
