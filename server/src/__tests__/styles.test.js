@@ -18,7 +18,7 @@ describe.each(['scu', undefined])('the CSS with theme %s', async (theme) => {
 
   it('has the classes of templates, drivers and the grid', () => {
     expect(css).toContain('.aspect-3\\/2');
-    expect(css).toContain('.max-w-275'); // rich-text-section/driver.js
+    expect(css).toContain('.text-center'); // rich-text-section/driver.js
     expect(css).toContain('.side\\:block'); // pipeline/composition.js
     for (let span = 1; span <= 12; span++) expect(css).toContain(`.col-span-${span} {`);
   });

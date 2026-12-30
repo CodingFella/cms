@@ -48,7 +48,7 @@ const BLOCKS = {
     content_type_id: 'ct_rich-text-section',
     status: 'approved',
     ...revs,
-    fields: { body: '<p>This site is powered by a homegrown CMS.</p>', maxWidth: 'narrow' },
+    fields: { body: '<p>This site is powered by a homegrown CMS.</p>' },
   },
   blk_cta: {
     id: 'blk_cta',
@@ -357,7 +357,7 @@ describe('editing the page document', () => {
       [
         'PUT',
         '/editor/entries/block/blk_intro',
-        { body: '<p>Hi! This site is powered by a homegrown CMS.</p>', maxWidth: 'narrow' },
+        { body: '<p>Hi! This site is powered by a homegrown CMS.</p>' },
       ],
     ]);
   });

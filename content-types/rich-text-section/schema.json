@@ -5,7 +5,7 @@
   "description": "A block of formatted prose — headings, paragraphs, lists, and links. The workhorse body block.",
   "display": {
     "title": ["body"],
-    "list": ["maxWidth"]
+    "list": ["align"]
   },
   "fields": {
     "body": {
@@ -24,12 +24,6 @@
         "center": "Centered"
       },
       "default": "left"
-    },
-    "maxWidth": {
-      "type": "enum",
-      "label": "Max width",
-      "values": ["narrow", "wide", "full"],
-      "default": "narrow"
     }
   }
 }

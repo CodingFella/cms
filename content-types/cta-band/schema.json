@@ -44,12 +44,23 @@
     "image": {
       "type": "image",
       "label": "Photo",
-      "description": "Optional. Fills the band behind the text, darkened so that the text stays readable. Use a wide one, 2400 pixels or more."
+      "description": "Optional. Behind the text it fills the band, darkened so that the text stays readable. Use a wide one there, 2400 pixels or more."
+    },
+    "photoPosition": {
+      "type": "enum",
+      "label": "Photo position",
+      "description": "Beside the text, the photo keeps its own colors, and the band is as wide as the page's content.",
+      "values": ["behind", "beside"],
+      "labels": {
+        "behind": "Behind the text",
+        "beside": "Beside the text"
+      },
+      "default": "behind"
     },
     "background": {
       "type": "enum",
       "label": "Background",
-      "description": "Shows without a photo.",
+      "description": "Shows without a photo, or with one beside the text.",
       "values": ["light", "dark", "brand"],
       "default": "brand"
     }

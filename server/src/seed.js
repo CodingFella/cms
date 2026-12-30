@@ -92,7 +92,6 @@ async function seed() {
     contentType: 'rich-text-section',
     fields: {
       body: '<p>This site is powered by a homegrown, AI-first headless CMS. Pages are composed from reusable blocks in a 12-column grid, drafts go through an approval workflow, and only approved revisions are rendered here.</p>',
-      maxWidth: 'narrow',
     },
     parentId: homePage.id,
   });

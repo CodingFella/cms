@@ -170,7 +170,6 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **A list's columns are a class too** (`list-columns-2`, `list-columns-3`; none for one), so a list with columns stays plain text and needs no block type.
   They are set in the menu of the dots beside the list (`ListColumns`), only in the page document.
   The extension (`ListColumnsAttribute`), the sanitizer, and the CSS in `index.css` and `components.css` must agree here as well.
-  Such a list is wider than the text around it, which the driver of `rich-text-section` sees to.
 - **Changing bullets to numbers keeps what is set on the list** (`ListToggle`), which Tiptap's own command drops.
 - **Bullet markers default to a depth cycle.** A bare `<ul>` means "auto":
   markers cycle disc → circle → square per list ancestor (ol counts too, like
@@ -535,7 +534,7 @@ Storage is unchanged: `body` is still a list of block entries.
 - **Plain text is the page's text type.**
   `body.textType` in `content-types/page/schema.json` names it (`rich-text-section`); each stretch of text is one entry of that type.
   Every other type is an `embed` node that renders an `EntryCard`.
-- **A text entry with a non-default setting stays a card** (`isPlainText`), e.g. `maxWidth: "wide"`, because flowing text has nowhere to show it.
+- **A text entry with a non-default setting stays a card** (`isPlainText`), because flowing text has nowhere to show it.
 - **Alignment (left or centered) is a setting of a text section, `align`, never HTML** (`sectionAlign.js`).
   The toolbar aligns the section at the cursor, or only the selected paragraphs, which `readSections` then makes a section of their own.
   It doesn't turn text into a card, because the toolbar shows it.

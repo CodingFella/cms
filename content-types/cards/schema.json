@@ -42,8 +42,8 @@
     "columns": {
       "type": "enum",
       "label": "Cards per row",
-      "description": "Phones always show one per row.",
-      "values": ["1", "2", "3"],
+      "description": "Phones always show one per row, and small screens at most two of four.",
+      "values": ["1", "2", "3", "4"],
       "default": "3"
     },
     "style": {

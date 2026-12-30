@@ -62,7 +62,7 @@
 /* Cards or buttons next to each other, as many as data-columns says */
 .cards,
 .buttons {
-  @apply grid gap-x-gutter gap-y-6 sm:data-[columns=2]:grid-cols-2 sm:data-[columns=3]:grid-cols-3;
+  @apply grid gap-x-gutter gap-y-6 sm:data-[columns=2]:grid-cols-2 sm:data-[columns=3]:grid-cols-3 sm:data-[columns=4]:grid-cols-2 lg:data-[columns=4]:grid-cols-4;
 }
 
 /* Without boxes around them, cards need more space to tell them apart. */
@@ -326,6 +326,11 @@
 /* Text below the heading of a card */
 .rich-text-card :is(p, ul, ol) {
   margin-top: 0.5rem;
+}
+
+/* More of it without a box, where the heading is further from the photo too */
+.cards[data-style="plain"] .rich-text-card > :is(p, ul, ol):first-child {
+  margin-top: 1rem;
 }
 
 .rich-text-card :is(ul, ol) {

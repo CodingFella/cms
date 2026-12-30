@@ -32,13 +32,18 @@ None at all if the band only informs.
 A path (/signup, /contact) for pages of this site, the full address for others.
 
 ### image
-Optional. The ID of a wide photo in the media library, shown behind the text.
+Optional. The ID of a wide photo in the media library, shown behind or beside the text.
 Never make one up.
 - Pick a calm one without text in it. The top and bottom are cut off on wide screens, the sides on phones.
 - Use it for a band that closes a page or sets a mood, not for each band on a page.
 
+### photoPosition
+Only matters with an image.
+- `behind` (default) - the photo fills a band as wide as the screen, darkened.
+- `beside` - the photo is next to the text and keeps its colors. Use it when people or details in the photo should be seen, and for longer texts.
+
 ### background
-Shows without a photo.
+Shows without a photo, or with one beside the text.
 - `brand` (default) — highest emphasis; use for the primary conversion point.
 - `dark` — strong contrast without brand color.
 - `light` — quieter; use when the band sits among other bold sections.

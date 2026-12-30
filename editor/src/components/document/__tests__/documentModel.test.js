@@ -22,7 +22,7 @@ const TEXT = { id: 'ct_text', name: 'rich-text-section', schema: richText };
 const text = (id, body, fields) => ({
   id,
   span: 12,
-  entry: { id, content_type_id: 'ct_text', fields: { body, maxWidth: 'narrow', ...fields } },
+  entry: { id, content_type_id: 'ct_text', fields: { body, ...fields } },
 });
 const card = (id) => ({ id, span: 12, entry: { id, content_type_id: 'ct_hero', fields: {} } });
 
@@ -85,7 +85,10 @@ describe('page document', () => {
 
   it('keeps text with a non-default setting as a card', () => {
     expect(isPlainText(text('a', '<p>x</p>'), TEXT)).toBe(true);
-    expect(isPlainText(text('a', '<p>x</p>', { maxWidth: 'wide' }), TEXT)).toBe(false);
+    const tone = { type: 'enum', values: ['calm', 'loud'], default: 'calm' };
+    const withSetting = { ...TEXT, schema: { ...richText, fields: { ...richText.fields, tone } } };
+    expect(isPlainText(text('a', '<p>x</p>', { tone: 'calm' }), withSetting)).toBe(true);
+    expect(isPlainText(text('a', '<p>x</p>', { tone: 'loud' }), withSetting)).toBe(false);
     expect(isPlainText({ ...text('a', '<p>x</p>'), span: 6 }, TEXT)).toBe(false);
   });
 

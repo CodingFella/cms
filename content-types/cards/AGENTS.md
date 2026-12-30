@@ -27,6 +27,7 @@ Name each list with an `h3` when there are several, and only in cards whose own 
 
 ### columns
 `3` for short cards, `2` for cards with photos.
+`4` for short lists of links with a heading, on a page without a sidebar.
 `1` for cards with longer texts, or in a narrow column. Not with photos: each would fill the whole width.
 
 ### style

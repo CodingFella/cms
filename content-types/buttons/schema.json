@@ -44,8 +44,8 @@
     "columns": {
       "type": "enum",
       "label": "Buttons per row",
-      "description": "Phones always show one per row. A single button is only as wide as its text.",
-      "values": ["1", "2", "3"],
+      "description": "Phones always show one per row, and small screens at most two of four. A single button is only as wide as its text.",
+      "values": ["1", "2", "3", "4"],
       "default": "2"
     }
   }

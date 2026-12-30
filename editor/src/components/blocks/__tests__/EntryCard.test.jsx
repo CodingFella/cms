@@ -46,7 +46,6 @@ const SEEDED = {
   },
   'rich-text-section': {
     body: '<p>This site is powered by a homegrown, AI-first headless CMS.</p>',
-    maxWidth: 'narrow',
   },
   'cta-band': {
     headline: 'Want to know who builds this?',

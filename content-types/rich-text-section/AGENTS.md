@@ -32,7 +32,6 @@ Keep the bullets when items wrap, because they show where the next one starts.
 Use it for an index of about ten or more short items that visitors scan for one name, such as offices, in alphabetical order.
 Don't use it for sentences.
 Use three columns only for names of one to three words, because longer ones wrap.
-A list in columns is as wide as the page, also in a `narrow` section.
 
 ### align
 - `left` (default) - for nearly all text.
@@ -40,15 +39,8 @@ A list in columns is as wide as the page, also in a `narrow` section.
 Never center several paragraphs: without a straight left edge, long text is hard to read.
 Lists and quotes stay on the left in a centered section.
 
-### maxWidth
-Controls the measure (line length) of the text column.
-- `narrow` (default) — best for readability of long prose; ~70–80 characters per line.
-- `wide` — for text that sits alongside other wide blocks or needs more room.
-- `full` — edge to edge; use sparingly, because long lines are hard to read.
-
 ## Anti-patterns
 - Don't use lead text more than once per page, or to make ordinary text stand out.
 - Don't use lead text as a heading: screen readers don't list it as one. Use h2 or h3.
 - Don't use a rich text section for a single heading or a call to action — use a hero or cta-band.
 - Don't paste unsanitized HTML; tags outside the allowlist are stripped on save.
-- Don't set `full` width for long paragraphs — over-long lines hurt readability.

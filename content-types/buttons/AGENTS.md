@@ -20,7 +20,7 @@ A path (/about) for pages of this site, the full address for others.
 - **Tertiary** (plain text with an arrow): a small follow-up, such as "All Faculty and Staff" below a few people.
 
 ### columns
-2 for most groups, 3 for short labels, 1 to stack them.
+2 for most groups, 3 for short labels, 4 for four very short ones on a page without a sidebar, 1 to stack them.
 
 ## Anti-patterns
 - Don't use buttons for the page's main action when it needs a headline or a sentence with it. Use a call to action.
