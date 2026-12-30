@@ -15,9 +15,14 @@
   {{#if @page.noindex}}
   <meta name="robots" content="noindex">
   {{/if}}
+  {{#if @site.icon}}
+  <link rel="icon" href="{{@site.icon}}">
+  {{/if}}
   {{! Minion Pro, from the Adobe Fonts kit that scu.edu uses }}
   <link rel="preconnect" href="https://use.typekit.net" crossorigin>
-  <link rel="stylesheet" href="https://use.typekit.net/gvd8oua.css">
+  {{! As "print" it doesn't hold up the page: headlines show in Georgia until it is in }}
+  <link rel="stylesheet" href="https://use.typekit.net/gvd8oua.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://use.typekit.net/gvd8oua.css"></noscript>
   <link rel="stylesheet" href="{{stylesheet}}">
 </head>
 <body>

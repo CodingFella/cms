@@ -6,6 +6,7 @@
     "timezone": "America/Los_Angeles"
   },
   "theme": "scu",
+  "icon": "/assets/images/scu-icon.png",
   "backgrounds": [
     { "value": "light", "label": "Light gray", "color": "#f3f5f5" },
     { "value": "dark", "label": "Dark slate", "color": "#2a373f" },

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 import { initDatabase, run, transaction } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
 import { approveEntry, createEntry, getDraftByPath, updateEntry } from './models/entries.js';
-import { homeBlocks } from './scu/home.js';
+import { HOME_SUMMARY, homeBlocks } from './scu/home.js';
 import { createDepartmentLayout, createMainLayout, link, linkList } from './scu/layouts.js';
 import { photoId } from './scu/photos.js';
 import { LIVE } from './scu/site.js';
@@ -365,7 +365,7 @@ function createPage(layout, content) {
 function fillHome(home, blocks) {
   if (!home) throw new Error('There is no home page. Run this without --home first.');
   const rows = blocks.map(([contentType, fields]) => row(createEntry({ contentType, fields, parentId: home.id })));
-  updateEntry(home.id, { fields: { ...home.fields, body: rows } });
+  updateEntry(home.id, { fields: { ...home.fields, summary: HOME_SUMMARY, body: rows } });
   approveEntry(home.id);
 }
 

@@ -346,6 +346,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   Use the purpose ones (`--link`, `--heading`, `--btn-…`) for text, links and buttons.
 - **The brand font isn't in git**, because this repo is public; `themes/scu.css` says where to get it.
 - **Minion Pro loads from Santa Clara's Adobe Fonts kit**, linked in the layout template.
+  The link is for `print` until it has loaded, so that it doesn't hold up the page; its `<noscript>` copy is also what the side-by-side preview uses.
   Its files may not be copied, so offline the headlines fall back to Georgia.
 - **The header's phone menu is a `popover`**, because it needs no script and the preview blocks those.
 - **Photos aren't in git either.**

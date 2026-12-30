@@ -4,6 +4,9 @@
 
 import { importPhoto, LIVE } from './site.js';
 
+/** For search engines, as on the live site. */
+export const HOME_SUMMARY = 'Santa Clara University - The Jesuit University in Silicon Valley';
+
 const NEWS = `${LIVE}/media/institutional-pages/news--events`;
 const CUTOUTS = 'https://assets.scu.edu/public/homepage';
 const GALLERY = 'https://storage.googleapis.com/gcp-scu-is-prod-umc-appdata-public/gallery-curator/images';
