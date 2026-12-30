@@ -79,6 +79,8 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   `{ name, schema, value, onChange, error }`. `FieldRenderer` dispatches on
   `schema.type`. Add a new field type by writing a control with this interface
   and adding one `case`.
+- **Plain text controls are a `GrowingTextarea`**, as tall as their text, so nothing is cut off beside the preview.
+  For a `text` or `heading` field it is `singleLine`: long text wraps, but line breaks become spaces.
 - **Pages and blocks share `EntryCard`** for editing. Don't fork it.
   On layouts it holds its own draft and Save button; in the page document the parent holds the draft (`fields` + `onFieldsChange`).
 - **Only blocks get a frame; list items are rows** (`ArrayField`), split by lines, one open at a time.

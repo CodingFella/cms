@@ -2,23 +2,23 @@
 
 import { useId } from 'react';
 import { Field } from './Field';
-import { controlClass } from './styles';
+import { GrowingTextarea } from './GrowingTextarea';
 
 /**
- * TextArea - multi-line plain text input for longText fields.
+ * TextArea - multi-line plain text input for longText fields, four lines or more.
  */
 export function TextArea({ name, schema, value = '', onChange, error }) {
   const fieldId = useId();
 
   return (
     <Field schema={schema} name={name} htmlFor={fieldId} length={value.length} error={error}>
-      <textarea
+      <GrowingTextarea
         id={fieldId}
         value={value}
         maxLength={schema.maxLength}
-        rows={4}
-        onChange={(e) => onChange(e.target.value)}
-        className={`${controlClass(error)} resize-y px-3.75 py-2 outline-none`}
+        onChange={onChange}
+        error={error}
+        className="min-h-25"
       />
     </Field>
   );

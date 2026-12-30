@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { Field } from './Field';
-import { inputClass } from './styles';
+import { GrowingTextarea } from './GrowingTextarea';
 
 /**
  * HeadingField - heading text with a compact segmented level picker.
@@ -46,14 +46,15 @@ export function HeadingField({ name, schema, value = '', onChange, error }) {
         ))}
       </div>
 
-      <input
+      <GrowingTextarea
         id={fieldId}
-        type="text"
+        singleLine
         value={v.text}
         maxLength={maxLength}
         placeholder={label || 'Heading'}
-        onChange={(e) => update({ text: e.target.value })}
-        className={`${inputClass(error)} font-semibold placeholder:font-normal`}
+        onChange={(text) => update({ text })}
+        error={error}
+        className="font-semibold"
       />
     </Field>
   );

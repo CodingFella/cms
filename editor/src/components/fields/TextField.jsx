@@ -2,10 +2,10 @@
 
 import { useId } from 'react';
 import { Field } from './Field';
-import { inputClass } from './styles';
+import { GrowingTextarea } from './GrowingTextarea';
 
 /**
- * TextField - single-line text input.
+ * TextField - text without line breaks. A long one wraps, so all of it shows.
  *
  * @param {string}   name      - Field key (for id/label association)
  * @param {Object}   schema    - Field schema: { label, description, required, maxLength }
@@ -18,13 +18,13 @@ export function TextField({ name, schema, value = '', onChange, error }) {
 
   return (
     <Field schema={schema} name={name} htmlFor={fieldId} length={value.length} error={error}>
-      <input
+      <GrowingTextarea
         id={fieldId}
-        type="text"
+        singleLine
         value={value}
         maxLength={schema.maxLength}
-        onChange={(e) => onChange(e.target.value)}
-        className={inputClass(error)}
+        onChange={onChange}
+        error={error}
       />
     </Field>
   );

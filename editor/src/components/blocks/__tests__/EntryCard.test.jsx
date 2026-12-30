@@ -125,7 +125,7 @@ describe('EntryCard renders every seeded block type', () => {
       />,
     );
     expect(screen.getByText('Hero Banner')).toBeDefined();
-    expect(screen.queryByText('Welcome to My CMS')).toBeNull();
+    expect(screen.queryByText('Welcome to My CMS', { ignore: 'textarea' })).toBeNull();
     expect(screen.getByDisplayValue('Welcome to My CMS')).toBeDefined();
   });
 
