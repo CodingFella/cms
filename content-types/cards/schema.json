@@ -20,7 +20,7 @@
             "type": "heading",
             "label": "Heading",
             "required": true,
-            "maxLength": 120,
+            "maxLength": 200,
             "levels": ["h2", "h3"]
           },
           "url": {

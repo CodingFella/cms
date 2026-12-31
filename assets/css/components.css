@@ -586,6 +586,17 @@ details[open] > .accordion-heading::before {
   margin-top: 3rem;
 }
 
+/* Two blocks of cards; those in boxes are as far apart as within one block. */
+.page-content > .row:has(.cards) + .row:has(.cards) {
+  margin-top: 2rem;
+}
+
+:is(main, .band, .page-content)
+  > .row:has(.cards:not([data-style="plain"], [data-style="unframed"]))
+  + .row:has(.cards:not([data-style="plain"], [data-style="unframed"])) {
+  margin-top: 1.5rem;
+}
+
 /* Text reads on, with the margins of its own paragraphs and headings. */
 :is(main, .band) > .row:has(.rich-text-section) + .row:has(.rich-text-section) {
   margin-top: 0;
