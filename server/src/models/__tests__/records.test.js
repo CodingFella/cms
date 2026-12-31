@@ -381,7 +381,7 @@ describe('the editor API', () => {
     const one = live(story({ title: 'Api one', parent: news.id, publishDate: '2999-01-01', summary: 'Long' }));
     const { body } = await load(`/records/story?below=${news.id}&search=API`);
     expect(body.total).toBe(1);
-    expect(body.data[0]).toMatchObject({ id: one.id, section: 'Api news', scheduled_for: '2999-01-01' });
+    expect(body.data[0]).toMatchObject({ id: one.id, parent_id: news.id, scheduled_for: '2999-01-01' });
     expect(body.data[0].fields.summary).toBeUndefined();
     expect((await load('/records/page')).status).toBe(404);
   });

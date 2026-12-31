@@ -1,14 +1,19 @@
 // editor/src/components/fields/ReferenceField.jsx
 
 import { useState, useEffect, useId } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { useApi } from '@/hooks/useApi';
 import { EntryPicker } from './EntryPicker';
 import { Field } from './Field';
+import { SectionField } from './SectionField';
 import { SelectInput } from './SelectInput';
+
+const NO_PAGES = {};
 
 /**
  * ReferenceField - picks another entry. Stores its ID, or '' for none.
- * There are few layouts, so those are in a dropdown. The rest is found by title.
+ * There are few layouts, so those are in a dropdown. Pages are picked in the page
+ * tree, because their titles repeat. The rest is found by title.
  *
  * @param {{ name: string, schema: Object, value?: string, onChange: Function, error?: string }} props
  *   schema: { label, description, required, to, placeholder }
@@ -16,6 +21,7 @@ import { SelectInput } from './SelectInput';
 export function ReferenceField(props) {
   const { schema, value, onChange } = props;
   if (schema.to === 'layout') return <ReferenceSelect {...props} />;
+  if (schema.to === 'page') return <PageReference {...props} />;
   return (
     <EntryPicker
       {...props}
@@ -25,6 +31,12 @@ export function ReferenceField(props) {
       onChange={([id]) => onChange(id || '')}
     />
   );
+}
+
+/** A page, from the tree that EditorLayout has loaded. */
+function PageReference(props) {
+  const { pageMap = NO_PAGES } = useOutletContext() ?? {};
+  return <SectionField {...props} pageMap={pageMap} />;
 }
 
 /**

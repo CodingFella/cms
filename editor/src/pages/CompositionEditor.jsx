@@ -404,6 +404,8 @@ export default function CompositionEditor({
                   onChange={record.change}
                   errors={record.errors}
                   disabled={!canEdit}
+                  pageMap={pageMap}
+                  slug={entry.slug}
                 />
               )}
               {isSidebar && sidebar && (

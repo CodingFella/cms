@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import BlockCard from '@/components/blocks/BlockCard';
 import { FieldRenderer } from '@/components/fields/FieldRenderer';
+import { SectionField } from '@/components/fields/SectionField';
 import { fieldError, nestedErrors } from '@/utils/fieldErrors';
 
 // Edited elsewhere on the screen: the title above, the text below, and the layout
@@ -21,8 +22,20 @@ const ELSEWHERE = ['title', 'layout', 'sidebarType', 'breadcrumbs'];
  * @param {boolean}  [disabled]
  * @param {string}   [title]
  * @param {string[]} [only]   - The fields to show; all of them if left out
+ * @param {Object}   [pageMap] - The page tree, to choose the section from
+ * @param {string}   [slug]   - The last part of its URL
  */
-export default function RecordFields({ schema, fields, onChange, errors, disabled, title, only }) {
+export default function RecordFields({
+  schema,
+  fields,
+  onChange,
+  errors,
+  disabled,
+  title,
+  only,
+  pageMap,
+  slug,
+}) {
   const [expanded, setExpanded] = useState(true);
   const shown = Object.entries(schema.fields).filter(
     ([name, { type }]) =>
@@ -38,18 +51,24 @@ export default function RecordFields({ schema, fields, onChange, errors, disable
     >
       <fieldset disabled={disabled} inert={disabled} className="@container min-w-0">
         <div className="grid gap-5 @lg:grid-cols-2">
-          {shown.map(([name, def]) => (
-            <div key={name} className={`min-w-0 ${def.width === 'half' ? '' : '@lg:col-span-2'}`}>
-              <FieldRenderer
-                name={name}
-                schema={def}
-                value={fields[name] ?? ''}
-                onChange={(value) => onChange(name, value)}
-                error={fieldError(errors, name)}
-                itemErrors={nestedErrors(errors, name)}
-              />
-            </div>
-          ))}
+          {shown.map(([name, def]) => {
+            const props = {
+              name,
+              schema: def,
+              value: fields[name] ?? '',
+              onChange: (value) => onChange(name, value),
+              error: fieldError(errors, name),
+            };
+            return (
+              <div key={name} className={`min-w-0 ${def.width === 'half' ? '' : '@lg:col-span-2'}`}>
+                {name === 'parent' ? (
+                  <SectionField {...props} pageMap={pageMap} slug={slug} />
+                ) : (
+                  <FieldRenderer {...props} itemErrors={nestedErrors(errors, name)} />
+                )}
+              </div>
+            );
+          })}
         </div>
       </fieldset>
     </BlockCard>

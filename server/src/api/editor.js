@@ -108,15 +108,9 @@ router.get('/records/:type', (req, res) => {
     limit: wholeNumber(limit, 50, 100),
     offset: wholeNumber(offset, 0, Infinity),
   });
-  const titles = new Map();
-  const titleOf = (id) => {
-    if (!titles.has(id)) titles.set(id, getEntry(id)?.fields.title);
-    return titles.get(id);
-  };
   // Without the whole text of each one.
   const data = items.map(({ fields, overrides, ...entry }) => ({
     ...entry,
-    section: titleOf(entry.parent_id),
     fields: {
       title: fields.title,
       publishDate: fields.publishDate,

@@ -53,6 +53,15 @@ At the start of a line, followed by a space:
 
 `**bold**` and `*italic*` work anywhere in the text.
 
+## Choosing a section
+
+In the field "Section" of a story, person or policy, and wherever else you choose a page from the page tree:
+
+- `Enter`: open the pages, or choose the one that is marked
+- `Up` and `Down`: go to another page
+- `Right` and `Left`: show or hide the pages below it, when nothing is typed
+- `Esc`: close without a change
+
 ## Reordering rows
 
 This works the same for the page tree, the blocks of a page or layout, the items of a list and the fields of a content type.

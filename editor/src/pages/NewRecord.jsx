@@ -13,7 +13,7 @@ import { newPagePath, useCreateTreeEntry } from '@/hooks/useCreateTreeEntry';
 import { treeUrl } from '@/hooks/usePageTree';
 import Button from '@/components/Button';
 import Breadcrumb from '@/components/nav/Breadcrumb';
-import { EntryPicker } from '@/components/fields/EntryPicker';
+import { SectionField } from '@/components/fields/SectionField';
 import { titleInputClass } from '@/components/fields/styles';
 
 /**
@@ -93,14 +93,13 @@ export default function NewRecord() {
         </div>
       </div>
       <div className="max-w-160 px-(--gutter) py-7.5">
-        <EntryPicker
+        <SectionField
           name="parent"
           schema={schema.fields.parent}
-          type="page"
-          value={parentId ? [parentId] : []}
-          max={1}
-          onChange={([id]) => {
-            setParentId(id || '');
+          value={parentId}
+          pageMap={pageMap}
+          onChange={(id) => {
+            setParentId(id);
             clearError();
           }}
         />

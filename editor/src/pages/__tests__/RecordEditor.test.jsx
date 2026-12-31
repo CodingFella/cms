@@ -44,10 +44,7 @@ beforeEach(() => {
     if (url === '/editor/entries/story/st_1') return { data: STORY };
     if (url === '/editor/entries/layout') return { data: [] };
     if (url.startsWith('/editor/records/story')) {
-      return { data: [{ ...STORY, section: 'News' }], total: 120 };
-    }
-    if (url.startsWith('/editor/options/page')) {
-      return { data: [{ id: 'pg_news', label: 'News', path: '/news' }] };
+      return { data: [STORY], total: 120 };
     }
     if (url.startsWith('/editor/options/')) return { data: [] };
     if (url.startsWith('/editor/terms/')) return { data: [], taxonomy: { canAdd: false } };
@@ -120,6 +117,7 @@ describe('the list of stories', () => {
     expect(link.getAttribute('href')).toBe('/records/story/st_1');
     expect(screen.getByText('120 stories')).toBeDefined();
     expect(screen.getByText('Page 1 of 3')).toBeDefined();
+    expect(screen.getByRole('cell', { name: 'News' })).toBeDefined(); // its section
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'modified' } });
     await waitFor(() => expect(router.state.location.search).toBe('?status=modified'));
@@ -133,8 +131,8 @@ describe('a new story', () => {
     const create = screen.getByRole('button', { name: 'Create story' });
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Big news' } });
     expect(create.disabled).toBe(true);
-    fireEvent.click(screen.getByRole('combobox', { name: /Section/ }));
-    fireEvent.mouseDown(await screen.findByRole('option', { name: /News/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Section/ }));
+    fireEvent.click(screen.getByRole('treeitem', { name: 'News' }));
     expect(screen.getByText('/news/big-news')).toBeDefined();
     await act(async () => fireEvent.click(create));
     const [url, { body }] = api.mock.calls.find(([, options]) => options?.method === 'POST');

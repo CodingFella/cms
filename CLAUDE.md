@@ -549,6 +549,9 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
   An `OR`, `CASE` or type condition can make SQLite read every page; the `+` in some queries is there to prevent that.
 - **Their details are edited above the text** (`RecordFields`), and `useRecordFields` holds them until the same Save.
 - **List blocks show `shared/record-list` with what `context.queryList` returns**, which also makes the page links: plain links with `?list=<block id>&page=2`.
+- **Their section is picked in the page tree** (`SectionField`, `useSectionPicker`) and always shown with its whole path (`SectionPath`), because many departments have a page called "News".
+  Every other `reference` to a `page`, such as the section of a list block, uses the same field (`ReferenceField`).
+  It takes `pageMap` and searches in the browser (`utils/sectionTree.js`), so it needs no request.
 - **`treeUrl(entry)` gives the editor's address** of a page, link or record.
 - **Only a type with the field `sortName` is sorted by last name**; the others go by their title.
 - **A policy has one area and any number of categories**, in two taxonomies, because a category such as "Health and Safety" goes across areas.

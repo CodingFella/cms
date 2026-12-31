@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import Button from '@/components/Button';
-import { EntryPicker } from '@/components/fields/EntryPicker';
 import { Field } from '@/components/fields/Field';
+import { SectionField } from '@/components/fields/SectionField';
+import SectionPath from '@/components/fields/SectionPath';
 import { SelectInput } from '@/components/fields/SelectInput';
 import { inputClass } from '@/components/fields/styles';
 import Breadcrumb from '@/components/nav/Breadcrumb';
@@ -79,6 +80,7 @@ function TermFilter({ name, def, value, onChange }) {
 
 function Records({ type }) {
   const { user } = useAuth();
+  const { pageMap } = useOutletContext();
   const { name, schema } = type;
   // In the URL, so that Back from a story leads to the same list.
   const [params, setParams] = useSearchParams();
@@ -155,13 +157,12 @@ function Records({ type }) {
             </Field>
           </div>
           <div className="min-w-50 flex-1">
-            <EntryPicker
+            <SectionField
               name="below"
               schema={{ label: 'Section', placeholder: 'All' }}
-              type="page"
-              value={params.get('below') ? [params.get('below')] : []}
-              max={1}
-              onChange={([id]) => set('below', id)}
+              value={params.get('below') || ''}
+              pageMap={pageMap}
+              onChange={(id) => set('below', id)}
             />
           </div>
           {termFields.map(([field, def]) => (
@@ -205,7 +206,7 @@ function Records({ type }) {
         </p>
 
         {items.length > 0 && (
-          <RecordTable type={type} items={items} dimmed={loading} />
+          <RecordTable type={type} items={items} pageMap={pageMap} dimmed={loading} />
         )}
 
         {pages > 1 && (
@@ -234,7 +235,7 @@ function Records({ type }) {
   );
 }
 
-function RecordTable({ type, items, dimmed }) {
+function RecordTable({ type, items, pageMap, dimmed }) {
   const { schema } = type;
   const { publishDate, revisedDate, jobTitle } = schema.fields;
   const dateField = publishDate ? 'publishDate' : revisedDate && 'revisedDate';
@@ -266,8 +267,8 @@ function RecordTable({ type, items, dimmed }) {
                   {item.fields.title || 'Untitled'}
                 </Link>
               </td>
-              <td className={cell} title={item.path}>
-                {item.section}
+              <td className="max-w-90 py-2.75 pr-5">
+                <SectionPath id={item.parent_id} pageMap={pageMap} oneLine />
               </td>
               <td className={cell}>{dateField ? formatDay(item.fields[dateField]) : item.fields.jobTitle}</td>
               <td className="py-2.75 pr-5 whitespace-nowrap">

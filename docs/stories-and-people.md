@@ -8,6 +8,7 @@ You find them under "Collections" in the sidebar, and visitors find them in list
 1. Press the plus button next to "Stories".
 2. Type a title, choose the section it belongs to, and press "Create story".
    Its URL starts with the one of that section.
+   To find a section, open its branch or type words from its path: "engineering news" finds the page "News" below "School of Engineering".
 3. Fill in the details, and write the text below them.
 4. Press Publish.
 
@@ -49,7 +50,7 @@ A policy list can group all policies by area or first letter, with filters for v
 
 - **Choose topics, departments, groups or tags** to show what has them.
   If you choose several kinds, a story needs one of each.
-- **Choose a section** to show only what is below that page.
+- **Choose a section** under "Only from this section" to show only what is below that page.
 - **Or choose the stories or people yourself.**
   The list then shows only those, in your order.
 
