@@ -1,0 +1,47 @@
+{
+  "name": "events",
+  "label": "Events",
+  "entryType": "block",
+  "description": "The next events from a LiveWhale calendar, as cards with their dates.",
+  "display": {
+    "title": ["heading"],
+    "list": ["count"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "maxLength": 80,
+      "levels": ["h2", "h3"],
+      "description": "Leave empty if the text above already says it."
+    },
+    "eventsUrl": {
+      "type": "text",
+      "label": "Events widget",
+      "required": true,
+      "maxLength": 300,
+      "pattern": "^https://\\S+/live/widget/\\d+",
+      "patternError": "Enter the address of a LiveWhale widget, such as https://events.scu.edu/live/widget/826",
+      "description": "The address of a LiveWhale widget. Which events it has is set in LiveWhale."
+    },
+    "count": {
+      "type": "number",
+      "label": "Events at most",
+      "min": 1,
+      "max": 12,
+      "default": 3
+    },
+    "linkLabel": {
+      "type": "text",
+      "label": "Calendar link text",
+      "required": true,
+      "maxLength": 60,
+      "description": "Below the events. Also what visitors have when the events can't be loaded."
+    },
+    "linkUrl": {
+      "type": "url",
+      "label": "Calendar link address",
+      "required": true
+    }
+  }
+}

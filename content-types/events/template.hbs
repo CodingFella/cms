@@ -1,0 +1,17 @@
+<section class="events page-gutter">
+  {{#if hasHeading}}{{{renderHeading heading class="mb-6"}}}{{/if}}
+  {{#if widget}}
+    {{! The script puts the events here. Without it, there is the link below. }}
+    <div class="mb-6 empty:hidden" data-events="{{widget}}" data-count="{{count}}"></div>
+    <template>
+      <ul class="grid list-none grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-3 side:grid-cols-1" role="list"></ul>
+      <li class="card flex flex-col items-start gap-2 p-5">
+        <p class="bg-brand mb-2 px-3 py-1 text-center font-bold" data-part="date"><span class="block text-sm uppercase" data-part="month"></span> <span class="block text-xl" data-part="day"></span></p>
+        <{{eventLevel}} class="text-side-title"><a data-part="name"></a></{{eventLevel}}>
+        <p class="font-bold" data-part="when"></p>
+        <p data-part="text"></p>
+      </li>
+    </template>
+  {{/if}}
+  {{> shared/button label=linkLabel url=linkUrl fallback="secondary"}}
+</section>
