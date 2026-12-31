@@ -462,14 +462,21 @@ describe('editing the page document', () => {
       save();
       await waitFor(() => expect(screen.getByText('Modified')).toBeDefined());
       const message = 'Some blocks have errors and the page was not published';
-      api.mockImplementationOnce(async () => {
-        throw Object.assign(new Error(message), { fields: {} });
+      const respond = api.getMockImplementation();
+      // Only publishing: a request from the save before may still be under way.
+      api.mockImplementation(async (url, options) => {
+        if (url.endsWith('/approve')) throw Object.assign(new Error(message), { fields: {} });
+        return respond(url, options);
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
-      await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(message));
-      expect(screen.getByText(REQUIRED)).toBeDefined();
-      fireEvent.change(headline(), { target: { value: 'New' } });
-      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      try {
+        fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+        await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(message));
+        expect(screen.getByText(REQUIRED)).toBeDefined();
+        fireEvent.change(headline(), { target: { value: 'New' } });
+        await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      } finally {
+        api.mockImplementation(respond);
+      }
     });
 
     it('of a block that is live already do not count', async () => {
