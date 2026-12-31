@@ -68,7 +68,7 @@ export function orderStaff(at, paths) {
  * Gives the main page of a department the name, menu and footer that it has on the
  * live site. After all pages are saved, because the menu refers to them.
  */
-export function saveDepartment(at, { name, url, menu, footer }) {
+export function saveDepartment(at, { name, url, menu, links, footer }) {
   const { id, fields } = getDraftByPath(at);
   const items = menu.map(({ label, url: to, showBelow }) => {
     const page = to.startsWith('/') && getDraftByPath(to);
@@ -84,6 +84,7 @@ export function saveDepartment(at, { name, url, menu, footer }) {
       departmentName: name === fields.title ? '' : name,
       departmentUrl: url === at ? '' : url,
       departmentMenu: items,
+      departmentLinks: links,
       ...Object.fromEntries(details),
     },
   });

@@ -108,6 +108,35 @@ describe('convertPage', () => {
     expect(settings(script('col-md-6') + item.repeat(2))).toEqual([['2', 'plain']]);
   });
 
+  it('puts the items of a grid together, also one that comes after another grid', () => {
+    const grid = (n) => `<h2>Grid ${n}</h2><div class="row grid-group-grid-00 grid-group-grid-0${n}"></div>`;
+    const item = (n, name) => `<div class="grid-item grid-0${n}"><div class="h4">${name}</div><p>Text</p></div>`;
+    const found = blocks(grid(1) + item(1, 'A') + grid(2) + item(2, 'B') + item(1, 'C'));
+    expect(found.map(([, { body, items }]) => body || items.map(({ heading }) => heading.text))).toEqual([
+      '<h2>Grid 1</h2>',
+      ['A', 'C'],
+      '<h2>Grid 2</h2>',
+      ['B'],
+    ]);
+  });
+
+  it('puts the email and phone of someone quoted below the quote, with their links', () => {
+    const [quote, contact] = blocks(`<div class="pull-quote-inv"><img src="/a.jpg" alt=""><blockquote><p>Thanks.</p></blockquote>
+      <footer><cite><div><h3><a href="/here/ann/">Ann Example</a></h3><h4>Vice Provost</h4>
+      Email:&nbsp;<a href="mailto:ann@example.com">ann@example.com</a><br> Phone: <a href="tel:555-0100">555-0100</a></div></cite></footer></div>`);
+    expect(quote[1]).toMatchObject({ name: 'Ann Example', detail: 'Vice Provost' });
+    expect(contact[1].body).toBe(
+      '<p>Email: <a href="mailto:ann@example.com">ann@example.com</a><br>Phone: <a href="tel:555-0100">555-0100</a></p>',
+    );
+  });
+
+  it('keeps a linked picture without alt text in an accordion as a photo', () => {
+    const [[type, { items }]] = blocks(`<div class="accordion-item"><a href="#accordion-panel-1">Question</a>
+      <div id="accordion-panel-1"><p>Answer</p><p><a href="/x/"><img src="/a.jpg" alt=""></a></p></div></div>`);
+    expect(type).toBe('accordion');
+    expect(items[0].body.map((part) => part.type || 'text')).toEqual(['text', 'image']);
+  });
+
   it('leaves out the border of cards whose photos have a frame there', () => {
     const item = (photo) => `<div class="grid-item">${photo}<h4><a href="/a/">A</a></h4><p>Text</p></div>`;
     const framed = item('<figure class="image thumbnail"><img src="/a.jpg" alt="A"></figure>');
@@ -452,7 +481,9 @@ describe('convertPage', () => {
   });
 
   it('reads the name, menu and footer of a department', () => {
-    const html = `<a class="nameText" href="/here/">Office</a><ul>
+    const html = `<ul class="nav-link-list"><li class="nav-item"><a href="https://give.example.com/new">Make a Gift</a></li>
+        <li class="nav-item"><a href="/services/">Offices</a></li><li class="nav-item"><a href="/schools-and-centers/ ">Schools</a></li>
+        <li class="nav-item dropdown"><a href="#">Search</a></li></ul><a class="nameText" href="/here/">Office</a><ul>
         <li id="toplink1"><a href="/here/a/">A<span class="sr-only">category links</span></a>
           <div><a class="dropdown-item" href="/here/a/b/">B</a></div></li>
         <li id="toplink2"><a href="/c/">C</a></li></ul>
@@ -468,6 +499,7 @@ describe('convertPage', () => {
         { label: 'A', url: '/here/a/', showBelow: true, links: [{ label: 'B', url: '/here/a/b/' }] },
         { label: 'C', url: 'https://www.scu.edu/c/', showBelow: false },
       ],
+      links: [{ label: 'Make a Gift', url: 'https://give.example.com/new' }],
       footer: {
         FooterHeading: 'The Office',
         Address: '<p>Call us</p>',

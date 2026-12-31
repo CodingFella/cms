@@ -166,6 +166,19 @@ function closeInMain(html) {
 }
 
 /**
+ * Puts the items of numbered grids where visitors see them. The live site moves them there
+ * by script, so an item can come after the heading of another grid in its HTML.
+ */
+function gatherGrids(main) {
+  const items = every(main, (n) => hasClass(n, 'grid-item'));
+  for (const item of items) {
+    const name = attr(item, 'class').match(/(?:^|\s)(grid-\d+)(?=\s|$)/)?.[1];
+    const grids = name ? every(main, (n) => hasClass(n, `grid-group-${name}`)) : [];
+    if (grids.length === 1) DomUtils.appendChild(grids[0], item);
+  }
+}
+
+/**
  * @param {string} html - A page of the live site
  * @param {string} url  - Its address
  * @param {(url: string) => string} linkTo - The address to use here for a link
@@ -186,6 +199,7 @@ function closeInMain(html) {
 export function convertPage(html, url, linkTo, { asRecord = false, withPeople = false } = {}) {
   const doc = parseDocument(closeInMain(html));
   const main = first(doc, (n) => isTag(n, 'main'));
+  if (main) gatherGrids(main);
   // On the site of a department it is in the main content.
   const headline = first(doc, (n) => isTag(n, 'h1') && !isBandTitle(n));
   // Below a photo with the headline, some pages have it again for screen readers.
@@ -707,7 +721,16 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     links.filter(readButton).slice(MAX_BAND_BUTTONS).forEach(walk);
   }
 
-  /** Someone's words beside their portrait. */
+  /** The email and phone below the name of a quote, with what stands before them, such as "Email:". */
+  function contactNodes(cite) {
+    const contact = first(cite, (n) => isTag(n, 'a') && /^(mailto|tel):/.test(attr(n, 'href') || ''));
+    if (!contact) return [];
+    const nodes = getChildren(contact.parent);
+    const heading = nodes.findLastIndex((n) => isHeading(n) && isBefore(n, contact));
+    return nodes.slice(heading < 0 ? nodes.indexOf(contact) : heading + 1);
+  }
+
+  /** Someone's words beside their portrait; `contact` is the HTML of their email and phone. */
   function readPortraitQuote(node) {
     const words = first(node, (n) => isTag(n, 'blockquote'));
     const text = words && first(words, (n) => isTag(n, 'p') && !!textOf(n));
@@ -716,14 +739,17 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     const img = first(node, (n) => isTag(n, 'img') && !!photo(n));
     if (!text || !link || !img) return null;
     const name = textOf(link).replace(/,$/, '');
-    return {
+    const contact = contactNodes(cite);
+    const about = textNodes(cite).filter((n) => !contact.some((part) => n === part || isIn(n, part)));
+    const quote = {
       quote: textOf(text).replace(/^[“"]|[”"]$/g, ''),
       name,
-      detail: textOf(cite).replace(textOf(link), '').replace(/^[\s,]+/, ''),
+      detail: tidy(about.map((n) => n.data).join('')).replace(textOf(link), '').replace(/^[\s,]+/, ''),
       url: href(attr(link, 'href')),
       photo: { ...photo(img), alt: name },
       photoPosition: textNodes(node).some((n) => n.data.trim() && isBefore(n, img)) ? 'right' : 'left',
     };
+    return { quote, contact: paragraphs(contact) };
   }
 
   /** Whether one thing comes before another in the page. */
@@ -784,8 +810,8 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     const panel = first(main, (n) => attr(n, 'id') === attr(toggle, 'href').slice(1));
     const isInTable = (n) => every(panel, (t) => isTag(t, 'table')).some((table) => isIn(n, table));
     const images = every(panel, (n) => isTag(n, 'img') && !!photo(n) && !isInTable(n));
-    // A button that is a picture
-    const pictured = images.filter((n) => isTag(n.parent, 'a') && !textOf(n.parent));
+    // A button that is a picture; one without alt text stays a photo
+    const pictured = images.filter((n) => isTag(n.parent, 'a') && !textOf(n.parent) && !!photo(n).alt);
     for (const img of pictured) {
       const isGift = /give now|make a gift/i.test(attr(img, 'alt') || '');
       if (isGift) img.parent.attribs.class = 'btn';
@@ -854,9 +880,10 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       addAccordionItem(node, toggle);
       return true;
     }
-    const quote = hasClass(node, 'pull-quote-inv') && readPortraitQuote(node);
-    if (quote) {
-      addBlock('quote', quote);
+    const portrait = hasClass(node, 'pull-quote-inv') && readPortraitQuote(node);
+    if (portrait) {
+      addBlock('quote', portrait.quote);
+      if (portrait.contact) addText(portrait.contact);
       return true;
     }
     if (!hasClass(node, 'media') && !hasClass(node, 'card') && !hasClass(node, 'grid-item')) return false;
@@ -1319,11 +1346,15 @@ function leavingTo(doc, address) {
   return link ? attr(link, 'href') : address;
 }
 
+/** The links beside the logo that every department has; the layout has them here */
+const SHARED_LINKS = /^\/(services|schools-and-centers)\/?$/;
+
 /**
  * What the site of a department has around each of its pages.
  * @returns {{ name: string, url: string, menu: { label: string, url: string,
- *   showBelow: boolean, links?: Object[] }[], footer: Object }|null} null for a page with the main
- *   header, or with a logo for a name. `footer`: as on a page, without `department`
+ *   showBelow: boolean, links?: Object[] }[], links: { label: string, url: string }[],
+ *   footer: Object }|null} null for a page with the main
+ *   header, or with a logo for a name. `links`: its own ones beside the logo. `footer`: as on a page, without `department`
  */
 function readDepartment(doc, href, { list, paragraphs }) {
   const name = first(doc, (n) => isTag(n, 'a') && hasClass(n, 'nameText'));
@@ -1340,6 +1371,14 @@ function readDepartment(doc, href, { list, paragraphs }) {
     return url ? [{ label: textOf(link), url, showBelow: below.length > 0, ...(below.length && { links: below }) }] : [];
   });
 
+  const utility = first(doc, (n) => isTag(n, 'ul') && hasClass(n, 'nav-link-list'));
+  const links = (utility ? getChildren(utility) : [])
+    .filter((item) => hasClass(item, 'nav-item') && !hasClass(item, 'dropdown'))
+    .map((item) => first(item, (n) => isTag(n, 'a')))
+    .filter((link) => link && !SHARED_LINKS.test((attr(link, 'href') || '').trim()))
+    .map((link) => ({ label: textOf(link), url: href(attr(link, 'href')) }))
+    .filter(({ label, url }) => label && url);
+
   const footer = first(doc, (n) => isTag(n, 'footer'));
   const row = footer && first(footer, (n) => hasClass(n, 'row'));
   const [main, ...others] = row ? getChildren(row).filter((n) => isTag(n, 'div')) : [];
@@ -1349,6 +1388,7 @@ function readDepartment(doc, href, { list, paragraphs }) {
     name: textOf(name),
     url: href(attr(name, 'href')),
     menu,
+    links,
     footer: main
       ? {
           FooterHeading: titleIn(main) ? textOf(titleIn(main)) : '',
