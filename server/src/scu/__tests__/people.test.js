@@ -1,0 +1,45 @@
+// The people on the pages of the live site. All names are made up.
+
+import { expect, it } from 'vitest';
+import { peopleOf, summaryOf, toPerson, withPeopleLists } from '../people.js';
+
+const text = (body) => [['rich-text-section', { body }]];
+
+it('takes whole sentences from the start of a profile as its summary, without its headline', () => {
+  const headline = '<p><strong>A headline in bold that is longer than forty letters</strong></p>';
+  const first = `Ann Example, S.J. works &amp; lives here. ${'She likes it a lot. '.repeat(20)}`;
+  const summary = summaryOf(text(`${headline}<p>${first}</p>`));
+  expect(summary).toMatch(/^Ann Example, S\.J\. works & lives here\. She likes/);
+  expect(summary).toMatch(/lot\.$/);
+  expect(summary.length).toBeLessThanOrEqual(300);
+  expect(summaryOf([])).toBe('');
+  const oneParagraph = '<p><strong>A headline</strong><br>The text of the profile is here,<br>on two lines.</p>';
+  expect(summaryOf(text(oneParagraph))).toBe('The text of the profile is here, on two lines.');
+});
+
+it('replaces staff, and cards that all lead to profiles below the page, by one list', () => {
+  const card = (url) => ({ heading: { text: 'x' }, url });
+  const profiles = new Set(['/p/a', '/p/b', '/other/c']);
+  const curated = ['cards', { items: [card('/p/a'), card('https://example.com/')] }];
+  const elsewhere = ['cards', { items: [card('/other/c')] }];
+  const blocks = [['cards', { items: [card('/p/a')] }], ['cards', { items: [card('/p/b')] }], curated, elsewhere];
+  const result = withPeopleLists(blocks, '/p', profiles);
+  expect(result).toHaveLength(3);
+  expect(result[0]).toMatchObject(['people-list', { section: 'self', showSummary: true }]);
+  expect(result.slice(1)).toEqual([curated, elsewhere]);
+
+  const staff = ['people', { items: [{ name: 'Ann Example' }] }];
+  expect(withPeopleLists([staff], '/p', profiles)[0]).toMatchObject([
+    'people-list',
+    { style: 'portraits', columns: '2' },
+  ]);
+  expect(peopleOf([staff], '/p')).toEqual([{ contact: { name: 'Ann Example' }, at: '/p/ann-example' }]);
+});
+
+it('sorts someone by their last name, not by the class behind it', async () => {
+  const profile = await toPerson({ profile: {}, title: "Bo B. Example MBA'76", url: 'https://x.test/' }, '/p/bo');
+  expect(profile.fields).toMatchObject({ sortName: 'Example, Bo B.', links: [] });
+  const contact = await toPerson({ name: 'Ann Example', url: '/directory/1' }, '/p/ann');
+  expect(contact.fields.sortName).toBeUndefined();
+  expect(contact.fields.links).toEqual([{ label: 'Phonebook', url: 'https://www.scu.edu/directory/1' }]);
+});

@@ -11,6 +11,7 @@ import {
   getEntry,
   updateEntry,
 } from '../models/entries.js';
+import { getTypeById } from '../types/registry.js';
 import { localPath, normalize } from './site.js';
 
 /** @returns {Promise<string|null>} null for a file or a page that isn't there */
@@ -21,7 +22,10 @@ export async function fetchPage(url) {
   return isPage && normalize(res.url) === url ? res.text() : null;
 }
 
-/** Creates a page or replaces its content, and publishes it. */
+/**
+ * Creates a page or replaces its content, and publishes it. A list of people with
+ * `section: 'self'` shows those below the page.
+ */
 export function savePage({ url, title, blocks, sidebar, ...ownFields }) {
   const at = localPath(url);
   const existing = getDraftByPath(at);
@@ -34,7 +38,8 @@ export function savePage({ url, title, blocks, sidebar, ...ownFields }) {
 
   const rowsOf = (list) =>
     list.map(([contentType, blockFields, background]) => {
-      const block = createEntry({ contentType, fields: blockFields, parentId: page.id });
+      const own = blockFields.section === 'self' ? { ...blockFields, section: page.id } : blockFields;
+      const block = createEntry({ contentType, fields: own, parentId: page.id });
       return { row: [{ blockId: block.id, span: 12 }], ...(background && { background }) };
     });
   updateEntry(page.id, {
@@ -45,6 +50,17 @@ export function savePage({ url, title, blocks, sidebar, ...ownFields }) {
       ...ownFields,
     },
   });
+  approveEntry(page.id);
+}
+
+/** Gives a page's list of its staff the order that they have on the live site. */
+export function orderStaff(at, paths) {
+  const page = getDraftByPath(at);
+  const blocks = page.fields.body.flatMap(({ row }) => row).map(({ blockId }) => getEntry(blockId));
+  const list = blocks.find((block) => getTypeById(block.content_type_id).name === 'people-list' && !block.fields.showSummary);
+  const { section, ...fields } = list.fields;
+  const chosen = paths.map((path) => ({ person: getDraftByPath(path).id }));
+  updateEntry(list.id, { fields: { ...fields, chosen } });
   approveEntry(page.id);
 }
 

@@ -454,7 +454,7 @@ describe('convertPage', () => {
       name: 'Office',
       url: '/here/',
       menu: [
-        { label: 'A', url: '/here/a/', showBelow: true },
+        { label: 'A', url: '/here/a/', showBelow: true, links: [{ label: 'B', url: '/here/a/b/' }] },
         { label: 'C', url: 'https://www.scu.edu/c/', showBelow: false },
       ],
       footer: {
@@ -471,5 +471,152 @@ describe('convertPage', () => {
       },
     });
     expect(convert('').department).toBeNull();
+  });
+});
+
+describe('convertPage on the giving site', () => {
+  const img = (src = '/a.jpg', name = '') => `<img src="${src}" alt="A photo" class="${name}">`;
+
+  it('reads all of the main part, also after a </div> too many', () => {
+    const html = blocks('<div><p>One</p></div></div></div><div><p>Two</p></div>');
+    expect(html).toEqual([['rich-text-section', { body: '<p>One</p><p>Two</p>' }]]);
+  });
+
+  it('turns cards with only a number and what it counts into big numbers', () => {
+    const card = (n, label, file) =>
+      `<div class="grid-item"><div class="card">${img(file)}<div class="card-body"><p>${label}</p><h2>${n}</h2></div></div></div>`;
+    expect(blocks(card('15.78%', 'Aid', '/x-px-1.png') + card('$1.94M', 'Raised', '/x-px-3.png'))).toEqual([
+      [
+        'stats',
+        {
+          items: [
+            { number: '15.78%', label: 'Aid', icon: 'education' },
+            { number: '$1.94M', label: 'Raised', icon: 'money' },
+          ],
+        },
+      ],
+    ]);
+  });
+
+  it('turns an accordion into one block, with text in place of picture buttons', () => {
+    const item = (id, title, body, show = '') =>
+      `<div class="accordion-item"><a href="#accordion-panel-${id}"><h3>${title}</h3></a>
+        <div class="collapse ${show}" id="accordion-panel-${id}">${body}</div></div>`;
+    const button = `<a href="/here/give/"><img src="/b.png" alt="Give Now Button"></a>`;
+    const [[type, { items }], ...rest] = blocks(
+      item(1, 'One', `<h4>Part</h4><p>Text</p><p>${button}</p>`, 'show') + item(2, 'Two', `<p>More</p>${img()}`),
+    );
+    expect(type).toBe('accordion');
+    expect(items).toEqual([
+      {
+        heading: { text: 'One', level: 'h2' },
+        body: '<p><strong>Part</strong></p><p>Text</p><p><a href="/here/give/">Make a gift</a></p>',
+        openByDefault: true,
+      },
+      { heading: { text: 'Two', level: 'h2' }, body: '<p>More</p>' },
+    ]);
+    expect(rest.map(([name]) => name)).toEqual(['image']); // accordions take no photos
+  });
+
+  it('keeps the photo of a band that has only a gift button, and gives it a headline', () => {
+    const band = (label) =>
+      `<div class="jumbotron block" style="background-image: url('/b.jpg')"><div class="h1 block-title"></div>
+        <a class="btn btn-lg" href="https://example.com/">${label}</a></div>`;
+    expect(blocks(band('Make A Gift'))[0]).toMatchObject(['cta-band', { headline: 'Support Santa Clara Students' }]);
+    expect(blocks(band('Register'))[0][0]).toBe('buttons');
+  });
+
+  it('turns words beside a portrait into a quote', () => {
+    const quote = `<div class="row pull-quote-inv"><div><blockquote><p>“Thanks.”</p></blockquote>
+      <footer><cite><a href="/here/ann/">Ann Example</a>, Class of 2020</cite></footer></div>
+      <div>${img('/a.png', 'rounded-circle')}</div></div>`;
+    expect(blocks(quote)).toEqual([
+      [
+        'quote',
+        {
+          quote: 'Thanks.',
+          name: 'Ann Example',
+          detail: 'Class of 2020',
+          url: '/here/ann/',
+          photo: { url: 'https://www.scu.edu/a.png', alt: 'Ann Example' },
+          photoPosition: 'right',
+        },
+      ],
+    ]);
+  });
+
+  it('only embeds the forms of a known service', () => {
+    const frame = (src) => blocks(`<iframe data-src="${src}"></iframe>`);
+    expect(frame('https://scu.az1.qualtrics.com/jfe/form/SV_1')).toEqual([
+      ['form-embed', { title: 'The Page', url: 'https://scu.az1.qualtrics.com/jfe/form/SV_1', size: 'tall' }],
+    ]);
+    expect(frame('https://qualtrics.com.example.com/')).toEqual([]);
+  });
+
+  it('reads staff with contact details only when asked to', () => {
+    const html = `<h1>Team</h1><main><div class="media">${img('/a.jpg', 'rounded-circle')}<div class="media-body">
+      <div class="h4"><a href="https://www.scu.edu/directory/1">Ann Example</a></div>
+      <p>Director<br>408-555-0100<br><a href="mailto:ann@example.com">ann@example.com</a></p></div></div></main>`;
+    const read = (options) => convertPage(html, URL_, (link) => link, options).blocks;
+    expect(read({ withPeople: true })).toEqual([
+      [
+        'people',
+        {
+          items: [
+            {
+              name: 'Ann Example',
+              jobTitle: 'Director',
+              phone: '408-555-0100',
+              email: 'ann@example.com',
+              url: 'https://www.scu.edu/directory/1',
+              photo: { url: 'https://www.scu.edu/a.jpg', alt: 'Ann Example' },
+            },
+          ],
+        },
+      ],
+    ]);
+    expect(read({}).some(([type]) => type === 'people')).toBe(false);
+  });
+
+  it('keeps names in the column of a table under the right heading', () => {
+    const table = `<table><tr><th><h5>One</h5></th><th><h5>Two</h5></th></tr>
+      <tr><td><p>Ann</p></td><td><p>Bo</p></td></tr></table>`;
+    expect(blocks(`<h4>Board</h4>${table}`)).toEqual([
+      ['rich-text-section', { body: '<h2>Board</h2><h3>One</h3><p>Ann</p><h3>Two</h3><p>Bo</p>' }],
+    ]);
+  });
+
+  it('goes by what looks like a heading, and not by what is only marked up as one', () => {
+    const large = '<p><a style="font-size: 20px !important;"><strong>Our Team</strong><br></a>We help.</p>';
+    expect(blocks(`<div class="h3">Ways to Help</div>${large}`)[0][1].body).toBe(
+      '<h2>Ways to Help</h2><h2>Our Team</h2><p>We help.</p>',
+    );
+    const sentence = 'If you have any questions that are not answered below, please feel free to reach out to us.';
+    expect(blocks(`<h2>Questions</h2><h2>${sentence}</h2>`)[0][1].body).toBe(
+      `<h2>Questions</h2><p class="lead">${sentence}</p>`,
+    );
+  });
+
+  it('leaves out the link back to a list', () => {
+    expect(blocks('<p>Text</p><p><strong>&lt; <a href="/here/">BACK</a></strong></p>')[0][1].body).toBe('<p>Text</p>');
+  });
+
+  it('keeps line breaks, also those of short lines that are a <div> each', () => {
+    const bodyOf = (html) => blocks(html)[0][1].body;
+    expect(bodyOf('<p>One<br>Two<br><br>Three</p>')).toBe('<p>One<br>Two</p><p>Three</p>');
+    expect(bodyOf('<h2>Our <br>Team</h2>')).toBe('<h2>Our Team</h2>');
+    const long = 'A sentence that is much too long to be one of the lines of an address, so it stays apart.';
+    expect(bodyOf(`<div><div>Office</div>\n<div>1 Main St</div><p>City</p><p>Call us.</p><div>${long}</div></div>`)).toBe(
+      `<p>Office<br>1 Main St<br>City</p><p>Call us.</p><p>${long}</p>`,
+    );
+  });
+
+  it('puts a space for a line break where text has only one line', () => {
+    const html = `<h1>My<br>Title</h1><main><div class="card"><h3>Two<br/>Words</h3><p>One<br>Two</p></div>
+      <a class="btn" href="/here/">Go<br>there</a></main>`;
+    const { title, blocks: [[, cards], [, buttons]] } = convertPage(html, URL_, (link) => link);
+    expect(title).toBe('My Title');
+    expect(cards.items[0]).toMatchObject({ heading: { text: 'Two Words' }, text: '<p>One<br>Two</p>' });
+    expect(buttons.items[0].label).toBe('Go there');
   });
 });

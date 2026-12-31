@@ -2,6 +2,7 @@
 // Photos of the live site, for the pages that seed-scu.js and import-scu.js make.
 
 import path from 'path';
+import sharp from 'sharp';
 import { importOf, rememberImport } from '../import/records.js';
 import { createMedia, getMedia, listMedia, updateMediaAlt } from '../models/media.js';
 
@@ -23,7 +24,10 @@ export async function photoId({ url, alt }, { byName = true } = {}) {
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const media = await createMedia({ bytes: Buffer.from(await res.arrayBuffer()), filename });
+    let bytes = Buffer.from(await res.arrayBuffer());
+    // Only the first picture of a GIF: visitors can't pause one that moves (WCAG 2.2.2).
+    if (/\.gif$/i.test(filename)) bytes = await sharp(bytes).png().toBuffer();
+    const media = await createMedia({ bytes, filename });
     updateMediaAlt(media.id, alt);
     rememberImport(url, media.id);
     return media.id;

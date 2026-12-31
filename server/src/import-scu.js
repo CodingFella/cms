@@ -3,13 +3,18 @@
 // seed-scu.js has made the pages at the top.
 //
 //   node server/src/import-scu.js /academics/ [--depth 2] [--replace]
+//   CMS_DB=copy.db node server/src/import-scu.js /giving/   # to try it on a copy
 //
 // Follows links from the section's page, up to `depth` clicks, but only to pages
 // below it. Pages that exist here are left alone unless --replace is given, which
 // overwrites their content with that of the live site.
 //
 // A department, such as /admission/, gets the Department layout, with the name,
-// menu and footer that it has there.
+// menu and footer that it has there. So does one inside of it with a header of its
+// own, such as /giving/institutional/.
+//
+// Pages about one person become people, with their photo and a summary, and staff
+// with contact details become people below the page that lists them.
 //
 // The text comes from the live site each time and isn't in git, like the
 // photos, because this repo is public.
@@ -25,9 +30,12 @@ import {
   getDraftByPath,
 } from './models/entries.js';
 import { childrenOf, reorderTree } from './models/tree.js';
+import { headingSlug } from './pipeline/headingIds.js';
+import { saveRecord } from './import/records.js';
 import { convertPage } from './scu/convert.js';
+import { peopleOf, toPerson, withPeopleLists } from './scu/people.js';
 import { departmentLayout } from './scu/layouts.js';
-import { fetchPage, relink, saveDepartment, savePage } from './scu/pages.js';
+import { fetchPage, orderStaff, relink, saveDepartment, savePage } from './scu/pages.js';
 import { importPhoto, LIVE, linkerTo, localPath, normalize, withImages } from './scu/site.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -71,12 +79,15 @@ async function crawl(root, depth) {
     for (let at = 0; at < level.length; at += AT_ONCE) {
       await Promise.all(level.slice(at, at + AT_ONCE).map(add));
     }
-  }
-
-  // A page needs the one above it, even if no link leads there.
-  for (const url of [...pages.keys()]) {
-    for (let up = new URL('.', url).href; up.length > root.length; up = new URL('..', up).href) {
-      await add(up);
+    // A page needs the one above it, even if no link leads there. That one can have
+    // links that no other page has.
+    for (const url of level.filter((link) => pages.has(link))) {
+      const start = new URL(url.endsWith('/') ? '..' : '.', url).href;
+      for (let up = start; up.length > root.length; up = new URL('..', up).href) {
+        if (pages.has(up)) continue;
+        await add(up);
+        if (pages.has(up)) level.push(up);
+      }
     }
   }
   missing.forEach((url) => console.warn(`Skipped ${url}: not a page of this section`));
@@ -155,6 +166,25 @@ function saveMenu(at, items) {
   reorderTree(parent, [...ids, ...rest.map(({ id }) => id)]);
 }
 
+/**
+ * Links to a place in a page, "#d.en.123" on the live site, lead to the heading there,
+ * or to the page if that place has none.
+ */
+function fixAnchors(value, converted) {
+  const pages = new Map(converted.map((page) => [page.at, page]));
+  return JSON.parse(
+    JSON.stringify(value).replace(/(\/[\w/-]*)#(d\.en\.\d+)/g, (link, at, id) => {
+      const page = pages.get(at);
+      if (!page) return link;
+      const after = (page.html.split(`id="${id}"`)[1] || '').replace(/^[^>]*>/, '').replace(/<!--[\s\S]*?-->|&nbsp;/g, '');
+      const firstText = after.replace(/<[^>]*>/g, '\n').trim().split('\n')[0];
+      const heading = `>${firstText}</h`;
+      const isHeading = !!firstText && page.blocks.some(([, { body }]) => body?.includes(heading));
+      return isHeading ? `${at}#${headingSlug(firstText)}` : at;
+    }),
+  );
+}
+
 /** Whether a link leads to a page here, right below the one at `at`. */
 const isBelow = (url, at) => url.startsWith('/') && path.dirname(url) === at;
 
@@ -174,36 +204,57 @@ async function importSection(section, { depth, replace }) {
     url,
     at: localPath(url),
     isRoot: url === root,
-    ...convertPage(html, url, linkTo),
+    html,
+    ...convertPage(html, url, linkTo, { asRecord: html.includes('full-profile'), withPeople: true }),
   }));
   const { department } = converted[0];
+  // Departments inside of this one: pages with another header than the one above
+  const departments = new Map([[converted[0].at, department]]);
+  const departmentAbove = (at) => {
+    for (let up = path.dirname(at); up !== '/'; up = path.dirname(up)) {
+      if (departments.has(up)) return departments.get(up);
+    }
+    return null;
+  };
+  for (const page of converted.slice(1)) {
+    if (page.department && page.department.name !== departmentAbove(page.at)?.name) {
+      departments.set(page.at, page.department);
+    }
+  }
   const menus = new Map();
   const sides = new Map();
   const pages = [];
-  for (const { url, at, isRoot, title, banner, split, blocks, nav, breadcrumbs, ...page } of converted) {
+  const people = converted.filter(({ profile }) => profile).map((page) => ({ page, at: page.at }));
+  const profiles = new Set(people.map(({ at }) => at));
+  for (const { url, at, isRoot, title, banner, split, blocks: ownBlocks, nav, breadcrumbs, ...page } of converted) {
+    if (page.profile) continue;
+    people.push(...peopleOf(ownBlocks, at));
+    const blocks = withPeopleLists(ownBlocks, at, profiles);
+    const isStart = departments.has(at) && !!departments.get(at);
     const itemsIn = ({ links }) => (isRoot ? links : findItem(links, at)?.links) || [];
     // A page without the menu beside it can still have pages below it in that menu.
     const menu = [nav, ...converted.map((other) => other.nav)].map(itemsIn);
-    menus.set(at, menu.find((items) => items.length) || []);
+    const dropdowns = [...departments.values()].flatMap((other) => other?.menu || []);
+    const dropdown = dropdowns.find((item) => item.url === at)?.links || [];
+    menus.set(at, menu.find((items) => items.length) || dropdown);
     sides.set(at, nav);
     const above = sides.get(path.dirname(at));
     const inherits = above
       ? above.shown && JSON.stringify(nav.side) === JSON.stringify(above.side)
       : !nav.side.length;
-    if (page.department?.name !== department?.name) {
-      console.warn(`${at} has the header of ${page.department?.name || 'the main site'} there`);
-    }
+    if (department && !page.department) console.warn(`${at} has the header of the main site there`);
 
     if (getDraftByPath(at) && !replace) {
       console.log(`  kept      ${at}`);
       continue;
     }
-    const pageTitle = isRoot && department ? department.name : title;
+    const pageTitle = isStart ? departments.get(at).name : title;
     const content = [];
     for (const block of await withTitles(blocks)) content.push(await withImages(block));
     const item = menus.get(path.dirname(at))?.find((link) => link.url === at);
     pages.push({
       url,
+      at,
       title: pageTitle,
       blocks: [
         ...(await heroBlocks(title, banner, split, getDraftByPath(at)?.fields.title ?? pageTitle)),
@@ -211,7 +262,7 @@ async function importSection(section, { depth, replace }) {
       ],
       sidebarType: nav.shown ? (inherits ? 'inherit' : 'menu') : 'none',
       sidebar: nav.shown && !inherits ? await withTitles(nav.side) : null,
-      sectionMenu: isRoot,
+      sectionMenu: isRoot || isStart,
       // Pages with a sidebar have them by themselves.
       ...(breadcrumbs && !nav.shown && { breadcrumbs }),
       hideFromMenu: !isRoot && !item,
@@ -219,19 +270,39 @@ async function importSection(section, { depth, replace }) {
     });
   }
 
+  const records = [];
+  for (const { page, at, contact } of people) {
+    if (!replace && getDraftByPath(at)) console.log(`  kept      ${at}`);
+    else records.push(await toPerson(contact || page, at));
+  }
+
   // All or nothing: a failed import leaves the site as it was.
   const count = transaction(() => {
     // Pages below the first have none of their own, so that they follow it.
     const rootLayout = department ? departmentLayout().id : mainLayout;
-    pages.forEach((page) => savePage({ ...page, layout: page.sectionMenu ? rootLayout : '' }));
+    for (const { at, ...page } of fixAnchors(pages, converted)) {
+      savePage({ ...page, layout: at === localPath(root) ? rootLayout : '' });
+    }
+    for (const record of records) {
+      const { action, note } = saveRecord(record, { replace });
+      console.log(`  ${action.padEnd(9)} ${record.path}${note ? `: ${note}` : ''}`);
+      if (action === 'invalid') throw new Error(`${record.path} can't be saved`);
+    }
+    for (const { at, blocks } of converted) {
+      const staff = peopleOf(blocks, at).map((person) => person.at);
+      if (staff.length && pages.some((page) => page.at === at)) orderStaff(at, staff);
+    }
     for (const { url } of pages) saveMenu(localPath(url), menus.get(localPath(url)));
-    if (department && pages.some(({ sectionMenu }) => sectionMenu)) {
-      saveDepartment(localPath(root), department);
+    for (const [at, details] of departments) {
+      if (details && pages.some((page) => page.at === at)) saveDepartment(at, fixAnchors(details, converted));
     }
     return relink(linkTo);
   })();
   pages.forEach(({ url }) => console.log(`  imported  ${localPath(url)}`));
-  console.log(`${pages.length} pages imported, ${count} blocks elsewhere now link to them.`);
+  console.log(
+    `${pages.length} pages and ${records.length} people imported, ` +
+      `${count} blocks elsewhere now link to them.`,
+  );
 }
 
 async function main() {
@@ -243,7 +314,7 @@ async function main() {
     throw new Error('Usage: node server/src/import-scu.js /academics/ [--depth 2] [--replace]');
   }
 
-  initDatabase(path.join(PROJECT_ROOT, 'data', 'cms.db'));
+  initDatabase(process.env.CMS_DB || path.join(PROJECT_ROOT, 'data', 'cms.db'));
   await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));
   await importSection(section, { depth, replace: args.includes('--replace') });
 }

@@ -14,6 +14,7 @@
     { "value": "accent", "label": "Dark teal", "color": "#115d6f" }
   ],
   "videoPlayer": "https://assets.scu.edu/public/vendor/scu-skin/videojs-10.3.0/",
+  "formHosts": ["scu.az1.qualtrics.com"],
   "server": {
     "port": 3000
   }

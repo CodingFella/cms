@@ -14,12 +14,53 @@ const LINK_FIXES = {
     '/academics/stories/boosting-small-businesses.html',
 };
 
+// Folders that were renamed, though links still use their old names
+const FOLDER_FIXES = {
+  '/giving/giving-stories/': '/giving/your-impact/giving-stories/',
+  '/giving/make-an-impact/santa-clara-fund/student-profiles/':
+    '/giving/your-impact/giving-stories/student-stories/student-profiles-/',
+  '/giving/make-an-impact/santa-clara-fund/': '/giving/santa-clara-fund/',
+};
+
+// Links to previews in T4, which only its users can open, and the pages they show
+const PREVIEW = 'https://t4.scu.edu/terminalfour/preview/20/en/115315/';
+const DONORS = '/giving/your-impact/giving-stories/donor-stories/donor-profiles';
+const PREVIEW_FIXES = {
+  [`${PREVIEW}1027215/text/fulltext`]: `${LIVE}${DONORS}/stevens.html`,
+  [`${PREVIEW}1027216/text/fulltext`]: `${LIVE}${DONORS}/bird.html`,
+};
+
+// Pages whose names there differ only in dashes, which would get the same path here
+const STUDENTS = '/giving/your-impact/giving-stories/student-stories/student-profiles-';
+const RECIPIENTS = '/giving/scholarships/fr-coz-scholarship/student-profiles';
+const PAGE_NAMES = {
+  [`${STUDENTS}/-brown.html`]: 'isabella-brown',
+  [`${STUDENTS}/reyes--.html`]: 'christopher-arellano-reyes',
+  [`${RECIPIENTS}/diaz-------.html`]: 'mikayla-diaz',
+};
+
 // Sections whose path here isn't that of the live site
 const RENAMED = { '/aboutscu/': '/about', '/globalengagement/': '/global' };
 
 // Alt texts that say nothing about the photo on the live site, are a credit, or
 // are missing because the photo is a background there
 const ALT_FIXES = {
+  'SCF.jpg': 'Students walking and skateboarding on a path under trees',
+  'Access-and-Affordability.jpg': 'Students talking in a covered walkway beside a garden',
+  'Schools-and-Centers.jpg': 'Students on a staircase in a bright building',
+  'ath.jpg': 'The Bronco mascot at a basketball game with a sign that says "Make some noise!"',
+  '1-365x362.jpg': 'Members of the Catalá Club with a priest in front of the altar of the Mission Church',
+  'Catala-Club-Logo-Trasparent-Background.jpg':
+    'Coat of arms of the Catalá Club, with cats, a cross, a church and a bell',
+  'DEV-DoG-Banner-2026-1800-x-500-px-1200x333.png': 'Day of Giving, April 8, 2026',
+  'WAVEresearch-16by9.gif': 'Simulation of a protein attached to DNA, in two positions',
+  'Untitled-design.png': 'Nick, a biomedical major who took part in the NIIMBL eXperience in 2024',
+  'Sustainable-Futures-Scholarships-&-Fellowships.png':
+    'A person outdoors in a video about the Sustainable Futures Scholarships and Fellowships',
+  'Leavey-School-of-Business.png': 'Lucas Hall',
+  'Michele-Briana-Kayla-Gaskill---SMALL2-USE-464x360.jpeg':
+    'Michele Gaskill with her daughters, Briana and Kayla',
+  'Steve-Mike-and-Catherine_2.jpg': 'Steve, Mike and Catherine',
   'lg-1609-academics.jpg': 'A student wearing earphones taking notes next to a laptop',
   'graduate-commencement-91-img-web.jpg':
     'Faculty in academic regalia applauding on a stage, beside a speaker at a lectern',
@@ -55,17 +96,20 @@ export const importPhoto = ({ url, alt }, options) =>
     {
       // A folder that was renamed, though stories still use its old name
       url: url.replace('/news-amp-events/', '/news--events/'),
-      alt: ALT_FIXES[path.basename(url)] || ALT_FIXES[url] || alt,
+      alt: ALT_FIXES[decodeURIComponent(path.basename(url))] || ALT_FIXES[url] || alt,
     },
     options,
   );
 
 /** A link on the live site as an absolute URL that is the same for each spelling. */
 export function normalize(href) {
-  const url = new URL(href);
+  const url = new URL(PREVIEW_FIXES[href] || href);
   if (!/^(www\.)?scu\.edu$/.test(url.hostname)) return url.href;
   let { pathname } = url;
   pathname = LINK_FIXES[pathname] || pathname;
+  for (const [old, now] of Object.entries(FOLDER_FIXES)) {
+    if (pathname.startsWith(old)) pathname = now + pathname.slice(old.length);
+  }
   if (!/[^/]\.\w+$|\/$/.test(pathname)) pathname += '/';
   return LIVE + pathname + url.search + url.hash;
 }
@@ -73,6 +117,8 @@ export function normalize(href) {
 /** Where a page of the live site is here: /a/story.html -> /a/story */
 export function localPath(url) {
   let { pathname } = new URL(url);
+  const name = PAGE_NAMES[pathname];
+  if (name) pathname = `${path.dirname(pathname)}/${name}`;
   for (const [live, here] of Object.entries(RENAMED)) {
     if (pathname.startsWith(live)) pathname = `${here}/${pathname.slice(live.length)}`;
   }
