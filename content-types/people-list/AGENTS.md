@@ -34,6 +34,8 @@ It turns off the choices above.
 `cards` for a team with portraits.
 `list` for a directory with contact details.
 `portraits` for the contacts of an office: a round photo with the contact details beside it.
+`large` for a few people whom visitors should get to know, such as the students of a scholarship: a big photo with the summary beside it, so turn on `showSummary`.
+It shows whole photos, so they should all have the same shape, best a square.
 `links` for many names in little space.
 
 ### columns

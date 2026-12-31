@@ -15,15 +15,23 @@ export default function driver(entry, context) {
   });
 
   const isPortraits = entry.style === 'portraits';
+  const isLarge = entry.style === 'large';
   const columns = COLUMNS[entry.columns] || '';
   return {
     ...entry,
     ...list,
     isPortraits,
-    hasContact: list.isList || isPortraits,
+    isLarge,
+    hasContact: list.isList || isPortraits || isLarge,
     // Someone without a photo keeps the space for one, so that all names line up.
     hasPhotos: list.items.some(({ image }) => image),
-    gridClass: isPortraits ? `gap-x-6 gap-y-10 ${columns}` : list.isList ? `is-list gap-6 ${columns}` : '',
+    gridClass: isPortraits
+      ? `gap-x-6 gap-y-10 ${columns}`
+      : isLarge
+        ? 'is-large gap-9'
+        : list.isList
+          ? `is-list gap-6 ${columns}`
+          : '',
     items: list.items.map((person) => ({
       ...person,
       department: context.loadTerms(person.departments?.slice(0, 1))[0]?.name,

@@ -73,11 +73,12 @@
     "style": {
       "type": "enum",
       "label": "Style",
-      "values": ["cards", "list", "portraits", "links"],
+      "values": ["cards", "list", "portraits", "large", "links"],
       "labels": {
         "cards": "Cards",
         "list": "List with photos and contact details",
         "portraits": "Round portraits with contact details",
+        "large": "Large portraits",
         "links": "Names only"
       },
       "default": "cards"

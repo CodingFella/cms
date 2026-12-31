@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { once } from 'node:events';
 import fs from 'node:fs';
 import request from 'supertest';
-import { initDatabase } from '../../db/index.js';
+import { initDatabase, run } from '../../db/index.js';
 import { renderPage } from '../../pipeline/page.js';
 import { createApp } from '../../server.js';
 import { today } from '../../today.js';
@@ -299,6 +299,22 @@ describe('list blocks', () => {
     updateEntry(block.id, { fields: { section: team.id, style: 'portraits', columns: '2' } });
     approveEntry(team.id);
     expect(await load('/contacts')).toContain('auto-fill');
+  });
+
+  it('show people with a large portrait beside their summary', async () => {
+    const team = page('Recipients');
+    run(
+      `INSERT INTO media (id, filename, extension, size, width, height, variant_widths, created_at, updated_at)
+       VALUES ('med_ann', 'ann.png', 'png', 1, 500, 500, '[480]', '', '')`,
+    );
+    live(make('person', { title: 'Ann Example', parent: team.id, summary: 'Ann studies.', image: 'med_ann' }));
+    live(make('person', { title: 'Bo Example', parent: team.id }));
+    put(team, 'people-list', { section: team.id, style: 'large', showSummary: true });
+    const html = await load('/recipients');
+    expect(html).toContain('photo-frame');
+    expect(html).toContain('<p>Ann studies.</p>');
+    // Without a photo, the name still lines up with the others.
+    expect(html.match(/col-start-2/g)).toHaveLength(2);
   });
 
   it('show the policies of an area by title, with their categories', async () => {
