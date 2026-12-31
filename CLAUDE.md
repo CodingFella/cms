@@ -98,6 +98,9 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   Build controls from `Field`, `inputClass`/`controlClass` (`fields/styles.js`), `SelectInput`, `Button` and `AddButton`.
 - **A list says how many items it takes**: `Field` prints `minItems` and `maxItems` beside the label, and `ArrayField` the count below.
   So leave `maxItems` out where a list may be any length, as in `accordion`; a high "just in case" number would show too.
+- **A photo that text runs around is the `image` block's `position`**, not HTML in the text.
+  `"floatField"` in a schema names the field with the side.
+  `renderCompositionGrid` then puts the block and the text section after it in one `.float-row`; without such text the photo is on its own.
 - **`setAll: true` on an enum inside a list** adds a control above the list that changes every item, after a warning (`SetAllField`).
   Nothing is stored for it, only each item's own value; the field needs a `default` for items that have none.
 - **Ask with `ConfirmDialog`** when a warning needs details; `window.confirm` is fine for one line.

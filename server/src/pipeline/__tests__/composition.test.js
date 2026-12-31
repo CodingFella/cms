@@ -90,6 +90,26 @@ describe('Composition renderer', () => {
     expect(html).toBe(''); // and leaves no empty row behind
   });
 
+  it('puts a photo with a side in one row with the text after it', () => {
+    const text = createEntry({ contentType: 'rich-text-section', fields: { body: '<p>Words</p>' } });
+    const image = (position) =>
+      createEntry({ contentType: 'image', fields: { caption: 'Photo', position }, validate: false });
+    const outline = (...rows) =>
+      renderCompositionGrid(
+        rows.map(([{ id }, background]) => ({ row: [{ blockId: id, span: 12 }], background })),
+        buildContext(hero1, siteConfig, 'preview'),
+      ).match(/class="(band|row float-row|row)|data-side="\w+"/g);
+    const float = ['class="row float-row', 'data-side="left"'];
+
+    expect(outline([image('left')], [text], [text])).toEqual([...float, 'class="row']);
+    expect(outline([image('left'), 'dark'], [text, 'dark'])).toEqual(['class="band', ...float]);
+    // Nothing to run around it: no text, or text on another background
+    expect(outline([image('left')], [hero1])).toEqual(['class="row', 'class="row']);
+    expect(outline([image('left')])).toEqual(['class="row']);
+    expect(outline([image('left')], [text, 'dark'])).toEqual(['class="row', 'class="band', 'class="row']);
+    expect(outline([image('full')], [text])).toEqual(['class="row', 'class="row']);
+  });
+
   it('puts neighboring rows with the same background in one band', () => {
     const text = createEntry({ contentType: 'rich-text-section', fields: { body: '<p>Words</p>' } });
     const row = (background, { id } = text) => ({ row: [{ blockId: id, span: 12 }], background });

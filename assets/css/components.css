@@ -560,6 +560,63 @@ details[open] > .accordion-heading::before {
   margin-bottom: 0;
 }
 
+/* A photo with the text of the next block around it (pipeline/composition.js).
+   Where the row is narrow, also because of large text, the photo is above it. */
+.float-row {
+  container-type: inline-size;
+  display: flow-root;
+}
+
+:is(main, .band, .page-content) > .row:has(.rich-text-section) + .float-row {
+  margin-top: 1rem;
+}
+
+.float-row > * > .rich-text-section > :first-child {
+  margin-top: 0;
+}
+
+.float-photo {
+  --float-gutter: 0px;
+  margin: 0 var(--float-gutter) 1.5rem;
+}
+
+/* The space at the sides of the page, as other blocks have it */
+:is(main, main > .band) > .float-row > .float-photo {
+  --float-gutter: var(--page-gutter, 0px);
+}
+
+.float-photo > .image {
+  padding-bottom: 0;
+}
+
+@container (min-width: 36rem) {
+  .float-photo {
+    max-width: calc((100% - 2 * var(--float-gutter)) * 0.4);
+    margin-block: 0.375rem 0.75rem;
+  }
+
+  .float-photo[data-side="left"] {
+    float: left;
+    margin-inline: var(--float-gutter) 1.875rem;
+  }
+
+  .float-photo[data-side="right"] {
+    float: right;
+    margin-inline: 1.875rem var(--float-gutter);
+  }
+
+  /* The caption doesn't make a small photo's box wider. */
+  .float-photo figcaption {
+    width: 0;
+    min-width: 100%;
+  }
+
+  /* Their bullets and lines would be on the photo. */
+  .float-photo[data-side="left"] + * > .rich-text-section > :is(ul, ol, blockquote) {
+    display: flow-root;
+  }
+}
+
 /* Beside a sidebar only some blocks need a gap: text brings its own. */
 .page-content > .row:has(> * > :is(.carousel, .video, .split-display, .stats, .quote, .form-embed)) + .row,
 .page-content > .row:not(:has(.rich-text-section)) + .row:has(> * > :is(.carousel, .video, .split-display, .stats, .quote, .form-embed)) {

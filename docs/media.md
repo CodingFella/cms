@@ -27,6 +27,11 @@ Alt text belongs to the image, so every page using the image shares it.
 2. Press "Choose an image" and click one.
 3. Save, then publish the page.
 
+To let text run around the image, set its "Position" to left or right.
+The text has to come right after the image, and only that text runs around it.
+Press "Preview" to see it, because the editor still shows the image above the text.
+On phones the image is always above the text.
+
 ## Deleting images
 
 Click an image, then "Delete image".

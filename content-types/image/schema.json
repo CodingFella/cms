@@ -3,6 +3,7 @@
   "label": "Image",
   "entryType": "block",
   "description": "One picture from the media library, with an optional caption.",
+  "floatField": "position",
   "display": {
     "title": ["caption"]
   },
@@ -17,6 +18,18 @@
       "label": "Caption",
       "maxLength": 250,
       "description": "Shown under the image."
+    },
+    "position": {
+      "type": "enum",
+      "label": "Position",
+      "description": "Left and right need text right below this block. On phones the image is above it.",
+      "values": ["full", "left", "right"],
+      "labels": {
+        "full": "On its own",
+        "left": "Left, with text around it",
+        "right": "Right, with text around it"
+      },
+      "default": "full"
     }
   }
 }

@@ -17,6 +17,12 @@ Says what the reader can't see: who, where, when, or the photo credit.
 - Leave it empty if the surrounding text already explains the picture.
 - Don't repeat the alt text. Screen readers read both.
 
+### position
+`full` puts the image on a line of its own. Use it for photos that matter by themselves, and for wide ones.
+`left` and `right` let the text of the page run around it, which suits a portrait, a logo or a small photo.
+- They only work with a text section right after the image, long enough to fill the space beside it: about 80 words.
+- Don't refer to the side in the text ("the photo on the left"). On phones the image is above it.
+
 ## Anti-patterns
 - Don't use a picture of text. Write the text instead.
 - Don't add a picture only to fill space.
