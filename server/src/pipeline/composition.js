@@ -8,6 +8,17 @@ import { buildContext } from './context.js';
 import { backgroundClass } from './backgrounds.js';
 
 /**
+ * One row of the grid. `row` is what the CSS for the space between blocks goes by.
+ * The gaps have a limit because there are 11: with large text they would be wider
+ * than a phone.
+ * @param {{ span: number, html: string }[]} cells
+ */
+export function renderRow(cells) {
+  const html = cells.map((cell) => `<div class="col-span-${cell.span}">${cell.html}</div>`).join('');
+  return `<div class="row grid grid-cols-12 gap-x-[min(1.5rem,2%)] gap-y-6 side:block">${html}</div>`;
+}
+
+/**
  * Takes a page's specifications and places content in the grid. Used by Handlebars helper.
  * From context, knows if this is Live or Preview
  * Neighboring rows with the same background go in one band, without gaps between them.
@@ -22,7 +33,7 @@ export function renderCompositionGrid(compositionData, context) {
   const bands = []; // { background, html }
 
   for (const row of compositionData) {
-    let rowHtml = '';
+    const cells = [];
     let background = backgroundClass(row.background);
 
     for (const cell of row.row) {
@@ -61,13 +72,11 @@ export function renderCompositionGrid(compositionData, context) {
       const enriched = runDriver(type.name, blockEntry, blockContext);
       const blockHtml = renderBlock(type.name, enriched, blockContext);
 
-      rowHtml += `<div class="col-span-${cell.span}">${blockHtml}</div>`;
+      cells.push({ span: cell.span, html: blockHtml });
     }
 
-    // `row` is what the CSS for the space between blocks goes by. The gaps have a
-    // limit because there are 11: with large text they would be wider than a phone.
-    if (!rowHtml) continue; // e.g. a block that isn't approved yet
-    const html = `<div class="row grid grid-cols-12 gap-x-[min(1.5rem,2%)] gap-y-6 side:block">${rowHtml}</div>`;
+    if (!cells.length) continue; // e.g. a block that isn't approved yet
+    const html = renderRow(cells);
     const last = bands.at(-1);
     if (last?.background === background) last.html += html;
     else bands.push({ background, html });

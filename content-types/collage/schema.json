@@ -37,6 +37,22 @@
       "minItems": 1,
       "maxItems": 8,
       "description": "From back to front. They also stand up in this order.",
+      "sample": [
+        {
+          "left": 0,
+          "top": 10,
+          "turn": -4
+        },
+        {
+          "left": 32,
+          "top": 30
+        },
+        {
+          "left": 60,
+          "top": 5,
+          "turn": 3
+        }
+      ],
       "of": {
         "type": "object",
         "fields": {

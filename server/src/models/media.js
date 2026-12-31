@@ -48,8 +48,26 @@ function parseMedia({ extension, variant_widths, ...row }) {
   };
 }
 
+/**
+ * What an image field holds in the preview of a content type, until someone picks
+ * another. It isn't in the library.
+ */
+export const SAMPLE_IMAGE = {
+  id: 'sample-image',
+  sample: true,
+  filename: 'Sample photo',
+  alt: 'Sample photo',
+  width: 1600,
+  height: 1067,
+  url: '/assets/images/sample-photo.svg',
+  src: '/assets/images/sample-photo.svg',
+  srcset: null,
+  thumbnail: '/assets/images/sample-photo.svg',
+};
+
 /** @returns {Media|null} */
 export function getMedia(id) {
+  if (id === SAMPLE_IMAGE.id) return SAMPLE_IMAGE;
   const row = typeof id === 'string' && get('SELECT * FROM media WHERE id = ?', [id]);
   return row ? parseMedia(row) : null;
 }

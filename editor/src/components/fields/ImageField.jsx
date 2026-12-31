@@ -56,7 +56,7 @@ export function ImageField({ name, schema, value = '', onChange, error }) {
             <div className="flex flex-wrap gap-x-4 gap-y-2.5">
               {value ? (
                 <>
-                  {media && <TextButton onClick={() => setOpen('details')}>Edit alt text</TextButton>}
+                  {media && !media.sample && <TextButton onClick={() => setOpen('details')}>Edit alt text</TextButton>}
                   <TextButton onClick={() => setOpen('picker')}>Change</TextButton>
                   <TextButton onClick={() => onChange('')}>Remove</TextButton>
                 </>

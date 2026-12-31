@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Button from '@/components/Button';
 import { InfoIcon } from '@/components/icons';
 import Breadcrumb from '@/components/nav/Breadcrumb';
+import TypePreviewPanel from '@/components/preview/TypePreviewPanel';
 import CodeEditor from '@/components/types/CodeEditor';
 import FieldList from '@/components/types/FieldList';
 import FormPreview from '@/components/types/FormPreview';
@@ -13,6 +14,7 @@ import TemplateTab from '@/components/types/TemplateTab';
 import TypeSettings from '@/components/types/TypeSettings';
 import { titleInputClass } from '@/components/fields/styles';
 import { useTypeEditor } from '@/hooks/useTypeEditor';
+import { useTypeSample } from '@/hooks/useTypeSample';
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
 import { guideOf, templateOf, toSchema, toTypeName } from '@/utils/typeDraft';
 
@@ -44,18 +46,23 @@ function usageOptions(types) {
 /**
  * TypeEditor - create or edit a content type. Fields sit beside a preview of
  * the form they make; the template, AI guide and settings have their own tabs.
+ * Blocks also have a preview beside all of that, of what is in the form.
  *
  * @param {string}   [name]    - Type to edit; omit to create a block type
  * @param {Array}    types     - All content types
  * @param {boolean}  editable  - Whether types can be changed on this server
  * @param {Function} onChanged - Refresh the type list
+ * @param {Object}   [preview] - From usePreviewPanel; omit for no preview
  */
-export default function TypeEditor({ name, types, editable, onChanged }) {
+export default function TypeEditor({ name, types, editable, onChanged, preview }) {
   const navigate = useNavigate();
   const [tab, setTab] = useState('fields');
 
   const editor = useTypeEditor(name);
   const { type, draft, update, dirty, saving, errors, foundErrors, saveError, impact } = editor;
+  // Pages and layouts are more than one block, so there is nothing to show by itself.
+  const isBlock = !name || type?.entryType === 'block';
+  const sample = useTypeSample(draft?.fields, isBlock);
   const allowLeave = useUnsavedGuard(dirty && editable);
 
   async function finish(saving) {
@@ -97,10 +104,15 @@ export default function TypeEditor({ name, types, editable, onChanged }) {
 
   const disabled = !editable;
   const usage = type ? type.usage : usageOptions(types);
+  const previewOpen = isBlock && !!preview?.open;
   const unused = usage.length > 0 && draft.usedIn.length === 0;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [--gutter:3.75rem]">
+    <div
+      className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${
+        previewOpen ? '[--gutter:3.75rem] lg:[--gutter:2.75rem]' : '[--gutter:3.75rem]'
+      }`}
+    >
       <Breadcrumb
         items={[{ label: 'Content types', to: '/types' }, { label: draft.label || 'New block' }]}
       />
@@ -150,6 +162,16 @@ export default function TypeEditor({ name, types, editable, onChanged }) {
           ) : (
             dirty && editable && <p className="text-ink-muted">Unsaved changes</p>
           )}
+          {isBlock && preview && (
+            <Button
+              variant="secondary"
+              onClick={preview.toggle}
+              aria-pressed={previewOpen}
+              className={`max-lg:hidden ${previewOpen ? 'bg-panel-active' : ''}`}
+            >
+              Preview
+            </Button>
+          )}
           {editable ? (
             <Button onClick={save} disabled={!canSave} className="px-5">
               {saving ? 'Saving...' : draft.isNew ? 'Create' : 'Save'}
@@ -186,58 +208,84 @@ export default function TypeEditor({ name, types, editable, onChanged }) {
         </Notice>
       )}
 
-      {tab === 'fields' && (
-        <div className="flex flex-[1_0_auto] flex-col xl:flex-row">
-          <div className="min-w-0 flex-1 px-(--gutter) py-7.5 xl:pr-7.5">
-            {errors.form && (
-              <p role="alert" className="mb-3 text-danger-ink">
-                {errors.form}
-              </p>
-            )}
-            <FieldList
-              fields={draft.fields}
-              onChange={(fields) => update({ fields })}
-              lockedKeys={type?.lockedFields}
-              disabled={disabled}
-              errors={errors.fields}
-            />
-          </div>
-          <div className="shrink-0 border-t border-line px-(--gutter) py-7.5 xl:w-115 xl:border-l xl:border-t-0 xl:pl-7.5">
-            {/* Stays in view beside a long list of fields; below the action bar.
-                The padding keeps focus rings from being clipped. */}
-            <div className="xl:sticky xl:top-20 xl:-m-1 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto xl:p-1">
-              <FormPreview draft={draft} />
+      {/* Must not shrink, or the sticky preview runs out of room to stick in. */}
+      <div className="flex flex-[1_0_auto] items-start">
+        <div className="flex min-w-0 flex-1 flex-col self-stretch">
+          {tab === 'fields' && (
+            <div className={`flex flex-[1_0_auto] flex-col ${previewOpen ? '' : 'xl:flex-row'}`}>
+              <div
+                className={`min-w-0 px-(--gutter) py-7.5 ${previewOpen ? '' : 'flex-1 xl:pr-7.5'}`}
+              >
+                {errors.form && (
+                  <p role="alert" className="mb-3 text-danger-ink">
+                    {errors.form}
+                  </p>
+                )}
+                <FieldList
+                  fields={draft.fields}
+                  onChange={(fields) => update({ fields })}
+                  lockedKeys={type?.lockedFields}
+                  disabled={disabled}
+                  errors={errors.fields}
+                />
+              </div>
+              <div
+                className={`shrink-0 border-t border-line px-(--gutter) py-7.5 ${
+                  previewOpen ? '' : 'xl:w-115 xl:border-l xl:border-t-0 xl:pl-7.5'
+                }`}
+              >
+                {/* Stays in view beside a long list of fields; below the action bar.
+                    The padding keeps focus rings from being clipped. */}
+                <div
+                  className={
+                    previewOpen
+                      ? ''
+                      : 'xl:sticky xl:top-20 xl:-m-1 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto xl:p-1'
+                  }
+                >
+                  <FormPreview fields={draft.fields} sample={sample} canReset={isBlock} />
+                </div>
+              </div>
             </div>
-          </div>
+          )}
+          {tab === 'template' && (
+            <TemplateTab
+              draft={draft}
+              update={update}
+              disabled={disabled}
+              error={errors.template}
+              stacked={previewOpen}
+            />
+          )}
+          {tab === 'guide' && (
+            <div className="px-(--gutter) py-7.5">
+              <CodeEditor
+                wrap
+                file="AGENTS.md"
+                hint="Tells AI how to write content for this type."
+                value={guideOf(draft)}
+                onChange={(guide) => update({ guide })}
+                disabled={disabled}
+                error={errors.guide}
+              />
+            </div>
+          )}
+          {tab === 'settings' && (
+            <div className="px-(--gutter) py-7.5">
+              <TypeSettings
+                draft={draft}
+                update={update}
+                usage={usage}
+                disabled={disabled}
+                errors={errors}
+              />
+            </div>
+          )}
         </div>
-      )}
-      {tab === 'template' && (
-        <TemplateTab draft={draft} update={update} disabled={disabled} error={errors.template} />
-      )}
-      {tab === 'guide' && (
-        <div className="px-(--gutter) py-7.5">
-          <CodeEditor
-            wrap
-            file="AGENTS.md"
-            hint="Tells AI how to write content for this type."
-            value={guideOf(draft)}
-            onChange={(guide) => update({ guide })}
-            disabled={disabled}
-            error={errors.guide}
-          />
-        </div>
-      )}
-      {tab === 'settings' && (
-        <div className="px-(--gutter) py-7.5">
-          <TypeSettings
-            draft={draft}
-            update={update}
-            usage={usage}
-            disabled={disabled}
-            errors={errors}
-          />
-        </div>
-      )}
+        {previewOpen && (
+          <TypePreviewPanel type={type} draft={draft} fields={sample.blockFields} panel={preview} />
+        )}
+      </div>
 
       {impact && (
         <ImpactDialog

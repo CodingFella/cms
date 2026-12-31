@@ -679,6 +679,16 @@ Saving writes the files in `content-types/<name>/`, so the files stay the source
   This keeps diffs small.
 - **The draft is a list of fields with ids** (`utils/typeDraft.js`), not an object keyed by name, which couldn't hold a field that has no key yet.
 - **A new type's template and AI guide follow its fields until edited by hand** (`utils/typeStarter.js`).
+- **The Preview button shows one block with the unsaved type** (`TypePreviewPanel`, `POST /editor/types/:name/preview`, `pipeline/typePreview.js`).
+  Only types with `entryType: "block"` have it.
+  The form beside the fields is its content: `useTypeSample` holds it by field id, and nothing of it is saved.
+- **Samples come from the fields' labels** (`utils/typeSample.js`), or from `sample` in the schema where a label can't work, such as a video's link.
+  The site never reads `sample`.
+- **That preview runs `component.js`, so its frame has no `allow-same-origin`** (`BlockFrame`).
+  Never add it: the scripts could then use the editor's session.
+  `/assets` sends `Access-Control-Allow-Origin: *`, because such a frame can't load fonts and scripts otherwise.
+- **Each edit loads a new document in a second frame**, which `assets/js/preview-frame.js` scrolls to where the last one was.
+- **Where types are read-only, the server previews only the saved type** and ignores the template it is sent.
 - **`TYPE_ROLES` in `EditorLayout.jsx` mirrors `TYPE_EDITOR_ROLES` in `api/types.js`.**
   If you change one, change both.
 

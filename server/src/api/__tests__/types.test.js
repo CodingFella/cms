@@ -361,6 +361,85 @@ describe('impact on saved content', () => {
   });
 });
 
+describe('preview', () => {
+  const draftOf = ({ schema, template, usage }) => ({
+    schema,
+    template,
+    usedIn: usage.filter((u) => u.used).map((u) => u.place),
+  });
+
+  it('renders every block type, also without any content', async () => {
+    const { body } = await call('get', '');
+    for (const { name } of body.data.filter(({ entryType }) => entryType === 'block')) {
+      const res = await call('post', `/${name}/preview`, {
+        fields: {},
+        draft: draftOf(await read(name)),
+      });
+      expect(res.status, name).toBe(200);
+      expect(res.body.data.html, name).toContain('preview-frame.js');
+    }
+  });
+
+  it('shows unsaved changes with sanitized content, and stores nothing', async () => {
+    const before = onDisk('accordion', 'template.hbs');
+    const type = await read('accordion');
+    const res = await call('post', '/accordion/preview', {
+      fields: { items: [{ heading: { text: 'One', level: 'h2' }, body: '<p>Two</p><script>x</script>' }] },
+      draft: { ...draftOf(type), template: '{{> shared/accordion}}<p>New</p>' },
+    });
+    const { html, blank } = res.body.data;
+    expect(html).toContain('<h2>One</h2>');
+    expect(html).toContain('<p>Two</p></div>');
+    expect(html).toContain('<p>New</p>');
+    expect(html).toContain('/assets/components/accordion.js');
+    expect(blank).toBe(false);
+    expect(onDisk('accordion', 'template.hbs')).toBe(before);
+  });
+
+  it('says when there is nothing to see', async () => {
+    const draft = draftOf(await read('accordion'));
+    const show = async (fields) =>
+      (await call('post', '/accordion/preview', { fields, draft })).body.data.blank;
+    expect(await show({})).toBe(true);
+    expect(await show({ items: [{}] })).toBe(false); // a row with only an arrow
+  });
+
+  it("shows a still image for a YouTube video, whose player can't run there", async () => {
+    const fields = { url: 'https://youtu.be/aqz-KE-bpKQ', title: 'Film' };
+    const res = await call('post', '/video/preview', { fields, draft: draftOf(await read('video')) });
+    expect(res.body.data.html).toContain('https://i.ytimg.com/vi/aqz-KE-bpKQ/');
+    expect(res.body.data.html).not.toContain('/embed/');
+  });
+
+  it('renders a type that is not saved yet', async () => {
+    const { schema, template, usedIn } = newType('never-saved');
+    const res = await call('post', '/preview', { fields: { quote: 'Hi' }, draft: { schema, template, usedIn } });
+    expect(res.body.data.html).toContain('<p>Hi</p>');
+    expect((await call('get', '/never-saved')).status).toBe(404);
+  });
+
+  it('explains a template that is half typed', async () => {
+    const draft = { ...draftOf(await read('accordion')), template: '{{#if items}}' };
+    const res = await call('post', '/accordion/preview', { fields: {}, draft });
+    expect(res.status).toBe(422);
+    expect(res.body.error).toMatch(/^Template: /);
+  });
+
+  it('shows only the saved type where types are read-only', async () => {
+    process.env.CMS_EDIT_TYPES = '0';
+    const draft = { ...draftOf(await read('accordion')), template: '<p>Injected</p>' };
+    const fields = { items: [{ heading: { text: 'One', level: 'h2' } }] };
+    const res = await call('post', '/accordion/preview', { fields, draft });
+    expect(res.body.data.html).toContain('<h2>One</h2>');
+    expect(res.body.data.html).not.toContain('Injected');
+    expect((await call('post', '/preview', { fields, draft })).status).toBe(403);
+  });
+
+  it('is only for those who work on types', async () => {
+    expect((await call('post', '/accordion/preview', { fields: {} }, 'editor')).status).toBe(403);
+  });
+});
+
 describe('who can edit', () => {
   it('lets developers edit, and editors only read', async () => {
     expect((await call('post', '', newType('by-dev'), 'developer')).status).toBe(201);

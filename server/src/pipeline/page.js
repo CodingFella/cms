@@ -114,6 +114,62 @@ function renderBody(page, context) {
 }
 
 /**
+ * A whole HTML document around `body`: that of the layout, or a bare one.
+ * @param {string} body
+ * @param {Object} options
+ * @param {import("../models/entries").Entry|null} [options.layout]
+ * @param {{ fields: Object, slug?: string, path?: string }} options.page - What the
+ *   <head> is about
+ * @param {import("./context.js").Context} options.context - Its `components` get
+ *   their scripts
+ */
+export function renderDocument(body, { layout, page, context }) {
+  const { siteConfig, mode } = context;
+  if (!layout) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(page.fields.title)}</title>
+  <link rel="stylesheet" href="${esc(stylesheetUrl())}">
+</head>
+<body>
+  ${body}
+  ${renderScripts(context.components)}
+</body>
+</html>`;
+  }
+
+  // Run the layout through its driver
+  const layoutType = getTypeById(layout.content_type_id);
+  const layoutContext = buildContext(layout, siteConfig, mode);
+  const enrichedLayout = runDriver(layoutType.name, layout, layoutContext);
+
+  // Render through the layout's template
+  return layoutType.template(
+    {
+      ...enrichedLayout,
+      body,
+      componentScripts: renderScripts(context.components),
+      _context: layoutContext,
+    },
+    {
+      data: {
+        page: {
+          title: page.fields.title,
+          slug: page.slug,
+          path: page.path,
+          locale: context.locale,
+          ...describePage(page, siteConfig),
+        },
+        site: siteConfig,
+      },
+    },
+  );
+}
+
+/**
  * @param {import("../models/entries").Entry} pageEntry
  * @param {object} siteConfig
  * @param {string} mode - 'live' | 'preview'
@@ -139,21 +195,7 @@ export function renderPage(pageEntry, siteConfig, mode, drafts, query = {}) {
   // The id is the target for a layout's "skip to content" link.
   const bodyHtml = addHeadingIds(`<main id="content">${renderBody(pageEntry, context)}</main>`);
 
-  if (!layout) {
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${esc(pageEntry.fields.title)}</title>
-  <link rel="stylesheet" href="${esc(stylesheetUrl())}">
-</head>
-<body>
-  ${bodyHtml}
-  ${renderScripts(context.components)}
-</body>
-</html>`;
-  }
+  if (!layout) return renderDocument(bodyHtml, { page: pageEntry, context });
 
   // Find slotPosition (where the body is): per-layout field first, then schema.
   const layoutType = getTypeById(layout.content_type_id);
@@ -174,31 +216,5 @@ export function renderPage(pageEntry, siteConfig, mode, drafts, query = {}) {
   // Assemble: before-slot blocks + page body + after-slot blocks
   const assembledHtml = beforeHtml + bodyHtml + afterHtml;
 
-  // Run the layout through its driver
-  const layoutContext = buildContext(layout, siteConfig, mode);
-  const enrichedLayout = runDriver(layoutType.name, layout, layoutContext);
-
-  // Render through the layout's template
-  const html = layoutType.template(
-    {
-      ...enrichedLayout,
-      body: assembledHtml,
-      componentScripts: renderScripts(context.components),
-      _context: layoutContext,
-    },
-    {
-      data: {
-        page: {
-          title: pageEntry.fields.title,
-          slug: pageEntry.slug,
-          path: pageEntry.path,
-          locale: context.locale,
-          ...describePage(pageEntry, siteConfig),
-        },
-        site: siteConfig,
-      },
-    },
-  );
-
-  return html;
+  return renderDocument(assembledHtml, { layout, page: pageEntry, context });
 }

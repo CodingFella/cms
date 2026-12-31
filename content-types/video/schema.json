@@ -11,7 +11,8 @@
       "type": "text",
       "label": "YouTube link",
       "required": true,
-      "description": "The address of the video on YouTube. It needs captions that someone has checked."
+      "description": "The address of the video on YouTube. It needs captions that someone has checked.",
+      "sample": "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
     },
     "title": {
       "type": "text",

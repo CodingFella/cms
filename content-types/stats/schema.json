@@ -19,7 +19,8 @@
             "type": "text",
             "label": "Number",
             "required": true,
-            "maxLength": 12
+            "maxLength": 12,
+            "sample": "100"
           },
           "label": {
             "type": "text",

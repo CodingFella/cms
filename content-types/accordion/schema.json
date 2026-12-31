@@ -12,6 +12,13 @@
       "type": "list",
       "label": "Accordion items",
       "minItems": 1,
+      "sample": [
+        {
+          "openByDefault": true
+        },
+        {},
+        {}
+      ],
       "of": {
         "type": "object",
         "fields": {

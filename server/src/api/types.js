@@ -4,6 +4,7 @@
 import { Router } from 'express';
 import { requireRole } from '../middleware/auth.js';
 import { listBackgrounds } from '../pipeline/backgrounds.js';
+import { renderTypePreview, TypePreviewError } from '../pipeline/typePreview.js';
 import { getAllTypes } from '../types/registry.js';
 import {
   createType,
@@ -91,6 +92,31 @@ router.put('/:name', canEditTypes, async (req, res) => {
     sendTypeError(res, err);
   }
 });
+
+// POST /editor/types/preview, and /editor/types/:name/preview - a block of a type
+// with sample content, as HTML. Stores nothing. Body: { fields: what the block
+// holds, draft: { schema, template, usedIn }, the type with its unsaved changes }
+async function sendPreview(req, res) {
+  const { fields = {}, draft } = req.body || {};
+  const { name } = req.params;
+  try {
+    // A template is close to code, so only those who can save one can try one.
+    const type = name ? readType(name) : null;
+    if (name && !type) return sendUnknown(req, res);
+    const saved = type && {
+      ...type,
+      usedIn: type.usage.filter(({ used }) => used).map(({ place }) => place),
+    };
+    const shown = typesAreEditable() ? { ...saved, ...draft } : saved;
+    const data = await renderTypePreview({ ...shown, name }, fields, req.app.locals.siteConfig);
+    res.json({ data });
+  } catch (err) {
+    if (err instanceof TypePreviewError) return res.status(422).json({ error: err.message });
+    throw err;
+  }
+}
+router.post('/preview', canEditTypes, sendPreview);
+router.post('/:name/preview', requireRole(...TYPE_EDITOR_ROLES), sendPreview);
 
 // POST /editor/types/:name/impact - what an edit would do to saved content
 router.post('/:name/impact', canEditTypes, (req, res) => {

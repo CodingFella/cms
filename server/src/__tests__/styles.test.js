@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import Handlebars from 'handlebars';
 import postcss from 'postcss';
 import { registerHelpers } from '../pipeline/helpers.js';
@@ -91,5 +93,20 @@ it('shows the backgrounds in the editor as they are on the site', async () => {
       const found = values[`.bg-${value}`];
       expect(values[found?.match(/^var\((.*)\)$/)?.[1]] ?? found, value).toBe(color);
     }
+  }
+});
+
+it('compiles the classes of a draft template without adding them to the site', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cms-draft-'));
+  const file = path.join(dir, 'template.hbs');
+  fs.writeFileSync(file, '<p class="pt-[123px]">Hi</p>');
+  try {
+    const before = await compileStyles('scu');
+    const draft = await compileStyles('scu', file);
+    expect(draft).toContain('123px');
+    expect(before).not.toContain('123px');
+    expect(await compileStyles('scu')).toBe(before);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

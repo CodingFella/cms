@@ -11,6 +11,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { AuthContext } from '@/contexts/AuthContext';
 import TypesSection from '@/pages/TypesSection';
+import { usePreviewPanel } from '@/hooks/usePreviewPanel';
 import { useTypeList } from '@/hooks/useTypeList';
 
 const CONTENT_TYPES = path.resolve(
@@ -27,6 +28,7 @@ const TYPES = ['page', 'layout', 'hero', 'accordion'].map(listed);
 let editable;
 let impact;
 let saveResult;
+let preview;
 const detail = (name) => ({
   ...listed(name),
   template: file(name, 'template.hbs'),
@@ -47,6 +49,7 @@ const api = vi.fn(async (url, options) => {
   if (url.startsWith('/editor/entries/')) return { data: [] };
   if (url === '/editor/types' && !options) return { data: TYPES, editable };
   if (url.endsWith('/impact')) return { data: impact };
+  if (url.endsWith('/preview')) return { data: preview };
   if (options) {
     if (saveResult) throw saveResult;
     const { name, schema, template, guide, usedIn } = options.body;
@@ -66,7 +69,7 @@ const api = vi.fn(async (url, options) => {
 vi.mock('@/hooks/useApi', () => ({ useApi: () => api }));
 
 function Shell({ canSeeTypes = true }) {
-  return <Outlet context={{ typeList: useTypeList(), canSeeTypes }} />;
+  return <Outlet context={{ typeList: useTypeList(), canSeeTypes, preview: usePreviewPanel() }} />;
 }
 
 function open(url, props) {
@@ -93,7 +96,7 @@ function open(url, props) {
 }
 
 const saves = () =>
-  api.mock.calls.filter(([url, o]) => o?.method && !url.endsWith('/impact')).map(([url, o]) => [o.method, url, o.body]);
+  api.mock.calls.filter(([url, o]) => o?.method && !/\/(impact|preview)$/.test(url)).map(([url, o]) => [o.method, url, o.body]);
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
 const tab = (name) => fireEvent.click(screen.getByRole('tab', { name }));
@@ -103,6 +106,7 @@ beforeEach(() => {
   editable = true;
   impact = [];
   saveResult = null;
+  preview = { html: '<!DOCTYPE html><p>Rendered</p>', blank: false };
   api.mockClear();
   errorSpy = vi.spyOn(console, 'error').mockImplementation((...args) => {
     throw new Error(`console.error during render: ${args.map((a) => a?.stack || a).join(' ')}`);
@@ -234,7 +238,8 @@ describe('editing a type', () => {
     ];
     open('/types/hero');
     fireEvent.click(await screen.findByRole('button', { name: 'Options for Button URL' }));
-    click('Remove');
+    // The form has a sample photo, which can be removed too.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0]);
     click('Save');
 
     const dialog = await screen.findByRole('dialog');
@@ -285,6 +290,58 @@ describe('editing a type', () => {
   });
 });
 
+describe('the preview of a block', () => {
+  const sent = () => {
+    const [url, options] = api.mock.calls.findLast(([url]) => url.endsWith('/preview'));
+    return { url, ...JSON.parse(options.body) };
+  };
+  const form = () => within(screen.getByRole('region', { name: 'Form preview' }));
+
+  it('shows sample content made from the names of the fields', async () => {
+    open('/types/accordion');
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview' }));
+    const item = (openByDefault) => ({
+      heading: { text: 'Heading', level: 'h2' },
+      body: '<p>Body</p>',
+      openByDefault,
+    });
+    await waitFor(() => expect(document.querySelector('iframe').srcdoc).toContain('Rendered'));
+    expect(document.querySelector('iframe').getAttribute('sandbox')).toBe('allow-scripts');
+    expect(sent()).toMatchObject({
+      url: '/editor/types/accordion/preview',
+      fields: { items: [item(true), item(false), item(false)], allowMultipleOpen: false },
+      draft: { template: file('accordion', 'template.hbs'), usedIn: ['page.body'] },
+    });
+    expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(true);
+  });
+
+  it('follows what is typed in the form, without anything to save', async () => {
+    open('/types/hero');
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview' }));
+    fireEvent.change(form().getByLabelText(/^Headline/), { target: { value: 'Welcome' } });
+    await waitFor(() => expect(sent().fields.headline.text).toBe('Welcome'));
+    expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(true);
+    expect(saves()).toEqual([]);
+  });
+
+  it('is empty after a reset', async () => {
+    open('/types/accordion');
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview' }));
+    preview = { html: '<!DOCTYPE html>', blank: true };
+    fireEvent.click(form().getByRole('button', { name: 'Reset' }));
+    expect(form().queryAllByRole('listitem')).toEqual([]);
+    expect(await screen.findByText('Fill in the form to see the block.')).toBeTruthy();
+    expect(sent().fields).toEqual({ allowMultipleOpen: false });
+  });
+
+  it('is only there for blocks', async () => {
+    open('/types/page');
+    await screen.findByRole('button', { name: 'Save' });
+    expect(screen.queryByRole('button', { name: 'Preview' })).toBe(null);
+    expect(screen.queryByRole('button', { name: 'Reset' })).toBe(null);
+  });
+});
+
 describe('where types are read-only', () => {
   beforeEach(() => {
     editable = false;
@@ -298,7 +355,7 @@ describe('where types are read-only', () => {
     expect(screen.queryByRole('button', { name: 'Add field' })).toBe(null);
     await act(() => new Promise((resolve) => setTimeout(resolve, 50))); // dnd-kit labels rows late
     fireEvent.click(screen.getByRole('button', { name: /^Accordion items/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Heading/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: /^Heading/ })[0]); // the others are in the form
     for (const input of screen.getAllByLabelText('Label')) {
       expect(input.matches(':disabled')).toBe(true);
     }

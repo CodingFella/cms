@@ -6,7 +6,7 @@ import TypeEditor from '@/pages/TypeEditor';
 /** TypesSection - content types, for the roles that can work on them. */
 export default function TypesSection({ create = false }) {
   const { name } = useParams();
-  const { typeList, canSeeTypes } = useOutletContext();
+  const { typeList, canSeeTypes, preview } = useOutletContext();
   const { types, editable, loading, error, refresh } = typeList;
 
   if (!canSeeTypes) return <Navigate to="/pages" replace />;
@@ -33,6 +33,7 @@ export default function TypesSection({ create = false }) {
       name={name}
       types={types}
       editable={editable}
+      preview={preview}
       onChanged={refresh}
     />
   );

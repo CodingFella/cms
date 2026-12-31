@@ -31,6 +31,12 @@ export function createApp(siteConfig) {
   app.use(cookieParser());
 
   // Mount routes
+  // The preview of a content type runs in a frame that counts as another site, so
+  // that its scripts can't reach the editor. Fonts and scripts need this to load there.
+  app.use('/assets', (req, res, next) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    next();
+  });
   // A type's client script. Its other files stay private.
   app.get('/assets/components/:name.js', (req, res, next) => {
     const type = getType(req.params.name);

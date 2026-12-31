@@ -3,6 +3,7 @@
 // in assets/css/ around them. The editor's own styles are built by Vite.
 
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { createHash, randomUUID } from 'crypto';
 import { fileURLToPath } from 'url';
@@ -17,6 +18,8 @@ const OUTPUT = path.join(CSS_DIR, 'build', 'site.css');
 
 let theme; // undefined until startStyles
 let version = '';
+let current = ''; // the CSS as it was last built
+let lastDraft = {}; // see draftStyles
 let building = Promise.resolve();
 
 /** The address of the compiled CSS. It changes with the CSS, so browsers never show an old one. */
@@ -41,13 +44,18 @@ const hash = (content) => createHash('sha256').update(content).digest('hex').sli
 /**
  * Compile without writing anything.
  * @param {string} [name] - a theme in assets/css/themes/; the generic look without one
+ * @param {string} [source] - another file with class names
  * @returns {Promise<string>}
  */
-export async function compileStyles(name) {
+export async function compileStyles(name, source) {
   // A theme imports site.css itself, so either of them is a complete stylesheet.
   const from = name ? path.join(CSS_DIR, 'themes', `${name}.css`) : path.join(CSS_DIR, 'site.css');
   const plugin = tailwind({ base: PROJECT_ROOT, optimize: { minify: false } });
-  const { css } = await postcss([plugin]).process(fs.readFileSync(from, 'utf-8'), { from });
+  const input = fs.readFileSync(from, 'utf-8') + (source ? `\n@source ${JSON.stringify(source)};\n` : '');
+  // The plugin remembers what it made of a file by its path. Another name beside it
+  // keeps the classes of `source` out of the site's own CSS.
+  const address = source ? path.join(path.dirname(from), `draft-${hash(source)}.css`) : from;
+  const { css } = await postcss([plugin]).process(input, { from: address });
   return addVersions(css);
 }
 
@@ -59,6 +67,8 @@ async function build() {
   fs.writeFileSync(temp, css);
   fs.renameSync(temp, OUTPUT);
   version = hash(css);
+  current = css;
+  lastDraft = {};
 }
 
 /**
@@ -81,6 +91,33 @@ export function refreshStyles() {
     console.error('The CSS could not be compiled:', err.message);
   });
   return building;
+}
+
+/**
+ * The site's CSS with the classes of a template that isn't saved yet.
+ * @param {string} template
+ * @returns {Promise<string|null>} null if the built CSS has all of them, or where
+ *   startStyles hasn't run
+ */
+export async function draftStyles(template) {
+  if (theme === undefined) return null;
+  if (lastDraft.template === template) return lastDraft.css;
+
+  // Tailwind looks for class names in files, so it gets the template as one.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cms-template-'));
+  try {
+    const file = path.join(dir, 'template.hbs');
+    fs.writeFileSync(file, template);
+    const css = await compileStyles(theme, file);
+    lastDraft = { template, css: css === current ? null : css };
+    return lastDraft.css;
+  } catch (err) {
+    // The preview still works without its newest classes.
+    console.error('The CSS of a draft could not be compiled:', err.message);
+    return null;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 /** While developing: pick up templates and CSS that are edited by hand. */

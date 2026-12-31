@@ -12,8 +12,9 @@ import CodeEditor from './CodeEditor';
  * @param {Function} update   - From useTypeEditor
  * @param {boolean}  disabled
  * @param {string}   [error]
+ * @param {boolean}  [stacked] - The fields go below, because a preview is open
  */
-export default function TemplateTab({ draft, update, disabled, error }) {
+export default function TemplateTab({ draft, update, disabled, error, stacked }) {
   const editorRef = useRef(null);
   const template = templateOf(draft);
   const fields = draft.fields.filter((field) => field.key);
@@ -27,8 +28,8 @@ export default function TemplateTab({ draft, update, disabled, error }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col xl:flex-row">
-      <div className="min-w-0 flex-1 px-(--gutter) py-7.5 xl:pr-7.5">
+    <div className={`flex flex-1 flex-col ${stacked ? '' : 'xl:flex-row'}`}>
+      <div className={`min-w-0 px-(--gutter) py-7.5 ${stacked ? '' : 'flex-1 xl:pr-7.5'}`}>
         <CodeEditor
           ref={editorRef}
           file="template.hbs"
@@ -45,7 +46,9 @@ export default function TemplateTab({ draft, update, disabled, error }) {
       </div>
       <aside
         aria-label="Fields"
-        className="shrink-0 border-t border-line px-(--gutter) py-7.5 xl:w-85 xl:border-l xl:border-t-0 xl:pl-7.5"
+        className={`shrink-0 border-t border-line px-(--gutter) py-7.5 ${
+          stacked ? '' : 'xl:w-85 xl:border-l xl:border-t-0 xl:pl-7.5'
+        }`}
       >
         <h2 className="mb-1.5">Insert a field</h2>
         <ul>

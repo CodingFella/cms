@@ -66,6 +66,22 @@ The numbers in that message only count content on your computer.
 Editors see them beside its label, such as "Minimum 1. Maximum 3.", with a count like "2 of 3" below the list.
 Leave the maximum empty if there is no reason for one; then no limits show, unless the list needs more than one item.
 
+## Previewing a block
+
+Press Preview to see the block beside its fields, at the size of a desktop, tablet or phone.
+It shows your changes before you save them, also those in the template.
+
+The form under "What editors will see" is filled with sample content, made from the names of the fields.
+Type in it to see how the block copes with other content, such as a long heading.
+Nothing in this form is saved.
+"Reset" empties it, which is how editors find a new block; open the type again to get the samples back.
+
+If the name of a field makes a poor sample, developers can give it a `sample` in `schema.json`, such as `"sample": "100"` for a number in large type.
+For a list, `sample` has one object for each item, with only the fields that need one.
+
+Videos from YouTube show as a still image there.
+Pages and layouts have a preview of their own, on the page itself.
+
 ## Putting it on the live site
 
 1. Commit the changed files in `content-types/`.

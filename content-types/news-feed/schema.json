@@ -35,7 +35,8 @@
       "maxLength": 200,
       "pattern": "^https://[^/\\s]+/?$",
       "patternError": "Enter only the address of the site, such as https://news.scu.edu",
-      "description": "A WordPress site, such as https://news.scu.edu."
+      "description": "A WordPress site, such as https://news.scu.edu.",
+      "sample": "https://news.scu.edu"
     },
     "tag": {
       "type": "text",

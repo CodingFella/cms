@@ -1,30 +1,34 @@
 // editor/src/components/types/FormPreview.jsx
 
-import { useState } from 'react';
 import { FieldRenderer } from '@/components/fields/FieldRenderer';
-import { toSchema } from '@/utils/typeDraft';
 
 /**
  * FormPreview - the form editors will fill in, built from the unsaved fields
- * with the real controls. What is typed here goes nowhere.
+ * with the real controls. What is typed here shows in the preview and is never saved.
  *
- * @param {Object} draft - See utils/typeDraft
+ * @param {Array}   fields     - Draft fields, see utils/typeDraft
+ * @param {Object}  sample     - From useTypeSample
+ * @param {boolean} [canReset]
  */
-export default function FormPreview({ draft }) {
-  const [values, setValues] = useState({});
-  const schemas = Object.values(toSchema({ ...draft, fields: draft.fields.map((f) => ({ ...f, key: f.id })) }).fields);
-
+export default function FormPreview({ fields, sample, canReset }) {
   return (
     <section aria-label="Form preview">
-      <h2 className="mb-5 text-ink-muted">What editors will see</h2>
-      {draft.fields.length === 0 && (
+      <div className="mb-5 flex justify-between gap-3 text-ink-muted">
+        <h2>What editors will see</h2>
+        {canReset && fields.length > 0 && (
+          <button type="button" onClick={sample.reset} className="underline hover:text-ink">
+            Reset
+          </button>
+        )}
+      </div>
+      {fields.length === 0 && (
         <p className="rounded border border-dashed border-line-strong p-5 text-center text-ink-muted">
           The form builds up here as you add fields.
         </p>
       )}
       <div className="flex flex-col gap-5">
-        {draft.fields.map(({ id, def }, i) => {
-          const schema = { ...schemas[i], label: def.label || 'Untitled field' };
+        {fields.map(({ id, def }) => {
+          const schema = sample.schema[id];
           return def.type === 'composition' ? (
             <div key={id} className="flex flex-col gap-1.25">
               <span>{schema.label}</span>
@@ -35,11 +39,12 @@ export default function FormPreview({ draft }) {
           ) : (
             <FieldRenderer
               // The rich text editor reads its allowed tags once, when it mounts.
-              key={`${id} ${def.allowedTags || ''} ${def.textStyles || ''}`}
+              // After a reset, a list has no open item.
+              key={`${id} ${def.allowedTags || ''} ${def.textStyles || ''} ${sample.resets}`}
               name={`preview-${id}`}
               schema={schema}
-              value={values[id] ?? ''}
-              onChange={(value) => setValues((prev) => ({ ...prev, [id]: value }))}
+              value={sample.values[id]}
+              onChange={(value) => sample.change(id, value)}
             />
           );
         })}
