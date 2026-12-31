@@ -322,6 +322,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   Any other address gets a link only.
 - **`people-list` prints each person's `summary` only with `showSummary`**, as for profiles of students and donors.
   Its style `portraits` (round photos) is for staff with contact details; that and `list` can have two `columns`.
+  `large` is for profiles, with each photo whole and in a frame; the import of Santa Clara uses it for them.
 - **What several templates share is a component** in `components.css`: `btn` (with `btn-secondary` or `btn-tertiary`), `card`, `link-row`, `pager`.
   Use those before writing the same classes again, and add one when a set of classes repeats; `@apply` works there.
   In the template, add only what is special about that place: `class="btn mt-4"`.

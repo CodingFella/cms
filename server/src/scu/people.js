@@ -63,7 +63,7 @@ export function withPeopleLists(blocks, at, profiles) {
     if (!isStaff && !leadsToProfiles(block)) result.push(block);
     else if (!hasList) {
       hasList = true;
-      const look = isStaff ? { style: 'portraits', columns: '2' } : { style: 'list', showSummary: true };
+      const look = isStaff ? { style: 'portraits', columns: '2' } : { style: 'large', showSummary: true };
       result.push(['people-list', { ...list, ...look }, ...block.slice(2)]);
     }
   }

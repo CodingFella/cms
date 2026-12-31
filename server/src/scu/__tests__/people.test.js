@@ -25,7 +25,7 @@ it('replaces staff, and cards that all lead to profiles below the page, by one l
   const blocks = [['cards', { items: [card('/p/a')] }], ['cards', { items: [card('/p/b')] }], curated, elsewhere];
   const result = withPeopleLists(blocks, '/p', profiles);
   expect(result).toHaveLength(3);
-  expect(result[0]).toMatchObject(['people-list', { section: 'self', showSummary: true }]);
+  expect(result[0]).toMatchObject(['people-list', { section: 'self', style: 'large', showSummary: true }]);
   expect(result.slice(1)).toEqual([curated, elsewhere]);
 
   const staff = ['people', { items: [{ name: 'Ann Example' }] }];

@@ -926,6 +926,11 @@
     }
   }
 
+  .people-list .is-large .record-name {
+    font-size: clamp(1.375rem, 1.2045rem + 0.7273vw, 1.75rem);
+    line-height: 1.2;
+  }
+
   .page-content .rich-text-section {
     max-width: none; /* over the block's own width: the column sets it */
   }
