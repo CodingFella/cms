@@ -617,6 +617,10 @@
     padding: 0;
   }
 
+  .page-content .float-photo > .image {
+    padding-top: 0;
+  }
+
   /* Headings in text and of lists grow with the screen, as on the live site.
      Beside a sidebar they don't: that column stays narrow. */
   main :is(.rich-text-section, .record-list) > h2 {

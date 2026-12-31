@@ -409,6 +409,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **Staff with contact details become people below the page that lists them**, and its `people-list` has them in the live site's order (`orderStaff`).
   So a new colleague must also be added to that list.
 - **A department inside of another gets its own name, menu and footer**, as `/giving/institutional` does.
+- **A photo that floats there keeps its side** (`floatOf`), as on `/giving/how-to-give/catala/`.
 - **A photo with only a "Make a Gift" button gets the headline "Support Santa Clara Students"** (`GIFT_HEADLINE`), because a `cta-band` needs one.
 - **The import keeps line breaks**, and joins short lines that are a `<div>` each, such as an address, into one paragraph.
   In text of one line, such as a heading, a break becomes a space, so read that with `textOf`, never `textContent`.

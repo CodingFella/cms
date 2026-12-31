@@ -265,6 +265,17 @@ describe('convertPage', () => {
     ]);
   });
 
+  it('keeps photos on the side that text runs around', () => {
+    const img = '<img src="/a.jpg" alt="A">';
+    const position = (html) => blocks(`${html}<p>Text</p>`)[0][1].position;
+    expect(position(`<div class="pull-left float-md-left">${img}</div>`)).toBe('left');
+    expect(position(`<div style="margin: 0 0 12px; float: right;">${img}</div>`)).toBe('right');
+    expect(position(`<figure class="float-right">${img}<figcaption>Words</figcaption></figure>`)).toBe('right');
+    expect(position(img)).toBeUndefined();
+    // A box with more in it is a column, not a photo.
+    expect(position(`<div class="float-left"><div>${img}</div><p>More</p></div>`)).toBeUndefined();
+  });
+
   it('makes tiles of photos with a link on a bar', () => {
     const tile = (name, url) => `<div class="grid-item"><a class="site-pointer" href="${url}"><img src="/${name}.jpg" alt="">
       <span class="btn">${name}</span></a></div>`;

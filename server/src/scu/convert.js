@@ -114,6 +114,20 @@ const visibleText = (node) => {
   return node.type === 'text' ? node.data : getChildren(node).map(visibleText).join('');
 };
 
+/** The side of a photo that text runs around, by its own box or one that holds nothing else, or null. */
+function floatOf(img) {
+  const isCaption = (n) => isTag(n, 'figcaption');
+  const holdsMore = (n) =>
+    every(n, (child) => isTag(child, 'img')).length > 1 ||
+    visibleText({ ...n, children: getChildren(n).filter((child) => !isCaption(child)) }).trim();
+  for (let n = img; n?.type === 'tag' && (n === img || !holdsMore(n)); n = n.parent) {
+    const names = (attr(n, 'class') || '').match(/(?:^|\s)(?:pull|float(?:-(?:sm|md|lg|xl))?)-(left|right)(?=\s|$)/);
+    const side = names?.[1] || (attr(n, 'style') || '').match(/(?:^|[;\s])float:\s*(left|right)/i)?.[1];
+    if (side) return side.toLowerCase();
+  }
+  return null;
+}
+
 /** The title of a band further down, which some pages have as an h1 without having another. */
 const isBandTitle = (h1) => {
   if (!hasClass(h1, 'block-title')) return false;
@@ -302,7 +316,8 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     const file = photo(img);
     if (!file) return;
     const fits = caption && caption.length <= MAX_CAPTION;
-    blocks.push(['image', { photo: file, ...(fits && { caption }) }]);
+    const position = floatOf(img);
+    blocks.push(['image', { photo: file, ...(fits && { caption }), ...(position && { position }) }]);
     if (caption && !fits) addText(`<p>${escape(caption)}</p>`);
   }
 
