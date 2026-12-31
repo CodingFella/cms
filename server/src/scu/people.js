@@ -71,7 +71,7 @@ function takeHeading(blocks) {
 }
 
 /** How many people are next to each other, unless the live site says otherwise. */
-const COLUMNS = { portraits: '2', boxed: '4' };
+const COLUMNS = { round: '2', boxed: '4' };
 
 /**
  * The blocks of a page with a list for each group of its staff, and one instead of
@@ -87,7 +87,7 @@ export function withPeopleLists(blocks, at, profiles) {
   for (const block of blocks) {
     if (block[0] === 'people') {
       const { items } = block[1];
-      const { style = 'portraits', columns = COLUMNS[style] || '1' } = items[0];
+      const { style = 'round', columns = COLUMNS[style] || '1' } = items[0];
       const heading = takeHeading(result);
       const look = { style, columns, showSummary: items.some(({ text }) => text) };
       const count = Math.min(Math.max(list.count, items.length), MAX_PER_PAGE);

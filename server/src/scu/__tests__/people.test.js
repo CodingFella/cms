@@ -31,7 +31,7 @@ it('replaces staff, and cards that all lead to profiles below the page, by one l
   const staff = ['people', { items: [{ name: 'Ann Example' }] }];
   expect(withPeopleLists([staff], '/p', profiles)[0]).toMatchObject([
     'people-list',
-    { style: 'portraits', columns: '2' },
+    { style: 'round', columns: '2' },
   ]);
   expect(peopleOf([staff], '/p')).toEqual([{ contact: { name: 'Ann Example' }, at: '/p/ann-example' }]);
 });
