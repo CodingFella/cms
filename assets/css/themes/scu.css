@@ -434,7 +434,7 @@
     font-family: var(--font-body);
   }
 
-  /* The accordion has only lines between its items, and an arrow at the end. */
+  /* The accordion has only lines around its items, and an arrow at the end. */
   .accordion {
     overflow: visible; /* or it cuts off the focus outline */
     border: 0;
@@ -443,6 +443,7 @@
 
   .accordion-toggle {
     width: auto;
+    margin-bottom: 16px;
     padding: 0;
     border: 0;
     font-size: 1rem;
@@ -459,8 +460,8 @@
     border-bottom: 1px solid var(--slate-light);
   }
 
-  /* Below text, the first item has a line above it too. */
-  .intro-band .accordion-item:first-child {
+  .accordion-item:first-child,
+  .accordion-toggle + .accordion-item {
     border-top: 1px solid var(--slate-light);
   }
 
@@ -496,6 +497,13 @@
 
   details[open] > .accordion-heading::after {
     transform: translateY(2px) rotate(225deg);
+    color: var(--link);
+  }
+
+  /* An open item's heading stays dark, and only its arrow is red. */
+  details:not([open]) > .accordion-heading:hover,
+  details:not([open]) > .accordion-heading:hover :is(h2, h3, h4) {
+    color: var(--link);
   }
 
   .accordion-body {
