@@ -196,14 +196,14 @@ describe('convertPage', () => {
     const teaser = (name, img = '') =>
       `<li class="media">${img}<div class="media-body"><div class="h4">${name}</div><p>Text</p></div></li>`;
     const settings = (html) => blocks(html).map(([, { columns, style }]) => [columns, style]);
-    expect(settings(teaser('A') + teaser('B'))).toEqual([['1', 'plain']]);
+    expect(settings(teaser('A') + teaser('B'))).toEqual([['1', 'framed']]);
     expect(settings(teaser('A') + teaser('B', '<img src="/b.jpg" alt="B">'))).toEqual([['2', undefined]]);
     expect(settings('<div class="card"><h3>A</h3><p>Text</p></div>')).toEqual([['1', undefined]]);
 
     const item = '<div class="grid-item grid-01"><div class="h4">A</div><p>Text</p></div>';
     const script = (size) => `<script>$( '.grid-item.grid-01' ).addClass( '${size}' ).addClass( 'mb-3' );</script>`;
-    expect(settings(script('col-lg-4') + item.repeat(3))).toEqual([['3', 'plain']]);
-    expect(settings(script('col-md-6') + item.repeat(2))).toEqual([['2', 'plain']]);
+    expect(settings(script('col-lg-4') + item.repeat(3))).toEqual([['3', 'framed']]);
+    expect(settings(script('col-md-6') + item.repeat(2))).toEqual([['2', 'framed']]);
   });
 
   it('puts the items of a grid together, also one that comes after another grid', () => {
@@ -239,11 +239,14 @@ describe('convertPage', () => {
     const item = (photo) => `<div class="grid-item">${photo}<h4><a href="/a/">A</a></h4><p>Text</p></div>`;
     const framed = item('<figure class="image thumbnail"><img src="/a.jpg" alt="A"></figure>');
     const settings = (html) => blocks(html).map(([, { columns, style }]) => [columns, style]);
-    expect(settings(framed.repeat(2))).toEqual([['2', 'plain']]);
-    expect(settings(framed + item(''))).toEqual([['2', 'plain']]);
+    expect(settings(framed.repeat(2))).toEqual([['2', 'framed']]);
+    expect(settings(framed + item(''))).toEqual([['2', 'framed']]);
     const unframed = item('<img src="/b.jpg" alt="B">');
     expect(settings(framed + unframed)).toEqual([['2', undefined]]);
-    expect(settings(unframed + item('') + unframed)).toEqual([['2', 'unframed']]);
+    expect(settings(unframed + item('') + unframed)).toEqual([['2', 'framed']]);
+    const portrait = item('<img src="/ann-250x250.jpg" alt="Ann">');
+    expect(blocks(portrait + portrait)[0][1]).toMatchObject({ style: 'framed', photoShape: 'square' });
+    expect(blocks(portrait + unframed)[0][1]).not.toHaveProperty('photoShape');
   });
 
   it('keeps photos in headings and lead text, but not icons', () => {
@@ -916,7 +919,7 @@ describe('convertPage on the giving site', () => {
     const read = (html) => convertPage(`<h1>Team</h1><main>${html}</main>`, URL_, (link) => link, { withPeople: true }).blocks;
     const student = { name: 'Ann Lee ’27', text: '<p>Major: Art</p><p>Minor: French</p>' };
     expect(read(`<div class="row">${card}${card}</div>${row}`)).toMatchObject([
-      ['people', { items: [{ ...student, style: 'cards' }, { ...student, style: 'cards' }] }],
+      ['people', { items: [{ ...student, style: 'boxed' }, { ...student, style: 'boxed' }] }],
       ['people', { items: [{ ...student, style: 'list' }] }],
     ]);
     expect(read(row.replace('Major', 'Works on'))[0][0]).toBe('split-display');

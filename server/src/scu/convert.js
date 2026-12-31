@@ -67,6 +67,8 @@ const LINE_BREAK = parseDocument('<br>').children[0];
 
 /** "< BACK" at the end of a profile: the breadcrumbs do that here */
 const BACK_LINK = /^(<[^>]*>)*&lt;\s*(<[^>]*>)*back(<[^>]*>)*$/i;
+/** The address of a square photo: T4 puts the size in its name, "ann-250x250.jpg" */
+const SQUARE = /-(\d+)x\1\.\w+$/;
 /** A bullet that was typed in front of a line */
 const BULLET = /^•\s*/;
 
@@ -580,8 +582,10 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       const columns = new Set(block.items.map((item) => plain.get(item)));
       if (columns.size !== 1 || columns.has(undefined)) continue;
       const photos = block.items.filter((item) => item.photo);
-      const style = [['plain', framed], ['unframed', unframed]].find(([, set]) => photos.every((item) => set.has(item)))?.[0];
-      if (style) Object.assign(block, { style, columns: [...columns][0] });
+      if (![framed, unframed].some((set) => photos.every((item) => set.has(item)))) continue;
+      // Photos without a frame show whole there, so square ones, such as portraits, stay square.
+      const isSquare = photos.length > 0 && photos.every((item) => unframed.has(item) && SQUARE.test(item.photo.url));
+      Object.assign(block, { style: 'framed', columns: [...columns][0], ...(isSquare && { photoShape: 'square' }) });
     }
   }
 
@@ -741,7 +745,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       name,
       photo: { ...(row ? row.photo : photo(img)), alt: name },
       text,
-      style: row || isBeside ? 'list' : 'cards',
+      style: row || isBeside ? 'list' : 'boxed',
       // More than two next to each other would leave little room for the text.
       ...(isBeside && gridColumns(gridItemOf(node)) !== '1' && { columns: '2' }),
     };

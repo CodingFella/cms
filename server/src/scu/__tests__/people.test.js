@@ -48,13 +48,13 @@ it('makes a list for each group of people, with the heading above it', () => {
   const group = (name, style) => ['people', { items: [{ name, style, text: '<p>Major: Art</p>' }] }];
   const blocks = [
     ...text('<p>Hello</p><h3>Leads &amp; more</h3>'),
-    group('Ann Lee', 'cards'),
+    group('Ann Lee', 'boxed'),
     ...text('<h3>Others</h3>'),
     group('Bo Ray', 'list'),
   ];
   expect(withPeopleLists(blocks, '/p', new Set())).toMatchObject([
     ['rich-text-section', { body: '<p>Hello</p>' }],
-    ['people-list', { heading: { text: 'Leads & more', level: 'h3' }, style: 'cards', showSummary: true }],
+    ['people-list', { heading: { text: 'Leads & more', level: 'h3' }, style: 'boxed', columns: '4', showSummary: true }],
     ['people-list', { heading: { text: 'Others', level: 'h3' }, style: 'list', showSummary: true }],
   ]);
   expect(groupsOf(blocks, '/p').map((people) => people.map(({ at }) => at))).toEqual([['/p/ann-lee'], ['/p/bo-ray']]);
