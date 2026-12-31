@@ -37,7 +37,7 @@ async function boot() {
   console.log(`Starting "${siteConfig.site.name}"...`);
 
   // 2. Initialize database — creates the file, enables WAL, runs migrations
-  initDatabase(fromRoot('data', 'cms.db'));
+  initDatabase(process.env.CMS_DB || fromRoot('data', 'cms.db'));
 
   // 3. Load content types — scans content-types/ folders, registers each in
   //    the in-memory registry and ensures a row in the content_types DB table
@@ -52,7 +52,7 @@ async function boot() {
 
   // 6. Create and start the Express server
   const app = createApp(siteConfig);
-  const port = siteConfig.server?.port || 3000;
+  const port = Number(process.env.PORT) || siteConfig.server?.port || 3000;
 
   app.listen(port, () => {
     console.log(`Server running at http://localhost:${port}`);

@@ -73,6 +73,7 @@ node server/src/cli/create-admin.js   # creates the first admin (prompts)
 
 Public pages render at `http://localhost:3000{path}` (Express, not Vite).
 Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users only.
+`CMS_DB` and `PORT` start the server with another database or port, such as to look at a trial import; photos still go to `data/media`.
 
 ## Conventions
 
