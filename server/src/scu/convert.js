@@ -715,8 +715,9 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   }
 
   /**
-   * A student with a photo, lines such as "Major: Biology", and a class year in the name or
-   * a line of its own. In a row, a card, or a photo with the text beside it in a grid.
+   * A student with a photo, lines such as "Major: Biology" or "Faculty Mentor: Ann Lee", and
+   * a class year in the name or a line of its own. In a row, a card, or a photo with the
+   * text beside it in a grid.
    */
   function readStudent(node) {
     const row = splitColumns(node)?.item;
@@ -730,7 +731,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     if (!name || !text || (!row && !img)) return null;
     const words = text.replace(/<\/?(strong|em)>/g, '');
     const isStudent = /\s['‘’]\d\d$/.test(name)
-      ? /^<p>Majors?:/.test(words)
+      ? /^<p>Majors?:|(<p>|<br>)Faculty Mentors?:/.test(words)
       : /(<p>|<br>)Majors?:/.test(words) && /(<p>|<br>)Graduation Year:/.test(words);
     if (!isStudent) return null;
     const isBeside = card && hasClass(card, 'media-body');

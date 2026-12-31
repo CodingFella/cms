@@ -909,5 +909,7 @@ describe('convertPage on the giving site', () => {
       ['people', { items: [{ ...student, style: 'list' }] }],
     ]);
     expect(read(row.replace('Major', 'Works on'))[0][0]).toBe('split-display');
+    const fellow = row.replace(about, '<h3>Ann Lee \'27</h3>Art<br /><em><i>Her project</i></em><br /><br />Faculty Mentor: <a href="/bo/">Bo Ray</a>');
+    expect(read(fellow)).toMatchObject([['people', { items: [{ name: "Ann Lee '27", style: 'list' }] }]]);
   });
 });
