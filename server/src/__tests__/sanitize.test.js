@@ -3,9 +3,9 @@
 // richText sanitization on save + HTML escaping in the page shell.
 // Run: npx vitest run server/src/__tests__/sanitize.test.js
 
+import fs from 'node:fs';
 import { describe, it, beforeAll, expect } from 'vitest';
 
-import fs from 'node:fs';
 import { initDatabase, run, generateId } from '../db/index.js';
 import { register } from '../types/registry.js';
 import { createEntry, updateEntry } from '../models/entries.js';
@@ -203,4 +203,20 @@ describe('renderPage escaping', () => {
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;');
   });
+});
+
+it('keeps line breaks in every text field, so that no import runs words together', () => {
+  const types = new URL('../../../content-types/', import.meta.url);
+  const without = [];
+  const check = (fields, at) => {
+    for (const [name, def] of Object.entries(fields || {})) {
+      if (def.type === 'richText' && def.allowedTags && !def.allowedTags.includes('br')) without.push(`${at}.${name}`);
+      check(def.fields || def.of?.fields, `${at}.${name}`);
+    }
+  };
+  for (const entry of fs.readdirSync(types, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    check(JSON.parse(fs.readFileSync(new URL(`${entry.name}/schema.json`, types), 'utf-8')).fields, entry.name);
+  }
+  expect(without).toEqual([]);
 });

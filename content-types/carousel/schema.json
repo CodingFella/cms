@@ -26,7 +26,7 @@
             "label": "Caption",
             "description": "One sentence. It shows on the bottom of the photo.",
             "maxLength": 300,
-            "allowedTags": ["p", "strong", "em", "a"]
+            "allowedTags": ["p", "br", "strong", "em", "a"]
           }
         }
       }

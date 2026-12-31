@@ -85,7 +85,7 @@
             "label": "Text",
             "required": true,
             "maxLength": 1200,
-            "allowedTags": ["p", "strong", "em", "a"],
+            "allowedTags": ["p", "br", "strong", "em", "a"],
             "description": "With a name below, this is what that person said, with quotation marks."
           },
           "name": {

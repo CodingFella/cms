@@ -42,6 +42,7 @@ Or point at it and click the dots beside it for a menu.
 - `Cmd+Shift+B`: quote
 - `Cmd+Shift+E`: center the text up to the next block, or only the selected paragraphs
 - `Cmd+Shift+L`: back to the left
+- `Shift+Enter`: a new line in the same paragraph, such as in an address
 - `Tab` and `Shift+Tab` in a list: move an item in or out
 
 A text field only has the styles that its toolbar shows.

@@ -20,7 +20,7 @@
       "type": "richText",
       "label": "Text",
       "maxLength": 600,
-      "allowedTags": ["p", "strong", "em", "a"]
+      "allowedTags": ["p", "br", "strong", "em", "a"]
     },
     "links": {
       "type": "list",

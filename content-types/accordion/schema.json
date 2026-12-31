@@ -32,7 +32,7 @@
           "body": {
             "type": "richText",
             "label": "Body",
-            "allowedTags": ["p", "strong", "em", "a", "ul", "ol", "li"]
+            "allowedTags": ["p", "br", "strong", "em", "a", "ul", "ol", "li"]
           },
           "openByDefault": {
             "type": "boolean",

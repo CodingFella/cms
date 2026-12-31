@@ -35,7 +35,7 @@
           "links": {
             "type": "richText",
             "label": "Links",
-            "allowedTags": ["p", "a", "ul", "li"]
+            "allowedTags": ["p", "br", "a", "ul", "li"]
           }
         }
       }

@@ -487,3 +487,19 @@ describe('slash commands', () => {
     editor.destroy();
   });
 });
+
+describe('Shift+Enter', () => {
+  const pressIn = (allowedTags) => {
+    const editor = new Editor({ extensions: buildExtensions(allowedTags, () => ({})), content: '<p>500 El Camino Real</p>' });
+    editor.commands.setTextSelection(5);
+    editor.view.dom.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }),
+    );
+    return editor.getHTML();
+  };
+
+  it('starts a new line in the same paragraph where the field allows it', () => {
+    expect(pressIn([...FULL_SCHEMA.allowedTags, 'br'])).toBe('<p>500 <br>El Camino Real</p>');
+    expect(pressIn(LIMITED_SCHEMA.allowedTags)).not.toContain('<br>');
+  });
+});

@@ -33,7 +33,7 @@
       "type": "richText",
       "label": "Photo caption",
       "description": "A short note shown in a corner of the photo.",
-      "allowedTags": ["p", "strong", "em", "a"]
+      "allowedTags": ["p", "br", "strong", "em", "a"]
     },
     "subhead": {
       "type": "text",

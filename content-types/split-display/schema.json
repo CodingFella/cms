@@ -26,7 +26,7 @@
           "text": {
             "type": "richText",
             "label": "Text",
-            "allowedTags": ["p", "strong", "em", "a", "ul", "ol", "li"]
+            "allowedTags": ["p", "br", "strong", "em", "a", "ul", "ol", "li"]
           },
           "image": {
             "type": "image",

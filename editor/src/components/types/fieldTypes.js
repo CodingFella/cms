@@ -23,7 +23,7 @@ export const typeName = (type) =>
 
 /** Settings a new field starts with. */
 export const NEW_FIELD = {
-  richText: { allowedTags: ['p', 'h2', 'h3', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote'] },
+  richText: { allowedTags: ['p', 'br', 'h2', 'h3', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote'] },
   heading: { levels: ['h2', 'h3'] },
   enum: { values: [''] },
   reference: { to: 'page' },

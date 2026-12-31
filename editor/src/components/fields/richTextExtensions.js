@@ -14,7 +14,7 @@ const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 // What the toolbar offers when a richText field declares no allowedTags.
 // (The server falls back to sanitize-html's broad defaults in that case, so
 // anything this editor can produce survives the save.)
-export const DEFAULT_TAGS = ['p', 'h2', 'h3', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote'];
+export const DEFAULT_TAGS = ['p', 'br', 'h2', 'h3', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote'];
 
 /**
  * Configure StarterKit from the schema's allowedTags so the editor can only

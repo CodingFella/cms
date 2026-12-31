@@ -34,7 +34,7 @@
           "text": {
             "type": "richText",
             "label": "Text",
-            "allowedTags": ["p", "h3", "strong", "em", "a", "ul", "ol", "li"]
+            "allowedTags": ["p", "br", "h3", "strong", "em", "a", "ul", "ol", "li"]
           }
         }
       }
