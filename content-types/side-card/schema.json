@@ -17,7 +17,7 @@
       "type": "richText",
       "label": "Text",
       "required": true,
-      "allowedTags": ["p", "br", "h3", "strong", "em", "a"]
+      "allowedTags": ["p", "br", "h3", "strong", "em", "a", "ul", "ol", "li"]
     },
     "footer": {
       "type": "text",

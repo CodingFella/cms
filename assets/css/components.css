@@ -493,6 +493,14 @@
   margin-top: 0.75rem;
 }
 
+.rich-text-ruled :is(ul, ol) {
+  padding-left: 1.25rem;
+}
+
+.rich-text-ruled li + li {
+  margin-top: 0.25rem;
+}
+
 .rich-text-ruled > * + h3 {
   padding-top: 0.75rem;
   border-top: 1px solid var(--color-line);

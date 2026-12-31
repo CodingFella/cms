@@ -13,6 +13,7 @@ What the facts are, 1-3 words, such as "Hours". Leave empty when the text has a 
 
 ### body
 Use an `h3` for each place or service, followed by one short line per fact. Bold the part people scan for, such as the day.
+Use a list only for several short items of one kind.
 
 ### footer
 One sentence that applies to the whole box. Optional.
