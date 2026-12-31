@@ -20,7 +20,7 @@
       <div{{#unless ../isPlain}} class="card overflow-hidden"{{/unless}}>
         {{#if image}}
           {{#if ../isUnframed}}
-            {{{renderImage image class="block aspect-36/19 h-auto w-full object-cover" sizes="(min-width: 576px) 50vw, 100vw"}}}
+            {{{renderImage image class="block h-auto w-full" sizes="(min-width: 576px) 50vw, 100vw"}}}
           {{else}}
             {{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 50vw, 100vw"}}}
           {{/if}}

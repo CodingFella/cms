@@ -32,7 +32,7 @@ Name each list with an `h3` when there are several, and only in cards whose own 
 
 ### style
 `boxed` for cards that stand by themselves. `plain` has no border, for cards that read on from the text above them; their photos get a thin white frame.
-`unframed` is the same without that frame, for wide photos.
+`unframed` is the same without that frame, and shows each photo whole, so use photos of one shape.
 `tile` shows only a photo and the heading on a colored bar. Give every tile a photo and a url, and leave `text` empty: it isn't shown. Use it with `3` per row for two to four places to go.
 Use one style for all the cards on a page.
 
