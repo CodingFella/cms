@@ -719,8 +719,9 @@
     margin-top: 32px;
   }
 
-  /* A line below cards and accordions, before whatever comes next. */
-  .page-content > .row:has(.cards, .accordion) + .row {
+  /* A line below cards and accordions, before whatever comes next; more cards belong to them. */
+  .page-content > .row:has(.accordion) + .row,
+  .page-content > .row:has(.cards) + .row:not(:has(.cards)) {
     margin-top: 32px;
     padding-top: 16px;
     border-top: 1px solid rgb(0 0 0 / 0.1);

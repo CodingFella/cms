@@ -7,7 +7,7 @@ import slugify from 'slugify';
 import { importPhoto, LIVE, withImages } from './site.js';
 
 const MAX_SUMMARY = 300;
-const SUFFIX = /^(.*?),?\s+((?:Ph\.?D\.?|J\.?D\.?|M\.?B\.?A\.?|M\.?S\.?)?\s*['‘’]\d\d)$/;
+const SUFFIX = /^(.*?),?\s+((?:Ph\.?D\.?|J\.?D\.?|M\.?B\.?A\.?|M\.?S\.?)(?:\s*['‘’]\d\d)?|['‘’]\d\d)$/;
 
 const plain = (html) =>
   html
@@ -63,7 +63,9 @@ export function withPeopleLists(blocks, at, profiles) {
     if (!isStaff && !leadsToProfiles(block)) result.push(block);
     else if (!hasList) {
       hasList = true;
-      const look = isStaff ? { style: 'portraits', columns: '2' } : { style: 'large', showSummary: true };
+      const inList = isStaff && block[1].items.every((person) => person.inList);
+      let look = { style: 'large', showSummary: true };
+      if (isStaff) look = inList ? { style: 'list', columns: '1' } : { style: 'portraits', columns: '2' };
       result.push(['people-list', { ...list, ...look }, ...block.slice(2)]);
     }
   }
@@ -95,7 +97,7 @@ export async function toPerson(person, at) {
       ...(words && { sortName: `${words.at(-1)}, ${words.slice(0, -1).join(' ')}` }),
       ...(image && { image }),
       summary: summaryOf(blocks),
-      jobTitle: person.jobTitle || '',
+      jobTitle: (profile || person).jobTitle || '',
       email: person.email || '',
       phone: person.phone || '',
       links: person.url && !profile ? [{ label: 'Phonebook', url: new URL(person.url, LIVE).href }] : [],

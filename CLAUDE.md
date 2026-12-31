@@ -67,6 +67,7 @@ node server/src/seed-scu.js --home    # only the content of its home page
 node server/src/seed-scu.js --terms   # only the terms for policies, if there are none
 node server/src/import-scu.js /academics/   # then: the pages below one of its sections
 node server/src/import-scu.js /giving/contact-us/ --blocks   # only the content of one page
+node server/src/import-scu.js /cas/ --only faculty,academics --skip 'news/*'   # only parts of a section
 node server/src/import-policies.js                 # the policies, with the pages that list them
 T4_TOKEN=... node server/src/import-t4.js --section 13104 --url /academics/stories/ --dry-run
 node server/src/cli/create-admin.js   # creates the first admin (prompts)
@@ -323,9 +324,9 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **`people-list` prints each person's `summary` only with `showSummary`**, as for profiles of students and donors.
   Its style `portraits` (round photos) is for staff with contact details; that and `list` can have two `columns`.
   `large` is for profiles, with each photo whole and in a frame; the import of Santa Clara uses it for them.
-- **What several templates share is a component** in `components.css`: `btn` (with `btn-secondary` or `btn-tertiary`), `card`, `link-row`, `pager`.
 - **`people-list` shows one picture for everyone without a photo**, `personPhoto` in `site.config.json`; without that setting their space stays empty.
   It is decoration, so its `alt` is empty, and it is never stored on a person.
+- **What several templates share is a component** in `components.css`: `btn` (with `btn-secondary` or `btn-tertiary`), `card`, `link-row`, `pager`.
   Use those before writing the same classes again, and add one when a set of classes repeats; `@apply` works there.
   In the template, add only what is special about that place: `class="btn mt-4"`.
 - **A component with HTML of its own is a partial** in `templates/shared/partials/`, such as `{{> shared/accordion items=questions}}`.
@@ -372,11 +373,11 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   The host of Santa Clara's only allows it on www.scu.edu, so elsewhere, also on localhost, the browser's own player is used.
 - **News and events are fetched by the visitor's browser** from WordPress and LiveWhale.
   Use only text and links from there, never HTML, and always give the block a link for when they fail.
+- **`events` works with any LiveWhale widget**, whatever its look: `readEvents` in its `component.js` goes by what they share.
+  Its classes are in the `<template>` of `template.hbs`, because Tailwind doesn't read `component.js`.
 - **The shapes in `assets/images/shapes/` are masks**, which browsers only load from the same site, so they can't stay on assets.scu.edu.
   The theme's own images are in `assets/images/scu/`, so that they load without a connection to another server.
 
-- **`events` works with any LiveWhale widget**, whatever its look: `readEvents` in its `component.js` goes by what they share.
-  Its classes are in the `<template>` of `template.hbs`, because Tailwind doesn't read `component.js`.
 ## Santa Clara site
 
 The `scu-site` branch rebuilds scu.edu on this CMS.
@@ -412,6 +413,13 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **`/globalengagement/` is `/global` here**, with everything below it: `localPath` (`scu/site.js`) renames sections.
 - **The import gives a department its layout, name, menu and footer** (`readDepartment` in `scu/convert.js`), and leaves `layout` empty on the pages below it.
   `scu/layouts.js` has both layouts, for the seed and the import.
+- **A school's logo there is a character of an icon font**, so `scu/lockups/<name>.png` has a picture of each, which the import puts in `departmentLogo`.
+  Add one before importing another school, or its header shows the name.
+- **Each part of a section can have a menu of its own there** (`nav.root`); the import turns those pages into roots of a section navigation.
+- **`/cas/` is too large for one go** (over 2,000 pages), so import it in parts with `--only` and `--skip`.
+  Its stories are left out, because they should become records with their dates and authors.
+- **`normalize` (`scu/convert.js`) rewrites what needs scripts there**, such as answers in dialogs, before the blocks are read.
+- **Directories from the phonebook become links to it** (`scu/phonebook.js`), until there is a sync.
 - **The import and the seed make a `hero` only for a photo, or a headline that differs from the page's title.**
 - **A video behind a headline becomes a still image** of it.
   One beside a headline (`sdj` there, "split display jumbotron") becomes a `split-hero`, which plays the live site's file over a still image.
@@ -428,6 +436,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   Cards that only lead to the profiles below their page become one `people-list`.
 - **Staff with contact details become people below the page that lists them**, and its `people-list` has them in the live site's order (`orderStaff`).
   So a new colleague must also be added to that list.
+  They are recognized by a round photo and an email, or by a photo at the left and a "Contact form" link to the phonebook (`readStaffRow`); the second kind becomes the style `list`.
+- **A box beside a page there becomes a `side-card`**, with its buttons as links and its photo as an `image` above it (`sideCard`).
 - **`--blocks` replaces only the content of one page that is here already**, and keeps its layout, sidebar and settings.
   Use it for a single page below a section, because `--depth 0 --replace` would treat it as a section of its own.
   It refuses a page with unpublished changes unless given `--replace`.

@@ -7,6 +7,7 @@
   },
   "theme": "scu",
   "icon": "/assets/images/scu-icon.png",
+  "personPhoto": "/assets/images/scu/no-photo.webp",
   "backgrounds": [
     { "value": "light", "label": "Light gray", "color": "#f3f5f5" },
     { "value": "dark", "label": "Dark slate", "color": "#2a373f" },

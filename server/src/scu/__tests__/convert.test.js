@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { convertPage } from '../convert.js';
+import { withPeopleLists } from '../people.js';
 
 const URL_ = 'https://www.scu.edu/section/page/';
 const convert = (main, { aside = '', url = URL_ } = {}) =>
@@ -48,6 +49,103 @@ describe('convertPage', () => {
     expect(blocks('<ul><li>A</li><ul><li>A1</li></ul><li>B</li></ul>')[0][1].body).toBe(
       '<ul><li><p>A</p><ul><li><p>A1</p></li></ul></li><li><p>B</p></li></ul>',
     );
+  });
+
+  it('reads the photo and job of a profile with both above its text', () => {
+    const html = `<main><h1>Florence</h1><div class="full-profile"><div class="profile-name hide d-none">Ann Example</div>
+      <div class='h4'>Director at Example</div>
+      <div class="pull-left float-md-left"><img src="/media/ann.jpg" alt="Ann"></div><p>About Ann.</p></div></main>`;
+    const read = (options) => convertPage(html, URL_, (link) => link, options);
+    const { title, profile, blocks: content } = read({ asRecord: true });
+    expect(title).toBe('Ann Example');
+    expect(profile).toEqual({
+      photo: { url: 'https://www.scu.edu/media/ann.jpg', alt: 'Ann' },
+      jobTitle: 'Director at Example',
+    });
+    expect(content).toEqual([['rich-text-section', { body: '<p>About Ann.</p>' }]]);
+  });
+
+  it('gives cards outside of a grid the full width', () => {
+    const card = '<div class="card"><div class="card-body"><h3>Dean</h3><p>Text</p></div></div>';
+    expect(blocks(card + card)[0][1]).toMatchObject({ columns: '1', items: [{}, {}] });
+    expect(blocks(`<div class="row"><div class="col-md-6">${card}</div><div class="col-md-6">${card}</div></div>`)[0][1].columns).toBe('2');
+  });
+
+  it('goes on with a numbered list that is split before its inner list', () => {
+    const html = `<ol><li><h3>Start</h3><p>Take it</p></li></ol>
+      <ol><li style="x"><ol><li>One</li></ol></li><li>Next</li></ol>`;
+    expect(blocks(html)[0][1].body).toBe(
+      '<ol><li><p><strong>Start</strong></p><p>Take it</p><ol><li><p>One</p></li></ol></li><li><p>Next</p></li></ol>',
+    );
+  });
+
+  it('reads what buttons do there by script', () => {
+    // A button inside of a link
+    expect(blocks('<a href="https://a.org/"><button class="btn btn-primary">Watch</button></a>')).toEqual([
+      ['buttons', { columns: '2', items: [{ label: 'Watch', url: 'https://a.org/', style: 'primary' }] }],
+    ]);
+    // A question whose answer opens in a dialog
+    const dialog = (label) => `<p><button data-toggle="modal" data-target="#d">${label}</button></p>
+      <div id="d" class="modal"><h3>${label}</h3><div class="modal-body"><p>Because.</p></div>
+        <div class="modal-footer"><a href="/here/">Website</a><button>Close</button></div></div>`;
+    expect(blocks(dialog('Why?'))[0][1].body).toBe('<p><strong>Why?</strong></p><p>Because.</p>');
+    // More about a card
+    const card = `<div class="card"><h2>Physics</h2><p>Major</p>${dialog('More Information')}</div>`;
+    expect(blocks(card)[0][1].items).toEqual([
+      { heading: { text: 'Physics', level: 'h2' }, url: '/here/', text: '<p>Major</p><p>Because.</p>' },
+    ]);
+  });
+
+  it('reads the parts of a main page of a school', () => {
+    const [stats, buttons] = blocks(`<div class="large-stats block bg-fog-light"><div class="row">
+        <div><div class="large-stats-numbers"><strong>33</strong></div><div>Majors</div><div>&nbsp;</div></div>
+        <div><div class="large-stats-numbers"><strong>51</strong></div><div>Minors</div></div></div>
+      <a class="btn btn-primary" href="/here/">Find one</a></div>`);
+    expect(stats.slice(0, 2)).toEqual([
+      'stats',
+      { items: [{ number: '33', label: 'Majors' }, { number: '51', label: 'Minors' }] },
+    ]);
+    expect(buttons[1].items[0].label).toBe('Find one');
+
+    expect(blocks('<div class="lwcw" data-options="id=616&amp;format=html"></div>')[0]).toEqual([
+      'events',
+      expect.objectContaining({ eventsUrl: 'https://events.scu.edu/live/widget/616' }),
+    ]);
+    expect(
+      blocks(`<div class="d-none" style="display:block !important"><div class="social-grid">
+        <a class="facebook" href="https://fb.com/x"><span class="sr-only">Follow us</span></a></div></div>`)[0][1].body,
+    ).toContain('<a href="https://fb.com/x">Facebook</a>');
+    expect(
+      blocks(`<div class="row person-spotlight-inv"><div class="person-spotlight-img"
+          style="background-image: url('/media/a.jpg')"></div>
+        <div><h3>A story</h3><p>About it</p><a class="btn btn-secondary" href="/here/">Read More</a></div></div>`)[0],
+    ).toEqual([
+      'split-display',
+      {
+        style: 'panels',
+        items: [
+          expect.objectContaining({
+            photo: { url: 'https://www.scu.edu/media/a.jpg', alt: '' },
+            linkLabel: 'Read the story',
+            linkUrl: '/here/',
+          }),
+        ],
+      },
+    ]);
+  });
+
+  it('reads the logo of a school, and a footer without headings', () => {
+    const { department } = convertPage(
+      `<div class="lockup-container"><a href="/school/"><i class="fa-kit-duotone fa-school-of-x"></i>
+        <span class="sr-only">School of X Homepage</span></a></div><main><h1>A</h1></main>
+      <footer><div class="row"><div><a class="h6" href="/school/">School of X</a><div>Hall 1<br>Santa Clara</div></div>
+        <div><ul><li><a href="/here/">Here</a></li></ul></div></div></footer>`,
+      URL_,
+      (link) => link,
+    );
+    expect(department).toMatchObject({ name: 'School of X', logo: 'school-of-x' });
+    expect(department.footer.Address).toBe('<p>Hall 1<br>Santa Clara</p>');
+    expect(department.footer.Columns).toEqual([{ heading: '', links: expect.stringContaining('Here</a>') }]);
   });
 
   it('makes a list with columns of a table with columns of links', () => {
@@ -100,7 +198,7 @@ describe('convertPage', () => {
     const settings = (html) => blocks(html).map(([, { columns, style }]) => [columns, style]);
     expect(settings(teaser('A') + teaser('B'))).toEqual([['1', 'plain']]);
     expect(settings(teaser('A') + teaser('B', '<img src="/b.jpg" alt="B">'))).toEqual([['2', undefined]]);
-    expect(settings('<div class="card"><h3>A</h3><p>Text</p></div>')).toEqual([['2', undefined]]);
+    expect(settings('<div class="card"><h3>A</h3><p>Text</p></div>')).toEqual([['1', undefined]]);
 
     const item = '<div class="grid-item grid-01"><div class="h4">A</div><p>Text</p></div>';
     const script = (size) => `<script>$( '.grid-item.grid-01' ).addClass( '${size}' ).addClass( 'mb-3' );</script>`;
@@ -382,6 +480,7 @@ describe('convertPage', () => {
       <div class="video"><iframe title="Film" data-src="https://www.youtube.com/embed/a-B_1?rel=0"></iframe>
         <p class="video-caption">About it</p></div>`;
     const nav = {
+      root: 'https://www.scu.edu/section/',
       links: [
         { label: 'Page', url: URL_, links: [{ label: 'Sub', url: `${URL_}sub/` }] },
         { label: 'Here', url: '/here/' },
@@ -403,7 +502,7 @@ describe('convertPage', () => {
 
   it('leaves out related links that lead nowhere', () => {
     const aside = '<div class="related-links"><h2>Related</h2><ul><li>Only text</li></ul></div>';
-    expect(convert('', { aside }).nav).toEqual({ links: [], side: [], shown: true });
+    expect(convert('', { aside }).nav).toEqual({ root: null, links: [], side: [], shown: true });
     expect(convert('').nav.shown).toBe(false);
   });
 
@@ -757,5 +856,30 @@ describe('convertPage on the giving site', () => {
     expect(title).toBe('My Title');
     expect(cards.items[0]).toMatchObject({ heading: { text: 'Two Words' }, text: '<p>One<br>Two</p>' });
     expect(buttons.items[0].label).toBe('Go there');
+  });
+
+  it('reads a list of staff with a link to the phonebook as people', () => {
+    const row = (name, file, link) => `<div class="row"><div class="col-md-4"><img src="${file}" width="500" height="400"></div>
+      <div class="col-md-8"><h3>${name}</h3><p>Dean</p><p>408-555-0100</p><p><a href="https://phonebook.scu.edu/${link}">Contact form</a></p></div></div><hr>`;
+    const html = `<h1>Team</h1><main>${row('Ann Lee', '/ann.jpg', 'ann')}${row('Bo Ray', '/logofade-760x760.png', 'bo')}</main>`;
+    const result = convertPage(html, URL_, (link) => link, { withPeople: true }).blocks;
+    expect(result).toHaveLength(1);
+    const [type, { items }] = result[0];
+    expect(type).toBe('people');
+    expect(items[0]).toMatchObject({ name: 'Ann Lee', jobTitle: 'Dean', phone: '408-555-0100', inList: true });
+    expect(items[0].photo.alt).toBe('Ann Lee');
+    expect(items[1].photo).toBeUndefined();
+    const [list] = withPeopleLists(result, '/team', new Set());
+    expect(list).toMatchObject(['people-list', { style: 'list', columns: '1' }]);
+  });
+
+  it('keeps the boxes beside a page, with their buttons as links', () => {
+    const box = `<div class="card my-3"><div class="card-header">Contact Us</div><div class="card-body">
+      <div class="card-text"><p>408-555-0100</p></div><a class="btn" href="mailto: a@scu.edu">email</a></div></div>`;
+    const html = `<h1>Team</h1><div class="row"><div class="col"><main><p>Text</p></main></div>
+      <aside class="col"><nav class="sidebar"><ul><li><a href="/here/">Here</a></li></ul></nav>${box}</aside></div>`;
+    expect(convertPage(html, URL_, (link) => link).nav.side).toEqual([
+      ['side-card', { title: 'Contact Us', body: '<p>408-555-0100</p><p><a href="mailto:a@scu.edu">a@scu.edu</a></p>' }],
+    ]);
   });
 });

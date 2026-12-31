@@ -3,12 +3,17 @@
 // seed-scu.js has made the pages at the top.
 //
 //   node server/src/import-scu.js /academics/ [--depth 2] [--replace]
+//   node server/src/import-scu.js /cas/ --only faculty,initiatives --skip initiatives/music
 //   CMS_DB=copy.db node server/src/import-scu.js /giving/   # to try it on a copy
 //   node server/src/import-scu.js /giving/contact-us/ --blocks   # one page's content only
 //
 // Follows links from the section's page, up to `depth` clicks, but only to pages
 // below it. Pages that exist here are left alone unless --replace is given, which
 // overwrites their content with that of the live site.
+//
+// With --only, only the section's page and these folders below it are copied, for a
+// section too large for one go; --skip leaves folders out, or with
+// "news/*" only what is below that page.
 //
 // With --blocks, a page that is here already gets the content of the live one, and keeps
 // everything else: its place, title, layout, sidebar and settings. One with unpublished
@@ -41,6 +46,8 @@ import { convertPage } from './scu/convert.js';
 import { peopleOf, toPerson, withPeopleLists } from './scu/people.js';
 import { departmentLayout } from './scu/layouts.js';
 import { fetchPage, orderStaff, relink, saveDepartment, savePage } from './scu/pages.js';
+import { withPhonebookLinks } from './scu/phonebook.js';
+import { lockupId } from './scu/photos.js';
 import { importPhoto, LIVE, linkerTo, localPath, normalize, withImages } from './scu/site.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -51,16 +58,24 @@ const AT_ONCE = 5; // pages fetched at the same time
 
 /**
  * The pages of a section, by URL, the ones above always first.
+ * `only` and `skip`: folders right below or further below the root, such as "faculty";
+ * empty for all, or none.
  * @returns {Promise<Map<string, string>>} The HTML of each
  */
-async function crawl(root, depth) {
+async function crawl(root, depth, { only, skip }) {
   const pages = new Map();
   const missing = new Set();
-  const isInSection = (url) => url.startsWith(root) && !new URL(url).search;
+  const isIn = (folder, url) =>
+    folder.endsWith('/*')
+      ? url.startsWith(root + folder.slice(0, -1)) && url !== root + folder.slice(0, -1)
+      : url.startsWith(`${root}${folder}/`);
+  const isBelowOne = (folders, url) => folders.some((folder) => isIn(folder, url));
+  const isInSection = (url) =>
+    url.startsWith(root) && !new URL(url).search && (!only.length || isBelowOne(only, url)) && !isBelowOne(skip, url);
 
   async function add(url) {
     if (pages.has(url) || missing.has(url)) return;
-    const html = await fetchPage(url);
+    const html = await withPhonebookLinks(await fetchPage(url));
     if (html) pages.set(url, html);
     else missing.add(url);
   }
@@ -110,6 +125,13 @@ async function videoTitle({ url, title }) {
   return title || 'Video';
 }
 
+/** Blocks with their photos in the library, without images that can't be fetched. */
+async function withPhotos(list) {
+  const blocks = [];
+  for (const block of list) blocks.push(await withImages(block));
+  return blocks.filter(Boolean);
+}
+
 /** Blocks with the real names of their videos, also of those inside accordions, and no more links than fit. */
 async function withTitles(list) {
   const blocks = [];
@@ -139,7 +161,10 @@ async function heroBlocks(title, banner, split, pageTitle) {
   const image = banner && (await importPhoto(banner.photo, { byName: !banner.isFrame }));
   const headline = { text: title, level: 'h1' };
   const ownHeadline = title !== pageTitle && ['hero', { headline }];
-  if (image && !split) return [['hero', { headline, image, caption: banner.caption, photoFocus: banner.focus }]];
+  if (image && !split) {
+    const centered = banner.centered && { textPosition: 'center', ...banner.centered };
+    return [['hero', { headline, image, caption: banner.caption, photoFocus: banner.focus, ...centered }]];
+  }
   if (!split) return [ownHeadline].filter(Boolean);
   if (image) return [['split-hero', { headline, image, ...split }]];
   // A split display needs its photo, so its parts go below each other.
@@ -201,13 +226,13 @@ function fixAnchors(value, converted) {
 /** Whether a link leads to a page here, right below the one at `at`. */
 const isBelow = (url, at) => url.startsWith('/') && path.dirname(url) === at;
 
-async function importSection(section, { depth, replace }) {
+async function importSection(section, { depth, replace, ...parts }) {
   const root = normalize(new URL(section, LIVE).href);
   const home = getDraftByPath('/home');
   if (!home) throw new Error('Run seed-scu.js first');
   const mainLayout = home.fields.layout || ''; // empty is the default one
 
-  const found = await crawl(root, depth);
+  const found = await crawl(root, depth, parts);
   const local = new Set([...found.keys()].map(localPath));
   const linkTo = linkerTo(local);
 
@@ -244,11 +269,16 @@ async function importSection(section, { depth, replace }) {
     people.push(...peopleOf(ownBlocks, at));
     const blocks = withPeopleLists(ownBlocks, at, profiles);
     const isStart = departments.has(at) && !!departments.get(at);
-    const itemsIn = ({ links }) => (isRoot ? links : findItem(links, at)?.links) || [];
+    const itemsIn = ({ root: top, links }) => {
+      const isWhole = top ? top === at : isRoot;
+      return (isWhole ? links : findItem(links, at)?.links) || [];
+    };
     // A page without the menu beside it can still have pages below it in that menu.
     const menu = [nav, ...converted.map((other) => other.nav)].map(itemsIn);
     const dropdowns = [...departments.values()].flatMap((other) => other?.menu || []);
-    const dropdown = dropdowns.find((item) => item.url === at)?.links || [];
+    // The parts of a department are in its header, if it has no menu for all of them.
+    const parts = isStart ? departments.get(at).menu.filter((item) => isBelow(item.url, at)) : [];
+    const dropdown = dropdowns.find((item) => item.url === at)?.links || parts;
     menus.set(at, menu.find((items) => items.length) || dropdown);
     sides.set(at, nav);
     const above = sides.get(path.dirname(at));
@@ -262,8 +292,7 @@ async function importSection(section, { depth, replace }) {
       continue;
     }
     const pageTitle = isStart ? departments.get(at).name : title;
-    const content = [];
-    for (const block of await withTitles(blocks)) content.push(await withImages(block));
+    const content = await withPhotos(await withTitles(blocks));
     const item = menus.get(path.dirname(at))?.find((link) => link.url === at);
     pages.push({
       url,
@@ -271,16 +300,21 @@ async function importSection(section, { depth, replace }) {
       title: pageTitle,
       blocks: [
         ...(await heroBlocks(title, banner, split, getDraftByPath(at)?.fields.title ?? pageTitle)),
-        ...content.filter(Boolean),
+        ...content,
       ],
       sidebarType: nav.shown ? (inherits ? 'inherit' : 'menu') : 'none',
-      sidebar: nav.shown && !inherits ? await withTitles(nav.side) : null,
-      sectionMenu: isRoot || isStart,
+      sidebar: nav.shown && !inherits ? await withPhotos(await withTitles(nav.side)) : null,
+      sectionMenu: isRoot || isStart || converted.some((other) => other.nav.root === at),
       // Pages with a sidebar have them by themselves.
-      ...(breadcrumbs && !nav.shown && { breadcrumbs }),
+      // The main page of a department would too, as the start of a section.
+      ...((breadcrumbs || isStart) && !nav.shown && { breadcrumbs }),
       hideFromMenu: !isRoot && !item,
       menuLabel: item && item.label !== title ? item.label : '',
     });
+  }
+
+  for (const details of departments.values()) {
+    if (details?.logo) details.logo = await lockupId(details.logo, details.name);
   }
 
   const records = [];
@@ -327,15 +361,24 @@ async function importBlocks(section, { replace }) {
   if (page.unpublished_changes && !replace) {
     throw new Error(`${at} has unpublished changes; add --replace to lose them`);
   }
-  const html = await fetchPage(url);
+  const html = await withPhonebookLinks(await fetchPage(url));
   if (!html) throw new Error(`There is no page at ${url}`);
   const { title, banner, split, blocks } = convertPage(html, url, linkerTo(new Set()), { withPeople: true });
-  if (peopleOf(blocks, at).length) throw new Error('This page lists people, so import its section instead');
+  const staff = peopleOf(blocks, at);
+  const content = await withPhotos(await withTitles(withPeopleLists(blocks, at, new Set())));
+  const all = [...(await heroBlocks(title, banner, split, page.fields.title)), ...content];
+  const records = [];
+  for (const person of staff) records.push(await toPerson(person.contact, person.at));
 
-  const content = [];
-  for (const block of await withTitles(blocks)) content.push(await withImages(block));
-  const all = [...(await heroBlocks(title, banner, split, page.fields.title)), ...content.filter(Boolean)];
-  transaction(() => savePage({ url, blocks: all, keepSidebar: true }))();
+  transaction(() => {
+    savePage({ url, blocks: all, keepSidebar: true });
+    for (const record of records) {
+      const { action, note } = saveRecord(record, { replace });
+      console.log(`  ${action.padEnd(9)} ${record.path}${note ? `: ${note}` : ''}`);
+      if (action === 'invalid') throw new Error(`${record.path} can't be saved`);
+    }
+    if (staff.length) orderStaff(at, staff.map((person) => person.at));
+  })();
   console.log(`  imported  ${at}: ${all.length} blocks`);
 }
 
@@ -344,15 +387,16 @@ async function main() {
   const depthAt = args.indexOf('--depth');
   const depth = depthAt < 0 ? 2 : Number(args[depthAt + 1]);
   const section = args.find((arg) => /^\/.+/.test(arg));
+  const foldersOf = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] || '' : '').split(',').filter(Boolean);
   if (!section || !Number.isInteger(depth) || depth < 0) {
-    throw new Error('Usage: node server/src/import-scu.js /academics/ [--depth 2 | --blocks] [--replace]');
+    throw new Error('Usage: node server/src/import-scu.js /academics/ [--depth 2 | --blocks] [--only a,b] [--skip a/c] [--replace]');
   }
 
   initDatabase(process.env.CMS_DB || path.join(PROJECT_ROOT, 'data', 'cms.db'));
   await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));
   const replace = args.includes('--replace');
   if (args.includes('--blocks')) await importBlocks(section, { replace });
-  else await importSection(section, { depth, replace });
+  else await importSection(section, { depth, replace, only: foldersOf('--only'), skip: foldersOf('--skip') });
 }
 
 main().catch((err) => {

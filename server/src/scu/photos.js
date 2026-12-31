@@ -1,6 +1,7 @@
 // server/src/scu/photos.js
 // Photos of the live site, for the pages that seed-scu.js and import-scu.js make.
 
+import fs from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
 import { importOf, rememberImport } from '../import/records.js';
@@ -35,4 +36,25 @@ export async function photoId({ url, alt }, { byName = true } = {}) {
     console.warn(`Skipped the photo ${url}: ${err.message}`);
     return undefined;
   }
+}
+
+/**
+ * The library's copy of a school's logo. On the live site it is a character of an
+ * icon font, so lockups/ has a picture of each, with a transparent background.
+ * @param {string} logo - Its name there, such as "college-of-arts-and-sciences"
+ * @param {string} name - What it says, for its alternative text
+ * @returns {Promise<string|undefined>} The image's ID
+ */
+export async function lockupId(logo, name) {
+  const filename = `${logo}.png`;
+  const known = listMedia({ search: filename }).items.find((m) => m.filename === filename);
+  if (known) return known.id;
+  const bytes = await fs.readFile(new URL(`lockups/${filename}`, import.meta.url)).catch(() => null);
+  if (!bytes) {
+    console.warn(`Skipped the logo of ${name}: there is no lockups/${filename}`);
+    return undefined;
+  }
+  const media = await createMedia({ bytes, filename });
+  updateMediaAlt(media.id, `Santa Clara ${name}`);
+  return media.id;
 }
