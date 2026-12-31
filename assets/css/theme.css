@@ -81,8 +81,6 @@
   --text-split-title--line-height: var(--split-title-leading);
   --spacing-hero-gutter: var(--hero-gutter);
   --spacing-hero-height: var(--hero-height);
-  --text-story-title: var(--story-title);
-  --text-story-title--line-height: var(--story-title-leading);
 }
 
 /* In the sidebar, e.g. side:p-0 */

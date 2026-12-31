@@ -80,13 +80,13 @@ it('puts each record of a list in the given item, but only links in the style fo
 it('puts items in boxes, and leaves out what they lack', () => {
   const grid = (items, options = '') => render(`{{> shared/item-grid items=items look="boxed" columns="2" ${options}}}`, { items });
   const html = grid([
-    { title: 'A <b>', level: 'h3', url: '/a', label: 'Law', date: '2026-01-05', lines: ['Dean'], text: 'One\nTwo' },
+    { title: 'A <b>', level: 'h3', url: '/a', label: 'Law', date: '2026-01-05', lines: ['Dean'], email: 'a@x.test', phone: '555-0100', text: 'One\nTwo' },
     { title: 'B', level: 'h3', html: '<p>Hi</p>' },
   ]);
   expect(html).toContain('data-columns="2"');
   expect(html).toMatch(/<p class="text-sm">Law<\/p><h3 [^>]*><a [^>]*href="\/a">A &lt;b&gt;<\/a><\/h3>/);
   expect(html).toContain('January 5, 2026');
-  expect(html).toContain('<p>Dean</p>');
+  expect(html).toMatch(/<p>Dean<\/p><p><a [^>]*href="mailto:a@x.test">a@x.test<\/a><\/p><p>555-0100<\/p>/);
   expect(html).toMatch(/<h3 [^>]*><span [^>]*>B<\/span><\/h3><div class="rich-text rich-text-card"><p>Hi<\/p>/);
   expect(html).not.toContain('<img');
   expect(grid([{ url: '/a' }])).not.toContain('<a');
@@ -97,6 +97,7 @@ it('loads photos no larger than their place in the grid', () => {
   const sizes = (columns) => render('{{photoSizes columns}}', { columns });
   expect(sizes('1')).toBe('100vw');
   expect(sizes('2')).toBe('(min-width: 36rem) 50vw, 100vw');
+  expect(render('{{photoSizes "1" "beside" "large"}}')).toBe('(min-width: 36rem) 18rem, 35vw');
   expect(sizes('4')).toBe('(min-width: 62rem) 25vw, (min-width: 36rem) 50vw, 100vw');
 });
 

@@ -4,7 +4,7 @@
         {{/shared/record-list}}
 
       With a look the items show in shared/item-grid, and need the fields it takes;
-      look, columns, photo and noPhoto are passed on to it. Otherwise:
+      look, columns, photo, photoSize and noPhoto are passed on to it. Otherwise:
       The block is one item, for the styles "cards" (policies) and "list"; its fields are those of
       the record, and those of the list are in @root, such as @root.isList.
       The style "links" shows only titles, so it doesn't use the block.
@@ -18,7 +18,7 @@
       {{{renderHeading heading}}}
     {{/if}}
     {{#if look}}
-      {{> shared/item-grid class="mt-4 first:mt-0" look=look columns=columns photo=photo noPhoto=noPhoto}}
+      {{> shared/item-grid class="mt-4 first:mt-0" look=look columns=columns photo=photo photoSize=photoSize noPhoto=noPhoto}}
     {{else}}
       <ul class="record-items mt-4 grid list-none first:mt-0 {{#if isLinks}}gap-2{{#if linksClass}} {{linksClass}}{{/if}}{{else if gridClass}}{{gridClass}}{{else if isList}}is-list gap-6{{else}}gap-6 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]{{/if}}">
         {{#each items}}

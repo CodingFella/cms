@@ -192,8 +192,6 @@
     --hero-height: 324px;
     --split-title: 3rem;
     --split-title-leading: 1.25;
-    --story-title: 1.75rem;
-    --story-title-leading: 1.3;
   }
 
   @media (min-width: 576px) {
@@ -223,10 +221,6 @@
       --split-title: 4.375rem;
       --split-title-leading: calc(76 / 70);
     }
-  }
-
-  .page-side {
-    --story-title: 1.25rem;
   }
 
   :root,
@@ -884,8 +878,8 @@
     color: var(--bronco-red); /* only shows in the dots */
   }
 
-  /* Stories. Their photos have a white frame. */
-  :is(.story-photo, .story-list .is-list .record-photo) img {
+  /* Stories. Their photo has a white frame. */
+  .story-photo img {
     @apply photo-frame;
   }
 
@@ -912,35 +906,6 @@
 
   :is(.page-content, .page-side) .record-list {
     padding-top: 0;
-  }
-
-  .story-list .record-name + * {
-    margin-top: 16px;
-  }
-
-  .story-list .is-list {
-    gap: 52px;
-  }
-
-  .story-list .is-list .record-item {
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
-
-  .story-list .is-list .record-photo img {
-    aspect-ratio: auto;
-  }
-
-  @media (min-width: 576px) {
-    .page-content .story-list .is-list .record-item:has(.record-photo) {
-      grid-template-columns: 181px minmax(0, 1fr);
-      gap: 20px;
-    }
-  }
-
-  .people-list .is-large .record-name {
-    font-size: clamp(1.375rem, 1.2045rem + 0.7273vw, 1.75rem);
-    line-height: 1.2;
   }
 
   .page-content .rich-text-section {

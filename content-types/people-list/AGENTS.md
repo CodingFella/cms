@@ -33,17 +33,21 @@ It turns off the choices above.
 ### style
 `boxed` for a team with portraits.
 `framed` is the same without boxes.
-`list` for a directory with contact details.
+`beside` for a directory with contact details: the photo is beside the text.
 `portraits` for the contacts of an office: a round photo with the contact details beside it.
-`large` for a few people whom visitors should get to know, such as the students of a scholarship: a big photo with the summary beside it, so turn on `showSummary`.
-It shows whole photos, so they should all have the same shape, best a square.
 `links` for many names in little space.
 
 ### columns
 For `boxed` and `framed`, `3` or `4`; `4` for many people.
-For `list` and `portraits`, `2` for short entries, such as contacts, and `1` when summaries show or job titles are long.
+For `beside` and `portraits`, `2` for short entries, such as contacts, and `1` when summaries show or job titles are long.
 They never show more than two.
-The other styles don't use it.
+`links` doesn't use it.
+
+### photoSize
+For `beside` only.
+`large` for a few people whom visitors should get to know, such as the students of a scholarship.
+Use it with `1` column, and turn on `showSummary`.
+`small` for everyone else.
 
 ### showSummary
 On for people whom visitors don't know yet, such as students with a scholarship.

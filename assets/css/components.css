@@ -103,6 +103,27 @@
   @apply pt-6;
 }
 
+/* Each photo beside its text. Without a photo the text keeps the space, so that all
+   line up. */
+.item-grid[data-look="beside"] {
+  --least: 20rem;
+  --photo-width: 11.25rem;
+
+  @apply gap-y-10 data-[columns=3]:[--per-row:2] data-[columns=4]:[--per-row:2] data-[photo-size=large]:[--photo-width:18rem];
+}
+
+.item-grid[data-look="beside"]:has(.item-photo) > li {
+  @apply grid grid-cols-[min(var(--photo-width),35%)_minmax(0,1fr)] items-start gap-x-4 sm:gap-x-6;
+}
+
+.item-grid[data-look="beside"] .item-photo {
+  @apply photo-frame;
+}
+
+.item-grid[data-look="beside"]:has(.item-photo) .item-body {
+  @apply col-start-2;
+}
+
 /* Cards as tiles, or buttons, next to each other, as many as data-columns says */
 .cards:not(.item-grid),
 .buttons {
@@ -625,8 +646,8 @@ details[open] > .accordion-heading::before {
 }
 
 :is(main, .band, .page-content)
-  > .row:has(.cards:not([data-look="framed"]))
-  + .row:has(.cards:not([data-look="framed"])) {
+  > .row:has(.cards:not([data-look="framed"], [data-look="beside"]))
+  + .row:has(.cards:not([data-look="framed"], [data-look="beside"])) {
   margin-top: 1.5rem;
 }
 

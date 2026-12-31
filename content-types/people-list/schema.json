@@ -73,13 +73,12 @@
     "style": {
       "type": "enum",
       "label": "Style",
-      "values": ["boxed", "framed", "list", "portraits", "large", "links"],
+      "values": ["boxed", "framed", "beside", "portraits", "links"],
       "labels": {
         "boxed": "Boxed",
         "framed": "No box, photos with a thin frame",
-        "list": "List with photos and contact details",
+        "beside": "No box, photo beside the text and contact details",
         "portraits": "Round portraits with contact details",
-        "large": "Large portraits",
         "links": "Names only"
       },
       "default": "boxed"
@@ -87,9 +86,20 @@
     "columns": {
       "type": "enum",
       "label": "At most per row",
-      "description": "The list and the round portraits show two at most, and large portraits one. Narrow places show fewer.",
+      "description": "Narrow places, such as beside a sidebar, show fewer. Photos beside the text and round portraits: two at most.",
       "values": ["1", "2", "3", "4"],
       "default": "3"
+    },
+    "photoSize": {
+      "type": "enum",
+      "label": "Photo size",
+      "description": "Only for photos beside the text.",
+      "values": ["small", "large"],
+      "labels": {
+        "small": "Small",
+        "large": "Large"
+      },
+      "default": "small"
     },
     "showSummary": {
       "type": "boolean",

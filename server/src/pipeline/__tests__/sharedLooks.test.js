@@ -8,12 +8,14 @@ const fieldsOf = (type) =>
 
 it.each(['story-list', 'people-list'])('gives %s the options of cards', (type) => {
   const cards = fieldsOf('cards');
-  const { style, columns } = fieldsOf(type);
-  // Its description differs, because some styles don't share their look yet.
+  const { style, columns, photoSize } = fieldsOf(type);
+  expect(photoSize).toEqual(cards.photoSize);
+  // The descriptions differ, because people also have round portraits.
   expect({ ...columns, description: '' }).toEqual({ ...cards.columns, description: '' });
   expect(style.default).toBe(cards.style.default);
-  for (const look of ['boxed', 'framed']) {
+  for (const look of ['boxed', 'framed', 'beside']) {
     expect(style.values).toContain(look);
-    expect(style.labels[look]).toBe(cards.style.labels[look]);
+    // That of people also says that there are contact details.
+    expect(style.labels[look]).toContain(cards.style.labels[look]);
   }
 });

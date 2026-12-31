@@ -10,18 +10,22 @@
       label    a short line above the title, such as a topic
       date     below the title
       lines    a list of short texts below that, such as a job title
+      email, phone
       html     longer text that was sanitized on save: that of a richText field
       text     the same as plain text, with its line breaks
-    look: "boxed", or "framed" for no box and a thin frame around the photos
+    look: "boxed", "framed" for no box and a thin frame around the photos, or "beside"
+          for the same with each photo beside its text
     columns: how many at most next to each other, "1" to "4". Narrow places show fewer.
+             With the photos beside the text, two at most.
+    photoSize: "small" or "large", for photos beside the text
     photo: "wide", or "square" for faces
     noPhoto: the address of a picture for items without a photo
     class: more classes for the list --}}
-<ul class="item-grid {{class}}" role="list" data-look="{{look}}" data-columns="{{columns}}" data-photo="{{photo}}">
+<ul class="item-grid {{class}}" role="list" data-look="{{look}}" data-columns="{{columns}}" data-photo="{{photo}}" data-photo-size="{{photoSize}}">
   {{#each items}}
     <li{{#if (eq ../look "boxed")}} class="card overflow-hidden"{{/if}}>
       {{#if image}}
-        {{{renderImage image class="item-photo" sizes=(photoSizes ../columns)}}}
+        {{{renderImage image class="item-photo" sizes=(photoSizes ../columns ../look ../photoSize)}}}
       {{else if ../noPhoto}}
         <img class="item-photo" src="{{../noPhoto}}" alt="" width="760" height="760" loading="lazy">
       {{/if}}
@@ -30,7 +34,7 @@
           <p class="text-sm">{{label}}</p>
         {{/if}}
         {{#if title}}
-          <{{level}} class="item-title text-card-title side:text-side-title">{{#if url}}<a class="wrap-anywhere" href="{{url}}">{{title}}</a>{{else}}<span class="wrap-anywhere">{{title}}</span>{{/if}}</{{level}}>
+          <{{level}} class="item-title text-card-title side:text-side-title{{#if (eq ../look "beside")}} max-sm:text-side-title{{/if}}">{{#if url}}<a class="wrap-anywhere" href="{{url}}">{{title}}</a>{{else}}<span class="wrap-anywhere">{{title}}</span>{{/if}}</{{level}}>
         {{/if}}
         {{#if date}}
           <p class="text-sm"><time datetime="{{date}}">{{formatDate date}}</time></p>
@@ -38,6 +42,12 @@
         {{#each lines}}
           <p>{{this}}</p>
         {{/each}}
+        {{#if email}}
+          <p><a class="wrap-anywhere" href="mailto:{{email}}">{{email}}</a></p>
+        {{/if}}
+        {{#if phone}}
+          <p>{{phone}}</p>
+        {{/if}}
         {{#if html}}
           <div class="rich-text rich-text-card">{{{html}}}</div>
         {{/if}}

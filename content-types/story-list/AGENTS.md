@@ -35,13 +35,16 @@ It turns off the choices above.
 ### style
 `boxed` for up to 12 stories that have photos.
 `framed` is the same without boxes, for a list that reads on from the text above it.
-`list` for an archive with summaries.
+`beside` for an archive with summaries: the photo is beside the text.
 `links` in a sidebar.
 
 ### columns
-For `boxed` and `framed` only.
-`3` for most lists, `4` for many stories with short titles on a page without a sidebar.
+For `beside`, `1`.
+For the others, `3` for most lists, `4` for many stories with short titles on a page without a sidebar.
 Beside a sidebar there is only room for two.
+
+### photoSize
+For `beside` only. `small` for an archive.
 
 ### showDetails
 On for news, where the date matters.

@@ -34,12 +34,17 @@ In boxes, a sidebar beside them leaves room for only two.
 ### style
 `boxed` for cards that stand by themselves.
 `framed` has no box, for cards that read on from the text above them; their photos get a thin white frame.
+`beside` puts each photo beside its text, for a few cards with longer texts. Use `1` per row, or `2` for short ones.
 `tile` shows only a photo and the heading on a colored bar. Give every tile a photo and a url, and leave `text` empty: it isn't shown. Use it with `3` per row for two to four places to go.
 Use one style for all the cards on a page.
 
 ### photoShape
 `square` when the photos are portraits, because a wide photo cuts off faces.
 `wide` for everything else.
+
+### photoSize
+For `beside` only.
+`large` when the photos matter as much as the text, `small` for everything else.
 
 ## Anti-patterns
 - Don't use cards for links that need no explanation. Use buttons.

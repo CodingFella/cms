@@ -42,17 +42,18 @@
     "columns": {
       "type": "enum",
       "label": "At most per row",
-      "description": "Narrow places, such as beside a sidebar, show fewer.",
+      "description": "Narrow places, such as beside a sidebar, show fewer. Photos beside the text: two at most.",
       "values": ["1", "2", "3", "4"],
       "default": "3"
     },
     "style": {
       "type": "enum",
       "label": "Style",
-      "values": ["boxed", "framed", "tile"],
+      "values": ["boxed", "framed", "beside", "tile"],
       "labels": {
         "boxed": "Boxed",
         "framed": "No box, photos with a thin frame",
+        "beside": "No box, photo beside the text",
         "tile": "Colored tiles, photo and heading only"
       },
       "default": "boxed"
@@ -67,6 +68,17 @@
         "square": "Square, for faces"
       },
       "default": "wide"
+    },
+    "photoSize": {
+      "type": "enum",
+      "label": "Photo size",
+      "description": "Only for photos beside the text.",
+      "values": ["small", "large"],
+      "labels": {
+        "small": "Small",
+        "large": "Large"
+      },
+      "default": "small"
     }
   }
 }

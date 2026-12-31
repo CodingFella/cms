@@ -310,20 +310,19 @@ describe('list blocks', () => {
     );
     live(make('person', { title: 'Ann Example', parent: team.id, summary: 'Ann studies.', image: 'med_ann' }));
     live(make('person', { title: 'Bo Example', parent: team.id }));
-    put(team, 'people-list', { section: team.id, style: 'large', showSummary: true });
+    put(team, 'people-list', { section: team.id, style: 'beside', photoSize: 'large', showSummary: true });
     const html = await load('/recipients');
-    expect(html).toContain('photo-frame');
+    expect(html).toContain('data-look="beside"');
+    expect(html).toContain('data-photo-size="large"');
     expect(html).toMatch(/<p[^>]*>Ann studies\.<\/p>/);
-    // Without a photo, the name still lines up with the others.
-    expect(html.match(/col-start-2/g)).toHaveLength(2);
   });
 
   it('name someone without a page of their own, but link nowhere', async () => {
     const team = page('Ambassadors');
     const ann = live(make('person', { title: 'Ann Pageless', parent: team.id, hasPage: false }));
     live(make('person', { title: 'Bo Pageless', parent: team.id }));
-    const block = put(team, 'people-list', { section: team.id, style: 'list' });
-    for (const style of ['list', 'links']) {
+    const block = put(team, 'people-list', { section: team.id, style: 'beside' });
+    for (const style of ['beside', 'links']) {
       updateEntry(block.id, { fields: { section: team.id, style } });
       approveEntry(team.id);
       const html = await load('/ambassadors');

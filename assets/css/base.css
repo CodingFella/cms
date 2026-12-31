@@ -14,8 +14,6 @@
   --hero-height: 24rem;
   --split-title: clamp(2rem, 1.5rem + 2.5vw, 3.5rem);
   --split-title-leading: 1.15;
-  --story-title: 1.17rem;
-  --story-title-leading: 1.6;
 }
 
 /* For the large blocks of a home page (blocks/). They are always on the light

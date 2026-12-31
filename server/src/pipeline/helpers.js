@@ -110,9 +110,11 @@ export function registerHelpers() {
   // {{#if (eq look "boxed")}}
   Handlebars.registerHelper('eq', (a, b) => a === b);
 
-  // sizes=(photoSizes columns): for a photo in a grid with that many columns at most,
-  // as in shared/item-grid. Narrow screens show fewer.
-  Handlebars.registerHelper('photoSizes', (columns) => {
+  // sizes=(photoSizes columns look photoSize): for a photo in shared/item-grid, with that
+  // many columns at most. Narrow screens show fewer. The widths of photos beside text are
+  // those of --photo-width in components.css.
+  Handlebars.registerHelper('photoSizes', (columns, look, photoSize) => {
+    if (look === 'beside') return `(min-width: 36rem) ${photoSize === 'large' ? '18rem' : '11.25rem'}, 35vw`;
     const count = Number(columns) || 1;
     return [
       count > 2 && `(min-width: 62rem) ${Math.round(100 / count)}vw`,

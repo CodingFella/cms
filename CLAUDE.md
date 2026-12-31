@@ -322,8 +322,8 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **`form-embed` only shows forms of the services in `formHosts` (`site.config.json`) in a frame**, because they look like part of this site.
   Any other address gets a link only.
 - **`people-list` prints each person's `summary` only with `showSummary`**, as for profiles of students and donors.
-  Its style `portraits` (round photos) is for staff with contact details; that and `list` can have two `columns`.
-  `large` is for profiles, with each photo whole and in a frame; the import of Santa Clara uses it for them.
+  Contact details show only in its styles `beside` and `portraits` (round photos).
+  `beside` with the `photoSize` `large` is for profiles; the import of Santa Clara uses it for them.
 - **`people-list` shows one picture for everyone without a photo**, `personPhoto` in `site.config.json`; without that setting their space stays empty.
   It is decoration, so its `alt` is empty, and it is never stored on a person.
 - **What several templates share is a component** in `components.css`: `btn` (with `btn-secondary` or `btn-tertiary`), `card`, `link-row`, `pager`.
@@ -335,7 +335,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   A partial that needs a type's `component.js` asks for it with `{{useScript "accordion"}}`.
 - **Every link that looks like a button comes from `shared/button` or `shared/button-list`**, which leave out half-filled ones.
   Pass the style as `style`, and what it is without a choice as `fallback`.
-- **Cards, stories and people share their look**: `shared/item-grid` draws the styles `boxed` and `framed` of `cards`, `story-list` and `people-list`.
+- **Cards, stories and people share their look**: `shared/item-grid` draws the styles `boxed`, `framed` and `beside` of `cards`, `story-list` and `people-list`.
   Each driver turns its content into the items that the partial takes, so change the look there and never in one of the three.
   The options in their schemas are the same too; `sharedLooks.test.js` checks that.
   Faces need `photo="square"`: people always have it, and cards have the field `photoShape` for it.
@@ -442,7 +442,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   Cards that only lead to the profiles below their page become one `people-list`.
 - **Staff with contact details become people below the page that lists them**, and its `people-list` has them in the live site's order (`orderStaff`).
   So a new colleague must also be added to that list.
-  They are recognized by a round photo and an email, or by a photo at the left and a "Contact form" link to the phonebook (`readStaffRow`); the second kind becomes the style `list`.
+  They are recognized by a round photo and an email, or by a photo at the left and a "Contact form" link to the phonebook (`readStaffRow`); the second kind becomes the style `beside`.
   Students with a line "Major: ..." and a class year, after their name or as "Graduation Year: ...", become people too (`readStudent`), without a page and with those lines as their summary.
   So do fellows with a class year after their name and a line "Faculty Mentor: ..."; the summary is plain text, so a link on the mentor is lost.
   Each group gets its own list, with the heading above it as the list's own, so that the names are below it.

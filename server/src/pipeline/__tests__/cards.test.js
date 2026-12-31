@@ -33,6 +33,11 @@ it('leaves out the box of framed cards', () => {
   expect(html).toContain('<p>Text</p>');
 });
 
+it('puts photos beside the text, in the size that was picked', () => {
+  expect(render({ style: 'beside' })).toContain('data-look="beside" data-columns="3" data-photo="wide" data-photo-size="small"');
+  expect(render({ style: 'beside', photoSize: 'large' })).toContain('data-photo-size="large"');
+});
+
 it('keeps photos of faces square', () => {
   expect(render({ photoShape: 'square' })).toContain('data-photo="square"');
 });
