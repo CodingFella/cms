@@ -3,6 +3,45 @@
 A content type says what a page, layout or block is made of: its fields, its HTML and its AI guide.
 Admins and developers find them under "Content types" in the sidebar.
 
+## The files of a content type
+
+Each type is a folder in `content-types/`, such as `content-types/stats/` for "Big Numbers".
+Four files are always in it:
+
+- **`schema.json` - what editors can fill in.**
+  It lists the fields, with their labels, limits and which ones are required.
+  The editor builds its form from this file, and the server checks what is saved against it.
+  It also holds the type's name and description.
+- **`driver.js` - what happens between the fields and the page.**
+  A small function that gets what editors wrote and returns what the template shows.
+  Most of the time it passes everything on unchanged.
+  It is the place for what a template can't do, such as leaving out half-filled items or looking up the latest stories.
+- **`template.hbs` - what visitors see.**
+  The HTML of the type, with a placeholder for each value, such as `{{number}}`.
+  Its Tailwind classes set the look.
+- **`AGENTS.md` - how AI should write the content.**
+  Instructions in plain language: what the type is for, how long the texts should be and what to avoid.
+  Visitors never see it, and it changes nothing on the page.
+  The editor can't write content with AI yet; for now, it is for AI agents that work in the project.
+
+When someone opens a page, the first three work in this order:
+
+1. The **schema** has already decided what could be saved.
+2. The **driver** gets the saved values and prepares them.
+3. The **template** turns the result into HTML.
+
+Take "Big Numbers".
+Its schema asks for up to four numbers, each with a line that says what it counts.
+Its driver leaves out a number without that line.
+Its template prints the rest as a list in large type.
+Its AI guide says to keep each number short and never to make one up.
+
+In the editor, the tabs "Fields" and "Settings" change `schema.json`, "Template" changes `template.hbs` and "AI guide" changes `AGENTS.md`.
+`driver.js` has no tab, because it is code that runs on the server: a new type gets one that passes everything on, and developers change it in the code.
+
+Some types also have a fifth file, `component.js`.
+It runs in the visitor's browser, for what HTML and CSS can't do, such as the buttons of a slideshow.
+
 ## Why can't I edit content types here?
 
 Content types are files in the project, in the `content-types/` folder.
@@ -40,8 +79,8 @@ Once the type is deployed, add the block to pages on the live site.
 - **Use the ready-made parts where they fit:** `btn` for a button (`btn btn-secondary` for an outlined one) and `card` for a box.
   Classes you add beside them win, as in `class="btn mt-4"`.
 - **Any block can have an accordion:** `{{> shared/accordion items=questions}}`, for a list with a `heading` and a rich text `body` in each item.
-- **Any block can have a button:** `{{> shared/button label=buttonText url=buttonUrl}}`, or `{{> shared/button-list items=buttons}}` for several. Half-filled buttons are left out.
   Add `allowMultipleOpen=true` to let visitors open several at once.
+- **Any block can have a button:** `{{> shared/button label=buttonText url=buttonUrl}}`, or `{{> shared/button-list items=buttons}}` for several. Half-filled buttons are left out.
 - **Write class names out in full.**
   `grid-cols-{{columns}}` does nothing, because Tailwind can't see which classes it stands for.
   Print the choice as `data-columns="{{columns}}"` instead, and use `data-[columns=3]:grid-cols-3`.
