@@ -5,6 +5,7 @@ import { HeadingField } from './HeadingField';
 import { ReferenceField, ReferenceListField } from './ReferenceField';
 import { TextArea } from './TextArea';
 import { RichTextField } from './RichTextField';
+import { ContentField } from './ContentField';
 import { NumberField } from './NumberField';
 import { BooleanField } from './BooleanField';
 import { EnumField } from './EnumField';
@@ -23,9 +24,10 @@ import { ArrayField } from './ArrayField';
  * @param {*}        value     - Current value
  * @param {Function} onChange  - (newValue) => void
  * @param {string}   error     - Validation error message
- * @param {Object}   [itemErrors] - For a list: see ArrayField
+ * @param {Object}   [itemErrors] - For a list or content: see ArrayField, ContentField
+ * @param {Object}   [siblings] - Values of the item or block that it is a field of
  */
-export function FieldRenderer({ name, schema, value, onChange, error, itemErrors }) {
+export function FieldRenderer({ name, schema, value, onChange, error, itemErrors, siblings }) {
   const commonProps = { name, schema, value, onChange, error };
 
   switch (schema.type) {
@@ -43,6 +45,9 @@ export function FieldRenderer({ name, schema, value, onChange, error, itemErrors
 
     case 'richText':
       return <RichTextField {...commonProps} />;
+
+    case 'content':
+      return <ContentField {...commonProps} itemErrors={itemErrors} siblings={siblings} />;
 
     case 'number':
       return <NumberField {...commonProps} />;

@@ -36,6 +36,13 @@ export function getType(name) {
 }
 
 /**
+ * The schema of a type, or undefined for an unknown one
+ * @param {string} name
+ * @returns {Object|undefined}
+ */
+export const schemaOf = (name) => types.get(name)?.schema;
+
+/**
  * Returns all type definitions stored in the types Map
  * @returns {TypeDefinition[]}
  */

@@ -9,8 +9,9 @@ import SortableList from '@/components/SortableList';
 import { ChevronDown, ChevronRight } from '@/components/icons';
 import { useEntryLabels } from '@/hooks/useEntryOptions';
 import { useSortableRow } from '@/hooks/useSortableList';
-import { nestedErrors } from '@/utils/fieldErrors';
+import { itemError, nestedErrors } from '@/utils/fieldErrors';
 import { moveByKey } from '@/utils/sorting';
+import { withValue } from '../../../../server/src/content.js';
 import { Field } from './Field';
 import { SetAllField } from './SetAllField';
 
@@ -63,7 +64,7 @@ function ItemRow({
   canMoveDown,
 }) {
   const { ref, handleRef, isDragging } = useSortableRow({ id, index, disabled: !movable });
-  const [firstError] = Object.entries(errors);
+  const firstError = itemError(errors, itemFields);
 
   return (
     <div
@@ -104,7 +105,7 @@ function ItemRow({
         </button>
         {firstError && !open && (
           <span className="max-w-1/2 shrink-0 truncate text-xs text-danger-ink">
-            {itemFields[firstError[0]]?.label || firstError[0]}: {firstError[1]}
+            {firstError}
           </span>
         )}
         {note && !open && !firstError && (
@@ -132,6 +133,8 @@ function ItemRow({
               }
               onChange={(val) => onChange(fieldName, val)}
               error={errors[fieldName]}
+              itemErrors={nestedErrors(errors, fieldName)}
+              siblings={item}
             />
           ))}
         </div>
@@ -198,7 +201,7 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
 
   function updateItem(index, fieldName, fieldValue) {
     const next = items.map((item, i) =>
-      i === index ? { ...item, [fieldName]: fieldValue } : item,
+      i === index ? withValue(itemFields, item, fieldName, fieldValue) : item,
     );
     onChange(next);
   }

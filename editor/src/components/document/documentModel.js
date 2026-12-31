@@ -90,10 +90,41 @@ export function toDocument(blocks, textType, extensions) {
     }));
   });
 
+  return withParagraphs(nodes);
+}
+
+function withParagraphs(nodes) {
   for (const index of missingParagraphs(nodes.map((n) => n.type)).reverse()) {
     nodes.splice(index, 0, { type: 'paragraph' });
   }
   return { type: 'doc', content: nodes };
+}
+
+/**
+ * Build the initial JSON for a content field (server/src/content.js).
+ * @param {{ key: string, text?: string, type?: string }[]} parts
+ */
+export function contentToDocument(parts, extensions) {
+  return withParagraphs(
+    parts.flatMap(({ key, text, type }) => {
+      if (type) return [{ type: EMBED, attrs: { key, type } }];
+      return text ? generateJSON(text, extensions).content : [];
+    }),
+  );
+}
+
+/** HTML as the editor would write it. */
+export function normalizeHtml(html, { schema, extensionManager }) {
+  const doc = schema.nodeFromJSON(generateJSON(html, extensionManager.extensions));
+  return getHTMLFromFragment(doc.content, schema);
+}
+
+/** Whether something in a block belongs to a document of its own (ContentField). */
+function isInNestedDocument(target, editor) {
+  const closest = (element) => element?.closest?.('[data-document]');
+  const own = closest(editor.view.dom);
+  const at = closest(target?.nodeType === 3 ? target.parentElement : target);
+  return !!at && at !== own && !!own?.contains(at);
 }
 
 /** A top-level node's section; wrapping text in a list moves the key inside. */
@@ -362,7 +393,18 @@ export function documentExtensions({
       'div',
       { 'data-embed': node.attrs.key, 'data-type': node.attrs.type },
     ],
-    addNodeView: () => nodeView,
+    // A document inside of a block handles its own events, unless something of this one is
+    // dragged over it.
+    addNodeView: () =>
+      nodeView &&
+      ((props) => {
+        const view = nodeView(props);
+        const stopEvent = view.stopEvent?.bind(view);
+        view.stopEvent = (event) =>
+          (!props.editor.view.dragging && isInNestedDocument(event.target, props.editor)) ||
+          !!stopEvent?.(event);
+        return view;
+      }),
     addKeyboardShortcuts() {
       return {
         'Alt-ArrowUp': () => moveSelected(this.editor, -1),

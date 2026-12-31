@@ -155,6 +155,9 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   The editor imports it, so that a pasted table and an imported one turn out the same; don't write those rules twice.
 - **A table pasted into the page's text never stays HTML** (`convertTables` in `utils/tables.js`).
   Values become a block of the allowed type that has a `table` field; layouts become lists with columns or text, and `DocumentMessage` offers "Make it a table".
+- **A `content` field is text with blocks in between, inside of one block**, such as an item of an accordion.
+  Its `allowedTypes` in the schema says which blocks it takes, and `server/src/content.js` has the rules, which the editor imports.
+  See "Content fields".
 - **Links have one popup** (`LinkPopup`), a card that shows where a clicked link leads, or the form to set that.
   The editor holds which text it is for (`richTextLinks.js`), so open it with `openLinkForm`; anything that shows a rich text editor must also render `LinkPopup`.
 - **A field for where something leads has the type `url`** (`UrlField`), a string that is a path here or a full address, checked on save.
@@ -324,7 +327,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   In the template, add only what is special about that place: `class="btn mt-4"`.
 - **A component with HTML of its own is a partial** in `templates/shared/partials/`, such as `{{> shared/accordion items=questions}}`.
   Its comment says what it takes.
-  The accordion prints each `body` as HTML, so pass it richText only; map other field names in the driver.
+  The accordion prints each `body` as HTML, so pass it a content or richText field only; map other field names in the driver.
   A partial that needs a type's `component.js` asks for it with `{{useScript "accordion"}}`.
 - **Every link that looks like a button comes from `shared/button` or `shared/button-list`**, which leave out half-filled ones.
   Pass the style as `style`, and what it is without a choice as `fallback`.
@@ -690,6 +693,25 @@ Storage is unchanged: `body` is still a list of block entries.
 - **The unsaved-changes prompt uses `useBlocker`**, which needs the data router in `App.jsx`.
   Tests that render `CompositionEditor` need `createMemoryRouter`.
 - **Don't name two files the same apart from case** (`PageDocument.jsx`, `pageDocument.js`): macOS resolves both to one.
+
+## Content fields
+
+A field of the type `content` holds `[{ text: '<p>...</p>' }, { type: 'image', fields: {...} }]`.
+
+- **Its blocks are no entries**: they have no ID, status or `parent_id`, and are saved, published and undone with the block that they are in.
+  So nothing that looks blocks up by ID finds them.
+- **It takes simple blocks only** (`canBeInContent`): no banners, no types with a background of their own, and none that hold blocks, content or terms.
+- **Templates print it with `{{{renderContent body}}}`**, which also takes the HTML of a richText field, so `shared/accordion` works with both.
+  Each block in it gets the ID of the outer one with a number, so that IDs on the page stay unique.
+- **`"headingsBelow": "heading"` names the field with the heading above it.**
+  The text then offers only the next two levels, and `withValue` moves its headings along when that one changes, so set fields of items and blocks through it.
+- **Errors in it have paths such as `items.0.body.2.image`**, so `validateFields` needs `schemaOf` to find the schemas of its blocks.
+- **It is edited like a page** (`ContentField`, `useContentDocument`).
+  `useBlockDocument` is what both share: the slash menu, pasted tables, moving and removing.
+  Only what concerns entries, alignment and backgrounds is in `usePageDocument`.
+- **Its blocks are rows between two lines, not frames** (`flat` in `BlockCard`), because they are in a block already.
+- **It is a document inside of a document**: `data-document` marks where the inner one begins, and `documentExtensions` leaves its events alone.
+- **CSS rules that look for a block with `:has(.image)` or `:has(.buttons)` must leave out `.content-block *`**, or one inside of an accordion changes the space around it.
 
 ## Content type editor
 

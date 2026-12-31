@@ -4,6 +4,8 @@
 // validation, sanitization must not be skippable for drafts.
 
 import sanitizeHtml from 'sanitize-html';
+import { isContent } from './content.js';
+import { schemaOf } from './types/registry.js';
 
 const ALLOWED_ATTRIBUTES = {
   a: ['href', 'title'],
@@ -52,7 +54,8 @@ function sanitizeRichText(value, fieldDef) {
 
 /**
  * Walk a schema's fields and sanitize every richText value, including
- * richText nested inside list-of-object fields (e.g. accordion items).
+ * richText nested inside list-of-object fields (e.g. accordion items), and the text and
+ * blocks of content fields.
  * Returns a new fields object; the input is not mutated.
  * @param {{ fields: Object }} schema - schema.json (or a list field's `of`)
  * @param {Object} fields - field values to sanitize
@@ -68,6 +71,10 @@ export function sanitizeFields(schema, fields) {
 
     if (def.type === 'richText') {
       out[name] = sanitizeRichText(value, def);
+    } else if (def.type === 'content') {
+      // HTML by itself is text. What isn't content stays: it is refused, and never printed.
+      const content = typeof value === 'string' && value ? [{ text: value }] : value;
+      if (isContent(content)) out[name] = sanitizeContent(content, def);
     } else if (
       def.type === 'list' &&
       def.of?.type === 'object' &&
@@ -78,3 +85,14 @@ export function sanitizeFields(schema, fields) {
   }
   return out;
 }
+
+/**
+ * A block of an unknown type is left out: its template, once it has one, would print
+ * what is stored now.
+ */
+const sanitizeContent = (value, def) =>
+  value.flatMap(({ text, type, fields }) => {
+    if (type === undefined) return [{ text: sanitizeRichText(text, def) }];
+    const schema = schemaOf(type);
+    return schema ? [{ type, fields: sanitizeFields(schema, fields) }] : [];
+  });

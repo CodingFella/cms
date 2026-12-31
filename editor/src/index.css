@@ -316,14 +316,14 @@
 }
 
 /* Text that is selected as a whole, like a selected block */
-.page-document > .ProseMirror-selectednode:not(.node-embed) {
+.block-document > .ProseMirror-selectednode:not(.node-embed) {
   border-radius: 2px;
   outline: 2px solid var(--color-sky);
   outline-offset: 4px;
 }
 
-.page-document > .ProseMirror-selectednode:not(.node-embed)::selection,
-.page-document > .ProseMirror-selectednode:not(.node-embed) ::selection {
+.block-document > .ProseMirror-selectednode:not(.node-embed)::selection,
+.block-document > .ProseMirror-selectednode:not(.node-embed) ::selection {
   background: transparent;
 }
 
@@ -382,13 +382,13 @@
   box-shadow: 0 0 0 0.25em color-mix(in srgb, var(--color-sky) 12%, transparent);
 }
 
-.page-document > :is(p, h1, h2, h3, h4, h5, h6).is-empty::before {
+.block-document > :is(p, h1, h2, h3, h4, h5, h6).is-empty::before {
   color: var(--color-ink-hint);
 }
 
 /* The hint follows the cursor, so there is none until the page has focus.
-   A page with nothing on it keeps it, to say where to start. */
-.page-document:not(.ProseMirror-focused) > p.is-empty:not(.is-editor-empty, .lead)::before {
+   A page or field with nothing in it keeps it, to say where to start. */
+.block-document:not(.ProseMirror-focused) > p.is-empty:not(.is-editor-empty, .lead)::before {
   content: none;
 }
 
@@ -406,7 +406,7 @@
 }
 
 /* Embedded blocks need more air than one paragraph does from the next. */
-.page-document > .node-embed,
-.page-document > .node-embed + * {
+.block-document > .node-embed,
+.block-document > .node-embed + * {
   margin-top: 1.25em;
 }

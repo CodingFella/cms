@@ -426,9 +426,42 @@
   padding-left: 1.5rem;
 }
 
+.rich-text-compact :is(h3, h4, h5) {
+  @apply mt-5 mb-2 text-heading leading-snug;
+}
+
+.rich-text-compact :is(h3, h4) {
+  @apply text-lg;
+}
+
+/* The lower of two levels: h3 and h4 below an h2, or h4 and h5 below an h3 */
+.rich-text-compact h5,
+.rich-text-compact:has(h3) h4 {
+  @apply text-base;
+}
+
 .rich-text-compact li p,
 .rich-text-compact :last-child {
   margin-bottom: 0;
+}
+
+.rich-text-compact > :first-child {
+  margin-top: 0;
+}
+
+/* The text and blocks of a content field (pipeline/composition.js) */
+.content-block {
+  /* A table's title is smaller than the heading that the content is below. */
+  --text-side-title: var(--text-lg);
+}
+
+.content-block > .image {
+  padding-block: 0;
+}
+
+:is(.content-block, .rich-text) + .content-block,
+.content-block + .rich-text {
+  margin-top: 1.5rem;
 }
 
 /* Text below the heading of a card */
@@ -599,6 +632,10 @@ details[open] > .accordion-heading::before {
   padding-bottom: 0;
 }
 
+.content-block > .float-photo > .image {
+  padding-top: 0;
+}
+
 @container (min-width: 36rem) {
   .float-photo {
     max-width: calc((100% - 2 * var(--float-gutter)) * 0.4);
@@ -622,7 +659,8 @@ details[open] > .accordion-heading::before {
   }
 
   /* Their bullets and lines would be on the photo. */
-  .float-photo[data-side="left"] + * > .rich-text-section > :is(ul, ol, blockquote) {
+  .float-photo[data-side="left"] + * > .rich-text-section > :is(ul, ol, blockquote),
+  .float-photo[data-side="left"] + .rich-text > :is(ul, ol, blockquote) {
     display: flow-root;
   }
 }
@@ -657,8 +695,8 @@ main > .row:has(> * > .full-bleed) + .row:has(> * > .full-bleed) {
 
 /* The first block, and the last one above the footer. A hero without a photo is
    only a headline, so it counts as the page's title. */
-main > :not(.row, .band) + .row:has(.rich-text-section, .image, .record-list),
-main > .row:first-child:has(.rich-text-section, .image, .record-list) {
+main > :not(.row, .band) + .row:has(.rich-text-section, .image:not(.content-block *), .record-list),
+main > .row:first-child:has(.rich-text-section, .image:not(.content-block *), .record-list) {
   padding-top: 1.5rem;
 }
 

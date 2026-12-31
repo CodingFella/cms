@@ -1,26 +1,12 @@
 // editor/src/hooks/usePageDocument.js
 
 import { useEffect, useRef, useState } from 'react';
-import { closeHistory } from '@tiptap/pm/history';
-import { ReactNodeViewRenderer, useEditor } from '@tiptap/react';
 import { useApi } from '@/hooks/useApi';
-import { useSlashMenu } from '@/hooks/useSlashMenu';
-import { buildExtensions } from '@/components/fields/richTextExtensions';
-import EmbeddedBlock from '@/components/document/EmbeddedBlock';
-import { useShownErrors } from '@/hooks/useShownErrors';
-import { showMovedRow } from '@/utils/movedRow';
-import { convertTables } from '@/utils/tables';
+import { useBlockDocument } from '@/hooks/useBlockDocument';
 import { findErrors, isDraft } from '@/utils/validate';
 import {
   assignSectionKeys,
-  documentExtensions,
-  embedPosition,
-  insertEmbed,
-  moveNode,
-  moveTarget,
-  newKey,
   readSections,
-  removeNode,
   textFieldOf,
   toDocument,
 } from '@/components/document/documentModel';
@@ -29,22 +15,6 @@ import { BACKGROUND, NO_BACKGROUND } from '@/components/document/blockBackground
 
 /** What is stored of a text section, to compare it with what was saved. */
 const textState = ({ html, align }) => JSON.stringify([html, align]);
-
-/** The block type that a pasted table becomes: { name, field }, or undefined. */
-function tableTypeOf(allowedTypes = [], byName) {
-  for (const name of allowedTypes) {
-    const field = Object.entries(byName[name]?.schema.fields || {}).find(([, { type }]) => type === 'table');
-    if (field) return { name, field: field[0] };
-  }
-  return undefined;
-}
-
-/** What to say about a pasted table (see convertTables). */
-const PASTED = {
-  lists: 'Pasted as lists with columns',
-  text: 'Pasted as text, without the table',
-  table: 'Links in the table were left out',
-};
 
 /** Entries of the resolved blocks, keyed by id. */
 function entriesOf(blocks) {
@@ -87,7 +57,6 @@ export function usePageDocument({
   onPageSaved,
 }) {
   const api = useApi();
-  const { slash, updateSlash, slashRender } = useSlashMenu();
 
   const fieldSchema = byId[page.content_type_id]?.schema.fields[field];
   const textType = byName[fieldSchema?.textType];
@@ -101,208 +70,55 @@ export function usePageDocument({
   const [entries, setEntries] = useState(() => entriesOf(blocks));
 
   const [ids, setIds] = useState({}); // key -> entry id, for content created here
-  const [drafts, setDrafts] = useState({}); // key -> unsaved fields of an embed
-  const [collapsed, setCollapsedKeys] = useState({}); // key -> true
-  const { shown, enter, eventsFor, showAll } = useShownErrors();
-  // Held here because moving a block may give its card a new node view.
-  const [openMenu, setOpenMenuKey] = useState(null); // key
-  // Offers to undo a removal, { removed: name }, or to keep a pasted table, { became, html }
-  const [notice, setNotice] = useState(null);
-
-  // Dirty when the document has moved on from the last saved version.
-  const versionRef = useRef(0);
-  const [version, setVersion] = useState(0);
-  const [savedVersion, setSavedVersion] = useState(0);
-  function touch() {
-    versionRef.current += 1;
-    setVersion(versionRef.current);
-    setNotice(null); // undo would now take back this edit instead
-    onEdit?.();
-  }
-
-  // Embeds that belong to this page (see documentExtensions).
-  const [knownKeys] = useState(() => new Set(blocks.map((b) => b.id)));
-
-  function addEmbed(editor, type, options) {
-    const key = newKey();
-    knownKeys.add(key);
-    enter(key);
-    insertEmbed(editor, { key, type }, options);
-  }
-
-  // Pasted tables. A new block stands for each one that has values to compare.
-  const tableType = tableTypeOf(fieldSchema?.allowedTypes, byName);
-  const pasteRef = useRef(null); // the paste that is under way: { html, became, lostLinks }
-  const keepTablesRef = useRef(false);
-
-  function addTable(table, title) {
-    const key = newKey();
-    knownKeys.add(key);
-    const fields = { ...(title && { title }), [tableType.field]: table };
-    setDrafts((prev) => ({ ...prev, [key]: fields }));
-    return `<div data-embed="${key}" data-type="${tableType.name}"></div>`;
-  }
-
-  function transformPastedHTML(html) {
-    const result = convertTables(html, {
-      addTable: tableType && addTable,
-      keepTables: keepTablesRef.current,
-    });
-    pasteRef.current = { ...result, html };
-    return result.html;
-  }
-
-  /** The paste becomes one step for undo, so that it can be done again as a table. */
-  function handlePaste(view) {
-    const { became, lostLinks, html } = pasteRef.current || {};
-    pasteRef.current = null;
-    if (!became) return false;
-    view.dispatch(closeHistory(view.state.tr));
-    // After the edit, which clears it
-    if (became !== 'table' || lostLinks) setTimeout(() => setNotice({ became, html }));
-    return false;
-  }
-
-  function pasteAsTable(html) {
-    editor.commands.undo();
-    keepTablesRef.current = true;
-    editor.view.pasteHTML(html);
-    keepTablesRef.current = false;
-    editor.view.focus();
-  }
-
-  function describe({ removed, became }) {
-    if (removed) return { text: `${removed} removed`, action: 'Undo' };
-    const canKeep = became !== 'table' && tableType;
-    return { text: PASTED[became], ...(canKeep && { action: 'Make it a table' }) };
-  }
-
-  function onMessageAction() {
-    if (notice.removed) editor.commands.undo();
-    else pasteAsTable(notice.html);
-  }
-
-  // Extensions and content are fixed at mount, as useEditor expects.
-  const [setup] = useState(() => {
-    const extensions = [
-      ...buildExtensions(allowedTags, slashRender, {
-        textStyles,
-        placeholder: 'Press / to insert blocks',
-        starterKit: {
-          document: false,
-          dropcursor: { width: 2, color: 'var(--color-sky)', class: 'drop-cursor' },
-        },
-        slashItems: (fieldSchema?.allowedTypes || [])
-          .filter((name) => byName[name])
-          .map((name) => ({
-            key: name,
-            title: byName[name].schema.label || name,
-            keywords: `block ${name}`,
-            command: (editor, range) => {
-              editor.commands.deleteRange(range);
-              addEmbed(editor, name);
-            },
-          })),
-      }),
-      ...documentExtensions({
-        nodeView: ReactNodeViewRenderer(EmbeddedBlock),
-        isKnown: (key) => knownKeys.has(key),
-        backgrounds,
-        hasOwnBackground: ({ attrs: { key, type } }) => {
-          const entry = blocks.find((b) => b.id === key)?.entry;
-          return !!(entry ? byId[entry.content_type_id] : byName[type])?.schema.ownBackground;
-        },
-      }),
-    ];
-    return { extensions, content: toDocument(blocks, textType, extensions) };
-  });
-
   // Text section key -> its HTML and alignment as last saved. Read from the document, not the
   // entries, so Tiptap's normalizing alone never counts as an edit.
   const savedTextRef = useRef(null);
 
-  const editor = useEditor({
-    extensions: setup.extensions,
-    content: setup.content,
+  /** A block's entry and fields, and what is wrong with them. */
+  function describe(key, type, draft) {
+    const entry = entries[ids[key] ?? key];
+    const { schema } = (entry ? byId[entry.content_type_id] : byName[type]) || {};
+    const fields = draft || entry?.fields || {};
+    // What is live already doesn't have to meet rules that came later.
+    const matters = !!draft || (entry ? isDraft(entry) : !!type);
+    return {
+      // A block added here has no entry until it is saved.
+      entry: entry || (type ? { id: key, fields: {} } : null),
+      schema,
+      fields,
+      errors: matters ? findErrors(schema, fields, byName, !entry) : {},
+    };
+  }
+
+  const { editor, drafts, setDrafts, version, versionRef, ...blockDocument } = useBlockDocument({
+    build: (extensions) => toDocument(blocks, textType, extensions),
+    keys: blocks.map((b) => b.id),
+    describe,
+    allowedTags,
+    textStyles,
+    allowedTypes: fieldSchema?.allowedTypes,
+    byName,
+    backgrounds,
+    hasOwnBackground: ({ attrs: { key, type } }) => {
+      const entry = blocks.find((b) => b.id === key)?.entry;
+      return !!(entry ? byId[entry.content_type_id] : byName[type])?.schema.ownBackground;
+    },
     editable,
-    autofocus: autoFocus,
-    editorProps: {
-      attributes: {
-        class: 'richtext-body page-document focus:outline-none',
-        'aria-label': field === 'sidebar' ? 'Sidebar content' : 'Page content',
-      },
-      transformPastedHTML,
-      handlePaste,
-      // The dropped block is selected afterwards.
-      handleDrop: (view, event, slice, moved) => {
-        if (moved) requestAnimationFrame(() => showMovedRow(cardAt(view.state.selection.from)));
-        return false;
-      },
+    autoFocus,
+    attributes: {
+      class: 'richtext-body block-document page-document focus:outline-none',
+      'aria-label': field === 'sidebar' ? 'Sidebar content' : 'Page content',
     },
     onCreate: ({ editor }) => {
       savedTextRef.current = new Map(
         readSections(editor.state.doc).map((s) => [s.key, textState(s)]),
       );
     },
-    onUpdate: touch,
-    onBlur: () => updateSlash(null),
+    onEdit,
+    context: { pageId: page.id },
   });
-
-  function getEmbed(key, type) {
-    const entry = entries[ids[key] ?? key];
-    const { schema } = (entry ? byId[entry.content_type_id] : byName[type]) || {};
-    const fields = drafts[key] || entry?.fields || {};
-    // What is live already doesn't have to meet rules that came later.
-    const matters = !!drafts[key] || (entry ? isDraft(entry) : !!type);
-    return {
-      // A block added here has no entry until it is saved.
-      entry: entry || (type ? { id: key, fields: {} } : null),
-      schema,
-      fields,
-      errors: shown(key, matters ? findErrors(schema, fields, !entry) : {}),
-    };
-  }
-
-  const readEmbeds = () =>
-    readSections(editor.state.doc)
-      .filter(({ kind }) => kind === 'embed')
-      .map(({ key, type }) => getEmbed(key, type));
-
-  function changeEmbed(key, fields) {
-    setDrafts((prev) => ({ ...prev, [key]: fields }));
-    touch();
-  }
-
-  function setOpenMenu(key, open) {
-    if (open) editor.commands.setNodeSelection(embedPosition(editor.state.doc, key));
-    setOpenMenuKey((prev) => (open ? key : prev === key ? null : prev));
-  }
-
-  /** The card of the block at a position in the document, if there is one. */
-  function cardAt(pos) {
-    if (editor.isDestroyed) return null;
-    return editor.view.nodeDOM(pos)?.querySelector?.('[data-row]');
-  }
-
-  function moveBlock(key, direction) {
-    const item = openMenu === key ? `[data-move="${direction}"]` : '.row-handle-dots';
-    moveNode(editor, embedPosition(editor.state.doc, key), direction);
-    // The card may be drawn anew, so give the focus back to the same item.
-    requestAnimationFrame(() => {
-      const card = cardAt(embedPosition(editor.state.doc, key));
-      card?.querySelector(item)?.focus({ preventScroll: true });
-      showMovedRow(card);
-    });
-  }
-
-  /** Remove the block or text at a position in the document. */
-  function removeRow(pos, name, byTouch) {
-    setOpenMenuKey(null);
-    removeNode(editor, pos);
-    setNotice({ removed: name }); // after the edit, which clears it
-    // For Cmd+Z. By touch it would only open the on-screen keyboard.
-    if (!byTouch) editor.view.focus();
-  }
+  // Dirty when the document has moved on from the last saved version.
+  const [savedVersion, setSavedVersion] = useState(0);
 
   // The page as last saved, for merging `field` into; a rename may have saved it
   // since save() started.
@@ -420,47 +236,13 @@ export function usePageDocument({
   }
 
   return {
+    ...blockDocument,
     editor,
     allowedTags,
     textStyles,
     canAlign,
-    slash,
-    updateSlash,
     dirty: version !== savedVersion,
     save,
     readDraft,
-    showAllErrors: showAll,
-    errorCount: editor
-      ? readEmbeds().reduce((n, { errors }) => n + Object.keys(errors).length, 0)
-      : 0,
-    removeRow,
-    message: notice && describe(notice),
-    onMessageAction,
-    dismissMessage: () => setNotice(null),
-    addBlockAtEnd: (type) => addEmbed(editor, type, { atEnd: true }),
-    context: {
-      pageId: page.id,
-      getEmbed,
-      changeEmbed,
-      eventsFor,
-      collapsed,
-      setCollapsed: (key, value) => setCollapsedKeys((prev) => ({ ...prev, [key]: value })),
-      editable,
-      openMenu,
-      setOpenMenu,
-      canMoveBlock: (key, direction) => {
-        const { doc } = editor.state;
-        return moveTarget(doc, embedPosition(doc, key), direction) !== null;
-      },
-      moveBlock,
-      removeBlock: (key, name, byTouch) =>
-        removeRow(embedPosition(editor.state.doc, key), name, byTouch),
-      backgrounds,
-      setBlockBackground: (key, value) => {
-        setOpenMenuKey(null);
-        const pos = embedPosition(editor.state.doc, key);
-        editor.chain().setNodeSelection(pos).setBackground(value).run();
-      },
-    },
   };
 }

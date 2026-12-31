@@ -1,7 +1,8 @@
 // src/pipeline/composition.js
 
 import { getEntry, getApprovedFields } from '../models/entries.js';
-import { getAllTypes, getTypeById } from '../types/registry.js';
+import { getAllTypes, getType, getTypeById } from '../types/registry.js';
+import { isContent } from '../content.js';
 import { runDriver } from './driver.js';
 import { renderBlock } from './renderer.js';
 import { buildContext } from './context.js';
@@ -51,12 +52,75 @@ function resolveRow({ row, background }, context) {
   return { blocks, background: color };
 }
 
+/** The side that a block lets text run around it, or null. */
+function sideOf(type, fields) {
+  const side = fields[type.schema.floatField];
+  return ['left', 'right'].includes(side) ? side : null;
+}
+
+/**
+ * The HTML of one block on a page.
+ * @param {Object} entry - With the fields to show
+ * @param {import("../types/registry.js").TypeDefinition} type
+ * @param {import("./context").Context} context - Of the page, or the block it is in
+ * @param {boolean} [isFloated]
+ */
+function renderEntry(entry, type, context, isFloated = false) {
+  // Build context for THIS block, inheriting mode from the parent context
+  const blockContext = buildContext(entry, context.siteConfig, context.mode);
+
+  // Shared by every block on the page, however deeply nested, so that
+  // renderPage can load each type's client script once.
+  blockContext.components = context.components;
+  blockContext.request = context.request;
+  blockContext.loadDepartment = context.loadDepartment;
+  blockContext.isFloated = isFloated;
+  if (type.hasComponent) context.components?.add(type.name);
+
+  return renderBlock(type.name, runDriver(type.name, entry, blockContext), blockContext);
+}
+
+/**
+ * The HTML of a content field (see content.js). Also takes the HTML of a richText
+ * field, so that a partial can print either.
+ * @param {Object[]|string} content
+ * @param {import("./context").Context} context - Of the block that it is in
+ */
+export function renderContent(content, context) {
+  const textBlock = (html) => `<div class="rich-text rich-text-compact">${html}</div>`;
+  if (!Array.isArray(content)) return content ? textBlock(content) : '';
+
+  if (!isContent(content)) return ''; // only what is, was sanitized
+  const parts = content.filter(({ text, type }) => text || getType(type));
+  let photo = null; // the one that the text in this part runs around
+  return parts
+    .map(({ text, type: name, fields }, index) => {
+      if (name) {
+        const type = getType(name);
+        const side = parts[index + 1]?.text ? sideOf(type, fields) : null;
+        // An id of its own, because templates build those of their elements from it.
+        context.contentBlocks = (context.contentBlocks || 0) + 1;
+        const { id, status } = context.meta;
+        const entry = { id: `${id}-${context.contentBlocks}`, slug: null, status, entry_type: 'block', fields };
+        const html = renderEntry(entry, type, context, !!side);
+        if (!side) return html.trim() && `<div class="content-block">${html}</div>`;
+        photo = { html, side };
+        return '';
+      }
+      const around = photo;
+      photo = null;
+      return around?.html.trim()
+        ? `<div class="content-block float-row"><div class="float-photo" data-side="${around.side}">${around.html}</div>${textBlock(text)}</div>`
+        : textBlock(text);
+    })
+    .join('');
+}
+
 /** The side of a photo that the text in the next row runs around, or null. */
 function floatSide({ blocks, background }, next) {
   if (blocks.length !== 1 || next?.blocks.length !== 1 || next.background !== background) return null;
   const [{ entry, type }] = blocks;
-  const side = entry.fields[type.schema.floatField];
-  return ['left', 'right'].includes(side) && isTextType(next.blocks[0].type) ? side : null;
+  return isTextType(next.blocks[0].type) ? sideOf(type, entry.fields) : null;
 }
 
 /**
@@ -77,21 +141,10 @@ export function renderCompositionGrid(compositionData, context) {
 
   rows.forEach((row, index) => {
     const side = floatSide(row, rows[index + 1]);
-    const cells = row.blocks.map(({ entry, type, span }) => {
-      // Build context for THIS block, inheriting mode from the parent context
-      const blockContext = buildContext(entry, context.siteConfig, context.mode);
-
-      // Shared by every block on the page, however deeply nested, so that
-      // renderPage can load each type's client script once.
-      blockContext.components = context.components;
-      blockContext.request = context.request;
-      blockContext.loadDepartment = context.loadDepartment;
-      blockContext.isFloated = !!side;
-      if (type.hasComponent) context.components?.add(type.name);
-
-      const enriched = runDriver(type.name, entry, blockContext);
-      return { span, html: renderBlock(type.name, enriched, blockContext) };
-    });
+    const cells = row.blocks.map(({ entry, type, span }) => ({
+      span,
+      html: renderEntry(entry, type, context, !!side),
+    }));
     if (side) {
       photo = { html: cells[0].html, side };
       return;

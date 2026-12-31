@@ -30,9 +30,12 @@
             "levels": ["h2", "h3"]
           },
           "body": {
-            "type": "richText",
-            "label": "Body",
-            "allowedTags": ["p", "br", "strong", "em", "a", "ul", "ol", "li"]
+            "type": "content",
+            "label": "Content",
+            "headingsBelow": "heading",
+            "allowedTags": ["p", "h3", "h4", "h5", "strong", "em", "a", "ul", "ol", "li", "blockquote", "br"],
+            "textStyles": ["lead"],
+            "allowedTypes": ["image", "data-table", "video", "buttons"]
           },
           "openByDefault": {
             "type": "boolean",

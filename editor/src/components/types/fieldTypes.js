@@ -6,6 +6,7 @@ export const FIELD_TYPES = {
   longText: { name: 'Long text', hint: 'Several lines, no formatting' },
   url: { name: 'Link', hint: 'A page of this site, or an address elsewhere' },
   richText: { name: 'Rich text', hint: 'Formatted text with links and lists' },
+  content: { name: 'Content', hint: 'Rich text with images, tables and such in between' },
   heading: { name: 'Heading', hint: 'Text with a heading level' },
   number: { name: 'Number', hint: 'A number, with optional limits' },
   boolean: { name: 'Toggle', hint: 'On or off' },
@@ -22,9 +23,12 @@ export const FIELD_TYPES = {
 export const typeName = (type) =>
   type === 'composition' ? 'Blocks' : FIELD_TYPES[type]?.name || type;
 
+const TEXT_TAGS = ['p', 'br', 'h2', 'h3', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote'];
+
 /** Settings a new field starts with. */
 export const NEW_FIELD = {
-  richText: { allowedTags: ['p', 'br', 'h2', 'h3', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote'] },
+  richText: { allowedTags: TEXT_TAGS },
+  content: { allowedTags: TEXT_TAGS, allowedTypes: ['image'] },
   heading: { levels: ['h2', 'h3'] },
   enum: { values: [''] },
   reference: { to: 'page' },

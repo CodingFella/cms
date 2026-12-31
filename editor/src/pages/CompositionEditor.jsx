@@ -153,14 +153,14 @@ export default function CompositionEditor({
   const detailErrors = shownErrors.shown(
     DETAILS,
     entry && (record.dirty || entry.unpublished_changes || !entry.approved_revision_id)
-      ? findErrors(schema, record.fields)
+      ? findErrors(schema, record.fields, byName)
       : {},
   );
   const layoutErrors =
     kind === 'layout' &&
     blocks.reduce((count, { id: blockId, entry: block }) => {
       if (!block || !isDraft(block)) return count;
-      const errors = findErrors(byId[block.content_type_id]?.schema, block.fields);
+      const errors = findErrors(byId[block.content_type_id]?.schema, block.fields, byName);
       return count + Object.keys(shownErrors.shown(blockId, errors)).length;
     }, 0);
   // What shows on this screen, and for the rest what the server found.

@@ -2,7 +2,7 @@
         {{> shared/accordion items=questions allowMultipleOpen=true}}
 
       items: a list of { heading, body, openByDefault }. `body` is printed as HTML,
-        so it must come from a richText field.
+        so it must come from a content or richText field.
       allowMultipleOpen: without it, opening one item closes the others.
       group: a name for each, when one block has several accordions. --}}
 <div class="accordion page-gutter">
@@ -20,7 +20,7 @@
     {{! Browsers keep only one <details> open among those that share a name. }}
     <details class="accordion-item"{{#unless ../allowMultipleOpen}} name="accordion-{{@root._context.meta.id}}{{#if ../group}}-{{../group}}{{/if}}"{{/unless}}{{#if openByDefault}} open{{/if}}>
       <summary class="accordion-heading">{{{renderHeading heading}}}</summary>
-      <div class="accordion-body rich-text rich-text-compact">{{{body}}}</div>
+      <div class="accordion-body">{{{renderContent body}}}</div>
     </details>
   {{/each}}
 </div>

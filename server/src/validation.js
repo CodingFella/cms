@@ -1,6 +1,7 @@
 // src/validation.js
 // Validate that entry fields match their content type schema
 
+import { hasLargeHeading, isContent, levelAbove } from './content.js';
 import { isBackground } from './pipeline/backgrounds.js';
 import { isEmptyTable, isTable, tableError } from './tables.js';
 
@@ -18,26 +19,48 @@ export const URL_VALUE = /^(https?:\/\/|mailto:|tel:|[/#])\S*$/i;
 
 const plural = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
+/** For schemas without a content field, or with one that is empty */
+const noSchemas = () => {
+  throw new Error('validateFields needs `schemaOf` for the blocks in a content field');
+};
+
 /**
  * @param {Object} schema - The fields definition from schema.json
  * @param {Object} fields - The actual field values to validate
+ * @param {(type: string) => Object|undefined} [schemaOf] - The schemas of the blocks that
+ *   are in its content fields
  * @returns {{ valid: boolean, errors: Object.<string, string>, malformed: Object.<string, string> }}
  *   `malformed`: those of the errors that are no mistake of an editor but data of the
  *   wrong kind, such as a number for a text. Not even a draft may hold them.
  */
-export function validateFields(schema, fields) {
+export function validateFields(schema, fields, schemaOf = noSchemas) {
   const errors = {};
   const malformed = {};
 
   for (const [fieldName, fieldDef] of Object.entries(schema.fields)) {
-    validateField(fieldName, fieldDef, fields[fieldName], errors, malformed);
+    validateField(fieldName, fieldDef, fields[fieldName], errors, malformed, schemaOf);
   }
+  checkHeadings('', schema.fields, fields, errors);
 
   return {
     valid: Object.keys(errors).length === 0,
     errors,
     malformed,
   };
+}
+
+/**
+ * Headings in a content field must be smaller than the one above it.
+ * @param {string} prefix - Path of the item, with a dot, or '' for the block itself
+ */
+function checkHeadings(prefix, defs, values, errors) {
+  for (const [name, def] of Object.entries(defs)) {
+    if (def.type !== 'content' || !isContent(values[name])) continue;
+    const above = levelAbove(def, values);
+    if (hasLargeHeading(values[name], above)) {
+      errors[prefix + name] ??= `Headings here must be smaller than the one above, which is Heading ${above}`;
+    }
+  }
 }
 
 /**
@@ -50,8 +73,9 @@ export function validateFields(schema, fields) {
  * @param {*}      value     - The value to validate
  * @param {Object} errors    - Accumulator, mutated in place
  * @param {Object} malformed - The same, see validateFields
+ * @param {Function} schemaOf - See validateFields
  */
-function validateField(fieldName, fieldDef, value, errors, malformed) {
+function validateField(fieldName, fieldDef, value, errors, malformed, schemaOf) {
   const refuse = (message) => {
     errors[fieldName] = message;
     malformed[fieldName] = message;
@@ -108,6 +132,30 @@ function validateField(fieldName, fieldDef, value, errors, malformed) {
       if (typeof value !== 'string') {
         refuse('Must be a string');
       }
+      break;
+    }
+
+    case 'content': {
+      if (!isContent(value)) {
+        refuse('Must be text and blocks');
+      } else if (value.length === 0) {
+        if (fieldDef.required) errors[fieldName] = 'Required field is missing';
+      }
+      if (errors[fieldName]) break;
+      // Blocks are validated by their own schemas: "items.0.body.2.image".
+      value.forEach(({ type, fields }, i) => {
+        if (type === undefined) return;
+        const blockSchema = schemaOf(type);
+        if (!blockSchema) {
+          refuse(`There is no block type "${type}"`);
+        } else if (!fieldDef.allowedTypes.includes(type)) {
+          errors[`${fieldName}.${i}`] = `"${blockSchema.label || type}" can't be used here`;
+        } else {
+          for (const [name, def] of Object.entries(blockSchema.fields)) {
+            validateField(`${fieldName}.${i}.${name}`, def, fields[name], errors, malformed, schemaOf);
+          }
+        }
+      });
       break;
     }
 
@@ -250,7 +298,7 @@ function validateField(fieldName, fieldDef, value, errors, malformed) {
       // Each item is validated against `of` — the item's own field definition.
       if (fieldDef.of) {
         value.forEach((item, i) =>
-          validateField(`${fieldName}.${i}`, fieldDef.of, item, errors, malformed),
+          validateField(`${fieldName}.${i}`, fieldDef.of, item, errors, malformed, schemaOf),
         );
       }
       break;
@@ -268,8 +316,10 @@ function validateField(fieldName, fieldDef, value, errors, malformed) {
           value[subName],
           errors,
           malformed,
+          schemaOf,
         );
       }
+      checkHeadings(`${fieldName}.`, fieldDef.fields || {}, value, errors);
       break;
     }
   }

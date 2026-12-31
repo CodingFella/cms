@@ -11,7 +11,7 @@ import { sanitizeFields } from '../sanitize.js';
 import { validateFields, ValidationError } from '../validation.js';
 import { refreshStyles } from '../styles.js';
 import { getTypesDir, loadType } from './loader.js';
-import { getAllTypes, getType, hasType } from './registry.js';
+import { getAllTypes, getType, hasType, schemaOf } from './registry.js';
 import {
   checkFields,
   formatSchema,
@@ -216,7 +216,7 @@ function applyEdit(current, edit) {
   }
   if (Object.keys(fields).length === 0) errors.fields = 'Add at least one field';
 
-  checkFields(fields, saved.fields, errors, hasType);
+  checkFields(fields, saved.fields, errors, schemaOf);
 
   const nextFields = {};
   for (const [key, def] of Object.entries(fields)) {
@@ -442,9 +442,9 @@ export function typeImpact(name, edit) {
 
     for (const key of removed) if (!isEmpty(fields[key])) count('removed', key);
 
-    const old = validateFields(saved, fields).errors;
+    const old = validateFields(saved, fields, schemaOf).errors;
     const seen = new Set();
-    for (const [at, message] of Object.entries(validateFields(next, fields).errors)) {
+    for (const [at, message] of Object.entries(validateFields(next, fields, schemaOf).errors)) {
       const field = fieldPath(at);
       if (old[at] || seen.has(field)) continue;
       seen.add(field);

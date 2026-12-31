@@ -152,7 +152,7 @@ describe('validateFields', () => {
 describe('validateFields — list fields', () => {
   const validItem = () => ({
     heading: { text: 'What is this?', level: 'h2' },
-    body: '<p>An answer.</p>',
+    body: [{ text: '<p>An answer.</p>' }],
     openByDefault: false,
   });
 

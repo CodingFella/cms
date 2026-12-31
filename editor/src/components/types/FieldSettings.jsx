@@ -6,8 +6,10 @@ import { Field } from '@/components/fields/Field';
 import { NumberField } from '@/components/fields/NumberField';
 import { SelectInput } from '@/components/fields/SelectInput';
 import { inputClass } from '@/components/fields/styles';
+import { useContentTypes } from '@/hooks/useContentTypes';
 import { useTaxonomies } from '@/hooks/useTaxonomies';
 import { TrashIcon } from '@/components/icons';
+import { canBeInContent } from '../../../../server/src/content.js';
 import FieldList from './FieldList';
 import { FORMATTING } from './fieldTypes';
 
@@ -51,6 +53,39 @@ function Options({ values, onChange }) {
           </div>
         ))}
         <AddButton onClick={() => onChange([...values, ''])}>Add option</AddButton>
+      </div>
+    </Field>
+  );
+}
+
+/** Names of the types that pages take as blocks: no text section, nor parts of layouts. */
+function blocksOfPages(types) {
+  const lists = types
+    .filter(({ schema }) => schema.entryType === 'page')
+    .flatMap(({ schema }) => Object.values(schema.fields))
+    .filter(({ type }) => type === 'composition');
+  const texts = lists.map(({ textType }) => textType);
+  return lists.flatMap(({ allowedTypes = [] }) => allowedTypes).filter((name) => !texts.includes(name));
+}
+
+/** Which blocks a content field takes. */
+function AllowedBlocks({ id, value, onChange }) {
+  const { types } = useContentTypes();
+  const offered = [...blocksOfPages(types), ...value];
+  return (
+    <Field schema={{ label: 'Allowed blocks' }}>
+      <div className="grid gap-2.5 pt-1 sm:grid-cols-3">
+        {types
+          .filter(({ name, schema }) => offered.includes(name) && canBeInContent(schema))
+          .map(({ name, schema }) => (
+            <BooleanField
+              key={name}
+              name={`${id}-${name}`}
+              schema={{ label: schema.label || name }}
+              value={value.includes(name)}
+              onChange={(on) => onChange(toggled(value, [name], on))}
+            />
+          ))}
       </div>
     </Field>
   );
@@ -165,7 +200,7 @@ export default function FieldSettings({ field, onChange, locked, disabled, error
           />
         )}
 
-        {def.type === 'richText' && (
+        {['richText', 'content'].includes(def.type) && (
           <Field schema={{ label: 'Allowed formatting' }}>
             <div className="grid gap-2.5 pt-1 sm:grid-cols-3">
               {FORMATTING.map(({ name, tags }) => (
@@ -185,6 +220,14 @@ export default function FieldSettings({ field, onChange, locked, disabled, error
               />
             </div>
           </Field>
+        )}
+
+        {def.type === 'content' && (
+          <AllowedBlocks
+            id={inputId}
+            value={def.allowedTypes || []}
+            onChange={(allowedTypes) => set({ allowedTypes })}
+          />
         )}
 
         {def.type === 'heading' && (

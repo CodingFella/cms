@@ -25,6 +25,7 @@ export default function EmbeddedBlock({ node, selected }) {
     removeBlock,
     backgrounds,
     setBlockBackground,
+    flat,
   } = usePageDocumentContext();
   const { key, type, background } = node.attrs;
   const { entry, schema, fields, errors } = getEmbed(key, type);
@@ -87,7 +88,7 @@ export default function EmbeddedBlock({ node, selected }) {
       <div
         ref={ref}
         className={`rounded-md text-ui whitespace-normal ${
-          selected ? 'outline-2 outline-offset-2 outline-sky' : ''
+          selected ? `outline-2 outline-sky ${flat ? 'outline-offset-8' : 'outline-offset-2'}` : ''
         }`}
       >
         {/* The browser takes a picture of it, so it must be drawn, but out of sight. */}
@@ -107,6 +108,7 @@ export default function EmbeddedBlock({ node, selected }) {
             events={eventsFor(key, errors)}
             onFieldsChange={(next) => changeEmbed(key, next)}
             handle={handle}
+            flat={flat}
             onMove={editable ? (direction) => moveBlock(key, direction) : undefined}
             dragging={dragging}
           />

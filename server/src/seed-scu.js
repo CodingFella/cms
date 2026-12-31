@@ -28,7 +28,7 @@ const card = (text, url, body, photo) => ({
   text: `<p>${body}</p>`,
   ...(photo && { photo }),
 });
-const section = (text, body) => ({ heading: { text, level: 'h3' }, body });
+const section = (text, html) => ({ heading: { text, level: 'h3' }, body: [{ text: html }] });
 
 // Each page, from the live site. `headline` is for pages that open with a hero,
 // `slug` for a URL that isn't made from the title, and `blocks` for pages with

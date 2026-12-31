@@ -511,24 +511,24 @@
   }
 
   /* A section that is only a list of links */
-  .accordion-body > ul:only-child {
+  .accordion-body > .rich-text:only-child > ul:only-child {
     padding: 0;
     list-style: none;
   }
 
-  .accordion-body > ul:only-child > li {
+  .accordion-body > .rich-text:only-child > ul:only-child > li {
     padding-bottom: 12px;
     break-inside: avoid;
   }
 
   @media (min-width: 576px) {
-    .accordion-body > ul:only-child {
+    .accordion-body > .rich-text:only-child > ul:only-child {
       columns: 2;
       column-gap: 30px;
     }
 
     /* The sidebar is too narrow for two columns. */
-    .page-side .accordion-body > ul:only-child {
+    .page-side .accordion-body > .rich-text:only-child > ul:only-child {
       columns: auto;
     }
   }
@@ -562,11 +562,11 @@
   }
 
   /* The breadcrumbs' own space is enough, and opening text is close to what it introduces. */
-  main > .breadcrumbs + .row:has(.rich-text-section, .image, .record-list) {
+  main > .breadcrumbs + .row:has(.rich-text-section, .image:not(.content-block *), .record-list) {
     padding-top: 0;
   }
 
-  main > .breadcrumbs + .row:has(.rich-text-section) + .row:has(.cards, .buttons) {
+  main > .breadcrumbs + .row:has(.rich-text-section) + .row:has(.cards, .buttons:not(.content-block *)) {
     margin-top: 16px;
   }
 
@@ -708,8 +708,8 @@
     margin-top: 48px;
   }
 
-  .page-title + :is(.band, .row:has(.cards, .buttons)),
-  :is(.story, .person, .policy) > .row:has(.cards, .buttons) + .row:has(.cards, .buttons) {
+  .page-title + :is(.band, .row:has(.cards, .buttons:not(.content-block *))),
+  :is(.story, .person, .policy) > .row:has(.cards, .buttons:not(.content-block *)) + .row:has(.cards, .buttons:not(.content-block *)) {
     margin-top: 32px;
   }
 
@@ -720,7 +720,7 @@
     border-top: 1px solid rgb(0 0 0 / 0.1);
   }
 
-  .page-content > .row:has(.buttons, .cta-band) + .row {
+  .page-content > .row:has(.buttons:not(.content-block *), .cta-band) + .row {
     margin-top: 32px;
   }
 

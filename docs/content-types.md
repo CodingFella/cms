@@ -100,7 +100,7 @@ Once the type is deployed, add the block to pages on the live site.
   Use the names in `assets/css/theme.css` for colors and headings, so that the block fits the site's look.
 - **Use the ready-made parts where they fit:** `btn` for a button (`btn btn-secondary` for an outlined one) and `card` for a box.
   Classes you add beside them win, as in `class="btn mt-4"`.
-- **Any block can have an accordion:** `{{> shared/accordion items=questions}}`, for a list with a `heading` and a rich text `body` in each item.
+- **Any block can have an accordion:** `{{> shared/accordion items=questions}}`, for a list with a `heading` and a `body` in each item, which is rich text or text and blocks.
   Add `allowMultipleOpen=true` to let visitors open several at once.
 - **Any block can have a button:** `{{> shared/button label=buttonText url=buttonUrl}}`, or `{{> shared/button-list items=buttons}}` for several. Half-filled buttons are left out.
 - **Write class names out in full.**

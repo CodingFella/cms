@@ -3,6 +3,7 @@
 // schema and template; writer.js adds the ones that need files or the database.
 
 import Handlebars from 'handlebars';
+import { canBeInContent } from '../content.js';
 import { getTaxonomy } from '../taxonomies.js';
 
 /** Field types the editor has a control for and can configure. */
@@ -11,6 +12,7 @@ const FIELD_TYPES = [
   'longText',
   'url',
   'richText',
+  'content',
   'heading',
   'number',
   'boolean',
@@ -171,8 +173,27 @@ function rangeError(def, minKey, maxKey, isValid, noun) {
     : null;
 }
 
+/** Check what formatting a text can have. */
+function textError(def) {
+  if (
+    !Array.isArray(def.allowedTags) ||
+    !def.allowedTags.includes('p') ||
+    !def.allowedTags.every((tag) => RICH_TEXT_TAGS.includes(tag))
+  ) {
+    return `Allowed formatting must include p, and only: ${RICH_TEXT_TAGS.join(', ')}`;
+  }
+  if (
+    def.textStyles !== undefined &&
+    (!Array.isArray(def.textStyles) ||
+      !def.textStyles.every((style) => TEXT_STYLES.includes(style)))
+  ) {
+    return `Text styles can only be: ${TEXT_STYLES.join(', ')}`;
+  }
+  return null;
+}
+
 /** Check one field's settings. @returns {string|null} */
-function settingsError(def, hasTypeNamed) {
+function settingsError(def, schemaOf) {
   switch (def.type) {
     case 'text':
     case 'longText':
@@ -186,22 +207,16 @@ function settingsError(def, hasTypeNamed) {
         return 'Allow at least one heading level';
       }
       return rangeError(def, 'minLength', 'maxLength', isWhole, 'length');
+    case 'content':
+      if (
+        !Array.isArray(def.allowedTypes) ||
+        !def.allowedTypes.every((name) => canBeInContent(schemaOf(name)))
+      ) {
+        return 'Only simple blocks can go in the content, not banners or blocks with others inside';
+      }
+      return textError(def);
     case 'richText':
-      if (
-        !Array.isArray(def.allowedTags) ||
-        !def.allowedTags.includes('p') ||
-        !def.allowedTags.every((tag) => RICH_TEXT_TAGS.includes(tag))
-      ) {
-        return `Allowed formatting must include p, and only: ${RICH_TEXT_TAGS.join(', ')}`;
-      }
-      if (
-        def.textStyles !== undefined &&
-        (!Array.isArray(def.textStyles) ||
-          !def.textStyles.every((style) => TEXT_STYLES.includes(style)))
-      ) {
-        return `Text styles can only be: ${TEXT_STYLES.join(', ')}`;
-      }
-      return null;
+      return textError(def);
     case 'number':
       return rangeError(def, 'min', 'max', Number.isFinite, 'number');
     case 'enum': {
@@ -221,7 +236,7 @@ function settingsError(def, hasTypeNamed) {
       return null;
     }
     case 'reference':
-      return hasTypeNamed(def.to) ? null : 'Choose what it links to';
+      return schemaOf(def.to) ? null : 'Choose what it links to';
     case 'terms':
       if (!getTaxonomy(def.taxonomy)) return 'Choose a taxonomy';
       return rangeError(def, 'minItems', 'maxItems', isWhole, 'terms');
@@ -239,10 +254,10 @@ function settingsError(def, hasTypeNamed) {
  * @param {Object} next    - Fields by key, as edited
  * @param {Object} saved   - Fields by key, as on disk
  * @param {Object} errors  - Accumulator, mutated in place
- * @param {(name: string) => boolean} hasTypeNamed
+ * @param {(name: string) => Object|undefined} schemaOf
  * @param {string} [path]
  */
-export function checkFields(next, saved, errors, hasTypeNamed, path = 'fields') {
+export function checkFields(next, saved, errors, schemaOf, path = 'fields') {
   const inList = path !== 'fields';
 
   for (const [key, def] of Object.entries(next)) {
@@ -277,7 +292,7 @@ export function checkFields(next, saved, errors, hasTypeNamed, path = 'fields') 
       continue;
     }
 
-    const problem = settingsError(def, hasTypeNamed);
+    const problem = settingsError(def, schemaOf);
     if (problem) errors[at] = problem;
 
     if (def.type === 'list') {
@@ -289,7 +304,7 @@ export function checkFields(next, saved, errors, hasTypeNamed, path = 'fields') 
       ) {
         errors[at] = 'Add at least one field to each item';
       } else {
-        checkFields(itemFields, before?.of?.fields || {}, errors, hasTypeNamed, at);
+        checkFields(itemFields, before?.of?.fields || {}, errors, schemaOf, at);
       }
     }
   }

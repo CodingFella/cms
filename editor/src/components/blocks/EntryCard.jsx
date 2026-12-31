@@ -7,6 +7,7 @@ import BlockCard from '@/components/blocks/BlockCard';
 import { FieldRenderer } from '@/components/fields/FieldRenderer';
 import { getDisplayTitle } from '@/utils/displayTitle';
 import { fieldError, nestedErrors } from '@/utils/fieldErrors';
+import { withValue } from '../../../../server/src/content.js';
 
 /**
  * EntryCard — renders any entry's fields (page or block) as an editable card
@@ -28,7 +29,7 @@ import { fieldError, nestedErrors } from '@/utils/fieldErrors';
  *   card that holds its own fields
  * @param {Function} [eventsFor]    - (errors) => events of BlockCard, with `errorsOf`
  * @param {Function} onSaved        - (id, updatedEntry) => void
- * Other props (handle, events, onMove, rowRef, dragging, dropEdge) are those of BlockCard.
+ * Other props (handle, events, onMove, rowRef, dragging, dropEdge, flat) are those of BlockCard.
  */
 export default function EntryCard({
   entry,
@@ -75,10 +76,10 @@ export default function EntryCard({
 
   function handleChange(fieldName, value) {
     if (controlled) {
-      onFieldsChange({ ...fields, [fieldName]: value });
+      onFieldsChange(withValue(schema.fields, fields, fieldName, value));
       return;
     }
-    setFields((prev) => ({ ...prev, [fieldName]: value }));
+    setFields((prev) => withValue(schema.fields, prev, fieldName, value));
     setDirty(true);
   }
 
@@ -120,6 +121,7 @@ export default function EntryCard({
               onChange={(val) => handleChange(fieldName, val)}
               error={fieldError(errors, fieldName)}
               itemErrors={nestedErrors(errors, fieldName)}
+              siblings={fields}
             />
           ))
         ) : (

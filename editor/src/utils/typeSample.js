@@ -25,6 +25,9 @@ export function sampleSchema(fields) {
     fields.map((field) => {
       const def = { ...field.def, label: labelOf(field) };
       if (def.type === 'list') def.of = { ...def.of, fields: sampleSchema(field.items) };
+      if (def.headingsBelow) {
+        def.headingsBelow = fields.find(({ key }) => key === def.headingsBelow)?.id;
+      }
       return [field.id, def];
     }),
   );
@@ -54,6 +57,8 @@ export function sampleValue(field) {
       return text;
     case 'richText':
       return `<p>${escapeHtml(text)}</p>`;
+    case 'content':
+      return [{ text: `<p>${escapeHtml(text)}</p>` }];
     case 'heading':
       return { text, level: def.levels?.[0] || 'h2' };
     case 'url':

@@ -302,7 +302,7 @@ describe('the preview of a block', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Preview' }));
     const item = (openByDefault) => ({
       heading: { text: 'Heading', level: 'h2' },
-      body: '<p>Body</p>',
+      body: [{ text: '<p>Content</p>' }],
       openByDefault,
     });
     await waitFor(() => expect(document.querySelector('iframe').srcdoc).toContain('Rendered'));

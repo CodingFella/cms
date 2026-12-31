@@ -141,17 +141,17 @@ async function seed() {
       items: [
         {
           heading: { text: 'What is this CMS?', level: 'h2' },
-          body: '<p>A headless CMS built from scratch.</p>',
+          body: [{ text: '<p>A headless CMS built from scratch.</p>' }],
           openByDefault: true,
         },
         {
           heading: { text: 'What stack does it use?', level: 'h2' },
-          body: '<p>Node, Express, SQLite, Handlebars, and Lit Web Components.</p>',
+          body: [{ text: '<p>Node, Express, SQLite, Handlebars, and Lit Web Components.</p>' }],
           openByDefault: false,
         },
         {
           heading: { text: 'Is it open source?', level: 'h2' },
-          body: '<p>Not yet, but maybe someday.</p>',
+          body: [{ text: '<p>Not yet, but maybe someday.</p>' }],
           openByDefault: true,
         },
       ],

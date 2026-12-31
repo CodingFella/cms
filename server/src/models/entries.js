@@ -3,7 +3,7 @@
 
 import slugify from 'slugify';
 import { get, all, run, generateId, transaction } from '../db/index.js';
-import { getType, getTypeById } from '../types/registry.js';
+import { getType, getTypeById, schemaOf } from '../types/registry.js';
 import { findErrors } from './entryErrors.js';
 import { computePath, LiveUrlError, publishUrl } from './pages.js';
 import { indexRecord, isScheduled, scheduledFor } from './records.js';
@@ -199,7 +199,7 @@ export const createEntry = transaction(
     fields = keepKnownTerms(type.schema, fields);
 
     if (validate) {
-      const { valid, errors } = validateFields(type.schema, fields);
+      const { valid, errors } = validateFields(type.schema, fields, schemaOf);
       if (!valid) throw new ValidationError(errors);
     }
 
@@ -382,7 +382,7 @@ export const updateEntry = transaction((id, { fields, slug, validate = true }) =
 
   fields = keepKnownTerms(type.schema, sanitizeFields(type.schema, fields));
 
-  const { errors, malformed } = validateFields(type.schema, fields);
+  const { errors, malformed } = validateFields(type.schema, fields, schemaOf);
   const refused = validate ? errors : malformed;
   if (Object.keys(refused).length > 0) throw new ValidationError(refused);
 

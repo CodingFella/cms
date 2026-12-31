@@ -1,6 +1,6 @@
 // server/src/pipeline/helpers.js
 import Handlebars from 'handlebars';
-import { renderCompositionGrid } from './composition.js';
+import { renderCompositionGrid, renderContent } from './composition.js';
 import { getMedia } from '../models/media.js';
 import { stylesheetUrl } from '../styles.js';
 import { tableParts } from '../tables.js';
@@ -117,6 +117,13 @@ export function registerHelpers() {
       return undefined;
     }
   });
+
+  // {{{renderContent body}}}, where `body` is a content field, also inside of a list:
+  // its text and blocks
+  Handlebars.registerHelper(
+    'renderContent',
+    (content, { data }) => new Handlebars.SafeString(renderContent(content, data.root._context)),
+  );
 
   Handlebars.registerHelper('renderComposition', function (fieldName) {
     const compositionData = this[fieldName];

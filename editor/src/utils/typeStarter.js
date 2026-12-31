@@ -20,6 +20,8 @@ export function snippetFor({ key, def, items = [] }) {
   switch (def.type) {
     case 'richText':
       return `{{{${key}}}}`;
+    case 'content':
+      return `{{{renderContent ${key}}}}`;
     case 'heading':
       return `{{{renderHeading ${key}}}}`;
     case 'image':

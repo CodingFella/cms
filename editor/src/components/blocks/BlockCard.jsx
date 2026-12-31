@@ -29,6 +29,8 @@ import { countErrors } from '@/utils/status';
  * @param {Function} [rowRef]          - Receives the card, for dnd-kit
  * @param {boolean}  [dragging]        - Fades the card while it is being dragged
  * @param {'top'|'bottom'|null} [dropEdge] - See DropLine
+ * @param {boolean}  [flat]          - Lines above and below instead of a frame, for a block
+ *   inside of another one's field
  */
 export default function BlockCard({
   name,
@@ -44,6 +46,7 @@ export default function BlockCard({
   rowRef,
   dragging = false,
   dropEdge,
+  flat = false,
 }) {
   const [ownExpanded, setOwnExpanded] = useState(defaultExpanded);
   const expanded = controlledExpanded ?? ownExpanded;
@@ -58,7 +61,9 @@ export default function BlockCard({
       ref={rowRef}
       data-row
       {...events}
-      className={`relative w-full rounded-md border border-line-control transition-opacity ${
+      className={`relative w-full transition-opacity ${
+        flat ? 'border-y border-line' : 'rounded-md border border-line-control'
+      } ${
         dragging ? 'opacity-45' : ''
       }`}
     >
@@ -67,7 +72,7 @@ export default function BlockCard({
 
       <div
         onKeyDown={(event) => onMove && moveByKey(event, onMove)}
-        className="flex min-h-10 items-center gap-3 px-4"
+        className={`flex min-h-10 items-center gap-3 ${flat ? 'pr-2' : 'px-4'}`}
       >
         {/* Only beside a title, so the name isn't printed twice. */}
         {showTitle && name && <span className="shrink-0 text-xs text-ink-muted">{name}</span>}
@@ -94,7 +99,13 @@ export default function BlockCard({
 
       {/* --card-inset lets a list's lines reach the card's edges. */}
       {showContent && (
-        <div className="px-(--card-inset) pb-5 pt-2 [--card-inset:1.25rem]">{children}</div>
+        <div
+          className={`px-(--card-inset) pb-5 pt-2 ${
+            flat ? '[--card-inset:0px]' : '[--card-inset:1.25rem]'
+          }`}
+        >
+          {children}
+        </div>
       )}
     </div>
   );

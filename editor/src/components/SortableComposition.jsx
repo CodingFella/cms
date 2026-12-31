@@ -46,6 +46,7 @@ function SortableBlock({
   block,
   index,
   schema,
+  byId,
   shownErrors,
   editable,
   dropEdge,
@@ -96,7 +97,7 @@ function SortableBlock({
       errorsOf={(fields, dirty) =>
         shownErrors.shown(
           block.id,
-          dirty || isDraft(block.entry) ? findErrors(schema, fields) : {},
+          dirty || isDraft(block.entry) ? findErrors(schema, fields, byId) : {},
         )
       }
       eventsFor={(errors) => shownErrors.eventsFor(block.id, errors)}
@@ -147,6 +148,7 @@ export default function SortableComposition({
                 key={item.id}
                 block={item.block}
                 schema={schemaOf(item)}
+                byId={byId}
                 shownErrors={shownErrors}
                 editable={editable}
                 onBlockSaved={onBlockSaved}

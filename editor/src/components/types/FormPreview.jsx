@@ -40,11 +40,12 @@ export default function FormPreview({ fields, sample, canReset }) {
             <FieldRenderer
               // The rich text editor reads its allowed tags once, when it mounts.
               // After a reset, a list has no open item.
-              key={`${id} ${def.allowedTags || ''} ${def.textStyles || ''} ${sample.resets}`}
+              key={`${id} ${def.allowedTags || ''} ${def.textStyles || ''} ${def.allowedTypes || ''} ${sample.resets}`}
               name={`preview-${id}`}
               schema={schema}
               value={sample.values[id]}
               onChange={(value) => sample.change(id, value)}
+              siblings={sample.values}
             />
           );
         })}

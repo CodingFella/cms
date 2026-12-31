@@ -3,9 +3,10 @@
 import { createContext, useContext } from 'react';
 
 /**
- * What an embedded block's card needs from the page document. Tiptap renders
- * the cards itself, so props can't reach them.
- * { pageId, getEmbed(key, type), changeEmbed(key, fields), collapsed: { [key]: true },
+ * What an embedded block's card needs from its document: a page's, or that of a content
+ * field. Tiptap renders the cards itself, so props can't reach them.
+ * { pageId, byName: content types by name, flat: see BlockCard, isDragging(): whether
+ *   something of this document is being dragged, getEmbed(key, type), changeEmbed(key, fields), collapsed: { [key]: true },
  *   setCollapsed(key, value), editable, openMenu: key of the block whose menu is
  *   open, setOpenMenu(key, open), canMoveBlock(key, direction),
  *   moveBlock(key, direction), removeBlock(key, name, byTouch),

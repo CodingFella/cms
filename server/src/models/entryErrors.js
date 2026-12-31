@@ -2,7 +2,7 @@
 // Drafts may be saved with errors, but not published. This finds what is in the way.
 
 import { all } from '../db/index.js';
-import { getTypeById } from '../types/registry.js';
+import { getTypeById, schemaOf } from '../types/registry.js';
 import { validateFields } from '../validation.js';
 
 /** The ids of the blocks in a list of rows. */
@@ -32,7 +32,7 @@ export function findErrors(entry) {
     if (count) counts[place] = (counts[place] || 0) + count;
   };
 
-  const { errors: fields } = validateFields(schema, entry.fields);
+  const { errors: fields } = validateFields(schema, entry.fields, schemaOf);
   add('details', fields);
 
   for (const [name, { type }] of Object.entries(schema.fields)) {
@@ -45,7 +45,7 @@ export function findErrors(entry) {
     );
     for (const block of blocks) {
       const blockSchema = getTypeById(block.content_type_id)?.schema;
-      if (blockSchema) add(name, validateFields(blockSchema, JSON.parse(block.fields)).errors);
+      if (blockSchema) add(name, validateFields(blockSchema, JSON.parse(block.fields), schemaOf).errors);
     }
   }
   return { fields, counts };

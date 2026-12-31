@@ -71,7 +71,7 @@ export default function RecordFields({
                 {name === 'parent' ? (
                   <SectionField {...props} pageMap={pageMap} slug={slug} />
                 ) : (
-                  <FieldRenderer {...props} itemErrors={nestedErrors(errors, name)} />
+                  <FieldRenderer {...props} itemErrors={nestedErrors(errors, name)} siblings={fields} />
                 )}
               </div>
             );
