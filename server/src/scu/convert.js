@@ -4,6 +4,7 @@
 // doesn't know becomes text and images, in order, so that nothing gets lost.
 
 import { parseDocument, DomUtils } from 'htmlparser2';
+import { shiftHeadings } from '../content.js';
 import { fitsList, isLayoutTable, isTable, listClass, tableError, toTable } from '../tables.js';
 
 const { findOne, findAll, getChildren, getAttributeValue: attr, textContent } = DomUtils;
@@ -43,6 +44,8 @@ const isParagraph = (text) => text.length > (/[^.]\.$/.test(text) ? MAX_SENTENCE
 
 /** The headline of a photo with only a "Make a Gift" button on it, which has none there */
 const GIFT_HEADLINE = 'Support Santa Clara Students';
+/** The blocks that an item of an accordion can have among its text (its schema) */
+const IN_ACCORDION = ['image', 'data-table', 'video', 'buttons'];
 const GIFT_BUTTON = /^(make|give)\b.*\bgift|^give now/i;
 
 /** What the pictures above big numbers show, by the end of their file name */
@@ -632,7 +635,8 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     const heading = headingAbove();
     // The heading of the first column often says what the table is about.
     const names = table.columns[0].text;
-    const tableTitle = heading || (names ? `${title}, by ${names.toLowerCase()}` : title);
+    const topic = tableTopic || title;
+    const tableTitle = heading || (names ? `${topic}, by ${names.toLowerCase()}` : topic);
     addBlock('data-table', { title: tableTitle, ...(heading && { showTitle: false }), table });
     return true;
   }
@@ -725,7 +729,57 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   /** Whether one thing comes before another in the page. */
   const isBefore = (a, b) => !!(DomUtils.compareDocumentPosition(a, b) & 2);
 
-  /** An item of an accordion. Its text can't have headings or photos: those go below. */
+  /** What is in an item of an accordion: text with blocks in between (content.js). */
+  function readContent(panel, { text: topic, level }) {
+    const outer = { top, tableTopic, bandStart, continues };
+    const start = blocks.length;
+    const headings = every(panel, (n) => isHeading(n) && !!textOf(n) && !isParagraph(textOf(n)));
+    top = Math.min(...headings.map((n) => Number(n.name[1])));
+    tableTopic = topic;
+    bandStart = start;
+    getChildren(panel).forEach(walk);
+    const found = blocks.splice(start);
+    ({ top, tableTopic, bandStart, continues } = outer);
+
+    const parts = [];
+    for (const [type, fields] of found) {
+      if (type === 'rich-text-section') parts.push({ text: fields.body });
+      else if (IN_ACCORDION.includes(type)) parts.push({ type, fields });
+      else parts.push(...asContent(fields));
+    }
+    // Its headings are h2 and h3 so far.
+    return shiftHeadings(joinText(parts), 1, level);
+  }
+
+  /** Cards and such, which can't be in an accordion, as text, photos and buttons. */
+  function asContent({ items, ...fields }) {
+    if (items) return items.flatMap(asContent);
+    const heading = fields.heading?.text || fields.headline || fields.name || fields.title;
+    const title = heading && (fields.url ? `<a href="${escape(fields.url)}">${escape(heading)}</a>` : escape(heading));
+    const { number, label, subhead, quote, detail, jobTitle, phone, email } = fields;
+    const lines = [number && `<strong>${escape(number)}</strong> ${escape(label)}`]
+      .concat([subhead, quote, detail, jobTitle, phone].map((line) => line && escape(line)))
+      .concat(email && `<a href="mailto:${escape(email)}">${escape(email)}</a>`)
+      .filter(Boolean);
+    const html = lines.map((line) => `<p>${line}</p>`).join('');
+    const text = `${title ? `<h2>${title}</h2>` : ''}${html}${fields.text || fields.caption || ''}`;
+    const buttons = fields.buttons || (fields.linkUrl ? [{ label: fields.linkLabel, url: fields.linkUrl }] : []);
+    return [
+      fields.photo && { type: 'image', fields: { photo: fields.photo } },
+      text && { text },
+      buttons.length && { type: 'buttons', fields: { items: buttons, columns: '2' } },
+    ].filter(Boolean);
+  }
+
+  const joinText = (parts) =>
+    parts.reduce((joined, part) => {
+      const before = joined.at(-1);
+      if (part.text && before?.text) before.text += part.text;
+      else joined.push(part);
+      return joined;
+    }, []);
+
+  /** An item of an accordion. */
   function addAccordionItem(node, toggle) {
     const panel = first(main, (n) => attr(n, 'id') === attr(toggle, 'href').slice(1));
     const isInTable = (n) => every(panel, (t) => isTag(t, 'table')).some((table) => isIn(n, table));
@@ -733,20 +787,21 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     // A button that is a picture
     const pictured = images.filter((n) => isTag(n.parent, 'a') && !textOf(n.parent));
     for (const img of pictured) {
-      const label = /give now|make a gift/i.test(attr(img, 'alt') || '') ? 'Make a gift' : photo(img).alt;
-      DomUtils.replaceElement(img, textNode(label));
+      const isGift = /give now|make a gift/i.test(attr(img, 'alt') || '');
+      if (isGift) img.parent.attribs.class = 'btn';
+      DomUtils.replaceElement(img, textNode(isGift ? 'Make a gift' : photo(img).alt));
     }
-    const body = cardText(getChildren(panel)).replace(/<h3>/g, '<p><strong>').replace(/<\/h3>/g, '</strong></p>');
     const hasSection = blocks.some(([, block]) => block.body?.includes('<h2>'));
+    const heading = { text: textOf(toggle), level: hasSection ? 'h3' : 'h2' };
+    const body = readContent(panel, { text: heading.text, level: Number(heading.level[1]) });
     const block = last();
     const item = {
-      heading: { text: textOf(toggle), level: hasSection ? 'h3' : 'h2' },
+      heading,
       body,
       ...(hasClass(panel, 'show') && { openByDefault: true }),
     };
     if (block?.[0] === 'accordion') block[1].items.push(item);
     else addBlock('accordion', { allowMultipleOpen: true, items: [item] });
-    return images.filter((img) => !pictured.includes(img));
   }
 
   /** The table's columns, if each has a heading at its top; null for other tables. */
@@ -761,18 +816,16 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
 
   function addQuote(node) {
     const source = first(node, (n) => isTag(n, 'footer', 'cite'));
-    const quote = first(node, (n) => isTag(n, 'p')) || node;
+    // Without a source it can be anything that is indented, such as an address.
+    const words = every(node, (n) => isTag(n, 'p') && !!textOf(n) && !(source && isIn(n, source)));
+    const quote = source ? (words.length ? words : [node]).map((n) => paragraphs(getChildren(n))).join('') : cardText(getChildren(node));
     const by = source
       ? textNodes(source).map((n) => tidy(n.data)).filter(Boolean).join(', ')
       : '';
     addText(
-      `<blockquote>${paragraphs(getChildren(quote))}</blockquote>${by && `<p>${escape(by)}</p>`}`,
+      `<blockquote>${quote}</blockquote>${by && `<p>${escape(by)}</p>`}`,
     );
   }
-
-  /** Whether something is part of an accordion, or nothing that visitors see. */
-  const isAccordion = (node) =>
-    hasClass(node, 'accordion-item') || !!first(node, (n) => hasClass(n, 'accordion-item')) || !visibleText(node).trim();
 
   // The highest heading in the text becomes an h2, the ones below it an h3.
   const inCard = (node) => {
@@ -786,7 +839,8 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   const levels = every(main, (n) => isHeading(n) && !isHeadline(n) && !!textOf(n) && !inCard(n))
     .filter((n) => !hasClass(n, 'media-heading') && !isParagraph(textOf(n)))
     .map((n) => Number(n.name[1]));
-  const top = Math.min(...levels);
+  let top = Math.min(...levels);
+  let tableTopic = null; // what a table without a heading is about; null for the page's title
 
   let band = null; // the colored one that is being read
   const bandColor = (node) => BAND_BACKGROUNDS[Object.keys(BAND_BACKGROUNDS).find((name) => hasClass(node, name))];
@@ -797,11 +851,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       hasClass(node, 'accordion-item') &&
       getChildren(node).find((n) => isTag(n, 'a') && /^#accordion-panel/.test(attr(n, 'href') || ''));
     if (toggle) {
-      const images = addAccordionItem(node, toggle);
-      // Its photos go below the last item, so that the items stay together.
-      const next = blocks.length;
-      images.forEach((img) => addImage(img));
-      photosBelow.push(...blocks.splice(next));
+      addAccordionItem(node, toggle);
       return true;
     }
     const quote = hasClass(node, 'pull-quote-inv') && readPortraitQuote(node);
@@ -824,10 +874,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     }
     return false;
   }
-  const photosBelow = [];
-
   function walk(node) {
-    if (photosBelow.length && !isAccordion(node)) blocks.push(...photosBelow.splice(0));
     if (node.type === 'text') {
       // Text that isn't in a paragraph
       if (node.data.trim()) addText(`<p>${escape(tidy(node.data))}</p>`);
@@ -1167,7 +1214,6 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       if (picture && asRecord) DomUtils.removeElement(picture);
     }
     getChildren(main).forEach(walk);
-    blocks.push(...photosBelow.splice(0));
   }
 
   styleCards();

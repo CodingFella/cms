@@ -139,6 +139,17 @@ export const linkerTo = (local) => (href) => {
   return at !== '/' && (local.has(at) || getDraftByPath(at)) ? at + hash : url;
 };
 
+/** The same for the blocks in a content field, such as an item of an accordion. */
+async function contentWithImages(parts, options) {
+  const content = [];
+  for (const part of parts) {
+    const block = part.type ? await withImages([part.type, part.fields], options) : null;
+    if (!part.type) content.push(part);
+    else if (block) content.push({ type: block[0], fields: block[1] });
+  }
+  return content;
+}
+
 /**
  * Swaps the photos of a block and its items for images in the library. When one
  * can't be fetched, a slide is left out, and a split display becomes cards.
@@ -148,7 +159,8 @@ export async function withImages([type, { photo, items, ...fields }, background]
     fields.items = [];
     for (const { photo: file, ...item } of items) {
       const image = file && (await importPhoto(file, options));
-      fields.items.push({ ...item, ...(image && { image }) });
+      const body = Array.isArray(item.body) && (await contentWithImages(item.body, options));
+      fields.items.push({ ...item, ...(image && { image }), ...(body && { body }) });
     }
   }
   if (photo) {

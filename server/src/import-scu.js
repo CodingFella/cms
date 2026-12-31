@@ -110,13 +110,21 @@ async function videoTitle({ url, title }) {
   return title || 'Video';
 }
 
-/** Blocks with the real names of their videos, and no more links than fit. */
+/** Blocks with the real names of their videos, also of those inside accordions, and no more links than fit. */
 async function withTitles(list) {
   const blocks = [];
   for (const block of list) {
     const [type, fields] = block;
     if (type === 'video') blocks.push([type, { ...fields, title: await videoTitle(fields) }]);
-    else if (type === 'related-links') {
+    else if (type === 'accordion') {
+      const items = [];
+      for (const item of fields.items) {
+        const parts = await withTitles(item.body.map((part) => (part.type ? [part.type, part.fields] : ['text', part])));
+        const body = parts.map(([name, part]) => (name === 'text' ? part : { type: name, fields: part }));
+        items.push({ ...item, body });
+      }
+      blocks.push([type, { ...fields, items }]);
+    } else if (type === 'related-links') {
       blocks.push([type, { ...fields, links: fields.links.slice(0, MAX_RELATED_LINKS) }]);
     } else blocks.push(block);
   }

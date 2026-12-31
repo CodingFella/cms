@@ -434,6 +434,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **The import keeps line breaks**, and joins short lines that are a `<div>` each, such as an address, into one paragraph.
   In text of one line, such as a heading, a break becomes a space, so read that with `textOf`, never `textContent`.
   Every richText field must have `br` in its `allowedTags`, or the words on both sides run together; a test checks this.
+- **What is in an item of an accordion there goes through the same patterns as a page** (`readContent`), and stays in its place.
+  Blocks that an accordion can't have, such as cards, become text, photos and buttons (`asContent`).
 - **`/giving/` needs `--depth 5`**, or its profiles are left out.
 - **The imported text isn't in git**, because this repo is public.
   `scu/convert.js` turns the live site's HTML into blocks, so add a pattern there when a section uses another one.

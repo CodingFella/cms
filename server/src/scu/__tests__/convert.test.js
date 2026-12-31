@@ -509,7 +509,55 @@ describe('convertPage on the giving site', () => {
     ]);
   });
 
-  it('turns an accordion into one block, with text in place of picture buttons', () => {
+  const accordion = (...panels) =>
+    blocks(
+      panels
+        .map(
+          (body, i) => `<div class="accordion-item"><a href="#accordion-panel-${i}"><h3>Item ${i}</h3></a>
+            <div class="collapse" id="accordion-panel-${i}">${body}</div></div>`,
+        )
+        .join(''),
+    )[0][1].items.map(({ body }) => body);
+
+  it('keeps photos, tables and headings of an accordion in their place', () => {
+    const table = '<table><tr><th>Year</th><th>Total</th></tr><tr><td>2024</td><td>$1</td></tr><tr><td>2025</td><td>$2</td></tr></table>';
+    const [mixed, tables, card, empty] = accordion(
+      `<h4>Part</h4><p>Before</p><p>${img('/a.png', 'float-right')}</p><p>After</p><h5>Below</h5><p>End</p>`,
+      `<p>Text</p>${table}`,
+      `<div class="card">${img('/c.png')}<div class="card-body"><h4><a href="/here/c/">Card</a></h4><p>Words</p></div></div>`,
+      '',
+    );
+    expect(mixed).toEqual([
+      { text: '<h3>Part</h3><p>Before</p>' },
+      { type: 'image', fields: { photo: { url: 'https://www.scu.edu/a.png', alt: 'A photo' }, position: 'right' } },
+      { text: '<p>After</p><h4>Below</h4><p>End</p>' },
+    ]);
+    expect(tables[1]).toMatchObject({ type: 'data-table', fields: { title: 'Item 1, by year' } });
+    // Cards can't be in one, but nothing of them gets lost.
+    expect(card).toMatchObject([
+      { type: 'image', fields: { photo: { url: 'https://www.scu.edu/c.png' } } },
+      { text: '<h3><a href="/here/c/">Card</a></h3><p>Words</p>' },
+    ]);
+    expect(empty).toEqual([]);
+  });
+
+  it('keeps numbers and contacts of an accordion as text', () => {
+    const [numbers, contact] = accordion(
+      '<div class="grid-item"><div class="card"><p>Raised</p><h2>$1.94M</h2></div></div>',
+      `<div class="media">${img('/ann.png', 'rounded-circle')}<p class="h4">Ann</p><p>Director</p><p>408-555-0100</p>
+        <a href="mailto:ann@example.com">Email</a></div>`,
+    );
+    expect(numbers).toEqual([{ text: '<p><strong>$1.94M</strong> Raised</p>' }]);
+    expect(JSON.stringify(contact)).toMatch(/ann\.png.*Ann<.*Director.*408-555-0100/);
+  });
+
+  it('keeps every line of an indented address', () => {
+    expect(accordion('<blockquote><div>Ann</div><div>1 Main St</div></blockquote>')[0]).toEqual([
+      { text: '<blockquote><p>Ann</p><p>1 Main St</p></blockquote>' },
+    ]);
+  });
+
+  it('turns an accordion into one block, with picture buttons as real ones', () => {
     const item = (id, title, body, show = '') =>
       `<div class="accordion-item"><a href="#accordion-panel-${id}"><h3>${title}</h3></a>
         <div class="collapse ${show}" id="accordion-panel-${id}">${body}</div></div>`;
@@ -521,12 +569,15 @@ describe('convertPage on the giving site', () => {
     expect(items).toEqual([
       {
         heading: { text: 'One', level: 'h2' },
-        body: '<p><strong>Part</strong></p><p>Text</p><p><a href="/here/give/">Make a gift</a></p>',
+        body: [
+          { text: '<h3>Part</h3><p>Text</p>' },
+          { type: 'buttons', fields: { columns: '2', items: [{ label: 'Make a gift', url: '/here/give/', style: 'primary' }] } },
+        ],
         openByDefault: true,
       },
-      { heading: { text: 'Two', level: 'h2' }, body: '<p>More</p>' },
+      { heading: { text: 'Two', level: 'h2' }, body: [{ text: '<p>More</p>' }, expect.objectContaining({ type: 'image' })] },
     ]);
-    expect(rest.map(([name]) => name)).toEqual(['image']); // accordions take no photos
+    expect(rest).toEqual([]);
   });
 
   it('keeps the photo of a band that has only a gift button, and gives it a headline', () => {
