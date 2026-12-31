@@ -27,14 +27,19 @@ Name each list with an `h3` when there are several, and only in cards whose own 
 
 ### columns
 `3` for short cards, `2` for cards with photos.
+In boxes, a sidebar beside them leaves room for only two.
 `4` for short lists of links with a heading, on a page without a sidebar.
 `1` for cards with longer texts, or in a narrow column. Not with photos: each would fill the whole width.
 
 ### style
-`boxed` for cards that stand by themselves. `plain` has no border, for cards that read on from the text above them; their photos get a thin white frame.
-`unframed` is the same without that frame, and shows each photo whole, so use photos of one shape.
+`boxed` for cards that stand by themselves.
+`framed` has no box, for cards that read on from the text above them; their photos get a thin white frame.
 `tile` shows only a photo and the heading on a colored bar. Give every tile a photo and a url, and leave `text` empty: it isn't shown. Use it with `3` per row for two to four places to go.
 Use one style for all the cards on a page.
+
+### photoShape
+`square` when the photos are portraits, because a wide photo cuts off faces.
+`wide` for everything else.
 
 ## Anti-patterns
 - Don't use cards for links that need no explanation. Use buttons.

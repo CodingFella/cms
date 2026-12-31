@@ -1,9 +1,11 @@
-{{!-- A list of stories, people or other records, in one of three styles, with its pager:
+{{!-- A list of stories, people or other records, in one of its styles, with its pager:
         {{#> shared/record-list class="story-list" empty="No story fits this list yet."}}
           <li class="record-item">...</li>
         {{/shared/record-list}}
 
-      The block is one item, for the styles "cards" and "list"; its fields are those of
+      With a look the items show in shared/item-grid, and need the fields it takes;
+      look, columns, photo and noPhoto are passed on to it. Otherwise:
+      The block is one item, for the styles "cards" (policies) and "list"; its fields are those of
       the record, and those of the list are in @root, such as @root.isList.
       The style "links" shows only titles, so it doesn't use the block.
       Everything else comes from context.queryList.
@@ -15,15 +17,19 @@
     {{#if heading}}
       {{{renderHeading heading}}}
     {{/if}}
-    <ul class="record-items mt-4 grid list-none first:mt-0 {{#if isLinks}}gap-2{{#if linksClass}} {{linksClass}}{{/if}}{{else if gridClass}}{{gridClass}}{{else if isList}}is-list gap-6{{else}}gap-6 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]{{/if}}">
-      {{#each items}}
-        {{#if ../isLinks}}
-          <li>{{#if url}}<a href="{{url}}">{{title}}</a>{{else}}{{title}}{{/if}}</li>
-        {{else}}
-          {{> @partial-block}}
-        {{/if}}
-      {{/each}}
-    </ul>
+    {{#if look}}
+      {{> shared/item-grid class="mt-4 first:mt-0" look=look columns=columns photo=photo noPhoto=noPhoto}}
+    {{else}}
+      <ul class="record-items mt-4 grid list-none first:mt-0 {{#if isLinks}}gap-2{{#if linksClass}} {{linksClass}}{{/if}}{{else if gridClass}}{{gridClass}}{{else if isList}}is-list gap-6{{else}}gap-6 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]{{/if}}">
+        {{#each items}}
+          {{#if ../isLinks}}
+            <li>{{#if url}}<a href="{{url}}">{{title}}</a>{{else}}{{title}}{{/if}}</li>
+          {{else}}
+            {{> @partial-block}}
+          {{/if}}
+        {{/each}}
+      </ul>
+    {{/if}}
     {{> shared/pager}}
   </div>
 {{else if isEmptyPreview}}

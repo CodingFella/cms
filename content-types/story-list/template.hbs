@@ -1,9 +1,9 @@
 {{#> shared/record-list class="story-list" empty="No published or draft story fits this list yet. Visitors see nothing here."}}
-  <li class="record-item {{#if @root.isList}}border-b border-line pb-6{{#if image}} sm:grid sm:grid-cols-[min(14rem,40%)_minmax(0,1fr)] sm:gap-6{{/if}}{{else}}overflow-hidden rounded border border-line{{/if}}">
+  <li class="record-item border-b border-line pb-6{{#if image}} sm:grid sm:grid-cols-[min(14rem,40%)_minmax(0,1fr)] sm:gap-6{{/if}}">
     {{#if image}}
-      <div class="record-photo{{#if @root.isList}} mb-4 max-w-56 sm:mb-0{{/if}}">{{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 33vw, 100vw"}}}</div>
+      <div class="record-photo mb-4 max-w-56 sm:mb-0">{{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 33vw, 100vw"}}}</div>
     {{/if}}
-    <div class="*:not-first:mt-1{{#unless @root.isList}} p-5{{/unless}}">
+    <div class="*:not-first:mt-1">
       {{#if topic}}
         <p class="text-sm">{{topic}}</p>
       {{/if}}

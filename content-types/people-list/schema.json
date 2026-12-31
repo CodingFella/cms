@@ -73,22 +73,23 @@
     "style": {
       "type": "enum",
       "label": "Style",
-      "values": ["cards", "list", "portraits", "large", "links"],
+      "values": ["boxed", "framed", "list", "portraits", "large", "links"],
       "labels": {
-        "cards": "Cards",
+        "boxed": "Boxed",
+        "framed": "No box, photos with a thin frame",
         "list": "List with photos and contact details",
         "portraits": "Round portraits with contact details",
         "large": "Large portraits",
         "links": "Names only"
       },
-      "default": "cards"
+      "default": "boxed"
     },
     "columns": {
       "type": "enum",
-      "label": "Columns",
-      "description": "For the list and the round portraits. Narrow screens always show one.",
-      "values": ["1", "2"],
-      "default": "1"
+      "label": "At most per row",
+      "description": "The list and the round portraits show two at most, and large portraits one. Narrow places show fewer.",
+      "values": ["1", "2", "3", "4"],
+      "default": "3"
     },
     "showSummary": {
       "type": "boolean",

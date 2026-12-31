@@ -248,7 +248,7 @@ describe('list blocks', () => {
     return block;
   };
   const load = async (url) => (await request(server).get(url)).text;
-  const namesIn = (html) => [...html.matchAll(/<h3 class="record-name[^>]*><a[^>]*>([^<]*)/g)].map((m) => m[1]);
+  const namesIn = (html) => [...html.matchAll(/<h3 class="(?:item-title|record-name)[^>]*><a[^>]*>([^<]*)/g)].map((m) => m[1]);
 
   it('show the newest stories, and the others on more pages', async () => {
     const blog = page('Listed');
@@ -258,7 +258,7 @@ describe('list blocks', () => {
     const heading = { text: 'All news', level: 'h2' };
     const list = put(blog, 'story-list', { heading, section: blog.id, count: 2, paging: true });
     const first = await load('/listed');
-    expect(first).toMatch(/<h3 class="record-name[^>]*><a [^>]*href="https:\/\/other.example\/x">Day 5<\/a><\/h3>/);
+    expect(first).toMatch(/<h3 class="item-title[^>]*><a [^>]*href="https:\/\/other.example\/x">Day 5<\/a><\/h3>/);
     expect(first).toContain('Day 4');
     expect(first).not.toContain('Day 3');
     expect(first).toContain('Page 1 of 3');
@@ -283,7 +283,7 @@ describe('list blocks', () => {
     add('Cs Staff', [cs], staff);
     const departments = [cs.id, math.id];
     const block = put(team, 'people-list', { departments, groups: [faculty.id] });
-    const names = async () => [...(await load('/staff-list')).matchAll(/class="record-name[^"]*"><a[^>]*>([^<]*)/g)].map((m) => m[1]);
+    const names = async () => [...(await load('/staff-list')).matchAll(/class="item-title[^"]*"><a[^>]*>([^<]*)/g)].map((m) => m[1]);
     expect(await names()).toEqual(['Both Faculty', 'Cs Faculty', 'Math Faculty']);
     updateEntry(block.id, { fields: { departments, groups: [faculty.id], match: 'all' } });
     approveEntry(team.id);
@@ -293,7 +293,7 @@ describe('list blocks', () => {
   it('show people as round portraits with their contact details, in one or two columns', async () => {
     const team = page('Contacts');
     live(make('person', { title: 'Ann Example', parent: team.id, email: 'ann@example.com' }));
-    const block = put(team, 'people-list', { section: team.id, style: 'portraits' });
+    const block = put(team, 'people-list', { section: team.id, style: 'portraits', columns: '1' });
     const html = await load('/contacts');
     expect(html).toContain('mailto:ann@example.com');
     expect(html).not.toContain('auto-fill');

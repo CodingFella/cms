@@ -129,7 +129,7 @@ function sectionAt(at, title, collection) {
   const blocks = [['hero', { headline: { level: 'h1', text: fitHeadline(name) } }]];
   if (collection) {
     const type = collection === 'story' ? 'story-list' : 'people-list';
-    blocks.push([type, { section: section.id, style: 'list', count: 20, paging: true }]);
+    blocks.push([type, { section: section.id, style: 'list', columns: '1', count: 20, paging: true }]);
   }
   const body = blocks.map(([contentType, fields]) => {
     const { id } = createEntry({ contentType, fields, parentId: section.id });

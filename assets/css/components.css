@@ -61,23 +61,56 @@
   text-decoration: underline;
 }
 
-/* Cards or buttons next to each other, as many as data-columns says */
-.cards,
+/* Items next to each other (templates/shared/partials/item-grid.hbs): at most
+   as many as data-columns says, and fewer where each would have less than --least. */
+.item-grid {
+  --per-row: 3;
+  --least: 14rem;
+  --share: calc((100% - (var(--per-row) - 1) * var(--spacing-gutter)) / var(--per-row));
+
+  @apply grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--least),var(--share))),1fr))] gap-x-gutter gap-y-6 data-[columns=1]:[--per-row:1] data-[columns=2]:[--per-row:2] data-[columns=4]:[--per-row:4];
+}
+
+/* Four go to two on a tablet, because three would leave one on its own. */
+.item-grid[data-columns="4"] {
+  --least: 15.5rem;
+}
+
+.item-photo {
+  @apply block aspect-3/2 h-auto w-full object-cover;
+}
+
+/* Faces: a wide photo would cut off heads. */
+.item-grid[data-photo="square"] .item-photo {
+  @apply aspect-square object-[50%_20%];
+}
+
+/* The looks of the items */
+.item-grid[data-look="boxed"] .item-body {
+  @apply p-5;
+}
+
+/* Without boxes around them, items need more space to tell them apart. */
+.item-grid[data-look="framed"] {
+  @apply gap-y-8 has-[.item-photo]:gap-y-12.5;
+}
+
+.item-grid[data-look="framed"] .item-photo {
+  @apply photo-frame;
+}
+
+.item-grid[data-look="framed"] .item-photo + .item-body {
+  @apply pt-6;
+}
+
+/* Cards as tiles, or buttons, next to each other, as many as data-columns says */
+.cards:not(.item-grid),
 .buttons {
   @apply grid grid-cols-1 gap-x-gutter gap-y-6 sm:data-[columns=2]:grid-cols-2 sm:data-[columns=3]:grid-cols-3 sm:data-[columns=4]:grid-cols-2 lg:data-[columns=4]:grid-cols-4;
 }
 
-/* Without boxes around them, cards need more space to tell them apart. */
-.cards {
-  @apply data-[style=plain]:gap-y-8 data-[style=unframed]:gap-y-8;
-}
-
-.cards:is([data-style="plain"], [data-style="unframed"]):has(img) {
-  @apply gap-y-12.5 pt-4;
-}
-
-.cards[data-style="plain"] img {
-  @apply photo-frame;
+.cards[data-look="framed"]:has(.item-photo) {
+  @apply pt-4;
 }
 
 .buttons {
@@ -470,7 +503,7 @@
 }
 
 /* More of it without a box, where the heading is further from the photo too */
-.cards:is([data-style="plain"], [data-style="unframed"]) .rich-text-card > :is(p, ul, ol):first-child {
+.item-grid[data-look="framed"] .rich-text-card > :is(p, ul, ol):first-child {
   margin-top: 1rem;
 }
 
@@ -592,8 +625,8 @@ details[open] > .accordion-heading::before {
 }
 
 :is(main, .band, .page-content)
-  > .row:has(.cards:not([data-style="plain"], [data-style="unframed"]))
-  + .row:has(.cards:not([data-style="plain"], [data-style="unframed"])) {
+  > .row:has(.cards:not([data-look="framed"]))
+  + .row:has(.cards:not([data-look="framed"])) {
   margin-top: 1.5rem;
 }
 

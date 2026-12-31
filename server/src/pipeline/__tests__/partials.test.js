@@ -1,9 +1,10 @@
 // The HTML that several content types share, in templates/shared/partials/.
 
 import { beforeAll, expect, it } from 'vitest';
+import fs from 'fs';
 import Handlebars from 'handlebars';
 import { registerHelpers } from '../helpers.js';
-import { registerPartials } from '../partials.js';
+import { PARTIALS_DIR, registerPartials } from '../partials.js';
 
 beforeAll(() => {
   registerHelpers();
@@ -12,6 +13,14 @@ beforeAll(() => {
 
 const render = (template, data = {}) =>
   Handlebars.compile(template)(data).replace(/\s+/g, ' ').replace(/> </g, '><').trim();
+
+it('prints nothing of the comment at the top, which ends early at an example in {{! }}', () => {
+  for (const file of fs.readdirSync(PARTIALS_DIR)) {
+    const { body } = Handlebars.parse(fs.readFileSync(`${PARTIALS_DIR}/${file}`, 'utf-8'));
+    const next = body[body.findIndex(({ type }) => type === 'CommentStatement') + 1];
+    if (next?.type === 'ContentStatement') expect(next.value.trim(), file).toMatch(/^(<|$)/);
+  }
+});
 
 it('shows a button only with both a label and an address', () => {
   const button = (data) => render('{{> shared/button}}', data);
@@ -66,6 +75,29 @@ it('puts each record of a list in the given item, but only links in the style fo
   expect(list({ items, isLinks: true })).toContain('<li><a href="/a">A</a></li></ul>');
   expect(list({ items: [], isEmptyPreview: true })).toBe('<p class="record-list page-gutter">Nothing</p>');
   expect(list({ items: [] })).toBe('');
+});
+
+it('puts items in boxes, and leaves out what they lack', () => {
+  const grid = (items, options = '') => render(`{{> shared/item-grid items=items look="boxed" columns="2" ${options}}}`, { items });
+  const html = grid([
+    { title: 'A <b>', level: 'h3', url: '/a', label: 'Law', date: '2026-01-05', lines: ['Dean'], text: 'One\nTwo' },
+    { title: 'B', level: 'h3', html: '<p>Hi</p>' },
+  ]);
+  expect(html).toContain('data-columns="2"');
+  expect(html).toMatch(/<p class="text-sm">Law<\/p><h3 [^>]*><a [^>]*href="\/a">A &lt;b&gt;<\/a><\/h3>/);
+  expect(html).toContain('January 5, 2026');
+  expect(html).toContain('<p>Dean</p>');
+  expect(html).toMatch(/<h3 [^>]*><span [^>]*>B<\/span><\/h3><div class="rich-text rich-text-card"><p>Hi<\/p>/);
+  expect(html).not.toContain('<img');
+  expect(grid([{ url: '/a' }])).not.toContain('<a');
+  expect(grid([{ title: 'A', level: 'h3' }], 'noPhoto="/none.webp"')).toMatch(/<img class="item-photo" src="\/none.webp" alt=""/);
+});
+
+it('loads photos no larger than their place in the grid', () => {
+  const sizes = (columns) => render('{{photoSizes columns}}', { columns });
+  expect(sizes('1')).toBe('100vw');
+  expect(sizes('2')).toBe('(min-width: 36rem) 50vw, 100vw');
+  expect(sizes('4')).toBe('(min-width: 62rem) 25vw, (min-width: 36rem) 50vw, 100vw');
 });
 
 it('shows a pager only for a list with several pages', () => {

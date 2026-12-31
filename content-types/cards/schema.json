@@ -41,22 +41,32 @@
     },
     "columns": {
       "type": "enum",
-      "label": "Cards per row",
-      "description": "Phones always show one per row, and small screens at most two of four.",
+      "label": "At most per row",
+      "description": "Narrow places, such as beside a sidebar, show fewer.",
       "values": ["1", "2", "3", "4"],
       "default": "3"
     },
     "style": {
       "type": "enum",
       "label": "Style",
-      "values": ["boxed", "plain", "unframed", "tile"],
+      "values": ["boxed", "framed", "tile"],
       "labels": {
         "boxed": "Boxed",
-        "plain": "Plain, photos with a thin frame",
-        "unframed": "Plain, photos without a frame",
+        "framed": "No box, photos with a thin frame",
         "tile": "Colored tiles, photo and heading only"
       },
       "default": "boxed"
+    },
+    "photoShape": {
+      "type": "enum",
+      "label": "Photo shape",
+      "description": "A wide photo would cut off faces. Not for tiles.",
+      "values": ["wide", "square"],
+      "labels": {
+        "wide": "Wide",
+        "square": "Square, for faces"
+      },
+      "default": "wide"
     }
   }
 }

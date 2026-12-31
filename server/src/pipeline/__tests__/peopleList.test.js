@@ -9,10 +9,11 @@ const show = (people, siteConfig, style = 'list') =>
 
 describe('people without a photo', () => {
   it('get the picture of the site in every style, also if nobody has a photo', () => {
-    for (const style of ['cards', 'list', 'portraits', 'large']) {
+    for (const style of ['boxed', 'framed', 'list', 'portraits', 'large']) {
       const shown = show([{ title: 'Ann' }], { personPhoto: '/none.webp' }, style);
       expect(shown).toMatchObject({ noPhoto: '/none.webp', hasPhotos: true });
-      expect(shown.photoClass).toBeTruthy();
+      if (['boxed', 'framed'].includes(style)) expect(shown).toMatchObject({ look: style, photo: 'square' });
+      else expect(shown.photoClass).toBeTruthy();
     }
   });
 

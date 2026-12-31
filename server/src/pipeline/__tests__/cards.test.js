@@ -4,6 +4,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import Handlebars from 'handlebars';
 import { registerHelpers } from '../helpers.js';
+import { registerPartials } from '../partials.js';
 import driver from '../../../../content-types/cards/driver.js';
 
 const template = Handlebars.compile(
@@ -12,25 +13,28 @@ const template = Handlebars.compile(
 const items = [{ heading: { text: 'A', level: 'h2' }, url: '/a', text: '<p>Text</p>' }];
 const render = (entry) => template(driver({ items, ...entry }));
 
-beforeAll(() => registerHelpers());
+beforeAll(() => {
+  registerHelpers();
+  registerPartials();
+});
 
 it('puts cards in boxes, three in a row, without the settings', () => {
   const html = render({});
-  expect(html).toContain('data-columns="3" data-style="boxed"');
-  expect(html).toContain('class="card overflow-hidden"');
-});
-
-it('leaves out the box of plain cards', () => {
-  const html = render({ columns: '1', style: 'plain' });
-  expect(html).toContain('data-columns="1" data-style="plain"');
-  expect(html).not.toMatch(/class="card\b|p-5/);
+  expect(html).toMatch(/<ul class="item-grid cards page-gutter"[^>]* data-look="boxed" data-columns="3"/);
+  expect(html).toContain('<li class="card overflow-hidden">');
+  expect(html).toContain('<h2 class="item-title');
   expect(html).toContain('<p>Text</p>');
 });
 
-it('leaves out the box and the frame of unframed cards', () => {
-  const html = render({ style: 'unframed' });
-  expect(html).toContain('data-style="unframed"');
-  expect(html).not.toMatch(/class="card\b|p-5/);
+it('leaves out the box of framed cards', () => {
+  const html = render({ columns: '1', style: 'framed' });
+  expect(html).toContain('data-look="framed" data-columns="1" data-photo="wide"');
+  expect(html).not.toMatch(/class="card\b/);
+  expect(html).toContain('<p>Text</p>');
+});
+
+it('keeps photos of faces square', () => {
+  expect(render({ photoShape: 'square' })).toContain('data-photo="square"');
 });
 
 it('shows only the heading of a tile, as the name of its link', () => {

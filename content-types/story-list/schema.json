@@ -67,13 +67,21 @@
     "style": {
       "type": "enum",
       "label": "Style",
-      "values": ["cards", "list", "links"],
+      "values": ["boxed", "framed", "list", "links"],
       "labels": {
-        "cards": "Cards",
+        "boxed": "Boxed",
+        "framed": "No box, photos with a thin frame",
         "list": "List with photos",
         "links": "Links only"
       },
-      "default": "cards"
+      "default": "boxed"
+    },
+    "columns": {
+      "type": "enum",
+      "label": "At most per row",
+      "description": "With photos on top only. Narrow places, such as beside a sidebar, show fewer.",
+      "values": ["1", "2", "3", "4"],
+      "default": "3"
     },
     "showDetails": {
       "type": "boolean",

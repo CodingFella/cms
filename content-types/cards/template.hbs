@@ -1,5 +1,5 @@
-<div class="cards page-gutter" data-columns="{{#if columns}}{{columns}}{{else}}3{{/if}}" data-style="{{style}}">
-  {{#if isTile}}
+{{#if isTile}}
+  <div class="cards page-gutter" data-columns="{{columns}}">
     {{#each items}}
       <div class="relative bg-brand">
         {{{renderImage image class="block aspect-5/4 h-auto w-full object-cover" sizes="(min-width: 576px) 33vw, 100vw"}}}
@@ -15,28 +15,7 @@
         </div>
       </div>
     {{/each}}
-  {{else}}
-    {{#each items}}
-      <div{{#unless ../isPlain}} class="card overflow-hidden"{{/unless}}>
-        {{#if image}}
-          {{#if ../isUnframed}}
-            {{{renderImage image class="block h-auto w-full" sizes="(min-width: 576px) 50vw, 100vw"}}}
-          {{else}}
-            {{{renderImage image class="block aspect-3/2 h-auto w-full object-cover" sizes="(min-width: 576px) 50vw, 100vw"}}}
-          {{/if}}
-        {{/if}}
-        <div class="{{#if ../isPlain}}{{#if image}}pt-6{{/if}}{{else}}p-5{{/if}}">
-          {{#if url}}
-            {{! The underline takes the heading's size, not the link's. }}
-            <a class="no-underline" href="{{url}}">{{{renderHeading heading class="text-card-title underline"}}}</a>
-          {{else}}
-            {{{renderHeading heading class="text-card-title"}}}
-          {{/if}}
-          {{#if text}}
-            <div class="rich-text rich-text-card">{{{text}}}</div>
-          {{/if}}
-        </div>
-      </div>
-    {{/each}}
-  {{/if}}
-</div>
+  </div>
+{{else}}
+  {{> shared/item-grid class="cards page-gutter" items=items look=look columns=columns photo=photo noPhoto=""}}
+{{/if}}

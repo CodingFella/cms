@@ -107,6 +107,22 @@ export function registerHelpers() {
     return new Handlebars.SafeString(`<img ${html}>`);
   });
 
+  // {{#if (eq look "boxed")}}
+  Handlebars.registerHelper('eq', (a, b) => a === b);
+
+  // sizes=(photoSizes columns): for a photo in a grid with that many columns at most,
+  // as in shared/item-grid. Narrow screens show fewer.
+  Handlebars.registerHelper('photoSizes', (columns) => {
+    const count = Number(columns) || 1;
+    return [
+      count > 2 && `(min-width: 62rem) ${Math.round(100 / count)}vw`,
+      count > 1 && '(min-width: 36rem) 50vw',
+      '100vw',
+    ]
+      .filter(Boolean)
+      .join(', ');
+  });
+
   // {{#if (videoFile url)}}: the address of a video that a browser or player can
   // play, or nothing for any other address, such as a page on YouTube.
   Handlebars.registerHelper('videoFile', (link) => {

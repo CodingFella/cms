@@ -33,20 +33,26 @@ IDs of stories, only for a selection that someone keeps up by hand.
 It turns off the choices above.
 
 ### style
-`cards` for up to 12 stories that have photos.
+`boxed` for up to 12 stories that have photos.
+`framed` is the same without boxes, for a list that reads on from the text above it.
 `list` for an archive with summaries.
 `links` in a sidebar.
+
+### columns
+For `boxed` and `framed` only.
+`3` for most lists, `4` for many stories with short titles on a page without a sidebar.
+Beside a sidebar there is only room for two.
 
 ### showDetails
 On for news, where the date matters.
 Off for features that stay interesting.
 
 ### count
-3, 6 or 9 for cards, 10 to 20 for an archive, 3 to 5 in a sidebar.
+3, 6 or 9 for those with photos on top, so that every row is full, 10 to 20 for an archive, 3 to 5 in a sidebar.
 
 ### paging
 On for an archive, off for "Latest news".
 
 ## Anti-patterns
 - Don't put two lists with the same stories on a page.
-- Don't use `cards` if most of the stories have no photo.
+- Don't use `boxed` if most of the stories have no photo.
