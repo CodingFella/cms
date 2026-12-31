@@ -1,6 +1,7 @@
 // server/src/api/__tests__/terms.test.js
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import request from 'supertest';
 import { initDatabase } from '../../db/index.js';
@@ -11,26 +12,31 @@ import { createApp } from '../../server.js';
 const TEST_DB = '../data/test-api-terms.db';
 const removeDb = () =>
   ['', '-wal', '-shm'].forEach((end) => fs.rmSync(TEST_DB + end, { force: true }));
-let app;
+let server;
 const cookies = {};
 
-beforeAll(() => {
+beforeAll(async () => {
   removeDb();
   initDatabase(TEST_DB);
-  app = createApp({ site: { name: 'Test' } });
+  // One server, because a new one for each request can end up on a port in use.
+  server = createApp({ site: { name: 'Test' } }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
   for (const role of ['editor', 'contributor', 'viewer']) {
     const user = createUser({ email: `${role}@test.com`, password: 'password123', name: role, role });
     cookies[role] = `session=${createSession(user.id).id}`;
   }
 });
-afterAll(removeDb);
+afterAll(() => {
+  server.close();
+  removeDb();
+});
 
 const send = (role, method, path, body) =>
-  request(app)[method](`/editor/terms${path}`).set('Cookie', cookies[role]).send(body);
+  request(server)[method](`/editor/terms${path}`).set('Cookie', cookies[role]).send(body);
 
 describe('/editor/terms', () => {
   it('needs a login', async () => {
-    expect((await request(app).get('/editor/terms')).status).toBe(401);
+    expect((await request(server).get('/editor/terms')).status).toBe(401);
   });
 
   it('says what each role may do', async () => {

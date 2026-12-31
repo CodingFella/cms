@@ -1,6 +1,7 @@
 // server/src/models/__tests__/records.test.js
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import request from 'supertest';
 import { initDatabase } from '../../db/index.js';
@@ -20,15 +21,20 @@ const TEST_DB = '../data/test-records.db';
 const removeDb = () =>
   ['', '-wal', '-shm'].forEach((end) => fs.rmSync(TEST_DB + end, { force: true }));
 const site = { site: { name: 'Test', baseUrl: 'https://example.edu' } };
-let app;
+let server;
 
 beforeAll(async () => {
   removeDb();
   initDatabase(TEST_DB);
   await loadAllTypes(new URL('../../../../content-types/', import.meta.url).pathname);
-  app = createApp(site);
+  // One server, because a new one for each request can end up on a port in use.
+  server = createApp(site).listen(0, '127.0.0.1');
+  await once(server, 'listening');
 });
-afterAll(removeDb);
+afterAll(() => {
+  server.close();
+  removeDb();
+});
 afterEach(() => vi.useRealTimers());
 
 let n = 0;
@@ -170,10 +176,10 @@ describe('the pages of records', () => {
     const news = page('Soon');
     live(story({ title: 'Later', parent: news.id, publishDate: '2026-05-10' }));
     setDay('2026-05-09');
-    expect((await request(app).get('/soon/later')).status).toBe(404);
-    expect((await request(app).get('/api/pages/soon/later')).status).toBe(404);
+    expect((await request(server).get('/soon/later')).status).toBe(404);
+    expect((await request(server).get('/api/pages/soon/later')).status).toBe(404);
     setDay('2026-05-10');
-    expect((await request(app).get('/soon/later')).status).toBe(200);
+    expect((await request(server).get('/soon/later')).status).toBe(200);
   });
 
   it('show a story with its authors, topics and breadcrumbs', async () => {
@@ -197,7 +203,7 @@ describe('the pages of records', () => {
       }),
     );
     approveEntry(text.id);
-    const { text: html } = await request(app).get(one.live_path);
+    const { text: html } = await request(server).get(one.live_path);
     expect(html).toContain('<h1 class="page-title">A &lt;b&gt; title</h1><nav class="breadcrumbs"');
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain('By </span><a href="/blog/ana-silva">Ana Silva</a> and Bo');
@@ -212,10 +218,10 @@ describe('the pages of records', () => {
   it('keep private fields from visitors', async () => {
     const team = page('Private');
     live(make('person', { title: 'Cy', parent: team.id, phonebookId: '123456' }));
-    const { body } = await request(app).get('/api/pages/private/cy');
+    const { body } = await request(server).get('/api/pages/private/cy');
     expect(body.data.fields.title).toBe('Cy');
     expect(body.data.fields.phonebookId).toBeUndefined();
-    expect((await request(app).get('/private/cy')).text).not.toContain('123456');
+    expect((await request(server).get('/private/cy')).text).not.toContain('123456');
   });
 
   it('describe themselves in the head of the layout, as pages do', () => {
@@ -240,7 +246,7 @@ describe('list blocks', () => {
     approveEntry(owner.id);
     return block;
   };
-  const load = async (url) => (await request(app).get(url)).text;
+  const load = async (url) => (await request(server).get(url)).text;
   const namesIn = (html) => [...html.matchAll(/<h3 class="record-name[^>]*><a[^>]*>([^<]*)/g)].map((m) => m[1]);
 
   it('show the newest stories, and the others on more pages', async () => {
@@ -374,7 +380,7 @@ describe('the editor API', () => {
     const user = createUser({ email: 'r@test.com', password: 'password123', name: 'R', role: 'viewer' });
     cookie = `session=${createSession(user.id).id}`;
   });
-  const load = (url) => request(app).get(`/editor${url}`).set('Cookie', cookie);
+  const load = (url) => request(server).get(`/editor${url}`).set('Cookie', cookie);
 
   it('lists records without their text, and knows which are scheduled', async () => {
     const news = page('Api news');
@@ -399,7 +405,7 @@ describe('the editor API', () => {
     const editor = `session=${createSession(user.id).id}`;
     const fields = { title: 'Just made', parent: page('Api policies').id };
     const one = createEntry({ contentType: 'policy', fields, validate: false });
-    const publish = () => request(app).post(`/editor/entries/policy/${one.id}/approve`).set('Cookie', editor);
+    const publish = () => request(server).post(`/editor/entries/policy/${one.id}/approve`).set('Cookie', editor);
     const refused = await publish();
     expect(refused.status).toBe(422);
     expect(refused.body.error).toBe('Check before publishing: Area');

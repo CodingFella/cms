@@ -1,21 +1,26 @@
 // The blocks made for policies: definitions and the band above an index.
 
+import { once } from 'node:events';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it } from 'vitest';
 import request from 'supertest';
 import { initDatabase } from '../../db/index.js';
 import { approveEntry, createEntry, getEntry, updateEntry } from '../../models/entries.js';
 import { createApp } from '../../server.js';
 import { loadAllTypes } from '../../types/loader.js';
 
-let app;
+let server;
 beforeAll(async () => {
   initDatabase(':memory:');
   const here = path.dirname(fileURLToPath(import.meta.url));
   await loadAllTypes(path.resolve(here, '../../../../content-types'));
-  app = createApp({ site: { name: 'Test', baseUrl: 'https://example.edu' } });
+  const app = createApp({ site: { name: 'Test', baseUrl: 'https://example.edu' } });
+  // One server, because a new one for each request can end up on a port in use.
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
 });
+afterAll(() => server.close());
 
 let pages = 0;
 async function show(contentType, fields) {
@@ -23,7 +28,7 @@ async function show(contentType, fields) {
   const block = createEntry({ contentType, fields, parentId: page.id });
   const body = [{ row: [{ blockId: block.id, span: 12 }] }];
   approveEntry(updateEntry(page.id, { fields: { ...page.fields, body } }));
-  return (await request(app).get(getEntry(page.id).live_path)).text;
+  return (await request(server).get(getEntry(page.id).live_path)).text;
 }
 
 it('shows terms as the headers of their rows', async () => {
