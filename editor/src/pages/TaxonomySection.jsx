@@ -181,7 +181,6 @@ function TermRow({ term, terms, taxonomy, showPath, open, onToggle, ...actions }
 
 /** For taxonomies of offices. They show wherever the office is named with its details. */
 const CONTACT_FIELDS = [
-  { name: 'url', label: 'Other address', description: 'Where it links to without a page here.' },
   { name: 'location', label: 'Location', description: 'The building, and the room if there is one.' },
   { name: 'email', label: 'Email' },
   { name: 'phone', label: 'Phone' },
@@ -192,7 +191,7 @@ function TermForm({ term, terms, taxonomy, onClose, onChange, onMerge, onRemove 
     name: term.name,
     parentId: term.parent_id,
     description: term.description,
-    pageId: term.page_id,
+    ...(taxonomy.linked && { pageId: term.page_id }),
     ...(taxonomy.contact && {
       url: term.url,
       location: term.location,
@@ -265,17 +264,38 @@ function TermForm({ term, terms, taxonomy, onClose, onChange, onMerge, onRemove 
           className={inputClass()}
         />
       </Field>
-      <ReferenceField
-        name="pageId"
-        schema={{
-          to: 'page',
-          label: 'Page about it',
-          description: `Where the ${taxonomy.singular.toLowerCase()} links to.`,
-          placeholder: 'None',
-        }}
-        value={draft.pageId || ''}
-        onChange={(pageId) => set({ pageId: pageId || null })}
-      />
+      {taxonomy.linked && (
+        <div className={`grid gap-5 ${taxonomy.contact ? 'sm:grid-cols-2' : ''}`}>
+          <ReferenceField
+            name="pageId"
+            schema={{
+              to: 'page',
+              label: taxonomy.contact ? 'Links to a page here' : 'Links to',
+              description: 'The page that its name leads to on the site.',
+              placeholder: 'None',
+            }}
+            value={draft.pageId || ''}
+            onChange={(pageId) => set({ pageId: pageId || null })}
+          />
+          {taxonomy.contact && (
+            <Field
+              schema={{
+                label: 'Or to another address',
+                description: 'Only used without a page here.',
+              }}
+              htmlFor={`${id}-url`}
+            >
+              <input
+                id={`${id}-url`}
+                value={draft.url}
+                maxLength={300}
+                onChange={(e) => set({ url: e.target.value })}
+                className={inputClass()}
+              />
+            </Field>
+          )}
+        </div>
+      )}
       {taxonomy.contact && (
         <div className="grid gap-5 sm:grid-cols-2">
           {CONTACT_FIELDS.map(({ name, ...schema }) => (

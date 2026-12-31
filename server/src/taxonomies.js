@@ -12,6 +12,7 @@ import fs from 'fs';
  * @property {string} singular
  * @property {string} [description]
  * @property {boolean} hierarchical - Whether terms can be below other terms
+ * @property {boolean} [linked] - Whether its terms can have a page that their name links to
  * @property {boolean} [contact] - Whether its terms can have a link, place, email
  *   address and phone number, such as those of an office
  * @property {'contributor'|'editor'} addRole - The lowest role that can add

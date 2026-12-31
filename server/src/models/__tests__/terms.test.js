@@ -172,6 +172,17 @@ describe('deleteTerm', () => {
   });
 });
 
+describe('the page of a term', () => {
+  it('is kept for the taxonomies that link to it, and refused for others', () => {
+    const page = note([]);
+    const topic = createTerm('topics', { name: 'With a page', pageId: page.id });
+    expect(getTerm(topic.id).page_id).toBe(page.id);
+    updateTerm(topic.id, { pageId: null });
+    expect(getTerm(topic.id).page_id).toBeNull();
+    expect(() => createTerm('tags', { name: 'Never links', pageId: page.id })).toThrow();
+  });
+});
+
 describe('contact details', () => {
   it('are kept for the taxonomies that have them, and checked', () => {
     const office = createTerm('departments', { name: 'Mail Room', email: 'mail@example.edu', phone: '555-0100' });

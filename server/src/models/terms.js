@@ -106,8 +106,12 @@ function checkParent(taxonomy, parentId, id) {
   return parentId;
 }
 
-function checkPage(pageId) {
+/** The page a term links to, only for taxonomies whose links show somewhere. */
+function checkPage(taxonomy, pageId) {
   if (!pageId) return null;
+  if (!getTaxonomy(taxonomy).linked) {
+    throw new ValidationError({ pageId: "These terms can't link to a page" });
+  }
   const page = get(
     "SELECT id FROM entries WHERE id = ? AND entry_type = 'page' AND deleted_at IS NULL",
     [pageId],
@@ -130,7 +134,7 @@ function checkContact(taxonomy, input, before = {}) {
     contact[key] = value;
   }
   if (contact.url && !URL_VALUE.test(contact.url)) {
-    throw new ValidationError({ url: 'The other address must be a path, such as /about, or start with https://' });
+    throw new ValidationError({ url: 'The address must be a path, such as /about, or start with https://' });
   }
   if (contact.email && !EMAIL.test(contact.email)) {
     throw new ValidationError({ email: 'This is not an email address' });
@@ -161,7 +165,7 @@ export const createTerm = transaction((taxonomy, { name, parentId, description, 
       freeSlug(taxonomy, tidy),
       parent,
       String(description || '').trim(),
-      checkPage(pageId),
+      checkPage(taxonomy, pageId),
       url,
       location,
       email,
@@ -198,7 +202,7 @@ export const updateTerm = transaction((id, changes) => {
       name === term.name ? term.slug : freeSlug(term.taxonomy, name, id),
       parent,
       String(changes.description ?? term.description).trim(),
-      changes.pageId === undefined ? term.page_id : checkPage(changes.pageId),
+      changes.pageId === undefined ? term.page_id : checkPage(term.taxonomy, changes.pageId),
       url,
       location,
       email,

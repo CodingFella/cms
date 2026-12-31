@@ -571,6 +571,8 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
   With `"ordered": true`, the first one counts most.
 - **Terms have no drafts**: renaming or merging one is live at once.
 - **`mergeTerm` rewrites drafts, approved versions and history**, so that nothing turns "Modified".
+- **`"linked": true` lets the terms of a taxonomy link to a page** (topics and departments).
+  Set it only when a template prints that link, because the editor offers the field for it.
 - **`"contact": true` gives the terms of a taxonomy an address, location, email and phone** (departments).
   `loadTerms` returns them, with the term's page as its `url` if it has one.
 - **`addRole` says who may add terms**; changing them needs an editor.

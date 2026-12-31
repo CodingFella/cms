@@ -28,7 +28,10 @@ const cookies = {};
 beforeAll(async () => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'cms-types-'));
   dir = path.join(root, 'content-types');
-  fs.cpSync(REPO_TYPES, dir, { recursive: true });
+  fs.cpSync(REPO_TYPES, dir, {
+    recursive: true,
+    filter: (file) => path.basename(file) !== '.DS_Store', // Finder leaves these
+  });
   initDatabase(path.join(root, 'test.db'));
   await loadAllTypes(dir);
   // One server for the whole file, on an exact address. Given an app, supertest

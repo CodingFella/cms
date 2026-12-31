@@ -4,6 +4,7 @@
     "singular": "Topic",
     "description": "What a story or person is about.",
     "hierarchical": true,
+    "linked": true,
     "addRole": "editor"
   },
   "departments": {
@@ -11,6 +12,7 @@
     "singular": "Department",
     "description": "The school, department or office it belongs to.",
     "hierarchical": true,
+    "linked": true,
     "contact": true,
     "addRole": "editor"
   },

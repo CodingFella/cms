@@ -18,9 +18,11 @@ A list of "Ethics" then also shows what is tagged with a topic below it.
 Press a term to change it.
 Terms have no drafts, so **a change is live right away**, everywhere the term is used.
 
-- **Page about it:** the term links to this page on stories and people.
-  Without one, stories don't show the term, and people show it as plain text.
-- **Contact details:** departments can also have an address on the web, a location, an email and a phone number.
+- **Links to:** the page that a topic's name leads to on stories and people.
+  Without one, stories don't show the topic, and people show it as plain text.
+- **Links to a page here, or to another address:** the same for a department, on people and policies.
+  Use the address for a department whose page is on another site; it only counts without a page here.
+- **Contact details:** departments can also have a location, an email and a phone number.
   Policies show them for each office that is responsible.
 - **Merge into:** everything with this term gets the other one instead.
   Use it for doubles such as "AI" and "Artificial intelligence".
