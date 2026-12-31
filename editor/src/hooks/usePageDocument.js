@@ -33,10 +33,11 @@ function entriesOf(blocks) {
  * @param {Object}   opts
  * @param {Object}   opts.page
  * @param {string}   opts.field        - The composition to edit: 'body' or 'sidebar'
- * @param {Array}    opts.blocks       - Fully resolved [{ id, span, background, entry }]
+ * @param {Array}    opts.blocks       - Fully resolved [{ id, span, background, fullWidth, entry }]
  * @param {Object}   opts.byId         - Content types by id
  * @param {Object}   opts.byName       - Content types by name
  * @param {Object[]} [opts.backgrounds] - Colors that can go behind blocks
+ * @param {boolean}  [opts.hasSidebar] - Whether the page has a column beside this
  * @param {boolean}  opts.editable
  * @param {boolean}  [opts.autoFocus]  - Put the cursor in it when it opens
  * @param {Function} opts.onEdit       - Called on every edit, saved or not
@@ -50,6 +51,7 @@ export function usePageDocument({
   byId,
   byName,
   backgrounds: siteBackgrounds = [],
+  hasSidebar,
   editable,
   autoFocus = false,
   onEdit,
@@ -90,6 +92,12 @@ export function usePageDocument({
     };
   }
 
+  /** The schema of an embed's type. */
+  function schemaOf({ attrs: { key, type } }) {
+    const entry = blocks.find((b) => b.id === key)?.entry;
+    return (entry ? byId[entry.content_type_id] : byName[type])?.schema;
+  }
+
   const { editor, drafts, setDrafts, version, versionRef, ...blockDocument } = useBlockDocument({
     build: (extensions) => toDocument(blocks, textType, extensions),
     keys: blocks.map((b) => b.id),
@@ -99,10 +107,9 @@ export function usePageDocument({
     allowedTypes: fieldSchema?.allowedTypes,
     byName,
     backgrounds,
-    hasOwnBackground: ({ attrs: { key, type } }) => {
-      const entry = blocks.find((b) => b.id === key)?.entry;
-      return !!(entry ? byId[entry.content_type_id] : byName[type])?.schema.ownBackground;
-    },
+    hasOwnBackground: (node) => !!schemaOf(node)?.ownBackground,
+    isBanner: fieldSchema?.fullWidthLine && ((node) => schemaOf(node)?.placement === 'banner'),
+    hasSidebar,
     editable,
     autoFocus,
     attributes: {
@@ -147,15 +154,20 @@ export function usePageDocument({
     return { id, type: section.kind === 'text' ? textType.name : section.type, fields };
   }
 
-  /** The row that holds a block, its current one or a new full-width one, with its color. */
-  function rowFor(blockId, currentRows, background) {
+  /** The row that holds a block, its current one or a new one, with what belongs to the page. */
+  function rowFor(blockId, currentRows, { background, fullWidth }) {
     const row = {
       ...(currentRows.find((r) => r.row?.some((cell) => cell.blockId === blockId)) || {
         row: [{ blockId, span: 12 }],
       }),
     };
     delete row[BACKGROUND];
-    return background === NO_BACKGROUND ? row : { ...row, [BACKGROUND]: background };
+    delete row.fullWidth;
+    return {
+      ...row,
+      ...(background !== NO_BACKGROUND && { [BACKGROUND]: background }),
+      ...(fullWidth && { fullWidth }),
+    };
   }
 
   /** The page as it stands, for the preview: rows, and unsaved blocks by id. */
@@ -167,7 +179,7 @@ export function usePageDocument({
       const { id, type, fields } = pendingChange(section);
       const blockId = id ?? section.key ?? `new-text-${i}`;
       if (fields) unsaved[blockId] = { type, fields };
-      rows.push(rowFor(blockId, currentRows, section.background));
+      rows.push(rowFor(blockId, currentRows, section));
     });
     return { [field]: rows, drafts: unsaved };
   }
@@ -207,7 +219,7 @@ export function usePageDocument({
         }
       }
       if (!savedId) continue;
-      rows.push(rowFor(savedId, currentRows, section.background));
+      rows.push(rowFor(savedId, currentRows, section));
     }
 
     const failed = Object.values(failures);

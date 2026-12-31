@@ -5,9 +5,11 @@ import DropLine from '@/components/DropLine';
 import RowHandle from '@/components/RowHandle';
 import { isList } from '@/components/fields/richTextLists';
 import { textRowName } from '@/components/fields/richTextStyles';
+import { usePageDocumentContext } from '@/contexts/PageDocumentContext';
 import { useTextRow } from '@/hooks/useTextRow';
 import BackgroundSwatches from './BackgroundSwatches';
 import { backgroundAt } from './blockBackground';
+import FullWidthItem from './FullWidthItem';
 import ListColumns from './ListColumns';
 
 /**
@@ -33,9 +35,11 @@ export default function TextRowHandle({ editor, backgrounds, onRemove }) {
     move,
     startDrag,
   } = useTextRow(editor);
+  const { fullWidthOf } = usePageDocumentContext();
   if (!row) return null;
 
   const name = textRowName(row.node);
+  const fullWidth = menuOpen && fullWidthOf(row.pos);
   const text = row.node.textBetween(0, row.node.content.size, ' ').slice(0, 60);
 
   return (
@@ -76,6 +80,7 @@ export default function TextRowHandle({ editor, backgrounds, onRemove }) {
               }}
             />
           )}
+          {fullWidth && <FullWidthItem action={fullWidth} pos={row.pos} />}
         </RowHandle>
       </div>
       {/* The browser takes a picture of it, so it must be drawn, but out of sight. */}

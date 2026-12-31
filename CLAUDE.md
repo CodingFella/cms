@@ -559,6 +559,9 @@ A page's sidebar is a second list of blocks, `sidebar`, apart from `body`:
   On the top level, where there is nothing to inherit, that is `menu`.
 - **A sidebar that a page or layout picked keeps its column, also with nothing in it** (`chosen`).
   Without a choice, a page with nothing to show has the full width.
+- **"Full width from here" is `fullWidth: true` on a row of `body`**: that row and all below it go under the sidebar (`renderColumns` in `pipeline/page.js`).
+  The first one counts, and it changes nothing without a sidebar or with nothing above it.
+  Only a composition field with `"fullWidthLine": true` offers it (the page's `body`).
 - **`resolveSidebar` (`pipeline/sidebar.js`) is the only place that works this out.**
   The editor asks it through `GET /editor/pages/:id/sidebar` (`usePageSidebar`), which also says which layout the page really has; don't repeat the rules there.
 - **A page with something in its side column, or in a section with a menu, also gets breadcrumbs**, built from the pages above it.
@@ -695,6 +698,10 @@ Storage is unchanged: `body` is still a list of block entries.
 - **Only a composition field with `"backgrounds": true` offers them** (the page's `body`), and never for a type with `"ownBackground": true`, such as `hero`.
 - **`blockBackground.js` decides the color of what is new or moved** (`settle`): a block takes the color of the band it moves into and leaves it behind when it moves out.
   The editor shows a band as a bar at the side, because its real look is for the preview.
+- **The full width line is a node of its own** (`fullWidthLine.js`), so it stays where it is when blocks move past it.
+  It has no entry and is stored on the row below it, so a line with nothing below it isn't saved.
+  Code that asks whether a node is a block must know it: use `isSolid` for what has no text to type in, and `EMBED` for blocks only.
+- **A `RowHandle` can't have a `transform`**, or its menu ends up behind the text below.
 - **`sectionKey` ties text to its entry.**
   It is a node attribute that never reaches the HTML.
   `readSections` splits the document by it, so untouched neighbours keep their own entries and don't turn "Modified".

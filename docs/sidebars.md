@@ -19,6 +19,26 @@ So what a whole section shares is edited only once.
 A sidebar you pick keeps its space beside the page, even while there is nothing in it.
 Pick "No sidebar" to use the full width.
 
+## Going to the full width
+
+A page with a sidebar can use the full width further down, such as for rows of cards.
+
+1. Point at the first block or text that should be wide, and click the dots beside it.
+2. Pick "Full width from here".
+
+A line shows where the full width starts.
+Everything below it goes below the sidebar, up to the end of the page.
+On phones the sidebar comes between the two parts.
+
+- **To move the line**, drag it, or use "Move up" and "Move down" in the menu of its dots.
+  Picking "Full width from here" at another block moves it there too.
+- **To take it away**, pick "Remove" in the menu of its dots.
+
+A page has one such line at most.
+Something must stay beside the sidebar, so the line can't go above the first block below the banner.
+On a page without a sidebar everything is wide already, so the menu doesn't offer it.
+Stories, people and policies don't have it.
+
 ## The default of a layout
 
 A page that hasn't chosen follows its layout.

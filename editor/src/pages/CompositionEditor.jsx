@@ -445,6 +445,7 @@ export default function CompositionEditor({
               field={compositionField}
               blocks={blocks}
               blocksLoading={blocksLoading}
+              hasSidebar={sidebar?.hasColumn}
               documentRef={documentRef}
               // Kept, but out of sight, unless an error in it is in the way.
               hidden={listsOnly && !documentErrors}

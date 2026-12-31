@@ -58,13 +58,13 @@ export function hasBreadcrumbs(page, owners, inSection) {
  * has without one of its own, `department`, whose details its layout shows,
  * `breadcrumbs`, whether it has them, or null for the home page, which never does,
  * and `showTitle`, the same for its title, or null for a story or person, which
- * always has it.
+ * always has it. `hasColumn`: whether there is a column beside the content at all.
  * `from` is the page that picked the layout, or null for the default.
  * @param {import('../models/entries.js').Entry} page
  */
 export function describeSidebar(page) {
   const above = pagesAbove(page, 'preview');
-  const { type, owners } = resolveSidebar(page, above, 'preview');
+  const { type, owners, chosen } = resolveSidebar(page, above, 'preview');
   const { layout, from } = findLayout(page, 'preview');
   const inherited = findLayout({ ...page, fields: { ...page.fields, layout: '' } }, 'preview');
   const owner =
@@ -74,6 +74,9 @@ export function describeSidebar(page) {
 
   return {
     type,
+    hasColumn:
+      type !== 'none' &&
+      (chosen || (type === 'menu' && !!menu) || owners.some(({ fields }) => fields.sidebar?.length)),
     layout: layout && {
       id: layout.id,
       name: layout.fields.name,

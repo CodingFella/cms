@@ -115,6 +115,7 @@ const LAYOUT = {
 // What the server says about Home's sidebar; a test may set its own.
 const HOME_SIDEBAR = {
   type: 'menu',
+  hasColumn: false,
   layout: { id: 'lay_main', name: 'Main', sidebarType: 'inherit', hasBlocks: true },
   parent: null,
   menu: null,
@@ -955,6 +956,34 @@ describe("a block's menu", () => {
     await click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(heroMenu()).not.toBeNull());
     expect(screen.queryByText('Hero Banner removed')).toBeNull();
+  });
+
+  it('starts the full width at a block of a page with a sidebar, which is saved with the page', async () => {
+    const ctaMenu = async () =>
+      click(await screen.findByRole('button', { name: /^Options for Call to Action/ }));
+    const item = (name) => screen.queryByRole('button', { name });
+    const { unmount } = renderHome();
+    await ctaMenu();
+    expect(item('Remove')).not.toBeNull();
+    expect(item('Full width from here')).toBeNull(); // no sidebar
+    unmount();
+
+    sidebar = { ...HOME_SIDEBAR, hasColumn: true };
+    try {
+      renderHome();
+      await ctaMenu();
+      await waitFor(() => expect(item('Full width from here')).not.toBeNull());
+      await click(item('Full width from here'));
+      expect(item('Options for Full width line')).not.toBeNull();
+      await click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(writes()).toHaveLength(1));
+      expect(writes()[0][2].body.map((row) => row.fullWidth)).toEqual([undefined, undefined, true]);
+      await ctaMenu();
+      await click(item('End full width'));
+      expect(item('Options for Full width line')).toBeNull();
+    } finally {
+      sidebar = HOME_SIDEBAR;
+    }
   });
 
   it('stays open while moving, and knows where the page ends', async () => {

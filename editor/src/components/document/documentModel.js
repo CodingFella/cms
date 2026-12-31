@@ -18,11 +18,15 @@ import {
   blockBackground,
   markMoved,
 } from './blockBackground';
+import { FULL_WIDTH_LINE, canBeLineAt, fullWidthLine, isFullWidthLine } from './fullWidthLine';
 import { ALIGN_FIELD, SectionAlign, alignOf } from './sectionAlign';
 import { selectIntoBlocks } from './selectIntoBlocks';
 import { isEmpty as isEmptyText } from './sectionSettings';
 
 const EMBED = 'embed';
+
+/** Whether a node, by its type's name, has no text of its own to type in. */
+const isSolid = (type) => type === EMBED || type === FULL_WIDTH_LINE;
 
 /** Key for content with no entry yet; the entry is created on save. */
 export function newKey() {
@@ -58,13 +62,14 @@ export function isPlainText(block, textType) {
 
 /**
  * Where the document needs an empty paragraph so there is always somewhere to
- * type: before a leading embed, between two embeds, and at the end.
+ * type: before a leading embed, between two embeds, and at the end. The full width
+ * line counts as an embed.
  * @param {string[]} types - Names of the top-level nodes
  * @returns {number[]} indexes to insert before, ascending
  */
 function missingParagraphs(types) {
   const gaps = types.flatMap((type, i) =>
-    type === EMBED && (i === 0 || types[i - 1] === EMBED) ? [i] : [],
+    isSolid(type) && (i === 0 || isSolid(types[i - 1])) ? [i] : [],
   );
   return types.at(-1) === 'paragraph' ? gaps : [...gaps, types.length];
 }
@@ -72,7 +77,7 @@ function missingParagraphs(types) {
 /** Build the document's initial JSON from resolved blocks. */
 export function toDocument(blocks, textType, extensions) {
   const textField = textFieldOf(textType);
-  const nodes = blocks.flatMap((block) => {
+  function nodesOf(block) {
     const background = block.background || NO_BACKGROUND;
     if (!isPlainText(block, textType)) {
       return [{ type: EMBED, attrs: { key: block.id, [BACKGROUND]: background } }];
@@ -88,8 +93,13 @@ export function toDocument(blocks, textType, extensions) {
         [BACKGROUND]: background,
       },
     }));
-  });
+  }
 
+  const hasLine = extensions.some(({ name }) => name === FULL_WIDTH_LINE);
+  const nodes = blocks.flatMap((block) => {
+    const nodes = nodesOf(block);
+    return hasLine && block.fullWidth ? [{ type: FULL_WIDTH_LINE }, ...nodes] : nodes;
+  });
   return withParagraphs(nodes);
 }
 
@@ -147,7 +157,8 @@ function sectionKeyOf(node) {
  *
  * @param {import('@tiptap/pm/model').Node} doc
  * @returns {{ kind: 'text'|'embed', key: string|null, type?: string,
- *   background: string, html?: string, align?: 'left'|'center', positions?: number[] }[]}
+ *   background: string, fullWidth?: true, html?: string, align?: 'left'|'center',
+ *   positions?: number[] }[]} `fullWidth`: on the one right below the full width line
  */
 export function readSections(doc) {
   const sections = [];
@@ -156,6 +167,11 @@ export function readSections(doc) {
   const backgrounds = backgroundsOf(doc);
 
   doc.forEach((node, pos, index) => {
+    if (isFullWidthLine(node)) {
+      text = null;
+      sections.push({ kind: 'line' });
+      return;
+    }
     if (node.type.name === EMBED) {
       text = null;
       sections.push({
@@ -188,8 +204,8 @@ export function readSections(doc) {
     text.positions.push(pos);
   });
 
-  return sections.flatMap((section) => {
-    if (section.kind === 'embed') return [section];
+  const filled = sections.flatMap((section) => {
+    if (section.kind !== 'text') return [section];
     const { nodes, ...rest } = section;
     const start = nodes.findIndex((n) => !isEmptyText(n));
     if (start === -1) return [];
@@ -199,6 +215,10 @@ export function readSections(doc) {
       doc.type.schema,
     );
     return [{ ...rest, html }];
+  });
+  return filled.flatMap((section, i) => {
+    if (section.kind === 'line') return [];
+    return [filled[i - 1]?.kind === 'line' ? { ...section, fullWidth: true } : section];
   });
 }
 
@@ -220,6 +240,13 @@ export function embedKeys(doc) {
   return readSections(doc)
     .filter((s) => s.kind === 'embed')
     .map((s) => s.key);
+}
+
+/** The same with the full width line. */
+function solidKeys(doc) {
+  const keys = [];
+  doc.forEach((node) => isSolid(node.type.name) && keys.push(node.attrs.key));
+  return keys;
 }
 
 /**
@@ -259,7 +286,8 @@ export function insertEmbed(editor, attrs, { atEnd = false } = {}) {
 
 /**
  * Positions of surplus empty paragraphs: all but one wherever nothing else
- * stands between two embeds, or between an embed and the document's edge.
+ * stands between two embeds, or between an embed and the document's edge. The full
+ * width line counts as an embed.
  */
 function spareBlanks(doc) {
   const spare = [];
@@ -269,7 +297,7 @@ function spareBlanks(doc) {
     run = [];
   };
   doc.forEach((node, pos) => {
-    if (node.type.name === EMBED) endRun();
+    if (isSolid(node.type.name)) endRun();
     else if (node.type.name === 'paragraph' && isEmptyText(node)) run?.push(pos);
     else run = null;
   });
@@ -292,11 +320,11 @@ const SectionKey = Extension.create({
   },
 });
 
-/** Where an embed is in the document; undefined if it isn't. */
+/** Where an embed, or the full width line, is in the document; undefined if it isn't. */
 export function embedPosition(doc, key) {
   let found;
   doc.forEach((node, pos) => {
-    if (node.type.name === EMBED && node.attrs.key === key) found = pos;
+    if (isSolid(node.type.name) && node.attrs.key === key) found = pos;
   });
   return found;
 }
@@ -319,9 +347,19 @@ export function moveTarget(doc, pos, direction) {
   }
 }
 
+/** Where moveNode puts the node at `pos`, or null. The full width line stays below something. */
+function targetOf(editor, pos, direction) {
+  const { doc } = editor.state;
+  const target = moveTarget(doc, pos, direction);
+  const isStuck = target !== null && isFullWidthLine(doc.nodeAt(pos)) && !canBeLineAt(editor, target);
+  return isStuck ? null : target;
+}
+
+export const canMoveNode = (editor, pos, direction) => targetOf(editor, pos, direction) !== null;
+
 /** Move the top-level node at `pos` one step (see moveTarget) and select it. */
 export function moveNode(editor, pos, direction) {
-  const target = moveTarget(editor.state.doc, pos, direction);
+  const target = targetOf(editor, pos, direction);
   if (target !== null) placeNode(editor, pos, target);
 }
 
@@ -364,17 +402,19 @@ function moveSelected(editor, direction) {
  *   can only live in one place.
  * @param {Object[]} [opts.backgrounds] - The colors that can go behind blocks
  * @param {(node) => boolean} [opts.hasOwnBackground] - See blockBackground
+ * @param {Object}   [opts.line]    - The options of fullWidthLine; none leaves it out
  */
 export function documentExtensions({
   nodeView,
   isKnown,
   backgrounds = [],
   hasOwnBackground = () => false,
+  line,
 }) {
   const Doc = Node.create({
     name: 'doc',
     topNode: true,
-    content: `(block | ${EMBED})+`,
+    content: `(block | ${EMBED}${line ? ` | ${FULL_WIDTH_LINE}` : ''})+`,
   });
 
   const Embed = Node.create({
@@ -451,7 +491,7 @@ export function documentExtensions({
             for (const [from, to] of drop.reverse()) tr.delete(from, to);
 
             // A moved or removed block leaves its blank lines behind.
-            if (embedKeys(oldState.doc).join() !== embedKeys(tr.doc).join()) {
+            if (solidKeys(oldState.doc).join() !== solidKeys(tr.doc).join()) {
               for (const pos of spareBlanks(tr.doc).reverse()) tr.delete(pos, pos + 2);
             }
 
@@ -510,6 +550,7 @@ export function documentExtensions({
     SectionAlign,
     blockBackground({ backgrounds, hasOwn: hasOwnBackground }),
     Embed,
+    ...(line ? [fullWidthLine(line)] : []),
     StyleHints,
   ];
 }

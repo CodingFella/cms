@@ -69,13 +69,27 @@ function describePage({ fields }, { site }) {
 }
 
 /**
+ * A page's content in two parts: beside the sidebar, and below it over the full width.
+ * The second one starts at the row with `fullWidth`, and is empty without one, or with
+ * nothing to show above it: something must stay beside the sidebar.
+ * @returns {[string, string]} HTML
+ */
+function renderColumns(rows, context) {
+  const start = rows.findIndex(({ fullWidth }) => fullWidth);
+  const beside = start > 0 ? renderCompositionGrid(rows.slice(0, start), context) : '';
+  if (!beside.trim()) return [renderCompositionGrid(rows, context), ''];
+  return [beside, renderCompositionGrid(rows.slice(start), context)];
+}
+
+/**
  * Render a page's body, with its sidebar in a column beside it.
  *
  * See resolveSidebar for what is in it, hasTitle for when the title is at the
  * top, and hasBreadcrumbs for when there are links to the pages above.
  *
  * Blocks whose type has `placement: "banner"` stay full width at the top, if
- * they are the first thing on the page.
+ * they are the first thing on the page. The rows from the one with `fullWidth` on go
+ * below the sidebar.
  *
  * A story or person has a template, which puts its fields around the body. With
  * `"ownColumns": true` in its schema, as for a policy, that also has the title, the
@@ -98,18 +112,23 @@ function renderBody(page, context) {
 
   const banners = page.collection ? [] : bannerRows(content, context.drafts);
   const bannerHtml = renderCompositionGrid(banners, context);
-  const main = page.collection
-    ? renderRecord(page, context)
-    : renderCompositionGrid(content.slice(banners.length), context);
-  const top = renderTitle(page, bannerHtml + main, context) + bannerHtml + breadcrumbs;
   const isEmpty = !side.trim();
-  if (isEmpty && (type === 'none' || !chosen)) return top + main;
+  const hasColumns = !isEmpty || (type !== 'none' && chosen);
+  const rows = content.slice(banners.length);
+  const [main, below] = page.collection
+    ? [renderRecord(page, context), '']
+    : hasColumns
+      ? renderColumns(rows, context)
+      : [renderCompositionGrid(rows, context), ''];
+  const top = renderTitle(page, bannerHtml + main + below, context) + bannerHtml + breadcrumbs;
+  if (!hasColumns) return top + main;
   return [
     top,
     '<div class="page-columns"><div class="page-content">',
     main,
     // An empty column only takes up its space: there is nothing to announce.
     `</div>${isEmpty ? '' : `<aside class="page-side">${side}</aside>`}</div>`,
+    below,
   ].join('');
 }
 

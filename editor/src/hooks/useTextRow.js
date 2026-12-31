@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NodeSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
-import { moveNode, moveTarget, placeNode } from '@/components/document/documentModel';
+import { canMoveNode, moveNode, placeNode } from '@/components/document/documentModel';
 import { isEmpty, isText, topNodes } from '@/components/document/sectionSettings';
 import { showMovedRow } from '@/utils/movedRow';
 
@@ -160,7 +160,7 @@ export function useTextRow(editor) {
       if (open) editor.commands.setNodeSelection(row.pos);
       setMenuOpen(open);
     },
-    canMove: (direction) => menuOpen && moveTarget(doc, row.pos, direction) !== null,
+    canMove: (direction) => menuOpen && canMoveNode(editor, row.pos, direction),
     move(direction) {
       moveNode(editor, row.pos, direction);
       requestAnimationFrame(() => showMovedRow(rowRef.current));

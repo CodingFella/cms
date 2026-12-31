@@ -1,16 +1,18 @@
 // editor/src/components/document/EmbeddedBlock.jsx
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { NodeViewWrapper } from '@tiptap/react';
 import { usePageDocumentContext } from '@/contexts/PageDocumentContext';
+import { useNodeDrag } from '@/hooks/useNodeDrag';
 import DragGhost from '@/components/DragGhost';
 import RowHandle from '@/components/RowHandle';
 import EntryCard from '@/components/blocks/EntryCard';
 import BackgroundSwatches from '@/components/document/BackgroundSwatches';
+import FullWidthItem from '@/components/document/FullWidthItem';
 import { NO_BACKGROUND } from '@/components/document/blockBackground';
 
 /** EmbeddedBlock - a content-type block inside the page document. */
-export default function EmbeddedBlock({ node, selected }) {
+export default function EmbeddedBlock({ node, selected, getPos }) {
   const {
     getEmbed,
     changeEmbed,
@@ -25,41 +27,21 @@ export default function EmbeddedBlock({ node, selected }) {
     removeBlock,
     backgrounds,
     setBlockBackground,
+    fullWidthOf,
     flat,
   } = usePageDocumentContext();
   const { key, type, background } = node.attrs;
   const { entry, schema, fields, errors } = getEmbed(key, type);
   const name = schema?.label || 'Block';
   const menuOpen = openMenu === key;
-  const ref = useRef(null);
-  const ghostRef = useRef(null);
-  const [dragging, setDragging] = useState(false);
-
-  // Tiptap uses the whole card, forms and all, as the drag image. On `document`
-  // so it runs after Tiptap's own handler.
-  useEffect(() => {
-    function onDragStart(event) {
-      if (!ref.current || event.target !== ref.current.closest('[draggable]')) return;
-      // Selecting text past the edge of its field also starts a drag, which Tiptap
-      // cancels. No `dragend` follows then, so the block would stay faded.
-      if (event.defaultPrevented) return;
-      event.dataTransfer?.setDragImage(ghostRef.current, -10, 20);
-      // Later, because Chrome ends a drag whose source changes as it starts.
-      setTimeout(() => setDragging(true));
-    }
-    const onDragEnd = () => setTimeout(() => setDragging(false));
-    document.addEventListener('dragstart', onDragStart);
-    document.addEventListener('dragend', onDragEnd);
-    return () => {
-      document.removeEventListener('dragstart', onDragStart);
-      document.removeEventListener('dragend', onDragEnd);
-    };
-  }, []);
+  const { ref, ghostRef, dragging } = useNodeDrag();
 
   // Or the menu would be back after the drop.
   useEffect(() => {
     if (dragging && menuOpen) setOpenMenu(key, false);
   });
+
+  const fullWidth = menuOpen && fullWidthOf(getPos());
 
   const handle = editable && (
     <RowHandle
@@ -80,6 +62,7 @@ export default function EmbeddedBlock({ node, selected }) {
           onSelect={(value) => setBlockBackground(key, value)}
         />
       )}
+      {fullWidth && <FullWidthItem action={fullWidth} pos={getPos()} />}
     </RowHandle>
   );
 

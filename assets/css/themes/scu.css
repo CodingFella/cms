@@ -614,6 +614,17 @@
     padding-bottom: 60px;
   }
 
+  /* The columns have the space above the full width themselves. */
+  main > .page-columns + :is(.row, .band) {
+    margin-top: 0;
+  }
+
+  @media (min-width: 768px) {
+    .page-columns:has(+ :is(.row, .band)) > .page-content {
+      padding-bottom: 60px;
+    }
+  }
+
   /* Text of stories and people without a side column */
   main > :is(.story, .person) .rich-text-section {
     padding: 24px 0 48px;

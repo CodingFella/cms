@@ -833,6 +833,15 @@ main > .page-title {
   min-width: 0;
 }
 
+/* What goes over the full width below the sidebar */
+main > .page-columns + :is(.row, .band) {
+  margin-top: 4rem;
+}
+
+main > .page-columns + .row:has(.rich-text-section, .image:not(.content-block *), .record-list) {
+  padding-top: 0;
+}
+
 /* The same space between all blocks, instead of each block's own. */
 .page-side .row + .row {
   margin-top: 2rem;

@@ -14,8 +14,9 @@ import PageDocument from '@/components/document/PageDocument';
  *
  * @param {Object}   page          - The page entry
  * @param {string}   field         - The page's field to edit: 'body' or 'sidebar'
- * @param {Array}    blocks        - Its resolved blocks [{ id, span, background, entry }]
+ * @param {Array}    blocks        - Its resolved blocks [{ id, span, background, fullWidth, entry }]
  * @param {boolean}  blocksLoading
+ * @param {boolean}  [hasSidebar]  - Whether the page has a column beside these blocks
  * @param {Object}   documentRef   - Receives the document's { save, readDraft, showAllErrors }
  * @param {boolean}  [hidden]      - Show only `children`; the document keeps its edits
  * @param {boolean}  [autoFocus]   - Put the cursor in the document when it opens
@@ -31,6 +32,7 @@ export default function CompositionCanvas({
   field,
   blocks,
   blocksLoading,
+  hasSidebar,
   documentRef,
   hidden,
   autoFocus,
@@ -65,6 +67,7 @@ export default function CompositionCanvas({
       byId={byId}
       byName={byName}
       backgrounds={backgrounds}
+      hasSidebar={hasSidebar}
       // Mirrors the server's canEdit gate: every role but viewer can edit.
       editable={user?.role !== 'viewer'}
       autoFocus={autoFocus}

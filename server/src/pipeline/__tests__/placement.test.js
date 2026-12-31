@@ -72,6 +72,30 @@ describe('placement', () => {
     expect(side).not.toContain('Words');
   });
 
+  describe('the full width line', () => {
+    const withLine = (title, index, options) => {
+      const page = makePage(title, [hero('Big'), text('Beside'), text('Below')], options);
+      const body = page.fields.body.map((row, i) => (i === index ? { ...row, fullWidth: true } : row));
+      updateEntry(page.id, { fields: { ...page.fields, body } });
+      approveEntry(page.id);
+      return live(page.path);
+    };
+    const side = [sidebar('Section')];
+
+    it('puts what is below it after the sidebar', () => {
+      const html = withLine('Below side', 2, { side });
+      expect(html).toMatch(/page-columns[\s\S]*Beside[\s\S]*<aside[\s\S]*Section link[\s\S]*<\/aside><\/div><div class="row[\s\S]*Below/);
+    });
+
+    it('changes nothing with nothing above it, or without a sidebar', () => {
+      const html = withLine('Line on top', 1, { side });
+      expect(html.indexOf('Below')).toBeLessThan(html.indexOf('<aside'));
+      expect(withLine('Line without side', 2, { type: 'none' })).not.toContain('page-columns');
+      expect(describeSidebar(getEntryByPath('/line-without-side')).hasColumn).toBe(false);
+      expect(describeSidebar(getEntryByPath('/below-side')).hasColumn).toBe(true);
+    });
+  });
+
   it('keeps a hero further down in the content', () => {
     makePage('Late', [text('First'), hero('Later')], { side: [sidebar('S')] });
     const html = live('/late');

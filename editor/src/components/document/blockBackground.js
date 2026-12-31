@@ -136,6 +136,7 @@ function settle(tr, oldState, moved, hasOwn) {
     );
 
   nodes.forEach(({ node, pos }, i) => {
+    if (!isText(node) && node.type.name !== EMBED) return; // the full width line
     const above = colorAt(neighbor(nodes, i, -1));
     const below = colorAt(neighbor(nodes, i, 1));
     const own = colors[i];

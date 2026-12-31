@@ -5,9 +5,11 @@ import { Editor } from '@tiptap/core';
 import richText from '../../../../../content-types/rich-text-section/schema.json';
 import { buildExtensions } from '@/components/fields/richTextExtensions';
 import { currentBackground } from '@/components/document/blockBackground';
+import { canBeLineAt, fullWidthAction, linePosition, toggleFullWidth } from '@/components/document/fullWidthLine';
 import { currentAlign } from '@/components/document/sectionAlign';
 import {
   assignSectionKeys,
+  canMoveNode,
   documentExtensions,
   insertEmbed,
   isPlainText,
@@ -40,6 +42,7 @@ function open(blocks) {
       nodeView: null,
       isKnown: (key) => known.has(key),
       hasOwnBackground: (node) => node.attrs.key === 'cta',
+      line: { isBanner: (node) => node.attrs.key === 'hero' },
     }),
   ];
   editor = new Editor({ extensions, content: toDocument(blocks, TEXT, extensions) });
@@ -282,6 +285,62 @@ describe('page document', () => {
       removeNode(editor, rowOf('One'));
       expect(sections()).toEqual([]);
       expect(nodeTypes()).toEqual(['paragraph']);
+    });
+  });
+
+  describe('the full width line', () => {
+    const flagged = () =>
+      readSections(editor.state.doc).map((s) => (s.fullWidth ? `[${s.key}]` : s.key));
+    const blocks = () => [
+      card('hero'),
+      text('a', '<p>One</p><p>Two</p>'),
+      { ...card('b'), fullWidth: true },
+      text('c', '<p>Three</p>'),
+    ];
+
+    it('is stored on what is below it', () => {
+      open(blocks());
+      expect(flagged()).toEqual(['hero', 'a', '[b]', 'c']);
+    });
+
+    it('stays where it is when blocks move past it', () => {
+      open(blocks());
+      moveNode(editor, posOfEmbed('b'), -1);
+      expect(flagged()).toEqual(['hero', 'a', 'b', '[c]']);
+    });
+
+    it('moves up to the first thing beside the sidebar, not above it or a banner', () => {
+      open(blocks());
+      moveNode(editor, linePosition(editor.state.doc), -1);
+      expect(flagged()).toEqual(['hero', 'a', '[null]', 'b', 'c']);
+      expect(sections()[1]).toEqual(['a', '<p>One</p>']);
+      expect(canMoveNode(editor, linePosition(editor.state.doc), -1)).toBe(false);
+      expect(canBeLineAt(editor, posOfEmbed('hero'))).toBe(false);
+    });
+
+    it('is moved, ended and brought back from the menu of a row', () => {
+      open(blocks());
+      const at = (needle) => editor.state.doc.resolve(posOf(needle)).before(1);
+      expect(fullWidthAction(editor, posOfEmbed('hero'))).toBe(null);
+      expect(fullWidthAction(editor, at('One'))).toBe(null);
+      expect(fullWidthAction(editor, posOfEmbed('b'))).toBe('end');
+      expect(fullWidthAction(editor, at('Three'))).toBe('start');
+      toggleFullWidth(editor, at('Three'));
+      expect(flagged()).toEqual(['hero', 'a', 'b', '[c]']);
+      toggleFullWidth(editor, at('Two'));
+      expect(flagged()).toEqual(['hero', 'a', '[null]', 'b', 'c']);
+      toggleFullWidth(editor, at('Two'));
+      expect(flagged().join()).not.toContain('[');
+    });
+
+    it('is there only once, and has no background', () => {
+      open([
+        { ...card('x'), background: 'light' },
+        { ...card('b'), background: 'light', fullWidth: true },
+      ]);
+      editor.commands.insertContentAt(editor.state.doc.content.size, { type: 'fullWidthLine' });
+      expect(nodeTypes().filter((name) => name === 'fullWidthLine')).toHaveLength(1);
+      expect(readSections(editor.state.doc).map((s) => s.background)).toEqual(['light', 'light']);
     });
   });
 

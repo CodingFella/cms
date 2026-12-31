@@ -6,15 +6,17 @@ import { ReactNodeViewRenderer, useEditor } from '@tiptap/react';
 import { useSlashMenu } from '@/hooks/useSlashMenu';
 import { buildExtensions } from '@/components/fields/richTextExtensions';
 import EmbeddedBlock from '@/components/document/EmbeddedBlock';
+import FullWidthLineView from '@/components/document/FullWidthLineView';
+import { fullWidthAction, toggleFullWidth } from '@/components/document/fullWidthLine';
 import { useShownErrors } from '@/hooks/useShownErrors';
 import { showMovedRow } from '@/utils/movedRow';
 import { convertTables } from '@/utils/tables';
 import {
+  canMoveNode,
   documentExtensions,
   embedPosition,
   insertEmbed,
   moveNode,
-  moveTarget,
   newKey,
   readSections,
   removeNode,
@@ -56,6 +58,9 @@ const PASTED = {
  * @param {Object}   opts.byName       - Content types by name
  * @param {Object[]} [opts.backgrounds] - Colors that can go behind blocks
  * @param {Function} [opts.hasOwnBackground] - (node) => boolean
+ * @param {Function} [opts.isBanner]   - (node) => boolean; adds the full width line
+ * @param {boolean}  [opts.hasSidebar] - Whether there is a column beside this, which that
+ *   line ends; undefined while that isn't known
  * @param {boolean}  opts.editable
  * @param {boolean}  [opts.autoFocus]  - Put the cursor in it when it opens
  * @param {Object}   opts.attributes   - Of the element that is edited
@@ -76,6 +81,8 @@ export function useBlockDocument({
   byName,
   backgrounds = [],
   hasOwnBackground,
+  isBanner,
+  hasSidebar,
   editable,
   autoFocus = false,
   attributes,
@@ -196,6 +203,7 @@ export function useBlockDocument({
         isKnown: (key) => knownKeys.has(key),
         backgrounds,
         hasOwnBackground,
+        line: isBanner && { nodeView: ReactNodeViewRenderer(FullWidthLineView), isBanner },
       }),
     ];
     return { extensions, content: build(extensions) };
@@ -297,13 +305,21 @@ export function useBlockDocument({
       editable,
       openMenu,
       setOpenMenu,
-      canMoveBlock: (key, direction) => {
-        const { doc } = editor.state;
-        return moveTarget(doc, embedPosition(doc, key), direction) !== null;
-      },
+      canMoveBlock: (key, direction) =>
+        canMoveNode(editor, embedPosition(editor.state.doc, key), direction),
       moveBlock,
       removeBlock: (key, name, byTouch) =>
         removeRow(embedPosition(editor.state.doc, key), name, byTouch),
+      hasSidebar,
+      fullWidthOf: (pos) => {
+        const action = fullWidthAction(editor, pos);
+        return action === 'start' && !hasSidebar ? null : action;
+      },
+      toggleFullWidth: (pos) => {
+        setOpenMenuKey(null);
+        toggleFullWidth(editor, pos);
+        editor.view.focus();
+      },
       backgrounds,
       setBlockBackground: (key, value) => {
         setOpenMenuKey(null);

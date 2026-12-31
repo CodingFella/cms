@@ -406,7 +406,7 @@
 }
 
 /* Embedded blocks need more air than one paragraph does from the next. */
-.block-document > .node-embed,
-.block-document > .node-embed + * {
+.block-document > :is(.node-embed, .node-fullWidthLine),
+.block-document > :is(.node-embed, .node-fullWidthLine) + * {
   margin-top: 1.25em;
 }

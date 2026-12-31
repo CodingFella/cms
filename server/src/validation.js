@@ -263,6 +263,10 @@ function validateField(fieldName, fieldDef, value, errors, malformed, schemaOf) 
           refuse(`Row ${i} has an unknown background`);
           break;
         }
+        if (value[i].fullWidth !== undefined && value[i].fullWidth !== true) {
+          refuse(`Row ${i} has a fullWidth other than true`);
+          break;
+        }
         for (const cell of value[i].row) {
           if (!cell.blockId || typeof cell.span !== 'number') {
             refuse(`Each cell must have blockId and span`);

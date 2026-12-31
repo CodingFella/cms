@@ -11,6 +11,7 @@ import { useApi } from '@/hooks/useApi';
  * @param {number} [orderCount] - From usePageTree; a new order changes the menu
  * @returns {{ sidebar: Object|null, error: string|null }} sidebar:
  *   - type: 'menu' | 'content' | 'none'
+ *   - hasColumn: whether the page has a column for it beside its content
  *   - layout: { id, name, sidebarType, hasBlocks }, or null
  *   - parent: { id, title }, or null on the top level
  *   - menu: { label, items: [{ id, label, current, items? }] }, or null

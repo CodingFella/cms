@@ -10,6 +10,7 @@ import { createContext, useContext } from 'react';
  *   setCollapsed(key, value), editable, openMenu: key of the block whose menu is
  *   open, setOpenMenu(key, open), canMoveBlock(key, direction),
  *   moveBlock(key, direction), removeBlock(key, name, byTouch),
+ *   hasSidebar, fullWidthOf(pos): see fullWidthAction, toggleFullWidth(pos),
  *   backgrounds: [{ value, label, color }], setBlockBackground(key, value) }
  */
 export const PageDocumentContext = createContext(null);

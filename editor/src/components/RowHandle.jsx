@@ -2,13 +2,11 @@
 
 import { Children, useRef, useState } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, DragHandle, TrashIcon } from '@/components/icons';
+import { rowMenuItem } from '@/components/rowMenuItem';
 import { useMenuDismiss } from '@/hooks/useMenuDismiss';
 import { moveByKey } from '@/utils/sorting';
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
-
-const itemClass =
-  'flex min-h-9 w-full items-center gap-2.5 px-3 text-left hover:bg-panel focus-visible:-outline-offset-2 aria-disabled:cursor-default aria-disabled:text-ink-faint aria-disabled:hover:bg-transparent pointer-coarse:min-h-11';
 
 /**
  * RowHandle - the dots beside a row that can be put in another order. Dragging
@@ -91,7 +89,7 @@ export default function RowHandle({
       onClick={(event) =>
         enabled && onMove(direction, event.currentTarget.closest('[data-row]'))
       }
-      className={itemClass}
+      className={rowMenuItem}
     >
       {icon}
       {label}
@@ -154,7 +152,7 @@ export default function RowHandle({
             <div className="my-1 divide-y divide-line border-y border-line">{children}</div>
           )}
           {keepReason && (
-            <button type="button" aria-disabled="true" className={itemClass}>
+            <button type="button" aria-disabled="true" className={rowMenuItem}>
               <TrashIcon className="h-4 w-3.5" />
               Remove
               <span className="ml-auto text-xs text-ink-muted">{keepReason}</span>
@@ -167,7 +165,7 @@ export default function RowHandle({
                 setOpen(false);
                 onRemove(event.nativeEvent.pointerType === 'touch');
               }}
-              className={`${itemClass} text-danger-ink hover:bg-danger/10`}
+              className={`${rowMenuItem} text-danger-ink hover:bg-danger/10`}
             >
               <TrashIcon className="h-4 w-3.5" />
               Remove
