@@ -95,6 +95,8 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **Editor UI colors are neutral tokens** in `editor/src/theme.css` (`ink`, `line`, `panel`, `warning`, `danger`), modelled on Payload CMS.
   Brand colors stay out of the chrome, except `sky` for drag and selection.
   Build controls from `Field`, `inputClass`/`controlClass` (`fields/styles.js`), `SelectInput`, `Button` and `AddButton`.
+- **A list says how many items it takes**: `Field` prints `minItems` and `maxItems` beside the label, and `ArrayField` the count below.
+  So leave `maxItems` out where a list may be any length, as in `accordion`; a high "just in case" number would show too.
 - **`setAll: true` on an enum inside a list** adds a control above the list that changes every item, after a warning (`SetAllField`).
   Nothing is stored for it, only each item's own value; the field needs a `default` for items that have none.
 - **Ask with `ConfirmDialog`** when a warning needs details; `window.confirm` is fine for one line.

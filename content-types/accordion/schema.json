@@ -12,7 +12,6 @@
       "type": "list",
       "label": "Accordion items",
       "minItems": 1,
-      "maxItems": 20,
       "of": {
         "type": "object",
         "fields": {

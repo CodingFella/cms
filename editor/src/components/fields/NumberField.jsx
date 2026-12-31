@@ -1,6 +1,7 @@
 // editor/src/components/fields/NumberField.jsx
 
 import { useId } from 'react';
+import { limitsText } from '@/utils/limits';
 import { Field } from './Field';
 import { inputClass } from './styles';
 
@@ -9,6 +10,7 @@ import { inputClass } from './styles';
  */
 export function NumberField({ name, schema, value = '', onChange, error }) {
   const { min, max } = schema;
+  const limits = limitsText(min, max);
   const fieldId = useId();
 
   return (
@@ -26,13 +28,7 @@ export function NumberField({ name, schema, value = '', onChange, error }) {
         }}
         className={inputClass(error)}
       />
-      {(min !== undefined || max !== undefined) && (
-        <p className="text-xs text-ink-muted">
-          {min !== undefined && `Min: ${min}`}
-          {min !== undefined && max !== undefined && ' · '}
-          {max !== undefined && `Max: ${max}`}
-        </p>
-      )}
+      {limits && <p className="text-xs text-ink-muted">{limits}</p>}
     </Field>
   );
 }

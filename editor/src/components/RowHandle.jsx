@@ -28,6 +28,8 @@ const itemClass =
  * @param {boolean}  [canMoveUp]
  * @param {boolean}  [canMoveDown]
  * @param {Function} [onRemove]    - (byTouch) => void; omit if it can't be removed
+ * @param {string}   [keepReason]  - Why it can't be removed now, e.g. "At least 1".
+ *   Shown beside a gray Remove
  * @param {ReactNode} [children]   - More of the menu, between moving and removing
  * @param {boolean}  [open]        - Set together with `onOpenChange` when the
  *   parent holds this state
@@ -45,6 +47,7 @@ export default function RowHandle({
   canMoveUp,
   canMoveDown,
   onRemove,
+  keepReason,
   children,
   open: controlledOpen,
   onOpenChange,
@@ -147,8 +150,12 @@ export default function RowHandle({
         aria-hidden="true"
         className="pointer-events-none invisible absolute bottom-full left-0 z-20 mb-1.5 rounded-md border border-line-strong bg-white px-3 py-1.5 text-center text-xs leading-4.5 whitespace-nowrap text-ink-muted opacity-0 shadow-lg transition-opacity peer-hover:visible peer-hover:opacity-100 peer-hover:delay-300 peer-focus-visible:visible peer-focus-visible:opacity-100 peer-active:hidden peer-aria-expanded:hidden pointer-coarse:hidden"
       >
-        <b className="font-semibold text-ink">Drag</b> to move
-        <br />
+        {(onMove || native) && (
+          <>
+            <b className="font-semibold text-ink">Drag</b> to move
+            <br />
+          </>
+        )}
         <b className="font-semibold text-ink">Click</b> for options
       </span>
 
@@ -163,7 +170,14 @@ export default function RowHandle({
           {Children.toArray(children).length > 0 && (
             <div className="my-1 divide-y divide-line border-y border-line">{children}</div>
           )}
-          {onRemove && (
+          {keepReason && (
+            <button type="button" aria-disabled="true" className={itemClass}>
+              <TrashIcon className="h-4 w-3.5" />
+              Remove
+              <span className="ml-auto text-xs text-ink-muted">{keepReason}</span>
+            </button>
+          )}
+          {onRemove && !keepReason && (
             <button
               type="button"
               onClick={(event) => {

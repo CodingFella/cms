@@ -68,7 +68,10 @@ describe('ArrayField', () => {
     render(<List />);
     fireEvent.click(row('Add item'));
     expect(openRows()).toEqual(['Item 4']);
-    expect(row('Add item').disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Add item' })).toBeNull();
+    expect(screen.getByText('Remove an item to add another')).toBeTruthy();
+    expect(screen.getByText('4 of 4')).toBeTruthy();
+    expect(document.activeElement).toBe(row('Item 4')); // the button that had it is gone
   });
 
   it('keeps the same item open when an earlier one is deleted', () => {
@@ -88,7 +91,21 @@ describe('ArrayField', () => {
 
   it("can't delete below the minimum", () => {
     render(<List initial={['Only']} />);
-    expect(screen.queryByRole('button', { name: /^Options for/ })).toBeNull();
+    choose('Only', /^Remove/);
+    expect(row(/^Remove/).textContent).toBe('RemoveAt least 1');
+    expect(row(/^Remove/).getAttribute('aria-disabled')).toBe('true');
+    expect(titles()).toEqual(['Only']);
+  });
+
+  it.each([
+    [{ minItems: 1, maxItems: 3 }, 'Minimum 1. Maximum 3.', '3 of 3'],
+    [{ maxItems: 5 }, 'Maximum 5.', '3 of 5'],
+    [{ minItems: 2 }, 'Minimum 2.', null],
+    [{ minItems: 1 }, null, null],
+  ])('says how many items it takes: %j', (limits, text, count) => {
+    render(<List schema={{ ...schema, minItems: undefined, maxItems: undefined, ...limits }} />);
+    expect(screen.queryByText(/^(Minimum|Maximum)/)?.textContent ?? null).toBe(text);
+    expect(screen.queryByText(/^\d of \d$/)?.textContent ?? null).toBe(count);
   });
 
   it('moves an item by menu, which stays open until Escape', () => {

@@ -10,7 +10,7 @@ Plain facts. The number impresses by itself, so the label only explains it.
 ## Field guidance
 
 ### items
-Two to four numbers, most often three.
+One to three numbers, most often three.
 They belong to one subject.
 
 #### number

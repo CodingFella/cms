@@ -54,6 +54,8 @@ function ItemRow({
   onToggle,
   onChange,
   onRemove,
+  keepReason,
+  focusOnMount,
   movable,
   dropEdge,
   onMove,
@@ -71,7 +73,7 @@ function ItemRow({
       className={`relative border-line not-first:border-t ${isDragging ? 'opacity-45' : ''}`}
     >
       <DropLine edge={dropEdge} flush />
-      {(movable || onRemove) && (
+      {(movable || onRemove || keepReason) && (
         <RowHandle
           ref={handleRef}
           name={title}
@@ -80,6 +82,7 @@ function ItemRow({
           canMoveUp={canMoveUp}
           canMoveDown={canMoveDown}
           onRemove={onRemove}
+          keepReason={keepReason}
           className="-left-7.25 top-1.5 h-8 w-7.25"
         />
       )}
@@ -91,6 +94,7 @@ function ItemRow({
         <button
           type="button"
           onClick={onToggle}
+          autoFocus={focusOnMount}
           aria-expanded={open}
           className={`min-w-0 flex-1 truncate text-left before:absolute before:inset-0 focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:-outline-offset-2 focus-visible:before:outline-ink ${
             open ? 'font-semibold' : 'font-medium'
@@ -148,6 +152,9 @@ function ItemRow({
  *   { type: 'list', label, minItems, maxItems,
  *     of: { type: 'object', fields: { heading: {...}, body: {...} } } }
  *
+ * The limits show beside the label (Field), and how many items there are below the
+ * list. Without a maximum there is nothing to count.
+ *
  * An enum in the items with `setAll: true` and a default can also be set for
  * all items at once, above the list. Closed rows then show each item's option.
  *
@@ -181,6 +188,7 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
   const [ids, setIds] = useState(() => items.map(newId));
   if (ids.length !== items.length) setIds(items.map((_, i) => ids[i] ?? newId()));
   const [openId, setOpenId] = useState(null);
+  const [lastAddedId, setLastAddedId] = useState(null); // the item that filled the list
   const rows = items.map((item, i) => ({ id: ids[i], item, index: i }));
   const titleOf = ({ item, index }) => itemTitle(item, itemFields, index, entryLabels);
 
@@ -211,6 +219,8 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
     const id = newId();
     setIds([...ids, id]);
     setOpenId(id);
+    // The button that had the focus is gone then.
+    if (items.length + 1 === maxItems) setLastAddedId(id);
   }
 
   function removeItem(index) {
@@ -270,6 +280,8 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
                   onToggle={() => setOpenId(row.id === openId ? null : row.id)}
                   onChange={(fieldName, val) => updateItem(index, fieldName, val)}
                   onRemove={canRemove ? () => removeItem(index) : undefined}
+                  keepReason={canRemove ? undefined : `At least ${minItems}`}
+                  focusOnMount={row.id === lastAddedId}
                 />
               ))}
             </div>
@@ -277,9 +289,20 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
         </SortableList>
       )}
 
-      <AddButton onClick={addItem} disabled={!canAdd}>
-        Add item
-      </AddButton>
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        {canAdd ? (
+          <AddButton onClick={addItem}>Add item</AddButton>
+        ) : (
+          <p className="py-1 text-ink-muted">
+            {minItems === maxItems ? 'This list always has the same length' : 'Remove an item to add another'}
+          </p>
+        )}
+        {maxItems && (
+          <p role="status" className="text-xs text-ink-muted tabular-nums">
+            {items.length} of {maxItems}
+          </p>
+        )}
+      </div>
     </Field>
   );
 }

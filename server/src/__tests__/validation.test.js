@@ -180,12 +180,12 @@ describe('validateFields — list fields', () => {
   });
 
   it('fails when a list exceeds maxItems', () => {
-    const schema = getType('accordion').schema;
-    const items = Array.from({ length: 21 }, validItem);
+    const schema = getType('stats').schema;
+    const items = Array.from({ length: 4 }, () => ({ number: '1', label: 'One' }));
     const { valid, errors } = validateFields(schema, { items });
 
     expect(valid).toBe(false);
-    expect(errors.items).toBe('Must have at most 20 items');
+    expect(errors.items).toBe('Must have at most 3 items');
   });
 
   it('validates each item against `of`, keyed by dotted path', () => {

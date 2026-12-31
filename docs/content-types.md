@@ -31,7 +31,7 @@ When someone opens a page, the first three work in this order:
 3. The **template** turns the result into HTML.
 
 Take "Big Numbers".
-Its schema asks for up to four numbers, each with a line that says what it counts.
+Its schema asks for one to three numbers, each with a line that says what it counts.
 Its driver leaves out a number without that line.
 Its template prints the rest as a list in large type.
 Its AI guide says to keep each number short and never to make one up.
@@ -59,6 +59,12 @@ Everywhere else, the editor shows them as read-only.
 
 If the change affects content you already have, you are asked to confirm it first.
 The numbers in that message only count content on your computer.
+
+## Limits of a list
+
+"Minimum items" and "Maximum items" say how many items a list takes.
+Editors see them beside its label, such as "Minimum 1. Maximum 3.", with a count like "2 of 3" below the list.
+Leave the maximum empty if there is no reason for one; then no limits show, unless the list needs more than one item.
 
 ## Putting it on the live site
 

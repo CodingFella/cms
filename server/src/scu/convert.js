@@ -16,7 +16,7 @@ const MAX_LIST_COLUMNS = 3;
 const MAX_ICON = 64; // pixels
 const SLIDE_NAME = /^\s*([^:]{1,80}?)\s*:/;
 const MAX_ROWS = 6; // of a split display
-const MAX_STATS = 4;
+const MAX_STATS = 3;
 const MAX_STAT = { number: 12, label: 120 };
 
 /** What the live site's background colors are called here */
