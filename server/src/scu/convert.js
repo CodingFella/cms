@@ -714,22 +714,33 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     };
   }
 
-  /** A student with a photo, a class year, and lines such as "Major: Biology", in a row or a card. */
+  /**
+   * A student with a photo, lines such as "Major: Biology", and a class year in the name or
+   * a line of its own. In a row, a card, or a photo with the text beside it in a grid.
+   */
   function readStudent(node) {
     const row = splitColumns(node)?.item;
     // A row can also be a grid with many cards.
-    const [card, ...others] = row ? [] : every(node, (n) => hasClass(n, 'card-body'));
+    const [card, ...others] = row ? [] : every(node, (n) => hasClass(n, 'card-body') || hasClass(n, 'media-body'));
     if (others.length || (card && first(card, (n) => isTag(n, 'a')))) return null;
-    const heading = card && first(card, (n) => isHeading(n) && !!textOf(n));
+    const heading = card && first(card, (n) => (isHeading(n) || hasClass(n, 'h4')) && !!textOf(n));
     const img = heading && first(node, (n) => isTag(n, 'img') && !!photo(n));
     const name = row ? row.heading.text : heading && textOf(heading);
     const text = row ? row.text : heading && cardText(getChildren(heading.parent).filter((n) => n !== heading));
-    if (!/\s['‘’]\d\d$/.test(name || '') || !/^<p>Majors?:/.test(text || '') || (!row && !img)) return null;
+    if (!name || !text || (!row && !img)) return null;
+    const words = text.replace(/<\/?(strong|em)>/g, '');
+    const isStudent = /\s['‘’]\d\d$/.test(name)
+      ? /^<p>Majors?:/.test(words)
+      : /(<p>|<br>)Majors?:/.test(words) && /(<p>|<br>)Graduation Year:/.test(words);
+    if (!isStudent) return null;
+    const isBeside = card && hasClass(card, 'media-body');
     return {
       name,
       photo: { ...(row ? row.photo : photo(img)), alt: name },
       text,
-      style: row ? 'list' : 'cards',
+      style: row || isBeside ? 'list' : 'cards',
+      // More than two next to each other would leave little room for the text.
+      ...(isBeside && gridColumns(gridItemOf(node)) !== '1' && { columns: '2' }),
     };
   }
 

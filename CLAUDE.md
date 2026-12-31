@@ -437,7 +437,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **Staff with contact details become people below the page that lists them**, and its `people-list` has them in the live site's order (`orderStaff`).
   So a new colleague must also be added to that list.
   They are recognized by a round photo and an email, or by a photo at the left and a "Contact form" link to the phonebook (`readStaffRow`); the second kind becomes the style `list`.
-  Students with a class year and a line "Major: ..." become people too (`readStudent`), without a page and with those lines as their summary.
+  Students with a line "Major: ..." and a class year, after their name or as "Graduation Year: ...", become people too (`readStudent`), without a page and with those lines as their summary.
   Each group gets its own list, with the heading above it as the list's own, so that the names are below it.
 - **A box beside a page there becomes a `side-card`**, with its buttons as links and its photo as an `image` above it (`sideCard`).
 - **`--blocks` replaces only the content of one page that is here already**, and keeps its layout, sidebar and settings.

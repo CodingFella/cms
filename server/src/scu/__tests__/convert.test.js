@@ -883,6 +883,21 @@ describe('convertPage on the giving site', () => {
     ]);
   });
 
+  it('reads students with their graduation year on a line of its own as people', () => {
+    const item = (lines) => `<div class="grid-item grid-01"><div class="media"><div class="media-left"><img src="/ann.png"></div>
+      <div class="media-body"><div class="h4"><strong>Ann Lee</strong></div><p>${lines}</p></div></div></div>`;
+    const read = (lines) =>
+      convertPage(`<h1>Team</h1><main><div class="row">${item(lines)}${item(lines)}</div></main>`, URL_, (link) => link, {
+        withPeople: true,
+      }).blocks;
+    const lines = '<strong>Hometown</strong>: Reno, NV<br><strong>Major</strong>: Art<br><strong>Graduation Year</strong>: 2027';
+    const [[type, { items }], ...others] = read(lines);
+    expect([type, items.length, others]).toEqual(['people', 2, []]);
+    expect(items[0]).toMatchObject({ name: 'Ann Lee', style: 'list', columns: '2' });
+    expect(items[0].text).toContain('Reno, NV<br');
+    expect(read('<strong>Major</strong>: Art')[0][0]).toBe('cards');
+  });
+
   it('reads students with a class year and their major as people', () => {
     const about = '<h3>Ann Lee ’27</h3><div>Major: Art</div><div>Minor: French</div>';
     const card = `<div class="grid-item"><div class="card"><img src="/ann.png"><div class="card-body">${about}</div></div></div>`;
