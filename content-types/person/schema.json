@@ -19,6 +19,12 @@
       "label": "Name",
       "required": true
     },
+    "hasPage": {
+      "type": "boolean",
+      "label": "Has a page of their own",
+      "description": "Without one, they show in lists of people only, and their name is not a link.",
+      "default": true
+    },
     "sortName": {
       "type": "text",
       "width": "half",
@@ -34,6 +40,7 @@
     },
     "pronouns": {
       "type": "text",
+      "pageOnly": true,
       "width": "half",
       "label": "Pronouns",
       "maxLength": 40
@@ -54,6 +61,7 @@
     },
     "positions": {
       "type": "list",
+      "pageOnly": true,
       "label": "More positions",
       "maxItems": 10,
       "of": {
@@ -102,12 +110,14 @@
     },
     "office": {
       "type": "text",
+      "pageOnly": true,
       "width": "half",
       "label": "Office",
       "maxLength": 120
     },
     "links": {
       "type": "list",
+      "pageOnly": true,
       "label": "Links",
       "maxItems": 12,
       "of": {
@@ -149,6 +159,7 @@
     },
     "hideFromSearch": {
       "type": "boolean",
+      "pageOnly": true,
       "label": "Hide from search engines"
     },
     "layout": {

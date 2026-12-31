@@ -5,7 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { getType } from '../types/registry.js';
 import { asLive, getDraftByPath, getEntry, getEntryByPath, listEntries } from '../models/entries.js';
-import { isScheduled, queryRecords, withoutPrivate } from '../models/records.js';
+import { hasOwnPage, isScheduled, queryRecords, withoutPrivate } from '../models/records.js';
 import { getTerm } from '../models/terms.js';
 import { runDriver } from './driver.js';
 
@@ -114,7 +114,7 @@ export function buildContext(entry, siteConfig, mode) {
         items: items.map((item) => ({
           ...withoutPrivate(item).fields,
           id: item.id,
-          url: item.path,
+          url: hasOwnPage(item) ? item.path : null,
         })),
         total,
       };

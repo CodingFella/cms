@@ -58,6 +58,12 @@ export function indexRecord(id) {
 export const isScheduled = ({ collection, fields }) =>
   !!collection && day(fields.publishDate) > today();
 
+/**
+ * Whether an entry has a page of its own. Someone in lists only has a path too, for when
+ * that changes, but nothing may link to it.
+ */
+export const hasOwnPage = ({ collection, fields }) => !collection || fields.hasPage !== false;
+
 /** The publish date of a record's published version, if that is still to come. */
 export const scheduledFor = (id) =>
   get('SELECT publish_date AS day FROM record_index WHERE entry_id = ? AND live = 1 AND publish_date > ?', [

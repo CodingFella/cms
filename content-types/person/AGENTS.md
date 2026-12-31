@@ -2,7 +2,7 @@
 
 ## Purpose
 The profile of someone who works, teaches or studies here.
-It has its own page, and shows by itself in every list of people that fits its departments, groups or section.
+It has its own page, unless `hasPage` is off, and shows by itself in every list of people that fits its departments, groups or section.
 One person has one profile, also with positions in two departments.
 
 ## Voice and tone
@@ -14,6 +14,11 @@ Use the pronouns in `pronouns`; without them, use the name or "they", and never 
 ### title
 The name as they use it, without titles such as "Dr.": "Ana de la Cruz".
 It is the `h1`, so headings in the text start at `h2` and don't skip a level.
+
+### hasPage
+Off for someone about whom there are only a few lines, such as a student ambassador: they show in lists only.
+Put those lines in `summary`, and leave `body` empty.
+On for everyone with a biography, or with links that visitors need.
 
 ### sortName
 Only if the last name has several words: "de la Cruz, Ana".

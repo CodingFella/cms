@@ -5,6 +5,7 @@ import BlockCard from '@/components/blocks/BlockCard';
 import { FieldRenderer } from '@/components/fields/FieldRenderer';
 import { SectionField } from '@/components/fields/SectionField';
 import { fieldError, nestedErrors } from '@/utils/fieldErrors';
+import { inListsOnly } from '@/utils/records';
 
 // Edited elsewhere on the screen: the title above, the text below, and the layout
 // and sidebar in the page settings.
@@ -39,10 +40,15 @@ export default function RecordFields({
   slug,
 }) {
   const [expanded, setExpanded] = useState(true);
-  const shown = Object.entries(schema.fields).filter(
-    ([name, { type }]) =>
-      only ? only.includes(name) : type !== 'composition' && !ELSEWHERE.includes(name),
-  );
+  const hasErrors = (name) =>
+    Object.keys(errors).some((path) => path === name || path.startsWith(`${name}.`));
+  const listsOnly = inListsOnly(schema, fields);
+  const shown = Object.entries(schema.fields).filter(([name, { type, pageOnly }]) => {
+    if (only) return only.includes(name);
+    // What keeps it from being published must not be hidden.
+    if (pageOnly && listsOnly && !hasErrors(name)) return false;
+    return type !== 'composition' && !ELSEWHERE.includes(name);
+  });
   // Of the fields that are here: the others are on another screen.
   const errorCount = Object.keys(errors).filter((path) =>
     shown.some(([name]) => path === name || path.startsWith(`${name}.`)),
@@ -62,14 +68,21 @@ export default function RecordFields({
             const props = {
               name,
               schema: def,
-              value: fields[name] ?? '',
+              // A switch that was added later has no value yet in what was saved before.
+              value: fields[name] ?? (def.type === 'boolean' ? !!def.default : ''),
               onChange: (value) => onChange(name, value),
               error: fieldError(errors, name),
             };
             return (
               <div key={name} className={`min-w-0 ${def.width === 'half' ? '' : '@lg:col-span-2'}`}>
                 {name === 'parent' ? (
-                  <SectionField {...props} pageMap={pageMap} slug={slug} />
+                  <SectionField
+                    {...props}
+                    // What it says there is about the URL.
+                    schema={listsOnly ? { ...def, description: undefined } : def}
+                    pageMap={pageMap}
+                    slug={listsOnly ? undefined : slug}
+                  />
                 ) : (
                   <FieldRenderer {...props} itemErrors={nestedErrors(errors, name)} siblings={fields} />
                 )}

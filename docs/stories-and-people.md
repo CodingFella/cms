@@ -28,6 +28,14 @@ It works like a story, with a name in place of a title.
 Lists of people go by last name.
 If that has several words, such as "de la Cruz", fill in "Name to sort by".
 
+Not everyone needs a page, such as students with only a photo and a few lines.
+Turn off "Has a page of their own" for them, the first setting in their details.
+They then show in lists of people only, and their name is not a link.
+
+- Their old address shows "Page not found" once you publish.
+- Lists can show their summary, so put the few lines there.
+- Their text and the fields that only a page shows are hidden, but kept in case you turn it on again.
+
 ## Adding a policy
 
 It works like a story, but has no publish date: visitors see it as soon as you press Publish.

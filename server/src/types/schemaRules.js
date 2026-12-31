@@ -82,6 +82,7 @@ const LOCKED_FIELDS = {
 // The same for stories, people and policies (models/records.js, pipeline/page.js, and their
 // drivers and lists). Not every one of them has all.
 const RECORD_FIELDS = [
+  'hasPage',
   'breadcrumbs',
   'sortName',
   'publishDate',

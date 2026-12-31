@@ -10,7 +10,8 @@ import { createApp } from '../../server.js';
 import { today } from '../../today.js';
 import { loadAllTypes } from '../../types/loader.js';
 import { listDeleted, restoreEntry } from '../deleted.js';
-import { approveEntry, createEntry, deleteEntry, getEntry, updateEntry } from '../entries.js';
+import { approveEntry, createEntry, deleteEntry, getEntry, getEntryByPath, updateEntry } from '../entries.js';
+import { findLinkedPage, searchLinks } from '../links.js';
 import { queryRecords } from '../records.js';
 import { createSession } from '../sessions.js';
 import { createTerm, updateTerm } from '../terms.js';
@@ -315,6 +316,30 @@ describe('list blocks', () => {
     expect(html).toMatch(/<p[^>]*>Ann studies\.<\/p>/);
     // Without a photo, the name still lines up with the others.
     expect(html.match(/col-start-2/g)).toHaveLength(2);
+  });
+
+  it('name someone without a page of their own, but link nowhere', async () => {
+    const team = page('Ambassadors');
+    const ann = live(make('person', { title: 'Ann Pageless', parent: team.id, hasPage: false }));
+    live(make('person', { title: 'Bo Pageless', parent: team.id }));
+    const block = put(team, 'people-list', { section: team.id, style: 'list' });
+    for (const style of ['list', 'links']) {
+      updateEntry(block.id, { fields: { section: team.id, style } });
+      approveEntry(team.id);
+      const html = await load('/ambassadors');
+      expect(html).toContain('Ann Pageless');
+      expect(html).not.toContain('/ambassadors/ann-pageless');
+      expect(html).toContain('href="/ambassadors/bo-pageless"');
+    }
+    expect(getEntryByPath('/ambassadors/ann-pageless')).toBeNull();
+    expect(findLinkedPage('/ambassadors/ann-pageless')).toBeNull();
+    expect(searchLinks('Pageless').map(({ label }) => label)).toEqual(['Bo Pageless']);
+
+    // The draft says otherwise until it is published.
+    updateEntry(ann.id, { fields: { ...ann.fields, hasPage: true } });
+    expect(getEntryByPath('/ambassadors/ann-pageless')).toBeNull();
+    approveEntry(ann.id);
+    expect(getEntryByPath('/ambassadors/ann-pageless').id).toBe(ann.id);
   });
 
   it('show the policies of an area by title, with their categories', async () => {

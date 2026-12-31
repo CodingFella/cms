@@ -15,6 +15,7 @@ import { useShownErrors } from '@/hooks/useShownErrors';
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
 import { newEntryUrl } from '@/hooks/useCreateTreeEntry';
 import { useRecordFields } from '@/hooks/useRecordFields';
+import { inListsOnly } from '@/utils/records';
 import { canPublish } from '@/utils/status';
 import { APPROVER_ROLES } from '@/utils/roles';
 import { findErrors, isDraft } from '@/utils/validate';
@@ -344,7 +345,9 @@ export default function CompositionEditor({
   ];
   const canEdit = user?.role !== 'viewer';
   const sidebarHidden = isSidebar && sidebar?.type === 'none';
-  const previewOpen = !!preview?.open;
+  // Someone in lists only has no page to preview, and nowhere to show a text.
+  const listsOnly = !!collection && inListsOnly(schema, record.fields);
+  const previewOpen = !!preview?.open && !listsOnly;
 
   return (
     // --gutter is the side padding shared by everything in the editor column
@@ -370,7 +373,10 @@ export default function CompositionEditor({
           placeholder={cfg.placeholder}
           onSaveFields={handleSaveFields}
         >
-          {kind === 'page' && (
+          {listsOnly && (
+            <p className="mt-1.5 text-ink-muted">Only in lists of {collection.label.toLowerCase()}</p>
+          )}
+          {kind === 'page' && !listsOnly && (
             <PageDetails
               key={id}
               page={entry}
@@ -390,9 +396,9 @@ export default function CompositionEditor({
       <EntryActions
         entry={{ ...entry, error_counts: errorCounts }}
         lastSavedAt={lastSavedAt}
-        previewUrl={kind === 'page' ? `/preview/page/${id}` : undefined}
+        previewUrl={kind === 'page' && !listsOnly ? `/preview/page/${id}` : undefined}
         previewOpen={previewOpen}
-        onTogglePreview={preview?.toggle}
+        onTogglePreview={listsOnly ? undefined : preview?.toggle}
         note={isMain ? undefined : 'Goes live when the page is published'}
         dirty={dirty}
         saving={saving}
@@ -440,6 +446,8 @@ export default function CompositionEditor({
               blocks={blocks}
               blocksLoading={blocksLoading}
               documentRef={documentRef}
+              // Kept, but out of sight, unless an error in it is in the way.
+              hidden={listsOnly && !documentErrors}
               // The title was just given, so writing comes next (see NewEntry).
               autoFocus={!!arrival?.startWriting}
               onDirtyChange={setTextDirty}

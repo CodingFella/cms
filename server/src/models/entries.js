@@ -6,7 +6,7 @@ import { get, all, run, generateId, transaction } from '../db/index.js';
 import { getType, getTypeById, schemaOf } from '../types/registry.js';
 import { findErrors } from './entryErrors.js';
 import { computePath, LiveUrlError, publishUrl } from './pages.js';
-import { indexRecord, isScheduled, scheduledFor } from './records.js';
+import { hasOwnPage, indexRecord, isScheduled, scheduledFor } from './records.js';
 import { keepKnownTerms } from './terms.js';
 import { assertParent, pagesFrom } from './tree.js';
 import { validateFields, ValidationError } from '../validation.js';
@@ -590,7 +590,7 @@ export function getEntryByPath(path) {
     [path],
   );
   const entry = row && asLive(getEntry(row.id));
-  return entry && !isScheduled(entry) ? entry : null;
+  return entry && !isScheduled(entry) && hasOwnPage(entry) ? entry : null;
 }
 
 /**

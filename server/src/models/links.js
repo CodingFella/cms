@@ -3,6 +3,7 @@
 
 import { all, get } from '../db/index.js';
 import { getDraftByPath } from './entries.js';
+import { hasOwnPage } from './records.js';
 
 const LIMIT = 20;
 
@@ -20,7 +21,7 @@ export function findLinkedPage(url) {
   if (!url.startsWith('/') || url.startsWith('//')) return null;
   const [, path, rest] = url.match(/^([^?#]*)(.*)$/s);
   const page = getDraftByPath(path.replace(/\/+$/, '') || HOME);
-  return page && { page, rest };
+  return page && hasOwnPage(page) ? { page, rest } : null;
 }
 
 const toOption = ({ path, ...option }) => ({ ...option, url: urlOf(path) });
@@ -36,7 +37,8 @@ export function searchLinks(search) {
   return all(
     `SELECT id, label, path FROM (
        SELECT id, path, collection, coalesce(json_extract(fields, '$.title'), slug) AS label
-       FROM entries WHERE entry_type = 'page' AND deleted_at IS NULL)
+       FROM entries WHERE entry_type = 'page' AND deleted_at IS NULL
+         AND (collection IS NULL OR json_extract(fields, '$.hasPage') IS NOT 0))
      WHERE instr(lower(label), lower(?)) OR instr(path, lower(?))
      ORDER BY instr(lower(label), lower(?)) = 0, collection IS NOT NULL,
        length(label), label COLLATE NOCASE LIMIT ?`,

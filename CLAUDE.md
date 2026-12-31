@@ -619,6 +619,9 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **`"private": true` on a field keeps it out of `/api/pages`.**
 - **A section can have 16,000 of them.**
   Never load all children of a page, and check the query plan of anything that looks for them (`idx_entries_parent`, `idx_entries_live_parent`, `idx_entries_pending_blocks`).
+- **A person with `hasPage: false` shows in lists only** (`hasOwnPage` in `models/records.js`): their path is a 404, and `url` is null in what `queryRecords` gives templates, so check it before printing a link.
+  People saved before this field have none, which means they have a page.
+  `"pageOnly": true` in a schema marks the fields that the editor hides for them; what is in there is kept.
   An `OR`, `CASE` or type condition can make SQLite read every page; the `+` in some queries is there to prevent that.
 - **Their details are edited above the text** (`RecordFields`), and `useRecordFields` holds them until the same Save.
 - **List blocks show `shared/record-list` with what `context.queryList` returns**, which also makes the page links: plain links with `?list=<block id>&page=2`.

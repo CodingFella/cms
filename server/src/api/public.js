@@ -3,7 +3,7 @@
 
 import { Router } from 'express';
 import { getEntryByPath, listEntries } from '../models/entries.js';
-import { withoutPrivate } from '../models/records.js';
+import { hasOwnPage, withoutPrivate } from '../models/records.js';
 import { renderPage } from '../pipeline/page.js';
 
 export default function createPublicRouter(siteConfig) {
@@ -12,7 +12,7 @@ export default function createPublicRouter(siteConfig) {
   // GET /api/pages — list all approved pages as JSON:
   router.get('/api/pages', (req, res) => {
     const pages = listEntries('page', { published: true });
-    res.json({ data: pages.map(withoutPrivate) });
+    res.json({ data: pages.filter(hasOwnPage).map(withoutPrivate) });
   });
 
   // GET /api/pages/* — get one page by path as JSON:

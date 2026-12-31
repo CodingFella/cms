@@ -18,7 +18,7 @@
     <ul class="record-items mt-4 grid list-none first:mt-0 {{#if isLinks}}gap-2{{#if linksClass}} {{linksClass}}{{/if}}{{else if gridClass}}{{gridClass}}{{else if isList}}is-list gap-6{{else}}gap-6 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]{{/if}}">
       {{#each items}}
         {{#if ../isLinks}}
-          <li><a href="{{url}}">{{title}}</a></li>
+          <li>{{#if url}}<a href="{{url}}">{{title}}</a>{{else}}{{title}}{{/if}}</li>
         {{else}}
           {{> @partial-block}}
         {{/if}}

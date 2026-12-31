@@ -22,10 +22,11 @@ import BlockPicker from '@/components/blocks/BlockPicker';
  * @param {Function} onDirtyChange - (dirty) => void
  * @param {Function} onErrorCountChange - (count) => void, for the errors that show; null
  *   once the document is gone
+ * @param {boolean}  [hidden]     - Show only `children`; the document keeps its edits
  * @param {ReactNode} [children]   - Shown above the document, in its column
  * Other props are those of usePageDocument.
  */
-export default function PageDocument({ ref, onDirtyChange, onErrorCountChange, children, ...props }) {
+export default function PageDocument({ ref, onDirtyChange, onErrorCountChange, hidden, children, ...props }) {
   const { page, field, byId, byName, editable } = props;
   const {
     editor,
@@ -68,7 +69,7 @@ export default function PageDocument({ ref, onDirtyChange, onErrorCountChange, c
           tall as the preview's bar beside it. The inset is the left edge of the
           centered column below (max-w-215), and the outdent puts the style
           menu's text, not its box, on that edge. */}
-      {editable && (
+      {editable && !hidden && (
         <RichTextToolbar
           editor={editor}
           allowedTags={allowedTags}
@@ -84,7 +85,7 @@ export default function PageDocument({ ref, onDirtyChange, onErrorCountChange, c
       <div data-document className="@container/document px-(--gutter) py-7.5">
         <div className="mx-auto flex max-w-215 flex-col gap-5">
           {children}
-          <div className="relative">
+          <div className={hidden ? 'hidden' : 'relative'}>
             <EditorContent editor={editor} />
             {editable && (
               <TextRowHandle
@@ -94,7 +95,7 @@ export default function PageDocument({ ref, onDirtyChange, onErrorCountChange, c
               />
             )}
           </div>
-          {editable && <AddButton onClick={() => setPickerOpen(true)}>Add Block</AddButton>}
+          {editable && !hidden && <AddButton onClick={() => setPickerOpen(true)}>Add Block</AddButton>}
           <DocumentMessage message={message} onAction={onMessageAction} onDismiss={dismissMessage} />
         </div>
       </div>

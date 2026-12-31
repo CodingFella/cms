@@ -5,12 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom';
 import storySchema from '../../../../content-types/story/schema.json';
+import personSchema from '../../../../content-types/person/schema.json';
 import textSchema from '../../../../content-types/rich-text-section/schema.json';
 import { AuthContext } from '@/contexts/AuthContext';
 import NewRecord from '@/pages/NewRecord';
 import RecordsSection, { RecordEditor } from '@/pages/RecordsSection';
 
-const TYPES = [storySchema, textSchema].map((schema) => ({
+const TYPES = [storySchema, personSchema, textSchema].map((schema) => ({
   id: `ct_${schema.name}`,
   name: schema.name,
   entryType: schema.entryType,
@@ -29,6 +30,16 @@ const STORY = {
   fields: { title: 'Hello', parent: 'pg_news', publishDate: '2026-08-13', body: [] },
 };
 
+const PERSON = {
+  ...STORY,
+  id: 'pe_1',
+  content_type_id: 'ct_person',
+  collection: 'person',
+  slug: 'ann',
+  path: '/news/ann',
+  fields: { title: 'Ann', parent: 'pg_news', body: [] },
+};
+
 const api = vi.fn();
 vi.mock('@/hooks/useApi', () => ({ useApi: () => api }));
 
@@ -41,6 +52,7 @@ beforeEach(() => {
     if (method === 'PUT') return { data: { ...STORY, ...body } };
     if (method === 'POST') return { data: STORY };
     if (url === '/editor/types') return { data: TYPES };
+    if (url === '/editor/entries/person/pe_1') return { data: PERSON };
     if (url === '/editor/entries/story/st_1') return { data: STORY };
     if (url === '/editor/entries/layout') return { data: [] };
     if (url.startsWith('/editor/records/story')) {
@@ -122,6 +134,27 @@ describe('a story', () => {
     expect(screen.getByRole('alert').textContent).toContain('not saved');
     expect(field.value).toBe('Short');
     expect(screen.getByText('Unsaved changes')).toBeDefined();
+  });
+});
+
+describe('a person', () => {
+  it('can be in lists only, and then has nothing on the screen that only a page shows', async () => {
+    await open('/records/person/pe_1');
+    const toggle = await screen.findByRole('switch', { name: 'Has a page of their own' });
+    // Someone saved before there was a choice has one.
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByLabelText('Office')).toBeDefined();
+    expect(screen.getByText('Edit URL')).toBeDefined();
+
+    fireEvent.click(toggle);
+    expect(screen.getByText('Only in lists of people')).toBeDefined();
+    for (const label of ['Office', 'Pronouns']) expect(screen.queryByLabelText(label)).toBeNull();
+    for (const text of ['Edit URL', 'Page settings', 'Preview', 'Add Block']) {
+      expect(screen.queryByText(text)).toBeNull();
+    }
+    expect(screen.getByLabelText('Email')).toBeDefined();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+    expect(puts()[0][1].body.fields).toEqual({ ...PERSON.fields, hasPage: false });
   });
 });
 

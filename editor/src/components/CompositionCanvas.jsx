@@ -17,6 +17,7 @@ import PageDocument from '@/components/document/PageDocument';
  * @param {Array}    blocks        - Its resolved blocks [{ id, span, background, entry }]
  * @param {boolean}  blocksLoading
  * @param {Object}   documentRef   - Receives the document's { save, readDraft, showAllErrors }
+ * @param {boolean}  [hidden]      - Show only `children`; the document keeps its edits
  * @param {boolean}  [autoFocus]   - Put the cursor in the document when it opens
  * @param {Function} onDirtyChange - (dirty) => void
  * @param {Function} onErrorCountChange - See PageDocument
@@ -31,6 +32,7 @@ export default function CompositionCanvas({
   blocks,
   blocksLoading,
   documentRef,
+  hidden,
   autoFocus,
   onDirtyChange,
   onErrorCountChange,
@@ -58,6 +60,7 @@ export default function CompositionCanvas({
       ref={documentRef}
       page={page}
       field={field}
+      hidden={hidden}
       blocks={blocks}
       byId={byId}
       byName={byName}
