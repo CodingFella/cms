@@ -6,6 +6,6 @@ export default function driver(entry, context) {
     menu: [],
     links: [],
   };
-  const utilityLinks = [...links, ...(entry.utilityLinks || [])];
+  const utilityLinks = [...links.map((link) => ({ ...link, isOwn: true })), ...(entry.utilityLinks || [])];
   return { ...entry, utilityLinks, name, url, menu, menuId: `menu-${context.meta.id}` };
 }

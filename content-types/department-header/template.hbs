@@ -9,7 +9,7 @@
           <nav aria-label="Utility">
             <ul class="flex list-none">
               {{#each utilityLinks}}
-                <li><a class="block px-4 py-2 leading-[1.6875rem] text-link no-underline hover:underline" href="{{url}}">{{label}}</a></li>
+                <li><a class="block px-4 py-2 leading-[1.6875rem] {{#if isOwn}}text-heading{{else}}text-link{{/if}} no-underline hover:underline" href="{{url}}">{{label}}</a></li>
               {{/each}}
             </ul>
           </nav>
