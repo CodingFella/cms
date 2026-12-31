@@ -78,7 +78,8 @@ function buildMenu(items, page, mode) {
  * @param {import('../models/entries.js').Entry} page - As for renderPage
  * @param {import('../models/entries.js').Entry[]} above - From pagesAbove
  * @param {string} mode - 'live' | 'preview'
- * @returns {{ name: string, url: string, menu: Object[], footer: Object }}
+ * @returns {{ name: string, url: string, menu: Object[], links: Object[], footer: Object }}
+ *   links: extra ones beside the logo, as { label, url };
  *   footer: fields of a site-footer block, only those that are filled
  */
 export function buildDepartment(page, above, mode) {
@@ -94,6 +95,7 @@ export function buildDepartment(page, above, mode) {
     name: fields.departmentName || fields.title,
     url: fields.departmentUrl || toMenuItem(owner, page).url,
     menu: buildMenu(fields.departmentMenu, page, mode),
+    links: (fields.departmentLinks || []).filter(({ label, url }) => label && url),
     footer: Object.fromEntries(Object.entries(footer).filter(([, value]) => value?.length)),
   };
 }

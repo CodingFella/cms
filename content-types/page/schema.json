@@ -132,6 +132,28 @@
         }
       }
     },
+    "departmentLinks": {
+      "type": "list",
+      "label": "Extra links at the top",
+      "description": "Beside the logo, before those that all departments have.",
+      "maxItems": 3,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Label",
+            "required": true,
+            "maxLength": 40
+          },
+          "url": {
+            "type": "url",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
+    },
     "departmentFooterHeading": {
       "type": "text",
       "label": "Footer heading",

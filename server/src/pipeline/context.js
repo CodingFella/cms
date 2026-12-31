@@ -36,7 +36,7 @@ import { runDriver } from './driver.js';
  * @property {(options: Object) => { items: Object[], total: number }} queryRecords -
  *   Options as in models/records.js. Items are the fields with `id` and `url`,
  *   not run through a driver: two stories can be related to each other
- * @property {() => Object} [loadDepartment] - The name, menu and footer of the
+ * @property {() => Object} [loadDepartment] - The name, menu, links and footer of the
  *   department that the page is in; see buildDepartment. Set by renderPage
  * @property {{ list?: string, page?: number }} [request] - Which page of which
  *   list was asked for; set by renderPage

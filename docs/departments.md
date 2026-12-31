@@ -10,7 +10,7 @@ Their names and menus are set on their main pages.
 2. Set "Layout" to "Department".
 3. Press "Edit" next to its name, lower in the page settings.
 
-That opens "Department details", with the name, the menu and the footer.
+That opens "Department details", with the name, the menu, extra links at the top and the footer.
 What you leave empty in the footer comes from the layout.
 
 ## The menu
@@ -24,6 +24,12 @@ Each item is one of these:
 "Show the pages below it" adds a dropdown with the pages and links below that page.
 They are in the order of the page tree, without those hidden from navigation.
 To change what a dropdown shows, change the page tree.
+
+## Extra links at the top
+
+A department can have up to three links of its own beside the logo, such as "Make a Gift" on the giving pages.
+They come before the links that all departments have, such as "Offices & Services", which are set on the layout.
+On phones they are at the end of the menu.
 
 ## Pages below
 

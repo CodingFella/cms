@@ -47,9 +47,11 @@ function layout(name, blocks, fields) {
   return getEntry(id);
 }
 
+const headerHtml = (html) => html.match(/<header class="department-header[^"]*">.*?<\/header>/s)?.[0];
+
 /** The header as text: its name, then each item, with "> " for those below it. */
 function headerOf(html) {
-  const header = html.match(/<header class="department-header[^"]*">.*?<\/header>/s)?.[0];
+  const header = headerHtml(html);
   if (!header) return null;
   const [, url, name] = header.match(/text-department-name.*?href="([^"]*)">([^<]*)/s);
   const menu = header.match(/<ul class="menu department-menu">(.*?)<\/nav>/s)[1];
@@ -146,6 +148,20 @@ describe('the menu of a department', () => {
     expect(preview(tours)[0]).toBe('Admissions /start');
     approveEntry(admission.id);
     expect(live(tours)[0]).toBe('Admissions /start');
+  });
+});
+
+describe('the links beside the logo', () => {
+  it('are those of the department, then those of the layout, also in the menu on phones', () => {
+    const header = getEntry(department.fields.composition[0].row[0].blockId);
+    edit(header, { utilityLinks: [{ label: 'Services', url: '/services' }] });
+    approveEntry(department.id);
+    const departmentLinks = [{ label: 'Apply', url: 'https://example.com/apply' }, { label: 'No URL' }];
+    updateEntry(admission.id, { fields: { ...admission.fields, departmentLinks }, validate: false });
+    const linksOf = (html) =>
+      [...headerHtml(html).matchAll(/<a[^>]*href="[^"]*(?:apply|services)">([^<]*)/g)].map(([, label]) => label);
+    expect(linksOf(liveHtml(tours))).toEqual(['Services', 'Services']);
+    expect(linksOf(renderPage(getEntry(tours.id), siteConfig, 'preview'))).toEqual(['Apply', 'Services', 'Apply', 'Services']);
   });
 });
 

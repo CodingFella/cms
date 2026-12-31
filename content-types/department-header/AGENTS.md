@@ -13,6 +13,7 @@ Only what is the same for every department is set here.
 
 ### utilityLinks
 Two or three links about the whole university, such as "Offices & Services".
+Links for one department go in its own `departmentLinks`, which show before these.
 On phones they move into the menu, below the department's own.
 
 ### searchUrl
@@ -28,6 +29,11 @@ Five to seven items that visitors look for most, in one or two words each.
 Pick pages, so that names and URLs stay right by themselves; use a URL for places that aren't in this CMS.
 - Good: "Visits & Events", "Undergraduate"
 - Avoid: "Click here to visit", "Our Undergraduate Programs and Admission"
+
+### departmentLinks
+At most three links beside the logo, before the ones that all departments have.
+For what visitors of this department come to do, such as "Make a Gift", in two to four words.
+Leave it empty for most departments.
 
 ## Anti-patterns
 - Don't add the department's main page to its menu; the name links to it.
