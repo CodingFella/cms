@@ -203,6 +203,48 @@ describe('POST /editor/entries/:type/:id/approve', () => {
     expect(after.data.status).toBe('approved');
   });
 
+  it('saves a page with errors, but only publishes it without them', async () => {
+    const { json: page } = await api('POST', '/editor/entries/page', { fields: { title: 'With errors' } });
+    const id = page.data.id;
+    const add = async (fields) =>
+      (await api('POST', '/editor/entries/hero', { fields, parentId: id })).json.data.id;
+    const [good, bad, removed] = [await add({ headline: 'Fine' }), await add({}), await add({})];
+    const put = (body) =>
+      api('PUT', `/editor/entries/page/${id}`, { fields: { title: 'With errors', ...body } });
+    const row = (blockId) => ({ row: [{ blockId, span: 12 }] });
+    const publish = () => api('POST', `/editor/entries/page/${id}/approve`);
+
+    const saved = await api('PUT', `/editor/entries/block/${bad}`, { fields: { headline: '' } });
+    expect(saved.status).toBe(200);
+    // Not one that isn't on the page any more, because nobody can correct it.
+    expect((await put({ body: [row(good), row(bad)] })).json.data.error_counts).toEqual({ body: 1 });
+    const refused = await publish();
+    expect(refused.status).toBe(422);
+    expect(refused.json.error).toBe('Some blocks have errors and the page was not published');
+    expect((await api('GET', `/editor/entries/block/${good}`)).json.data.status).toBe('pending');
+
+    // The sidebar is on another screen, and doesn't matter while it is off.
+    await put({ body: [row(good)], sidebar: [row(bad)] });
+    expect((await publish()).json.error).toBe(
+      'Some blocks in the sidebar have errors and the page was not published',
+    );
+    const off = await put({ body: [row(good)], sidebar: [row(bad)], sidebarType: 'none' });
+    expect(off.json.data.error_counts).toEqual({});
+
+    await api('PUT', `/editor/entries/block/${bad}`, { fields: { headline: 'Corrected' } });
+    expect((await put({ body: [row(good), row(bad)] })).json.data.error_counts).toEqual({});
+    expect((await publish()).json.data.status).toBe('approved');
+    expect(removed).toBeTruthy();
+  });
+
+  it('refuses data of the wrong kind also in a draft', async () => {
+    const { json } = await api('POST', '/editor/entries/hero', { fields: { headline: 'Kind' } });
+    const { status, json: body } = await api('PUT', `/editor/entries/hero/${json.data.id}`, {
+      fields: { headline: 'Kind', subhead: 5 },
+    });
+    expect([status, body.fields]).toEqual([422, { subhead: 'Must be a string' }]);
+  });
+
   it('changes a URL by itself, and 409s while the new one is still taken', async () => {
     const add = async (title) =>
       (await api('POST', '/editor/entries/page', { fields: { title } })).json.data;

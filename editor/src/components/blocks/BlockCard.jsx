@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ChevronRight, ChevronDown } from '@/components/icons';
 import DropLine from '@/components/DropLine';
 import { moveByKey } from '@/utils/sorting';
+import { countErrors } from '@/utils/status';
 
 /**
  * BlockCard — a collapsible card representing a block, container, or the page itself.
@@ -19,6 +20,8 @@ import { moveByKey } from '@/utils/sorting';
  * @param {boolean}  [expanded]       - Set together with `onExpandedChange` when
  *   the parent holds this state
  * @param {Function} [onExpandedChange] - (expanded) => void
+ * @param {number}   [errorCount]     - Shown in the header, also while collapsed
+ * @param {Object}   [events]         - Handlers for the whole card, from useShownErrors
  * @param {ReactNode} children        - Field controls / nested blocks
  * @param {ReactNode} [handle]        - A RowHandle, if the card can be moved
  * @param {Function} [onMove]          - (direction, element) => void, for Alt+Up and
@@ -33,6 +36,8 @@ export default function BlockCard({
   defaultExpanded = false,
   expanded: controlledExpanded,
   onExpandedChange,
+  errorCount = 0,
+  events,
   children,
   handle,
   onMove,
@@ -52,6 +57,7 @@ export default function BlockCard({
     <div
       ref={rowRef}
       data-row
+      {...events}
       className={`relative w-full rounded-md border border-line-control transition-opacity ${
         dragging ? 'opacity-45' : ''
       }`}
@@ -66,6 +72,13 @@ export default function BlockCard({
         {/* Only beside a title, so the name isn't printed twice. */}
         {showTitle && name && <span className="shrink-0 text-xs text-ink-muted">{name}</span>}
         <span className="min-w-0 flex-1 truncate font-semibold">{showTitle ? title : name}</span>
+
+        {errorCount > 0 && (
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-danger-ink">
+            <span className="size-1.5 rounded-full bg-danger" aria-hidden="true" />
+            {countErrors(errorCount)}
+          </span>
+        )}
 
         {/* The chevron is the only collapse toggle. */}
         <button

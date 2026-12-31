@@ -20,18 +20,22 @@ const plural = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 /**
  * @param {Object} schema - The fields definition from schema.json
  * @param {Object} fields - The actual field values to validate
- * @returns {{ valid: boolean, errors: Object.<string, string> }}
+ * @returns {{ valid: boolean, errors: Object.<string, string>, malformed: Object.<string, string> }}
+ *   `malformed`: those of the errors that are no mistake of an editor but data of the
+ *   wrong kind, such as a number for a text. Not even a draft may hold them.
  */
 export function validateFields(schema, fields) {
   const errors = {};
+  const malformed = {};
 
   for (const [fieldName, fieldDef] of Object.entries(schema.fields)) {
-    validateField(fieldName, fieldDef, fields[fieldName], errors);
+    validateField(fieldName, fieldDef, fields[fieldName], errors, malformed);
   }
 
   return {
     valid: Object.keys(errors).length === 0,
     errors,
+    malformed,
   };
 }
 
@@ -44,8 +48,14 @@ export function validateFields(schema, fields) {
  * @param {Object} fieldDef  - The field definition from schema.json
  * @param {*}      value     - The value to validate
  * @param {Object} errors    - Accumulator, mutated in place
+ * @param {Object} malformed - The same, see validateFields
  */
-function validateField(fieldName, fieldDef, value, errors) {
+function validateField(fieldName, fieldDef, value, errors, malformed) {
+  const refuse = (message) => {
+    errors[fieldName] = message;
+    malformed[fieldName] = message;
+  };
+
   // Required check
   if (
     fieldDef.required &&
@@ -55,6 +65,9 @@ function validateField(fieldName, fieldDef, value, errors) {
     return;
   }
 
+  // A list that nobody has added to isn't stored at all, but is as empty as [].
+  if (fieldDef.type === 'list' && fieldDef.minItems && !value) value = [];
+
   // Skip further checks if value is absent and not required. The editor sends
   // '' for a cleared control of any type (number, date, enum, ...).
   if (value === undefined || value === null || value === '') return;
@@ -63,7 +76,7 @@ function validateField(fieldName, fieldDef, value, errors) {
     case 'text':
     case 'longText': {
       if (typeof value !== 'string') {
-        errors[fieldName] = 'Must be a string';
+        refuse('Must be a string');
         break;
       }
       if (fieldDef.minLength && value.length < fieldDef.minLength) {
@@ -79,8 +92,11 @@ function validateField(fieldName, fieldDef, value, errors) {
     }
 
     case 'url': {
-      if (typeof value !== 'string' || !URL_VALUE.test(value)) {
-        errors[fieldName] = 'Choose a page, or enter a full address that starts with https://';
+      const message = 'Choose a page, or enter a full address that starts with https://';
+      if (typeof value !== 'string') {
+        refuse(message);
+      } else if (!URL_VALUE.test(value)) {
+        errors[fieldName] = message;
       } else if (fieldDef.pattern && !new RegExp(fieldDef.pattern).test(value)) {
         errors[fieldName] = fieldDef.patternError || 'Does not match required pattern';
       }
@@ -89,7 +105,7 @@ function validateField(fieldName, fieldDef, value, errors) {
 
     case 'richText': {
       if (typeof value !== 'string') {
-        errors[fieldName] = 'Must be a string';
+        refuse('Must be a string');
       }
       break;
     }
@@ -99,7 +115,7 @@ function validateField(fieldName, fieldDef, value, errors) {
       const text = typeof value === 'string' ? value : value.text;
       const level = typeof value === 'string' ? undefined : value.level;
       if (typeof text !== 'string') {
-        errors[fieldName] = 'Heading text must be a string';
+        refuse('Heading text must be a string');
         break;
       }
       if (fieldDef.required && text === '') {
@@ -121,7 +137,7 @@ function validateField(fieldName, fieldDef, value, errors) {
 
     case 'number': {
       if (typeof value !== 'number') {
-        errors[fieldName] = 'Must be a number';
+        refuse('Must be a number');
         break;
       }
       if (fieldDef.min !== undefined && value < fieldDef.min) {
@@ -135,7 +151,7 @@ function validateField(fieldName, fieldDef, value, errors) {
 
     case 'boolean': {
       if (typeof value !== 'boolean') {
-        errors[fieldName] = 'Must be a boolean';
+        refuse('Must be a boolean');
       }
       break;
     }
@@ -149,14 +165,14 @@ function validateField(fieldName, fieldDef, value, errors) {
 
     case 'reference': {
       if (typeof value !== 'string') {
-        errors[fieldName] = 'Must be a valid entry ID';
+        refuse('Must be a valid entry ID');
       }
       break;
     }
 
     case 'terms': {
       if (!Array.isArray(value) || !value.every((id) => typeof id === 'string')) {
-        errors[fieldName] = 'Must be a list of terms';
+        refuse('Must be a list of terms');
       } else if (fieldDef.required && value.length === 0) {
         errors[fieldName] = 'Required field is missing';
       } else if (fieldDef.maxItems && value.length > fieldDef.maxItems) {
@@ -167,28 +183,28 @@ function validateField(fieldName, fieldDef, value, errors) {
 
     case 'image': {
       if (typeof value !== 'string') {
-        errors[fieldName] = 'Must be an image from the media library';
+        refuse('Must be an image from the media library');
       }
       break;
     }
 
     case 'composition': {
       if (!Array.isArray(value)) {
-        errors[fieldName] = 'Must be an array of rows';
+        refuse('Must be an array of rows');
         break;
       }
       for (let i = 0; i < value.length; i++) {
         if (!value[i].row || !Array.isArray(value[i].row)) {
-          errors[fieldName] = `Row ${i} must have a row array`;
+          refuse(`Row ${i} must have a row array`);
           break;
         }
         if (value[i].background !== undefined && !isBackground(value[i].background)) {
-          errors[fieldName] = `Row ${i} has an unknown background`;
+          refuse(`Row ${i} has an unknown background`);
           break;
         }
         for (const cell of value[i].row) {
           if (!cell.blockId || typeof cell.span !== 'number') {
-            errors[fieldName] = `Each cell must have blockId and span`;
+            refuse(`Each cell must have blockId and span`);
             break;
           }
         }
@@ -197,7 +213,9 @@ function validateField(fieldName, fieldDef, value, errors) {
     }
 
     case 'date': {
-      if (typeof value !== 'string' || isNaN(Date.parse(value))) {
+      if (typeof value !== 'string') {
+        refuse('Must be a valid date string');
+      } else if (isNaN(Date.parse(value))) {
         errors[fieldName] = 'Must be a valid date string';
       }
       break;
@@ -205,7 +223,7 @@ function validateField(fieldName, fieldDef, value, errors) {
 
     case 'list': {
       if (!Array.isArray(value)) {
-        errors[fieldName] = 'Must be an array';
+        refuse('Must be an array');
         break;
       }
       if (fieldDef.minItems && value.length < fieldDef.minItems) {
@@ -219,7 +237,7 @@ function validateField(fieldName, fieldDef, value, errors) {
       // Each item is validated against `of` — the item's own field definition.
       if (fieldDef.of) {
         value.forEach((item, i) =>
-          validateField(`${fieldName}.${i}`, fieldDef.of, item, errors),
+          validateField(`${fieldName}.${i}`, fieldDef.of, item, errors, malformed),
         );
       }
       break;
@@ -227,7 +245,7 @@ function validateField(fieldName, fieldDef, value, errors) {
 
     case 'object': {
       if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-        errors[fieldName] = 'Must be an object';
+        refuse('Must be an object');
         break;
       }
       for (const [subName, subDef] of Object.entries(fieldDef.fields || {})) {
@@ -236,6 +254,7 @@ function validateField(fieldName, fieldDef, value, errors) {
           subDef,
           value[subName],
           errors,
+          malformed,
         );
       }
       break;

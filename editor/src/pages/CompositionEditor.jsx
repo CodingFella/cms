@@ -11,11 +11,13 @@ import { usePageSidebar } from '@/hooks/usePageSidebar';
 import { useCompositionBlocks } from '@/hooks/useCompositionBlocks';
 import { useContentTypes } from '@/hooks/useContentTypes';
 import { useApprove } from '@/hooks/useApprove';
+import { useShownErrors } from '@/hooks/useShownErrors';
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
 import { newEntryUrl } from '@/hooks/useCreateTreeEntry';
 import { useRecordFields } from '@/hooks/useRecordFields';
 import { canPublish } from '@/utils/status';
 import { APPROVER_ROLES } from '@/utils/roles';
+import { findErrors, isDraft } from '@/utils/validate';
 import EntryHeader from '@/components/EntryHeader';
 import RecordFields from '@/components/RecordFields';
 import { DepartmentHeader } from '@/components/PageDepartment';
@@ -51,6 +53,9 @@ const EDITOR_CONFIG = {
   },
 };
 
+// The key of a record's or department's own fields, beside those of blocks.
+const DETAILS = 'details';
+
 /** What the screen with a page's department details shows. */
 const departmentFields = (schema) =>
   Object.keys(schema.fields).filter(
@@ -62,7 +67,8 @@ const departmentFields = (schema) =>
  * fetch, block resolution, approval, header, and actions; delegates the
  * domain-specific middle to CompositionCanvas (page) or LayoutCanvas (layout).
  *
- * Props: kind ('page' | 'layout'), onChanged (refresh the owning list).
+ * Props: kind ('page' | 'layout'), onChanged (refresh the owning list), onErrorCounts
+ * (({ id, counts } | null) => void, for the page tree: the errors that show here now).
  * Page-only: part ('body' | 'sidebar' | 'department'; a page's sidebar and department
  * details have screens of their own, but are saved and approved as part of the
  * page), pageMap (the tree, for the breadcrumb and URL), preview (from usePreviewPanel; omit
@@ -74,6 +80,7 @@ export default function CompositionEditor({
   collection,
   part = 'body',
   onChanged,
+  onErrorCounts,
   orderCount,
   pageMap = {},
   preview,
@@ -105,7 +112,7 @@ export default function CompositionEditor({
     updateBlock,
     loading: blocksLoading,
   } = useCompositionBlocks(entry?.fields?.[compositionField]);
-  const { approve, approving, error: approveError } = useApprove(entry, (updated) => {
+  const { approve, approving, error: approveError, refused } = useApprove(entry, (updated) => {
     setEntry(updated);
     onChanged?.();
   });
@@ -138,24 +145,67 @@ export default function CompositionEditor({
   const [saveError, setSaveError] = useState(null);
   const allowLeave = useUnsavedGuard(dirty);
 
+  // Errors in the details of a record or department, and in the blocks of a layout. The
+  // page document has its own.
+  const shownErrors = useShownErrors();
+  const [documentErrors, setDocumentErrors] = useState(null); // null: not loaded
+  const schema = byId[entry?.content_type_id]?.schema;
+  const detailErrors = shownErrors.shown(
+    DETAILS,
+    entry && (record.dirty || entry.unpublished_changes || !entry.approved_revision_id)
+      ? findErrors(schema, record.fields)
+      : {},
+  );
+  const layoutErrors =
+    kind === 'layout' &&
+    blocks.reduce((count, { id: blockId, entry: block }) => {
+      if (!block || !isDraft(block)) return count;
+      const errors = findErrors(byId[block.content_type_id]?.schema, block.fields);
+      return count + Object.keys(shownErrors.shown(blockId, errors)).length;
+    }, 0);
+  // What shows on this screen, and for the rest what the server found.
+  const errorCounts = {
+    ...entry?.error_counts,
+    details: Object.keys(detailErrors).length,
+    ...(documentErrors !== null &&
+      !(isSidebar && sidebar?.type === 'none') && { [compositionField]: documentErrors }),
+    ...(layoutErrors !== false && { [compositionField]: layoutErrors }),
+  };
+  const hasErrors = Object.values(errorCounts).some(Boolean);
+
+  // As text, because the object is a new one on every render.
+  const countsText = entry && JSON.stringify(errorCounts);
+  const entryId = entry?.id;
+  useEffect(() => {
+    if (!countsText) return;
+    onErrorCounts?.({ id: entryId, counts: JSON.parse(countsText) });
+    return () => onErrorCounts?.(null);
+  }, [entryId, countsText, onErrorCounts]);
+
   async function handleSave() {
     setSaving(true);
     setSaveError(null);
-    try {
-      await record.save();
-      await documentRef.current?.save(); // none on the screen with department details
-      return true;
-    } catch (err) {
-      setSaveError(err.message);
-      return false;
-    } finally {
-      setSaving(false);
-      onChanged?.(); // also after a failure, which may have saved some blocks
+    let failure = null;
+    // One that can't be saved doesn't keep the other from it. There is no document on
+    // the screen with department details.
+    for (const save of [record.save, () => documentRef.current?.save()]) {
+      try {
+        await save();
+      } catch (err) {
+        failure ??= err;
+      }
     }
+    if (failure) setSaveError(failure.message);
+    setSaving(false);
+    onChanged?.(); // also after a failure, which may have saved some blocks
+    return !failure;
   }
 
   // Approving publishes what is on screen, so save that first.
   async function handleApprove() {
+    // If that is refused, nothing may stay hidden of what is in the way.
+    shownErrors.showAll();
+    documentRef.current?.showAllErrors();
     if (dirty && !(await handleSave())) return;
     await approve();
   }
@@ -273,8 +323,6 @@ export default function CompositionEditor({
     .sort()
     .at(-1);
 
-  const schema = byId[entry.content_type_id]?.schema;
-
   const title = entry.fields?.[cfg.titleField] || cfg.placeholder;
   const url = kind === 'page' && treeUrl(entry);
   // Ancestors come from the tree; the open entry's own title from the entry,
@@ -340,7 +388,7 @@ export default function CompositionEditor({
         </EntryHeader>
       )}
       <EntryActions
-        entry={entry}
+        entry={{ ...entry, error_counts: errorCounts }}
         lastSavedAt={lastSavedAt}
         previewUrl={kind === 'page' ? `/preview/page/${id}` : undefined}
         previewOpen={previewOpen}
@@ -354,7 +402,8 @@ export default function CompositionEditor({
         // These act on the whole page, so they are on its main screen only.
         onApprove={isApprover && isMain ? handleApprove : undefined}
         approving={approving}
-        approveError={approveError}
+        // Once the errors are corrected, there is nothing left to tell.
+        approveError={refused && !hasErrors ? null : approveError}
         onAdd={
           kind === 'page' && !collection && canEdit && isMain
             ? () => saveAndGo(newEntryUrl(id))
@@ -374,7 +423,8 @@ export default function CompositionEditor({
                 only={departmentFields(schema)}
                 fields={record.fields}
                 onChange={record.change}
-                errors={record.errors}
+                errors={detailErrors}
+                events={shownErrors.eventsFor(DETAILS, detailErrors)}
                 disabled={!canEdit}
               />
             )}
@@ -393,6 +443,7 @@ export default function CompositionEditor({
               // The title was just given, so writing comes next (see NewEntry).
               autoFocus={!!arrival?.startWriting}
               onDirtyChange={setTextDirty}
+              onErrorCountChange={setDocumentErrors}
               onEdit={() => previewRef.current?.refresh()}
               onPageSaved={setEntry}
               onBlockSaved={handleBlockSaved}
@@ -402,7 +453,8 @@ export default function CompositionEditor({
                   schema={schema}
                   fields={record.fields}
                   onChange={record.change}
-                  errors={record.errors}
+                  errors={detailErrors}
+                  events={shownErrors.eventsFor(DETAILS, detailErrors)}
                   disabled={!canEdit}
                   pageMap={pageMap}
                   slug={entry.slug}
@@ -423,6 +475,7 @@ export default function CompositionEditor({
                 schema={schema}
                 byId={byId}
                 byName={byName}
+                shownErrors={shownErrors}
                 onBlockSaved={(blockId, updated) => {
                   handleBlockSaved(blockId, updated);
                   onChanged?.();

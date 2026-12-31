@@ -6,6 +6,7 @@ import RowHandle from '@/components/RowHandle';
 import SortableList from '@/components/SortableList';
 import EntryCard from '@/components/blocks/EntryCard';
 import { moveByKey } from '@/utils/sorting';
+import { findErrors, isDraft } from '@/utils/validate';
 
 // Sentinel id for the layout's page-content slot (a sortable row, not a block).
 export const SLOT_ID = '__slot__';
@@ -45,6 +46,7 @@ function SortableBlock({
   block,
   index,
   schema,
+  shownErrors,
   editable,
   dropEdge,
   onBlockSaved,
@@ -91,6 +93,13 @@ function SortableBlock({
       name={name}
       saveType="block"
       defaultExpanded
+      errorsOf={(fields, dirty) =>
+        shownErrors.shown(
+          block.id,
+          dirty || isDraft(block.entry) ? findErrors(schema, fields) : {},
+        )
+      }
+      eventsFor={(errors) => shownErrors.eventsFor(block.id, errors)}
       onSaved={(blockId, updated) => onBlockSaved?.(blockId, updated)}
       rowRef={ref}
       handle={handle}
@@ -107,6 +116,7 @@ function SortableBlock({
  *
  * @param {Array}    items     - [{ id, kind:'block'|'slot', block?, row? }]
  * @param {Object}   byId      - content types keyed by content_type_id
+ * @param {Object}   shownErrors - From useShownErrors
  * @param {boolean}  editable  - Whether blocks can be moved and removed
  * @param {Function} onReorder - (movedItems) => void; parent rebuilds its save
  * @param {Function} onBlockSaved
@@ -115,6 +125,7 @@ function SortableBlock({
 export default function SortableComposition({
   items,
   byId,
+  shownErrors,
   editable,
   onReorder,
   onBlockSaved,
@@ -136,6 +147,7 @@ export default function SortableComposition({
                 key={item.id}
                 block={item.block}
                 schema={schemaOf(item)}
+                shownErrors={shownErrors}
                 editable={editable}
                 onBlockSaved={onBlockSaved}
                 onRemove={() => onRemoveBlock(item.id, labelOf(item))}

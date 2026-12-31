@@ -58,7 +58,7 @@ export default function PageDetails({
         trigger={
           <>
             Page settings
-            {page.unpublished_sidebar && <SidebarDot />}
+            {page.unpublished_sidebar && <SidebarDot page={page} />}
             <ChevronDown className="h-1.5 w-2.5" />
           </>
         }

@@ -171,6 +171,14 @@ describe('validateFields — list fields', () => {
     expect(errors.items).toBe('Must have at least 1 item');
   });
 
+  it.each([undefined, null, '', []])('fails when a list with minItems is %j', (items) => {
+    const list = { type: 'list', of: { type: 'object', fields: {} } };
+    expect(validateFields({ fields: { items: { ...list, minItems: 3 } } }, { items }).errors).toEqual({
+      items: 'Must have at least 3 items',
+    });
+    expect(validateFields({ fields: { items: list } }, { items }).valid).toBe(true);
+  });
+
   it('fails when a list exceeds maxItems', () => {
     const schema = getType('accordion').schema;
     const items = Array.from({ length: 21 }, validItem);

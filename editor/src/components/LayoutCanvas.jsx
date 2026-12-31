@@ -20,6 +20,7 @@ export default function LayoutCanvas({
   schema,
   byId,
   byName,
+  shownErrors,
   onBlockSaved,
   onLayoutSaved,
   onReorder,
@@ -58,7 +59,8 @@ export default function LayoutCanvas({
 
   async function handleSelectType(typeName) {
     setPickerOpen(false);
-    await addBlock(typeName);
+    const block = await addBlock(typeName);
+    shownErrors.enter(block.id);
   }
 
   // Rebuild composition + slotPosition from the reordered item list.
@@ -80,6 +82,7 @@ export default function LayoutCanvas({
       <SortableComposition
         items={items}
         byId={byId}
+        shownErrors={shownErrors}
         editable={editable}
         onReorder={handleReorder}
         onBlockSaved={onBlockSaved}

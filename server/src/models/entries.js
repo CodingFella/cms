@@ -4,6 +4,7 @@
 import slugify from 'slugify';
 import { get, all, run, generateId, transaction } from '../db/index.js';
 import { getType, getTypeById } from '../types/registry.js';
+import { findErrors } from './entryErrors.js';
 import { computePath, LiveUrlError, publishUrl } from './pages.js';
 import { indexRecord, isScheduled, scheduledFor } from './records.js';
 import { keepKnownTerms } from './terms.js';
@@ -50,6 +51,8 @@ import { today } from '../today.js';
  *   would change what is live, whether the edit was to the entry or its blocks
  * @property {string} [scheduled_for] - Stories only: the published version has this
  *   publish date, which is still to come
+ * @property {Object.<string, number>} [error_counts] - The same: how many errors stand in
+ *   the way of publishing that, by place (models/entryErrors.js)
  * @property {boolean} [unpublished_sidebar] - Pages only: some of that is in the
  *   sidebar
  */
@@ -84,6 +87,8 @@ import { today } from '../today.js';
  * @typedef {Object} UpdateEntryInput
  * @property {EntryFields} [fields] - Updated field values
  * @property {string} [slug] - Updated slug (pages/layouts only; ignored for blocks/containers)
+ * @property {boolean} [validate=true] - False for editor drafts, which may have errors
+ *   until they are published. Data of the wrong kind is refused either way.
  */
 
 /**
@@ -154,6 +159,7 @@ function parseEntry(row) {
   if (isPublishable(row)) {
     entry.unpublished_changes =
       row.status !== 'approved' || !!get(`${PENDING_BLOCKS} LIMIT 1`, [row.id]);
+    entry.error_counts = entry.unpublished_changes ? findErrors(entry).counts : {};
   }
   if (row.entry_type === 'page') {
     entry.unpublished_sidebar = entry.unpublished_changes && sidebarChanged(entry);
@@ -364,7 +370,7 @@ export function listOptions(contentType, { search = '', ids, limit = 20 } = {}) 
  * @returns {Entry|null} The updated entry
  * @throws {Error} If the entry does not exist or fields is missing
  */
-export const updateEntry = transaction((id, { fields, slug }) => {
+export const updateEntry = transaction((id, { fields, slug, validate = true }) => {
   const existing = getEntry(id);
   if (!existing) throw new Error(`Entry not found: ${id}`);
 
@@ -376,8 +382,9 @@ export const updateEntry = transaction((id, { fields, slug }) => {
 
   fields = keepKnownTerms(type.schema, sanitizeFields(type.schema, fields));
 
-  const { valid, errors } = validateFields(type.schema, fields);
-  if (!valid) throw new ValidationError(errors);
+  const { errors, malformed } = validateFields(type.schema, fields);
+  const refused = validate ? errors : malformed;
+  if (Object.keys(refused).length > 0) throw new ValidationError(refused);
 
   const now = new Date().toISOString();
   const fieldsJson = JSON.stringify(fields);

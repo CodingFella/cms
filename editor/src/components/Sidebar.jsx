@@ -5,6 +5,7 @@ import NavGroup from '@/components/nav/NavGroup';
 import NavItem from '@/components/nav/NavItem';
 import PageTree from '@/components/nav/PageTree';
 import { PlusCircleIcon, PlusIcon } from '@/components/icons';
+import { withOpenErrors } from '@/utils/status';
 import { newEntryUrl } from '@/hooks/useCreateTreeEntry';
 
 /** Blocks first, then the built-in types, each by label. */
@@ -26,6 +27,7 @@ function sortTypes(types) {
  * @param {boolean}  [canRestore]   - Whether to link to the deleted pages
  * @param {Array}    layouts        - Layout entries
  * @param {string}   [selectedId]   - Id of the open page or layout
+ * @param {Object}   [openErrors]   - { id, counts }: the errors that show on it now
  * @param {Array}    collections    - Content types of stories and people
  * @param {Array}    taxonomies     - From useTaxonomies
  * @param {Array}    [types]        - Content types; omit for roles that can't see them
@@ -43,6 +45,7 @@ export default function Sidebar({
   canRestore,
   layouts,
   selectedId,
+  openErrors,
   collections,
   taxonomies,
   types,
@@ -78,6 +81,7 @@ export default function Sidebar({
           pages={pages}
           pageMap={pageMap}
           selectedId={selectedId}
+          openErrors={openErrors}
           newEntry={newEntry}
           canAdd={canAdd}
           onReorder={onReorderPages}
@@ -102,7 +106,7 @@ export default function Sidebar({
           <NavItem
             key={layout.id}
             to={`/layouts/${layout.id}`}
-            entry={layout}
+            entry={withOpenErrors(layout, openErrors)}
             label={layout.fields?.name || 'Untitled layout'}
             selected={layout.id === selectedId}
           >

@@ -14,6 +14,7 @@ export default function EmbeddedBlock({ node, selected }) {
   const {
     getEmbed,
     changeEmbed,
+    eventsFor,
     collapsed,
     setCollapsed,
     editable,
@@ -103,6 +104,7 @@ export default function EmbeddedBlock({ node, selected }) {
             onExpandedChange={(open) => setCollapsed(key, !open)}
             fields={fields}
             errors={errors}
+            events={eventsFor(key, errors)}
             onFieldsChange={(next) => changeEmbed(key, next)}
             handle={handle}
             onMove={editable ? (direction) => moveBlock(key, direction) : undefined}

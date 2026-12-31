@@ -18,12 +18,14 @@ import BlockPicker from '@/components/blocks/BlockPicker';
  * PageDocument - a page's body or sidebar as one rich text editor, with content-type
  * blocks embedded in it. See usePageDocument for how it is stored.
  *
- * @param {Object}   ref           - Receives { save, readDraft }
+ * @param {Object}   ref           - Receives { save, readDraft, showAllErrors }
  * @param {Function} onDirtyChange - (dirty) => void
+ * @param {Function} onErrorCountChange - (count) => void, for the errors that show; null
+ *   once the document is gone
  * @param {ReactNode} [children]   - Shown above the document, in its column
  * Other props are those of usePageDocument.
  */
-export default function PageDocument({ ref, onDirtyChange, children, ...props }) {
+export default function PageDocument({ ref, onDirtyChange, onErrorCountChange, children, ...props }) {
   const { page, field, byId, byName, editable } = props;
   const {
     editor,
@@ -35,6 +37,8 @@ export default function PageDocument({ ref, onDirtyChange, children, ...props })
     dirty,
     save,
     readDraft,
+    showAllErrors,
+    errorCount,
     addBlockAtEnd,
     removeRow,
     removedName,
@@ -44,12 +48,17 @@ export default function PageDocument({ ref, onDirtyChange, children, ...props })
   } = usePageDocument(props);
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  useImperativeHandle(ref, () => ({ save, readDraft }));
+  useImperativeHandle(ref, () => ({ save, readDraft, showAllErrors }));
 
   useEffect(() => {
     onDirtyChange(dirty);
     return () => onDirtyChange(false);
   }, [dirty, onDirtyChange]);
+
+  useEffect(() => {
+    onErrorCountChange(errorCount);
+    return () => onErrorCountChange(null);
+  }, [errorCount, onErrorCountChange]);
 
   if (!editor) return null;
 

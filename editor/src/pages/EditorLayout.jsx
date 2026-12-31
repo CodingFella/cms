@@ -50,6 +50,8 @@ export default function EditorLayout() {
     orderCount,
   } = usePageTree();
   const { layouts, refresh: refreshLayouts } = useLayoutList();
+  // The errors that show on the open page, which may be more or less than were saved.
+  const [openErrors, setOpenErrors] = useState(null); // { id, counts }
   const typeList = useTypeList();
   const taxonomies = useTaxonomies();
   const canSeeTypes = TYPE_ROLES.includes(user?.role);
@@ -79,6 +81,7 @@ export default function EditorLayout() {
           canRestore={isApprover}
           layouts={layouts}
           selectedId={id}
+          openErrors={openErrors}
           collections={typeList.types.filter(({ schema }) => schema.collection)}
           taxonomies={taxonomies}
           types={canSeeTypes ? typeList.types : undefined}
@@ -102,6 +105,7 @@ export default function EditorLayout() {
             reorderPages,
             orderCount,
             refreshLayouts,
+            setOpenErrors,
             preview,
             typeList,
             canSeeTypes,

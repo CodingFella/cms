@@ -41,4 +41,6 @@ Like other changes, this goes live when you publish the page.
 ## After that
 
 Visitors can't see a new page or link until you press "Publish".
+You can save a page that isn't finished, but publishing waits until it has no errors.
+The dot beside its name is red until then, and each block says how many errors it has.
 It is the last one below its page; see "Section navigation" for how to change the order.

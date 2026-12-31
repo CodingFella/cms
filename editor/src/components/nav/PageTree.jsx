@@ -10,6 +10,7 @@ import { newEntryUrl } from '@/hooks/useCreateTreeEntry';
 import { getPagePath, isLink, treeLabel, treeUrl } from '@/hooks/usePageTree';
 import { useSortableRow } from '@/hooks/useSortableList';
 import { moveByKey } from '@/utils/sorting';
+import { withOpenErrors } from '@/utils/status';
 import NavItem from './NavItem';
 
 const linkMark = (
@@ -47,12 +48,13 @@ function SortableItem({ item, index, selected, dropEdge, children, ...moves }) {
  * @param {Array}    pages
  * @param {Object}   pageMap
  * @param {string}   [selectedId]
+ * @param {Object}   [openErrors] - See Sidebar
  * @param {Object}   [newEntry]  - { kind, title, parentId } of a page or link being created
  * @param {boolean}  [canAdd]    - Offer to add something below each page
  * @param {Function} [onReorder] - (ids) => void, with all children of one page;
  *   omit for roles that can't reorder
  */
-export default function PageTree({ pages, pageMap, selectedId, newEntry, canAdd, onReorder }) {
+export default function PageTree({ pages, pageMap, selectedId, openErrors, newEntry, canAdd, onReorder }) {
   const [toggled, setToggled] = useState({});
   const newParentId = newEntry?.parentId || null;
   const openBranch = new Set(getPagePath(newParentId || selectedId, pageMap).map((p) => p.id));
@@ -78,7 +80,7 @@ export default function PageTree({ pages, pageMap, selectedId, newEntry, canAdd,
         >
           <NavItem
             to={treeUrl(item)}
-            entry={item}
+            entry={withOpenErrors(item, openErrors)}
             label={treeLabel(item)}
             selected={selected}
             depth={depth}

@@ -6,8 +6,9 @@ import { useApi } from '@/hooks/useApi';
 import { useSlashMenu } from '@/hooks/useSlashMenu';
 import { buildExtensions } from '@/components/fields/richTextExtensions';
 import EmbeddedBlock from '@/components/document/EmbeddedBlock';
-import { dropShiftedErrors } from '@/utils/fieldErrors';
+import { useShownErrors } from '@/hooks/useShownErrors';
 import { showMovedRow } from '@/utils/movedRow';
+import { findErrors, isDraft } from '@/utils/validate';
 import {
   assignSectionKeys,
   documentExtensions,
@@ -84,7 +85,7 @@ export function usePageDocument({
   const [ids, setIds] = useState({}); // key -> entry id, for content created here
   const [drafts, setDrafts] = useState({}); // key -> unsaved fields of an embed
   const [collapsed, setCollapsedKeys] = useState({}); // key -> true
-  const [errors, setErrors] = useState({}); // key -> { field: message }
+  const { shown, enter, eventsFor, showAll } = useShownErrors();
   // Held here because moving a block may give its card a new node view.
   const [openMenu, setOpenMenuKey] = useState(null); // key
   const [removedName, setRemovedName] = useState(null); // offers to undo a removal
@@ -106,6 +107,7 @@ export function usePageDocument({
   function addEmbed(editor, type, options) {
     const key = newKey();
     knownKeys.add(key);
+    enter(key);
     insertEmbed(editor, { key, type }, options);
   }
 
@@ -175,19 +177,25 @@ export function usePageDocument({
 
   function getEmbed(key, type) {
     const entry = entries[ids[key] ?? key];
-    const contentType = entry ? byId[entry.content_type_id] : byName[type];
+    const { schema } = (entry ? byId[entry.content_type_id] : byName[type]) || {};
+    const fields = drafts[key] || entry?.fields || {};
+    // What is live already doesn't have to meet rules that came later.
+    const matters = !!drafts[key] || (entry ? isDraft(entry) : !!type);
     return {
       // A block added here has no entry until it is saved.
       entry: entry || (type ? { id: key, fields: {} } : null),
-      schema: contentType?.schema,
-      fields: drafts[key] || entry?.fields || {},
-      errors: errors[key],
+      schema,
+      fields,
+      errors: shown(key, matters ? findErrors(schema, fields, !entry) : {}),
     };
   }
 
+  const readEmbeds = () =>
+    readSections(editor.state.doc)
+      .filter(({ kind }) => kind === 'embed')
+      .map(({ key, type }) => getEmbed(key, type));
+
   function changeEmbed(key, fields) {
-    const before = getEmbed(key).fields;
-    setErrors((prev) => ({ ...prev, [key]: dropShiftedErrors(prev[key], before, fields) }));
     setDrafts((prev) => ({ ...prev, [key]: fields }));
     touch();
   }
@@ -313,9 +321,6 @@ export function usePageDocument({
       rows.push(rowFor(savedId, currentRows, section.background));
     }
 
-    setErrors(
-      Object.fromEntries(Object.entries(failures).map(([key, err]) => [key, err.fields])),
-    );
     const failed = Object.values(failures);
     // Don't save a list that is missing a block whose creation failed.
     const complete = Object.keys(failures).every((key) => ids[key] || !key.startsWith('new-'));
@@ -328,13 +333,7 @@ export function usePageDocument({
       onPageSaved(data);
     }
 
-    if (failed.length) {
-      throw new Error(
-        failed.some((err) => err.fields)
-          ? 'Some blocks have errors and were not saved'
-          : failed[0].message,
-      );
-    }
+    if (failed.length) throw failed[0];
     setSavedVersion(savingVersion);
   }
 
@@ -357,6 +356,10 @@ export function usePageDocument({
     dirty: version !== savedVersion,
     save,
     readDraft,
+    showAllErrors: showAll,
+    errorCount: editor
+      ? readEmbeds().reduce((n, { errors }) => n + Object.keys(errors).length, 0)
+      : 0,
     removeRow,
     removedName,
     undoRemoval: () => editor.commands.undo(),
@@ -366,6 +369,7 @@ export function usePageDocument({
       pageId: page.id,
       getEmbed,
       changeEmbed,
+      eventsFor,
       collapsed,
       setCollapsed: (key, value) => setCollapsedKeys((prev) => ({ ...prev, [key]: value })),
       editable,

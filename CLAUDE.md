@@ -245,9 +245,15 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   errors are keyed by dotted path (`items.1.heading`), matching the path syntax
   `display.title` uses. `EntryCard` passes them to `ArrayField` as `itemErrors`,
   which shows each on its control, or on the item's row while it is closed.
+- **A list with `minItems` needs its items also without `required`**; one that nobody added to is missing from the fields, and counts as empty.
 - **`createEntry` validates by default; pass `validate: false` for editor drafts.**
-  Empty blocks are created unvalidated and filled in later; validation gates at
-  submit/approve.
+  Empty blocks are created unvalidated and filled in later.
+- **A draft may be saved with errors, but not published.**
+  `updateEntry` with `validate: false` only refuses `malformed` data (the wrong kind, such as a number for a text); links are still checked in full, because their form is all they have.
+  The approve route refuses while `findErrors` (`models/entryErrors.js`) finds any, so scripts that call `approveEntry` themselves aren't checked.
+- **Only blocks that publishing would change count as errors**: pending ones that are still on the page, and not in a sidebar that is off.
+  A stricter schema must not block a page whose old blocks are live already.
+  The server says how many as `error_counts` on the entry, by place (`details`, `body`, `sidebar`, `composition`).
 - **The layout slot is a `slotPosition` index, not a marker row in the data.**
   The layout's own `slotPosition` field wins; the schema's `composition` field is the fallback.
   Composition rows are uniformly `{ row: [...] }`.
@@ -419,7 +425,16 @@ Don't show one on blocks; the approve route also refuses a block on its own.
 - **D** Deleted - `deleted_at` set
 - **S** Scheduled - an approved story whose publish date is still to come (`scheduled_for`, worked out by `parseEntry`)
 
+With errors, **M** and **U** turn red and say how many ("Modified, 2 errors"), so never show the dot without the label or a name.
+
 Whether there is something to publish is `canPublish(entry)`, not the letter.
+
+- **The editor finds errors with the server's own `validation.js`** (`utils/validate.js`), so don't write the rules twice.
+  Vite may only read the files outside of `editor/` that `fs.allow` in `vite.config.js` lists; add to it if `validation.js` imports another one.
+- **Errors in a block show once it is left, not while it is being edited** (`useShownErrors`); a refused Publish shows them all.
+  Dialogs that a block opens belong to it, because React passes their events on.
+  So put `eventsFor` around anything new that shows errors, and count only what `shown` returns.
+- **The open page's dot in the tree follows what its screen shows** (`openErrors` in `EditorLayout`), the others go by the server.
 
 - **`unpublished_changes` is worked out by the server** (`parseEntry`), never stored: the entry or any of its blocks is `pending`.
   The editor sets it on the open entry when a block is saved, instead of refetching.

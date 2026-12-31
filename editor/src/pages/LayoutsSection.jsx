@@ -4,6 +4,8 @@ import { useOutletContext } from 'react-router-dom';
 import CompositionEditor from '@/pages/CompositionEditor';
 
 export default function LayoutsSection() {
-  const { refreshLayouts } = useOutletContext();
-  return <CompositionEditor kind="layout" onChanged={refreshLayouts} />;
+  const { refreshLayouts, setOpenErrors } = useOutletContext();
+  return (
+    <CompositionEditor kind="layout" onChanged={refreshLayouts} onErrorCounts={setOpenErrors} />
+  );
 }

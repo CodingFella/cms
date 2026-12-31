@@ -14,11 +14,11 @@ import {
   isPublishable,
 } from '../models/entries.js';
 import { listDeleted, restoreEntry } from '../models/deleted.js';
+import { findErrors } from '../models/entryErrors.js';
 import { findLinkedPage, searchLinks, suggestLinks } from '../models/links.js';
 import { queryRecords } from '../models/records.js';
 import { listTree, pagesFrom, reorderTree } from '../models/tree.js';
 import { describeSidebar } from '../pipeline/sidebar.js';
-import { validateFields } from '../validation.js';
 
 const router = Router();
 
@@ -224,6 +224,8 @@ router.post('/entries/:contentType', canEdit, (req, res) => {
 // PUT /editor/entries/:contentType/:id — update entry. contentType is the NAME of the content type
 // slug is optional - for pages and layouts, ignored for blocks. On its own it
 // changes just the URL and keeps the fields.
+// Errors only stand in the way of publishing, except for a link: its form has nothing
+// else to save.
 router.put('/entries/:contentType/:id', canEdit, (req, res) => {
   const { fields, slug } = req.body;
 
@@ -232,15 +234,33 @@ router.put('/entries/:contentType/:id', canEdit, (req, res) => {
   }
 
   try {
+    const entry = getEntry(req.params.id);
     const updated = updateEntry(req.params.id, {
-      fields: fields ?? getEntry(req.params.id)?.fields,
+      fields: fields ?? entry?.fields,
       slug,
+      validate: entry?.entry_type === 'link',
     });
     res.json({ data: updated });
   } catch (err) {
     return sendModelError(res, err);
   }
 });
+
+/** Why an entry with errors was not published. */
+function refusal(entry, fields, { details, ...blocks }) {
+  const { schema } = getTypeById(entry.content_type_id);
+  const places = Object.keys(blocks);
+  if (!places.length) {
+    const labels = [...new Set(Object.keys(fields).map((key) => key.split('.')[0]))].map(
+      (name) => schema.fields[name]?.label || name,
+    );
+    return `Check before publishing: ${labels.join(', ')}`;
+  }
+  // The sidebar has a screen of its own, so say so when there is nothing to see here.
+  const where = places.length === 1 && places[0] === 'sidebar' ? ' in the sidebar' : '';
+  const kind = entry.collection || entry.entry_type;
+  return `Some blocks${where} have errors and the ${kind} was not published`;
+}
 
 // POST /editor/entries/:contentType/:id/approve - publish a page or layout,
 // along with its blocks
@@ -256,14 +276,9 @@ router.post('/entries/:contentType/:id/approve', canApprove, (req, res) => {
     });
   }
 
-  // Saving checks the fields too, but a new entry may never have been saved since.
-  const { schema } = getTypeById(entry.content_type_id);
-  const { valid, errors } = validateFields(schema, entry.fields);
-  if (!valid) {
-    const labels = [...new Set(Object.keys(errors).map((key) => key.split('.')[0]))].map(
-      (name) => schema.fields[name]?.label || name,
-    );
-    return res.status(422).json({ error: `Check before publishing: ${labels.join(', ')}`, fields: errors });
+  const { fields, counts } = findErrors(entry);
+  if (Object.keys(counts).length > 0) {
+    return res.status(422).json({ error: refusal(entry, fields, counts), fields });
   }
 
   try {

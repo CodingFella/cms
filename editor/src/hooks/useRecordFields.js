@@ -1,7 +1,6 @@
 // editor/src/hooks/useRecordFields.js
 
 import { useRef, useState } from 'react';
-import { dropShiftedErrors } from '@/utils/fieldErrors';
 
 /**
  * The unsaved details of a story or person (RecordFields).
@@ -9,12 +8,11 @@ import { dropShiftedErrors } from '@/utils/fieldErrors';
  * @param {Object}   saved       - The fields of the entry
  * @param {Function} saveFields  - async (changes) => void, throws if refused
  * @param {Function} onEdit      - Called on every edit
- * @returns {{ fields, dirty, errors, change, save, unsavedRef }} unsavedRef: for
+ * @returns {{ fields, dirty, change, save, unsavedRef }} unsavedRef: for
  *   the preview, which reads it later
  */
 export function useRecordFields(saved, saveFields, onEdit) {
   const [unsaved, setUnsaved] = useState({});
-  const [errors, setErrors] = useState({});
   const unsavedRef = useRef(unsaved);
   const fields = { ...saved, ...unsaved };
 
@@ -24,11 +22,6 @@ export function useRecordFields(saved, saveFields, onEdit) {
   }
 
   function change(name, value) {
-    // Its own message is about the value before.
-    setErrors((prev) => ({
-      ...dropShiftedErrors(prev, fields, { ...fields, [name]: value }),
-      [name]: undefined,
-    }));
     update({ ...unsavedRef.current, [name]: value });
     onEdit();
   }
@@ -39,10 +32,9 @@ export function useRecordFields(saved, saveFields, onEdit) {
     try {
       await saveFields(saving);
     } catch (err) {
-      setErrors(err.fields || {});
+      // Only what it can't do without even as a draft: the section it is in.
       throw err.fields ? new Error('Some details have errors and were not saved') : err;
     }
-    setErrors({});
     // Keep what was edited further while this was saving.
     update(
       Object.fromEntries(
@@ -51,5 +43,5 @@ export function useRecordFields(saved, saveFields, onEdit) {
     );
   }
 
-  return { fields, dirty: Object.keys(unsaved).length > 0, errors, change, save, unsavedRef };
+  return { fields, dirty: Object.keys(unsaved).length > 0, change, save, unsavedRef };
 }

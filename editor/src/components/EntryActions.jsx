@@ -19,7 +19,8 @@ const menuItemClass =
  * @param {Object}   entry        - The page or layout
  * @param {string}   [lastSavedAt] - ISO timestamp of the most recent save
  * @param {string}   [previewUrl] - Draft preview in a new tab; omit to hide.
- *   With `onTogglePreview`, only used where the side-by-side one doesn't fit
+ *   With `onTogglePreview`, only used where the side-by-side one doesn't fit, and for
+ *   Cmd+click or Ctrl+click
  * @param {boolean}  [previewOpen]
  * @param {Function} [onTogglePreview] - Open or close the side-by-side preview
  * @param {string}   [note]       - Shown while something is unpublished
@@ -91,7 +92,13 @@ export default function EntryActions({
         {onTogglePreview && (
           <Button
             variant="secondary"
-            onClick={onTogglePreview}
+            onClick={(event) => {
+              if (previewUrl && (event.metaKey || event.ctrlKey)) {
+                window.open(previewUrl, '_blank', 'noopener');
+              } else {
+                onTogglePreview();
+              }
+            }}
             aria-pressed={previewOpen}
             className={`max-lg:hidden ${previewOpen ? 'bg-panel-active' : ''}`}
           >

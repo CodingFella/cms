@@ -98,14 +98,29 @@ describe('a story', () => {
     expect(screen.queryByText('Unsaved changes')).toBeNull();
   });
 
-  it('shows what is wrong at the field, and keeps the edit', async () => {
+  it('shows what is wrong at the field once it is left, and saves it anyway', async () => {
     await open('/records/story/st_1');
     const field = await screen.findByLabelText('Full story on another site');
+    const message = storySchema.fields.externalUrl.patternError;
+    fireEvent.focusIn(field);
     fireEvent.change(field, { target: { value: 'nope' } });
-    refuse = Object.assign(new Error('Validation failed'), { fields: { externalUrl: 'Enter a full address' } });
+    expect(screen.queryByText(message)).toBeNull();
+    fireEvent.pointerDown(document.body);
+    expect(screen.getByText(message)).toBeDefined();
+    expect(screen.getByText('1 error')).toBeDefined();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
-    expect(screen.getByText('Enter a full address')).toBeDefined();
-    expect(field.value).toBe('nope');
+    expect(puts()[0][1].body.fields.externalUrl).toBe('nope');
+    expect(screen.queryByText('Unsaved changes')).toBeNull();
+  });
+
+  it('keeps the edit when it is refused', async () => {
+    await open('/records/story/st_1');
+    const field = await screen.findByLabelText('Summary');
+    fireEvent.change(field, { target: { value: 'Short' } });
+    refuse = Object.assign(new Error('Validation failed'), { fields: { parent: 'Choose a section' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+    expect(screen.getByRole('alert').textContent).toContain('not saved');
+    expect(field.value).toBe('Short');
     expect(screen.getByText('Unsaved changes')).toBeDefined();
   });
 });

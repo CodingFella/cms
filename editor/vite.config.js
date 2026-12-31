@@ -25,8 +25,16 @@ export default defineConfig({
     globals: true,
   },
   server: {
-    // The editor imports the notes in docs/, which is outside its own folder.
-    fs: { allow: [__dirname, path.resolve(__dirname, '../docs')] },
+    // The editor imports the notes in docs/ and the server's validation rules, which are
+    // outside its own folder.
+    fs: {
+      allow: [
+        __dirname,
+        ...['docs', 'server/src/validation.js', 'server/src/pipeline/backgrounds.js'].map((file) =>
+          path.resolve(__dirname, '..', file),
+        ),
+      ],
+    },
     proxy: {
       '/auth': 'http://localhost:3000',
       '/editor': 'http://localhost:3000',

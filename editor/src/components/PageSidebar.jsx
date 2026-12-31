@@ -18,13 +18,15 @@ const blockNames = (blocks, byId) =>
     .join(', ');
 
 /** A dot that says the sidebar has changes that aren't live yet. */
-export function SidebarDot() {
+export function SidebarDot({ page }) {
+  const hasErrors = !!page.error_counts?.sidebar;
+  const label = hasErrors ? 'Sidebar has errors' : 'Sidebar has unpublished changes';
   return (
     <span
-      className="size-1.5 shrink-0 rounded-full bg-warning"
+      className={`size-1.5 shrink-0 rounded-full ${hasErrors ? 'bg-danger' : 'bg-warning'}`}
       role="img"
-      aria-label="Sidebar has unpublished changes"
-      title="Sidebar has unpublished changes"
+      aria-label={label}
+      title={label}
     />
   );
 }
@@ -158,7 +160,7 @@ export function SidebarSettings({ page, sidebar, byId, onChange, onOpen, childre
                 title={blockNames(blocks, byId) || 'Nothing added yet'}
                 note={own ? 'On this page' : `From ${owner.title}`}
               >
-                {own && page.unpublished_sidebar && <SidebarDot />}
+                {own && page.unpublished_sidebar && <SidebarDot page={page} />}
                 <Link
                   to={`${own ? treeUrl(page) : `/pages/${owner.id}`}/sidebar`}
                   onClick={own ? onOpen : undefined}

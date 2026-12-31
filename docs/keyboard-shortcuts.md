@@ -9,6 +9,10 @@ On Windows, use `Ctrl` instead of `Cmd`, and `Alt` instead of `Option`.
 - `Cmd+Z`: undo
 - `Cmd+Shift+Z`: redo
 
+## Previewing
+
+- `Cmd` and click "Preview": open the preview in a new tab, as last saved
+
 ## Adding things
 
 Type `/` on a page to add a block, a heading or a list.

@@ -392,23 +392,108 @@ describe('editing the page document', () => {
     expect(rest).toEqual([]);
   });
 
-  it('keeps the edit and shows the message when a block is invalid', async () => {
-    await openHome();
-    fireEvent.change(screen.getByDisplayValue('Want to know who builds this?'), {
-      target: { value: '' },
+  describe('errors', () => {
+    const REQUIRED = 'Required field is missing';
+    const headline = () => screen.getAllByRole('textbox', { name: /Headline/ }).at(-1);
+    /** Clear the headline of the last block, with the focus in it. */
+    async function clearHeadline() {
+      await openHome();
+      expect(headline().value).toBe('Want to know who builds this?');
+      fireEvent.focusIn(headline());
+      fireEvent.change(headline(), { target: { value: '' } });
+    }
+    const leave = () => fireEvent.pointerDown(document.body);
+
+    it('shows none while the block is being edited, and all once it is left', async () => {
+      await clearHeadline();
+      expect(screen.queryByText(REQUIRED)).toBeNull();
+      leave();
+      expect(screen.getByText(REQUIRED)).toBeDefined();
+      expect(screen.getByText('1 error')).toBeDefined(); // in the header of the block
     });
-    const error = Object.assign(new Error('Validation failed'), {
-      fields: { headline: 'This field is required' },
+
+    it('stay in view while they are corrected, and go away at once', async () => {
+      await clearHeadline();
+      leave();
+      fireEvent.focusIn(headline());
+      expect(screen.getByText(REQUIRED)).toBeDefined();
+      fireEvent.change(headline(), { target: { value: 'New' } });
+      expect(screen.queryByText(REQUIRED)).toBeNull();
     });
-    api.mockImplementationOnce(async () => {
-      throw error;
+
+    it('shows none in a block that was just added, until it is left', async () => {
+      await openHome();
+      fireEvent.click(screen.getByRole('button', { name: 'Add Block' }));
+      const picker = within(await screen.findByRole('dialog'));
+      fireEvent.click(picker.getByRole('button', { name: /Call to Action/ }));
+      await waitFor(() => expect(headline().value).toBe(''));
+      expect(screen.queryByText(REQUIRED)).toBeNull();
+      fireEvent.focusIn(headline());
+      expect(screen.queryByText(REQUIRED)).toBeNull();
+      leave();
+      expect(screen.getAllByText(REQUIRED).length).toBeGreaterThan(0);
     });
-    save();
-    await waitFor(() => expect(screen.getByText('This field is required')).toBeDefined());
-    expect(screen.getByRole('alert').textContent).toContain('not saved');
-    expect(screen.getByText('Unsaved changes')).toBeDefined();
+
+    it('count a list that nothing was added to', async () => {
+      await openHome();
+      fireEvent.click(screen.getByRole('button', { name: 'Add Block' }));
+      const picker = within(await screen.findByRole('dialog'));
+      fireEvent.click(picker.getByRole('button', { name: /Accordion/ }));
+      await waitFor(() => expect(screen.getAllByRole('button', { name: 'Add item' })).toHaveLength(2));
+      expect(screen.queryByText('Must have at least 1 item')).toBeNull();
+      leave();
+      expect(screen.getByText('Must have at least 1 item')).toBeDefined();
+    });
+
+    it('are saved, also while they are not shown yet', async () => {
+      await clearHeadline();
+      save();
+      await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull());
+      expect(writes()[0][2].headline.text ?? writes()[0][2].headline).toBe('');
+      expect(screen.getByText('Modified')).toBeDefined();
+      leave();
+      expect(screen.getByText('Modified, 1 error')).toBeDefined();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('all show when publishing is refused, with a message until they are corrected', async () => {
+      await clearHeadline();
+      save();
+      await waitFor(() => expect(screen.getByText('Modified')).toBeDefined());
+      const message = 'Some blocks have errors and the page was not published';
+      api.mockImplementationOnce(async () => {
+        throw Object.assign(new Error(message), { fields: {} });
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+      await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(message));
+      expect(screen.getByText(REQUIRED)).toBeDefined();
+      fireEvent.change(headline(), { target: { value: 'New' } });
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    });
+
+    it('of a block that is live already do not count', async () => {
+      const { fields } = BLOCKS.blk_cta;
+      BLOCKS.blk_cta.fields = { ...fields, headline: '' };
+      try {
+        await openHome();
+        expect(screen.queryByText(REQUIRED)).toBeNull();
+        expect(screen.getByText('Published')).toBeDefined();
+      } finally {
+        BLOCKS.blk_cta.fields = fields;
+      }
+    });
   });
 
+  it('opens the preview in a new tab with Cmd or Ctrl', async () => {
+    await openHome();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const button = screen.getByRole('button', { name: 'Preview' });
+    fireEvent.click(button, { metaKey: true });
+    fireEvent.click(button, { ctrlKey: true });
+    expect(open.mock.calls).toEqual(Array(2).fill(['/preview/page/pg_home', '_blank', 'noopener']));
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    open.mockRestore();
+  });
 
   it('marks the whole page modified when a block is saved, until it is approved', async () => {
     const editor = await openHome();

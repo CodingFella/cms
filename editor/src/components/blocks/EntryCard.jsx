@@ -24,8 +24,11 @@ import { fieldError, nestedErrors } from '@/utils/fieldErrors';
  *   them. With `onFieldsChange`, the card has no Save button of its own.
  * @param {Function} [onFieldsChange] - (fields) => void
  * @param {Object}   [errors]       - Messages by field name or dotted path
+ * @param {Function} [errorsOf]     - (fields, dirty) => errors, instead of `errors`, for a
+ *   card that holds its own fields
+ * @param {Function} [eventsFor]    - (errors) => events of BlockCard, with `errorsOf`
  * @param {Function} onSaved        - (id, updatedEntry) => void
- * Other props (handle, onMove, rowRef, dragging, dropEdge) are those of BlockCard.
+ * Other props (handle, events, onMove, rowRef, dragging, dropEdge) are those of BlockCard.
  */
 export default function EntryCard({
   entry,
@@ -38,7 +41,9 @@ export default function EntryCard({
   onExpandedChange,
   fields: controlledFields,
   onFieldsChange,
-  errors = {},
+  errors: givenErrors = {},
+  errorsOf,
+  eventsFor,
   onSaved,
   ...cardProps
 }) {
@@ -58,6 +63,7 @@ export default function EntryCard({
 
   const controlled = !!onFieldsChange;
   const fields = controlled ? controlledFields : ownFields;
+  const errors = errorsOf ? errorsOf(fields, dirty) : givenErrors;
 
   // The header label is DERIVED from the entry's own content (see
   // utils/displayTitle) — blocks store no separate title field, so every field
@@ -99,6 +105,8 @@ export default function EntryCard({
       defaultExpanded={defaultExpanded}
       expanded={expanded}
       onExpandedChange={onExpandedChange}
+      errorCount={Object.keys(errors).length}
+      events={eventsFor?.(errors)}
       {...cardProps}
     >
       <div className="flex flex-col gap-5">

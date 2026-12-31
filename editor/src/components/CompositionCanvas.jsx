@@ -16,9 +16,10 @@ import PageDocument from '@/components/document/PageDocument';
  * @param {string}   field         - The page's field to edit: 'body' or 'sidebar'
  * @param {Array}    blocks        - Its resolved blocks [{ id, span, background, entry }]
  * @param {boolean}  blocksLoading
- * @param {Object}   documentRef   - Receives the document's { save, readDraft }
+ * @param {Object}   documentRef   - Receives the document's { save, readDraft, showAllErrors }
  * @param {boolean}  [autoFocus]   - Put the cursor in the document when it opens
  * @param {Function} onDirtyChange - (dirty) => void
+ * @param {Function} onErrorCountChange - See PageDocument
  * @param {Function} onEdit        - Called on every edit, saved or not
  * @param {Function} onPageSaved   - (updatedPage) => void
  * @param {Function} onBlockSaved  - (blockId, updatedEntry) => void
@@ -32,6 +33,7 @@ export default function CompositionCanvas({
   documentRef,
   autoFocus,
   onDirtyChange,
+  onErrorCountChange,
   onEdit,
   onPageSaved,
   onBlockSaved,
@@ -64,6 +66,7 @@ export default function CompositionCanvas({
       editable={user?.role !== 'viewer'}
       autoFocus={autoFocus}
       onDirtyChange={onDirtyChange}
+      onErrorCountChange={onErrorCountChange}
       onEdit={onEdit}
       onPageSaved={onPageSaved}
       onBlockSaved={onBlockSaved}

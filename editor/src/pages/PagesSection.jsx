@@ -5,7 +5,7 @@ import CompositionEditor from '@/pages/CompositionEditor';
 
 /** @param {'body'|'sidebar'|'department'} [part] - What to edit of the open page */
 export default function PagesSection({ part = 'body' }) {
-  const { pageMap, refreshPages, orderCount, preview } = useOutletContext();
+  const { pageMap, refreshPages, orderCount, preview, setOpenErrors } = useOutletContext();
   const { id } = useParams();
   return (
     <CompositionEditor
@@ -15,6 +15,7 @@ export default function PagesSection({ part = 'body' }) {
       part={part}
       pageMap={pageMap}
       onChanged={refreshPages}
+      onErrorCounts={setOpenErrors}
       orderCount={orderCount}
       preview={preview}
     />

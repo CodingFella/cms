@@ -310,7 +310,7 @@ describe('placement', () => {
     expect(state()).toEqual([false, false]);
     edit('body', { body: '<p>New</p>' });
     expect(state()).toEqual([true, false]);
-    edit('sidebar', { title: 'New' });
+    edit('sidebar', { ...getEntry(page.fields.sidebar[0].row[0].blockId).fields, title: 'New' });
     expect(state()).toEqual([true, true]);
     approveEntry(page.id);
     expect(state()).toEqual([false, false]);

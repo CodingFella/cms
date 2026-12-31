@@ -19,6 +19,7 @@ const ELSEWHERE = ['title', 'layout', 'sidebarType', 'breadcrumbs'];
  * @param {Object}   fields   - Saved values with the unsaved ones over them
  * @param {Function} onChange - (name, value) => void
  * @param {Object}   errors   - Messages by field name or dotted path
+ * @param {Object}   [events] - See BlockCard
  * @param {boolean}  [disabled]
  * @param {string}   [title]
  * @param {string[]} [only]   - The fields to show; all of them if left out
@@ -30,6 +31,7 @@ export default function RecordFields({
   fields,
   onChange,
   errors,
+  events,
   disabled,
   title,
   only,
@@ -41,13 +43,18 @@ export default function RecordFields({
     ([name, { type }]) =>
       only ? only.includes(name) : type !== 'composition' && !ELSEWHERE.includes(name),
   );
-  const hasErrors = shown.some(([name]) => fieldError(errors, name));
+  // Of the fields that are here: the others are on another screen.
+  const errorCount = Object.keys(errors).filter((path) =>
+    shown.some(([name]) => path === name || path.startsWith(`${name}.`)),
+  ).length;
 
   return (
     <BlockCard
       name={title || `${schema.label} details`}
-      expanded={expanded || hasErrors}
+      expanded={expanded}
       onExpandedChange={setExpanded}
+      errorCount={errorCount}
+      events={events}
     >
       <fieldset disabled={disabled} inert={disabled} className="@container min-w-0">
         <div className="grid gap-5 @lg:grid-cols-2">
