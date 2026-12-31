@@ -97,7 +97,7 @@
     },
     "count": {
       "type": "number",
-      "label": "How many",
+      "label": "How many per page",
       "min": 1,
       "max": 100,
       "default": 24
