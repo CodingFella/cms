@@ -4,6 +4,7 @@
 // doesn't know becomes text and images, in order, so that nothing gets lost.
 
 import { parseDocument, DomUtils } from 'htmlparser2';
+import { fitsList, isLayoutTable, isTable, listClass, tableError, toTable } from '../tables.js';
 
 const { findOne, findAll, getChildren, getAttributeValue: attr, textContent } = DomUtils;
 
@@ -592,6 +593,86 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     continues = false; // a list below it is another one
   }
 
+  /** The paragraphs, list items and headings of a cell, or the cell itself if it has other text too. */
+  function linesIn(cell) {
+    const isLine = (n) => isTag(n, 'p', 'li') || isHeading(n);
+    const lines = every(cell, (n) => isLine(n) && !first(n, isLine) && !!textOf(n));
+    const letters = (nodes) => rawText(nodes).replace(/\s/g, '');
+    if (letters(lines) === letters(cell)) return lines;
+    return [cell];
+  }
+
+  /** The cells of a table by row, as tables.js takes them, each with its nodes. */
+  function readCells(table) {
+    return every(table, (n) => isTag(n, 'tr') && !isHidden(n)).map((row) => {
+      const cells = getChildren(row).filter((n) => isTag(n, 'td', 'th') && !isHidden(n));
+      return cells.flatMap((cell) => {
+        const nodes = linesIn(cell);
+        const isHeadline = nodes.length === 1 && !!first(cell, isHeading);
+        // One that goes across the whole table is a heading for the rows below it.
+        const width = cells.length > 1 ? Number(attr(cell, 'colspan')) || 1 : 1;
+        return Array(width).fill({ cell, nodes, lines: nodes.map(textOf), isHeading: isHeadline });
+      });
+    });
+  }
+
+  /** The heading right above, or above one paragraph that introduces the table; '' if there is none. */
+  const headingAbove = () => {
+    const [, text] = (last()?.[1].body || '').match(/<h[2-5]>((?:(?!<h[2-5]>).)*?)<\/h[2-5]>(?:<p>(?:(?!<\/p>).)*<\/p>)?$/) || [];
+    return text ? textOf(parseDocument(text)) : '';
+  };
+
+  /** A table with values to compare; whether it was one. */
+  function addDataTable(cells) {
+    if (isLayoutTable(cells) || cells.some((row) => row.some(({ cell }) => !!first(cell, (n) => isTag(n, 'img', 'a', 'table'))))) {
+      return false;
+    }
+    const table = toTable(cells);
+    if (!isTable(table) || tableError(table)) return false;
+    const heading = headingAbove();
+    // The heading of the first column often says what the table is about.
+    const names = table.columns[0].text;
+    const tableTitle = heading || (names ? `${title}, by ${names.toLowerCase()}` : title);
+    addBlock('data-table', { title: tableTitle, ...(heading && { showTitle: false }), table });
+    return true;
+  }
+
+  /** Names or other short lines that a table only puts side by side, as lists with columns. */
+  function addLists(cells) {
+    if (!cells.some((row) => row.some(({ lines }) => lines.length > 1))) return false;
+    const parts = []; // { heading?, lines }
+    const columns = Math.max(...cells.map((row) => row.length));
+    for (let x = 0; x < columns; x++) {
+      for (const node of cells.flatMap((row) => row[x]?.nodes || [])) {
+        const isHeader = isTag(node, 'th') || isTag(node.parent, 'th');
+        const heading = isHeading(node) || isHeader ? node : first(node, isHeading);
+        if (heading) parts.push({ heading, lines: [] });
+        else if (parts.length) parts.at(-1).lines.push(node);
+        else parts.push({ lines: [node] });
+      }
+    }
+    if (parts.some(({ heading, lines }) => (heading && !lines.length) || (lines.length > 1 && !fitsList(lines.map(textOf))))) {
+      return false;
+    }
+    for (const { heading, lines } of parts) {
+      if (heading && !isHeading(heading)) {
+        const tag = blocks.some(([, { body }]) => body?.includes('<h2>')) ? 'h3' : 'h2';
+        addText(`<${tag}>${escape(textOf(heading))}</${tag}>`);
+      } else if (heading) walk(heading);
+      if (lines.length === 1) {
+        addText(paragraphs(getChildren(lines[0])));
+        continue;
+      }
+      const items = lines.map((n) => `<li>${paragraphs(getChildren(n))}</li>`).join('');
+      // How wide it gets, by the lines that its line breaks make
+      const widths = lines.flatMap((n) => inline(getChildren(n)).map((line) => line.replace(/<[^>]*>/g, '')));
+      const look = listClass(widths, heading ? 1 : columns);
+      addText(`<ul${look && ` class="${look}"`}>${items}</ul>`);
+      continues = false; // a list below it is another one
+    }
+    return true;
+  }
+
   /** The address of the photo behind something, or null. */
   function backgroundOf(node) {
     const src = (attr(node, 'style') || '').match(/background-image:\s*url\(\s*["']?([^"')]+)/)?.[1];
@@ -858,6 +939,10 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     if (isTag(node, 'img')) return addImage(node);
     const columns = isTag(node, 'table') && linkColumns(node);
     if (columns) return addColumnList(columns);
+    if (isTag(node, 'table')) {
+      const cells = readCells(node);
+      if (addDataTable(cells) || addLists(cells)) return;
+    }
     const headed = isTag(node, 'table') && headedColumns(node);
     if (headed) return headed.flat().forEach((cell) => getChildren(cell).forEach(walk));
     const look = headingLook(node);
@@ -894,7 +979,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
 
     // Boxes hold other things, or are used as paragraphs.
     const isBox = (n) =>
-      isTag(n, 'div', 'p', 'ul', 'ol', 'figure', 'blockquote', 'section', 'img', 'iframe') || isHeading(n) ||
+      isTag(n, 'div', 'p', 'ul', 'ol', 'figure', 'blockquote', 'section', 'img', 'iframe', 'table') || isHeading(n) ||
       (isTag(n, 'a') && hasClass(n, 'btn'));
     const isLine = (n, tag = 'div') =>
       isTag(n, tag) && !attr(n, 'class') && !isHidden(n) && !first(n, isBox) && !!textOf(n) && textOf(n).length <= MAX_LINE;

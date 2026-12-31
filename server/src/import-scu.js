@@ -4,10 +4,15 @@
 //
 //   node server/src/import-scu.js /academics/ [--depth 2] [--replace]
 //   CMS_DB=copy.db node server/src/import-scu.js /giving/   # to try it on a copy
+//   node server/src/import-scu.js /giving/contact-us/ --blocks   # one page's content only
 //
 // Follows links from the section's page, up to `depth` clicks, but only to pages
 // below it. Pages that exist here are left alone unless --replace is given, which
 // overwrites their content with that of the live site.
+//
+// With --blocks, a page that is here already gets the content of the live one, and keeps
+// everything else: its place, title, layout, sidebar and settings. One with unpublished
+// changes is left alone unless --replace is given.
 //
 // A department, such as /admission/, gets the Department layout, with the name,
 // menu and footer that it has there. So does one inside of it with a header of its
@@ -305,18 +310,41 @@ async function importSection(section, { depth, replace }) {
   );
 }
 
+/** Replaces the blocks in the body of one page that is here already, and publishes it. */
+async function importBlocks(section, { replace }) {
+  const url = normalize(new URL(section, LIVE).href);
+  const at = localPath(url);
+  const page = getDraftByPath(at);
+  if (!page || page.collection) throw new Error(`There is no page at ${at} here`);
+  if (page.unpublished_changes && !replace) {
+    throw new Error(`${at} has unpublished changes; add --replace to lose them`);
+  }
+  const html = await fetchPage(url);
+  if (!html) throw new Error(`There is no page at ${url}`);
+  const { title, banner, split, blocks } = convertPage(html, url, linkerTo(new Set()), { withPeople: true });
+  if (peopleOf(blocks, at).length) throw new Error('This page lists people, so import its section instead');
+
+  const content = [];
+  for (const block of await withTitles(blocks)) content.push(await withImages(block));
+  const all = [...(await heroBlocks(title, banner, split, page.fields.title)), ...content.filter(Boolean)];
+  transaction(() => savePage({ url, blocks: all, keepSidebar: true }))();
+  console.log(`  imported  ${at}: ${all.length} blocks`);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const depthAt = args.indexOf('--depth');
   const depth = depthAt < 0 ? 2 : Number(args[depthAt + 1]);
   const section = args.find((arg) => /^\/.+/.test(arg));
   if (!section || !Number.isInteger(depth) || depth < 0) {
-    throw new Error('Usage: node server/src/import-scu.js /academics/ [--depth 2] [--replace]');
+    throw new Error('Usage: node server/src/import-scu.js /academics/ [--depth 2 | --blocks] [--replace]');
   }
 
   initDatabase(process.env.CMS_DB || path.join(PROJECT_ROOT, 'data', 'cms.db'));
   await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));
-  await importSection(section, { depth, replace: args.includes('--replace') });
+  const replace = args.includes('--replace');
+  if (args.includes('--blocks')) await importBlocks(section, { replace });
+  else await importSection(section, { depth, replace });
 }
 
 main().catch((err) => {

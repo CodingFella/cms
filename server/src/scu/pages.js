@@ -24,9 +24,9 @@ export async function fetchPage(url) {
 
 /**
  * Creates a page or replaces its content, and publishes it. A list of people with
- * `section: 'self'` shows those below the page.
+ * `section: 'self'` shows those below the page. `keepSidebar`: leaves its blocks alone.
  */
-export function savePage({ url, title, blocks, sidebar, ...ownFields }) {
+export function savePage({ url, title, blocks, sidebar, keepSidebar = false, ...ownFields }) {
   const at = localPath(url);
   const existing = getDraftByPath(at);
   const parent = getDraftByPath(path.dirname(at));
@@ -46,7 +46,7 @@ export function savePage({ url, title, blocks, sidebar, ...ownFields }) {
     fields: {
       ...fields,
       body: rowsOf(blocks),
-      sidebar: rowsOf(sidebar || []),
+      ...(!keepSidebar && { sidebar: rowsOf(sidebar || []) }),
       ...ownFields,
     },
   });

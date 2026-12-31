@@ -66,6 +66,7 @@ node server/src/seed-scu.js           # or: the Santa Clara site; replaces all c
 node server/src/seed-scu.js --home    # only the content of its home page
 node server/src/seed-scu.js --terms   # only the terms for policies, if there are none
 node server/src/import-scu.js /academics/   # then: the pages below one of its sections
+node server/src/import-scu.js /giving/contact-us/ --blocks   # only the content of one page
 node server/src/import-policies.js                 # the policies, with the pages that list them
 T4_TOKEN=... node server/src/import-t4.js --section 13104 --url /academics/stories/ --dry-run
 node server/src/cli/create-admin.js   # creates the first admin (prompts)
@@ -419,6 +420,11 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   Cards that only lead to the profiles below their page become one `people-list`.
 - **Staff with contact details become people below the page that lists them**, and its `people-list` has them in the live site's order (`orderStaff`).
   So a new colleague must also be added to that list.
+- **`--blocks` replaces only the content of one page that is here already**, and keeps its layout, sidebar and settings.
+  Use it for a single page below a section, because `--depth 0 --replace` would treat it as a section of its own.
+  It refuses a page with unpublished changes unless given `--replace`.
+- **A table with values becomes a `data-table`, named by the heading above it** (`addDataTable`); one with links or images in it doesn't, because cells hold plain text.
+  Names and short lines in a layout table become lists with columns below their headings (`addLists`); any other table stays text.
 - **A department inside of another gets its own name, menu and footer**, as `/giving/institutional` does.
 - **A photo that floats there keeps its side** (`floatOf`), as on `/giving/how-to-give/catala/`.
 - **A photo with only a "Make a Gift" button gets the headline "Support Santa Clara Students"** (`GIFT_HEADLINE`), because a `cta-band` needs one.

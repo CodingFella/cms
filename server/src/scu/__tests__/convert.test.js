@@ -597,6 +597,51 @@ describe('convertPage on the giving site', () => {
     ]);
   });
 
+  it('makes lists with columns of names that a table puts side by side', () => {
+    const names = (...list) => list.map((name) => `<p>${name}</p>`).join('');
+    const officers = `<table><tr><td>${names('<b>President:</b><br>Ann', '<b>Historian:</b><br>Bo')}</td>
+      <td>${names('<b>Treasurer:</b><br>Cy')}</td></tr></table>`;
+    const boards = `<table><tr><th><h5>First</h5></th><th>Second</th></tr>
+      <tr><td>${names('Di', 'Ed')}</td><td>${names('Flo', 'Gus', '&nbsp;')}<h5>Chairs</h5>${names('Hal', 'Ida')}</td></tr></table>`;
+    const list = (...items) =>
+      `<ul class="list-none list-columns-3">${items.map((item) => `<li><p>${item}</p></li>`).join('')}</ul>`;
+    expect(blocks(`<h4>Board</h4>${officers}${boards}`)).toEqual([
+      [
+        'rich-text-section',
+        {
+          body:
+            `<h2>Board</h2>${list('<strong>President:</strong><br>Ann', '<strong>Historian:</strong><br>Bo', '<strong>Treasurer:</strong><br>Cy')}` +
+            `<h3>First</h3>${list('Di', 'Ed')}<h3>Second</h3>${list('Flo', 'Gus')}<h3>Chairs</h3>${list('Hal', 'Ida')}`,
+        },
+      ],
+    ]);
+  });
+
+  it('keeps values to compare as a table, named by the heading above', () => {
+    const table = `<div><table><tr><th></th><th>Early</th><th>Regular</th></tr>
+      <tr><th><strong>Deadline</strong></th><td>May 1</td><td>June 1</td></tr>
+      <tr><td colspan="3">Tests</td></tr>
+      <tr><th>SAT</th><td colspan="2">April</td></tr></table></div>`;
+    const value = {
+      columns: [{ text: '' }, { text: 'Early' }, { text: 'Regular' }],
+      rows: [['Deadline', 'May 1', 'June 1'], ['Tests', '', ''], ['SAT', 'April', 'April']],
+    };
+    expect(blocks(`<h2>Dates</h2><p>These apply:</p>${table}<p>After</p>`)).toEqual([
+      ['rich-text-section', { body: '<h2>Dates</h2><p>These apply:</p>' }],
+      ['data-table', { title: 'Dates', showTitle: false, table: value }],
+      ['rich-text-section', { body: '<p>After</p>' }],
+    ]);
+    expect(blocks(table)[0][1]).toEqual({ title: 'The Page', table: value });
+  });
+
+  it('loses no text or links of a table that is neither', () => {
+    const mixed = '<table><tr><td>Write to: <p>1 Main St</p></td><td><p>Or call</p><p>us</p></td></tr></table>';
+    expect(JSON.stringify(blocks(mixed))).toMatch(/Write to:.*1 Main St.*Or call.*us/);
+    const links = `<table><tr><th>Form</th><th>For</th></tr><tr><td><a href="/a/">A</a></td><td>All</td></tr>
+      <tr><td>B</td><td>Some</td></tr></table>`;
+    expect(JSON.stringify(blocks(links))).toContain('/a/');
+  });
+
   it('goes by what looks like a heading, and not by what is only marked up as one', () => {
     const large = '<p><a style="font-size: 20px !important;"><strong>Our Team</strong><br></a>We help.</p>';
     expect(blocks(`<div class="h3">Ways to Help</div>${large}`)[0][1].body).toBe(
