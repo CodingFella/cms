@@ -282,7 +282,7 @@ describe('list blocks', () => {
     add('Cs Staff', [cs], staff);
     const departments = [cs.id, math.id];
     const block = put(team, 'people-list', { departments, groups: [faculty.id] });
-    const names = async () => [...(await load('/staff-list')).matchAll(/class="record-name"><a[^>]*>([^<]*)/g)].map((m) => m[1]);
+    const names = async () => [...(await load('/staff-list')).matchAll(/class="record-name[^"]*"><a[^>]*>([^<]*)/g)].map((m) => m[1]);
     expect(await names()).toEqual(['Both Faculty', 'Cs Faculty', 'Math Faculty']);
     updateEntry(block.id, { fields: { departments, groups: [faculty.id], match: 'all' } });
     approveEntry(team.id);
@@ -312,7 +312,7 @@ describe('list blocks', () => {
     put(team, 'people-list', { section: team.id, style: 'large', showSummary: true });
     const html = await load('/recipients');
     expect(html).toContain('photo-frame');
-    expect(html).toContain('<p>Ann studies.</p>');
+    expect(html).toMatch(/<p[^>]*>Ann studies\.<\/p>/);
     // Without a photo, the name still lines up with the others.
     expect(html.match(/col-start-2/g)).toHaveLength(2);
   });

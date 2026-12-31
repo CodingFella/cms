@@ -8,7 +8,7 @@
       {{/if}}
     {{/if}}
     <div class="*:not-first:mt-1{{#if @root.isPortraits}}{{#if @root.hasPhotos}} col-start-2{{/if}}{{else if @root.isLarge}}{{#if @root.hasPhotos}} col-start-2{{/if}}{{else if @root.isList}}{{#if @root.hasPhotos}} sm:col-start-2{{/if}}{{else}} p-5{{/if}}">
-      <{{@root.level}} class="record-name{{#if @root.isLarge}} mb-2 text-card-title{{/if}}"><a class="wrap-anywhere" href="{{url}}">{{title}}</a></{{@root.level}}>
+      <{{@root.level}} class="record-name text-card-title side:text-side-title{{#if @root.isLarge}} mb-2{{/if}}"><a class="wrap-anywhere" href="{{url}}">{{title}}</a></{{@root.level}}>
       {{#if jobTitle}}
         <p{{#if @root.isPortraits}} class="font-bold italic"{{/if}}>{{jobTitle}}</p>
       {{/if}}
@@ -25,7 +25,7 @@
       {{/if}}
       {{#if @root.showSummary}}
         {{#if summary}}
-          <p>{{summary}}</p>
+          <p class="whitespace-pre-line">{{summary}}</p>
         {{/if}}
       {{/if}}
     </div>

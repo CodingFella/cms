@@ -62,7 +62,7 @@ function renderRecord(page, context, parts = {}) {
 function describePage({ fields }, { site }) {
   const image = getMedia(fields.image);
   return {
-    description: fields.summary,
+    description: fields.summary?.replace(/\s+/g, ' '),
     image: image && new URL(image.src, site.baseUrl).href,
     noindex: !!fields.hideFromSearch,
   };

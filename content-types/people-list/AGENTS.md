@@ -44,6 +44,7 @@ For `list` and `portraits` only.
 
 ### showSummary
 On for people whom visitors don't know yet, such as students with a scholarship.
+Line breaks in a summary show, such as a line for the major and one for the minor.
 Off for a directory, where it gets in the way.
 
 ### count
