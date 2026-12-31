@@ -2,7 +2,7 @@
 
 import { Router } from 'express';
 import { requireRole } from '../middleware/auth.js';
-import { getType, hasType } from '../types/registry.js';
+import { getType, getTypeById, hasType } from '../types/registry.js';
 import {
   createEntry,
   getEntry,
@@ -18,6 +18,7 @@ import { findLinkedPage, searchLinks, suggestLinks } from '../models/links.js';
 import { queryRecords } from '../models/records.js';
 import { listTree, pagesFrom, reorderTree } from '../models/tree.js';
 import { describeSidebar } from '../pipeline/sidebar.js';
+import { validateFields } from '../validation.js';
 
 const router = Router();
 
@@ -89,7 +90,7 @@ const wholeNumber = (value, fallback, max) => {
 /** A query parameter that may be left out, or given several times. */
 const listOf = (value) => (value === undefined ? [] : [value].flat().map(String));
 
-// GET /editor/records/:type - the stories or people, with their drafts, for a
+// GET /editor/records/:type - the stories, people or policies, with their drafts, for a
 // table: ?search=&term=&below=&status=&sort=&limit=&offset=. Several `term`s: with
 // all of them
 router.get('/records/:type', (req, res) => {
@@ -116,7 +117,12 @@ router.get('/records/:type', (req, res) => {
   const data = items.map(({ fields, overrides, ...entry }) => ({
     ...entry,
     section: titleOf(entry.parent_id),
-    fields: { title: fields.title, publishDate: fields.publishDate, jobTitle: fields.jobTitle },
+    fields: {
+      title: fields.title,
+      publishDate: fields.publishDate,
+      revisedDate: fields.revisedDate,
+      jobTitle: fields.jobTitle,
+    },
   }));
   res.json({ data, total });
 });
@@ -254,6 +260,16 @@ router.post('/entries/:contentType/:id/approve', canApprove, (req, res) => {
     return res.status(400).json({
       error: 'A block is published with its page or layout. Publish that instead.',
     });
+  }
+
+  // Saving checks the fields too, but a new entry may never have been saved since.
+  const { schema } = getTypeById(entry.content_type_id);
+  const { valid, errors } = validateFields(schema, entry.fields);
+  if (!valid) {
+    const labels = [...new Set(Object.keys(errors).map((key) => key.split('.')[0]))].map(
+      (name) => schema.fields[name]?.label || name,
+    );
+    return res.status(422).json({ error: `Check before publishing: ${labels.join(', ')}`, fields: errors });
   }
 
   try {

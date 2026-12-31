@@ -364,6 +364,29 @@ describe('lead paragraphs', () => {
   });
 });
 
+describe('text of policies', () => {
+  const allowedTags = [...FULL_SCHEMA.allowedTags, 'h4', 'h5', 'br'];
+
+  it('keeps small headings, line breaks and the numbering of lists', () => {
+    const content =
+      '<h4>A</h4><h5>B</h5><p>One<br>two</p>' +
+      '<ol start="3" type="A"><li><p>x</p><ol type="I"><li><p>y</p></li></ol></li></ol>';
+    const editor = new Editor({ extensions: buildExtensions(allowedTags, () => ({})), content });
+    expect(editor.getHTML()).toBe(content);
+    editor.destroy();
+  });
+
+  it('offers small headings only where they are allowed', () => {
+    const { unmount } = renderField({ value: '<p>x</p>', schema: { ...FULL_SCHEMA, allowedTags } });
+    pickStyle('Heading 4');
+    expect(document.querySelector('.ProseMirror h4').textContent).toBe('x');
+    unmount();
+    renderField({ value: '<p>x</p>' });
+    fireEvent.click(styleButton());
+    expect(screen.queryByRole('menuitemradio', { name: 'Heading 4' })).toBeNull();
+  });
+});
+
 describe('changing the kind of a list', () => {
   const items = '<li><p>One</p></li><li><p>Two</p></li>';
   const bullets = `<p>x</p><ul class="lead list-columns-2 list-none">${items}</ul>`;

@@ -9,6 +9,8 @@ const NAME_CLASS = {
   lead: 'text-base',
   h2: 'text-xl/6.5 font-semibold',
   h3: 'text-base font-semibold',
+  h4: 'font-semibold',
+  h5: 'font-medium text-ink-muted',
 };
 
 /**
@@ -20,7 +22,7 @@ const NAME_CLASS = {
  * @param {string}   [className] - Classes for the button, such as its width
  */
 export default function TextStyleMenu({ styles, current, onSelect, className = '' }) {
-  const { position, toggle, close, buttonRef, menuRef } = useToolbarMenu({ width: 224, height: 180 });
+  const { position, toggle, close, buttonRef, menuRef } = useToolbarMenu({ width: 224, height: 250 });
   const open = !!position;
   const title = styles.find((style) => style.key === current)?.title ?? 'Text';
 

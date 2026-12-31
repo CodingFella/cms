@@ -1,17 +1,22 @@
 // server/src/models/records.js
-// Records: stories and people. They are pages, but in lists instead of the page
+// Records: stories, people and policies. They are pages, but in lists instead of the page
 // tree. Their content types have `"collection": true`.
 
 import { all, get, run } from '../db/index.js';
-import { getTypeById } from '../types/registry.js';
+import { getType, getTypeById } from '../types/registry.js';
 import { today } from '../today.js';
 import { asLive, getEntry } from './entries.js';
 import { indexTerms, termsFrom } from './terms.js';
 
 const day = (value) => (typeof value === 'string' ? value.slice(0, 10) : '');
 
-/** What to sort a person by: "Lin, Jacob" for "Jacob Lin", unless it is given. */
-function sortNameOf({ title, sortName }) {
+/**
+ * What to sort by name: "Lin, Jacob" for "Jacob Lin", unless it is given. Only
+ * types with the field `sortName` are names of people; others go by their title, or
+ * the one they have in lists.
+ */
+function sortNameOf(collection, { title, sortName, listTitle }) {
+  if (!getType(collection)?.schema.fields.sortName) return (listTitle || title || '').trim();
   if (sortName?.trim()) return sortName.trim();
   const words = (title || '').trim().split(/\s+/);
   return words.length > 1 ? `${words.at(-1)}, ${words.slice(0, -1).join(' ')}` : words[0];
@@ -41,7 +46,7 @@ export function indexRecord(id) {
         live,
         row.collection,
         fields.title || '',
-        sortNameOf(fields),
+        sortNameOf(row.collection, fields),
         day(fields.publishDate),
         day(fields.endDate),
       ],
@@ -78,10 +83,10 @@ const STATUS = {
 };
 
 /**
- * Find stories or people. The only query for them, on the site and in the editor.
+ * Find stories, people or policies. The only query for them, on the site and in the editor.
  *
  * @param {Object} options
- * @param {string} options.collection - 'story' or 'person'
+ * @param {string} options.collection - 'story', 'person' or 'policy'
  * @param {boolean} [options.live] - What visitors see: approved fields, and nothing
  *   before its publish date or after its end date. Otherwise drafts
  * @param {string[][]} [options.terms] - Groups of ids. A record needs at least one

@@ -241,6 +241,7 @@ describe('list blocks', () => {
     return block;
   };
   const load = async (url) => (await request(app).get(url)).text;
+  const namesIn = (html) => [...html.matchAll(/<h3 class="record-name[^>]*><a[^>]*>([^<]*)/g)].map((m) => m[1]);
 
   it('show the newest stories, and the others on more pages', async () => {
     const blog = page('Listed');
@@ -281,6 +282,90 @@ describe('list blocks', () => {
     approveEntry(team.id);
     expect(await names()).toEqual(['Both Faculty']);
   });
+
+  it('show the policies of an area by title, with their categories', async () => {
+    const index = page('Policies');
+    const [risk, finance] = ['Risk', 'Finance'].map((name) => createTerm('policy-areas', { name }));
+    const [safety, ethics] = ['Safety', 'Ethics'].map((name) => createTerm('policy-categories', { name }));
+    const office = createTerm('departments', { name: 'Risk Office' });
+    const add = (title, area, categories, more) =>
+      live(make('policy', { title, parent: index.id, areas: [area.id], categories: categories.map((c) => c.id), ...more }));
+    // By last word, as for people, Hazing would come first.
+    add('Hazing Ban', risk, [safety, ethics]);
+    add('Drone Policy', risk, [safety], { effectiveDate: '2026-03-01', departments: [office.id] });
+    add('Contract Policy', finance, []);
+    put(index, 'policy-list', { heading: { text: 'Risk', level: 'h2' }, areas: [risk.id] });
+
+    const html = await load('/policies');
+    expect(namesIn(html)).toEqual(['Drone Policy', 'Hazing Ban']);
+    expect(html).toMatch(/href="\/policies\?category(=|&#x3D;)ethics">Ethics</);
+
+    const one = await load('/policies/drone-policy');
+    expect(one.match(/<h1/g)).toHaveLength(1);
+    expect(one).toContain('<time datetime="2026-03-01">March 1, 2026</time>');
+    expect(one).toContain('Risk Office');
+    expect(one).not.toContain('Last Revision');
+  });
+
+  it('show an index of all policies by area or first letter, with filters', async () => {
+    const index = page('Policy index');
+    const [law, money] = ['Law', 'Money'].map((name) => createTerm('policy-areas', { name }));
+    const [travel, unused] = ['Travel', 'Unused'].map((name) => createTerm('policy-categories', { name }));
+    const add = (title, area, more) =>
+      live(make('policy', { title, parent: index.id, areas: [area.id], ...more }));
+    add('Trips', law, { categories: [travel.id], keywords: 'Flights' });
+    add('Policy on Budgets', money, { listTitle: 'Budget Policy' });
+    const list = { filters: true, section: index.id };
+
+    put(index, 'policy-list', { ...list, groupBy: 'area' });
+    const byArea = await load('/policy-index');
+    expect(namesIn(byArea)).toEqual(['Trips', 'Budget Policy']);
+    expect([...byArea.matchAll(/<h2[^>]*>(Law|Money)</g)].map((m) => m[1])).toEqual(['Law', 'Money']);
+    expect(byArea).toMatch(/data-options="travel" data-words="[^"]*flights/);
+    expect(byArea).toContain('data-value="travel"');
+    expect(byArea).not.toContain(`data-value="${unused.slug}"`);
+
+    const letters = page('Policy letters');
+    put(letters, 'policy-list', { ...list, groupBy: 'letter' });
+    const byLetter = await load('/policy-letters');
+    // By the name in lists, not the title of the policy itself.
+    expect(namesIn(byLetter)).toEqual(['Budget Policy', 'Trips']);
+    expect(byLetter).toMatch(/data-value="b">/);
+    expect(byLetter).toMatch(/data-value="a" disabled>/);
+  });
+
+  it('show who answers questions about a policy, and only the month if that is all there is', async () => {
+    const index = page('Rules');
+    const area = createTerm('policy-areas', { name: 'Rules area' });
+    const office = createTerm('departments', {
+      name: 'Rules Office',
+      url: 'https://example.edu/rules',
+      location: 'Room 1',
+      email: 'rules@example.edu',
+      phone: '555-0100',
+    });
+    live(
+      make('policy', {
+        title: 'Rule',
+        parent: index.id,
+        areas: [area.id],
+        departments: [office.id],
+        effectiveDate: '2026-03-01',
+        monthOnly: true,
+      }),
+    );
+    const html = await load('/rules/rule');
+    expect(html).toContain('href="https://example.edu/rules">Rules Office<');
+    expect(html).toContain('href="mailto:rules@example.edu"');
+    expect(html).toContain('href="tel:555-0100"');
+    expect(html).toContain('Room 1');
+    expect(html).toContain('<time datetime="2026-03">March 2026</time>');
+  });
+
+  it('need an area for each policy', () => {
+    const parent = page('Policies without area').id;
+    expect(errorsOf(() => make('policy', { title: 'No area', parent, areas: [] })).areas).toBeTruthy();
+  });
 });
 
 describe('the editor API', () => {
@@ -307,5 +392,19 @@ describe('the editor API', () => {
       { id: one.id, label: 'Findable place', path: '/findable-place' },
     ]);
     expect((await load(`/options/page?id=${one.id}&id=gone`)).body.data).toHaveLength(1);
+  });
+
+  it("doesn't publish a new policy that has no area yet", async () => {
+    const user = createUser({ email: 'e@test.com', password: 'password123', name: 'E', role: 'editor' });
+    const editor = `session=${createSession(user.id).id}`;
+    const fields = { title: 'Just made', parent: page('Api policies').id };
+    const one = createEntry({ contentType: 'policy', fields, validate: false });
+    const publish = () => request(app).post(`/editor/entries/policy/${one.id}/approve`).set('Cookie', editor);
+    const refused = await publish();
+    expect(refused.status).toBe(422);
+    expect(refused.body.error).toBe('Check before publishing: Area');
+    expect(getEntry(one.id).approved_revision_id).toBeNull();
+    updateEntry(one.id, { fields: { ...fields, areas: [createTerm('policy-areas', { name: 'Api area' }).id] } });
+    expect((await publish()).status).toBe(200);
   });
 });

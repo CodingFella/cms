@@ -118,3 +118,11 @@ it('merges two profiles of the same person, and keeps both when either changes',
   }
   expect(saveRecord(ethics).action).toBe('unchanged');
 });
+
+it('saves what goes beside the text', () => {
+  const sidebar = [['rich-text-section', { body: '<p>Beside</p>' }]];
+  const { entryId } = saveRecord({ ...story('aside', { sidebarType: 'content' }), sidebar });
+  const { fields } = getEntryByPath('/news/story-aside');
+  expect(fields.sidebar.map(({ row }) => getEntry(row[0].blockId).fields.body)).toEqual(['<p>Beside</p>']);
+  expect(getEntry(fields.sidebar[0].row[0].blockId).parent_id).toBe(entryId);
+});

@@ -193,7 +193,7 @@ describe('editing a type', () => {
       expect(res.status, name).toBe(200);
       expect(['schema.json', 'template.hbs', 'AGENTS.md'].map((f) => onDisk(name, f))).toEqual(before);
     }
-  });
+  }, 20_000); // it saves every type, so it takes longer with each new one
 
   it("formats a schema the way the repo's are written", () => {
     for (const name of ['page', 'layout', 'hero', 'accordion', 'cta-band']) {

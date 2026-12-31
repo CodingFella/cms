@@ -1,6 +1,6 @@
-# Stories and people
+# Stories, people and policies
 
-Stories and people are pages of their own, but they aren't in the page tree, because there can be thousands.
+Stories, people and policies are pages of their own, but they aren't in the page tree, because there can be thousands.
 You find them under "Collections" in the sidebar, and visitors find them in lists.
 
 ## Writing a story
@@ -27,10 +27,25 @@ It works like a story, with a name in place of a title.
 Lists of people go by last name.
 If that has several words, such as "de la Cruz", fill in "Name to sort by".
 
+## Adding a policy
+
+It works like a story, but has no publish date: visitors see it as soon as you press Publish.
+
+- **Area:** the heading it is listed under, such as "Risk Management". Each policy needs one.
+- **Categories:** what it covers, such as "Ethics". It can have several.
+- **Responsible offices:** who answers questions about it.
+  Their address, email and phone are filled in once, under "Taxonomies", and show on all their policies.
+- **Effective date and last revision** show at the top. Change the second one with each revision.
+  If only the month is known, pick the first day of it and turn on "Show the dates without the day".
+- **Title in lists** and **search words:** another name for the index, and words that visitors may look for.
+
+Lists of policies go by title.
+
 ## Showing them on a page
 
-Add a "Story List" or "People List" block to a page.
+Add a "Story List", "People List" or "Policy List" block to a page.
 You can also put a story list in a sidebar.
+A policy list can group all policies by area or first letter, with filters for visitors beside it.
 
 - **Choose topics, departments, groups or tags** to show what has them.
   If you choose several kinds, a story needs one of each.

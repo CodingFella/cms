@@ -6,6 +6,7 @@ import { pagesAbove, resolveLayout } from '../models/pages.js';
 import { renderCompositionGrid } from './composition.js';
 import { renderSectionMenu } from './sectionMenu.js';
 import { buildDepartment } from './department.js';
+import { addHeadingIds } from './headingIds.js';
 import { hasBreadcrumbs, resolveSidebar } from './sidebar.js';
 import { bannerRows, hasTitle } from './title.js';
 import { buildContext } from './context.js';
@@ -47,10 +48,14 @@ function renderTitle(page, content, context) {
   return `<h1 class="${isShown ? 'page-title' : 'sr-only'}">${esc(page.fields.title)}</h1>`;
 }
 
-/** A story or person through its own template, which prints its body. */
-function renderRecord(page, context) {
+/**
+ * A story, person or policy through its own template, which prints its body.
+ * @param {{ breadcrumbs?: string, side?: string }} [parts] - HTML for a template that
+ *   also places those (`"ownColumns": true`)
+ */
+function renderRecord(page, context, parts = {}) {
   const type = getTypeById(page.content_type_id);
-  return type.template({ ...runDriver(type.name, page, context), _context: context });
+  return type.template({ ...runDriver(type.name, page, context), ...parts, _context: context });
 }
 
 /** What search engines and shared links show of a page. */
@@ -72,7 +77,9 @@ function describePage({ fields }, { site }) {
  * Blocks whose type has `placement: "banner"` stay full width at the top, if
  * they are the first thing on the page.
  *
- * A story or person has a template, which puts its fields around the body.
+ * A story or person has a template, which puts its fields around the body. With
+ * `"ownColumns": true` in its schema, as for a policy, that also has the title, the
+ * breadcrumbs and the side column, for details of its own beside the text.
  */
 function renderBody(page, context) {
   const content = page.fields.body || [];
@@ -84,6 +91,10 @@ function renderBody(page, context) {
     ...owners.map(({ fields }) => renderCompositionGrid(fields.sidebar || [], context)),
   ].join('');
   const breadcrumbs = hasBreadcrumbs(page, owners, !!menu) ? renderBreadcrumbs(page, above) : '';
+
+  if (page.collection && getTypeById(page.content_type_id)?.schema.ownColumns) {
+    return renderRecord(page, context, { breadcrumbs, side });
+  }
 
   const banners = page.collection ? [] : bannerRows(content, context.drafts);
   const bannerHtml = renderCompositionGrid(banners, context);
@@ -126,7 +137,7 @@ export function renderPage(pageEntry, siteConfig, mode, drafts, query = {}) {
   };
   const layout = resolveLayout(pageEntry, mode);
   // The id is the target for a layout's "skip to content" link.
-  const bodyHtml = `<main id="content">${renderBody(pageEntry, context)}</main>`;
+  const bodyHtml = addHeadingIds(`<main id="content">${renderBody(pageEntry, context)}</main>`);
 
   if (!layout) {
     return `<!DOCTYPE html>

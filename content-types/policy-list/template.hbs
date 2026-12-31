@@ -1,0 +1,84 @@
+{{#*inline "policyItem"}}
+  {{#if @root.isLinks}}
+    <li data-policy data-options="{{#if @root.byLetter}}{{letter}}{{else}}{{categorySlugs}}{{/if}}" data-words="{{words}}"><a href="{{url}}">{{title}}</a></li>
+  {{else if @root.isList}}
+    <li class="record-item border-b border-line pb-6 *:not-first:mt-1" data-policy data-options="{{#if @root.byLetter}}{{letter}}{{else}}{{categorySlugs}}{{/if}}" data-words="{{words}}">
+      <{{@root.level}} class="record-name"><a class="wrap-anywhere" href="{{url}}">{{title}}</a></{{@root.level}}>
+      {{#if categoryNames}}
+        <p class="text-sm"><span class="sr-only">Categories: </span>{{categoryNames}}</p>
+      {{/if}}
+      {{#if summary}}
+        <p>{{summary}}</p>
+      {{/if}}
+    </li>
+  {{else}}
+    <li class="policy-card record-item" data-policy data-options="{{#if @root.byLetter}}{{letter}}{{else}}{{categorySlugs}}{{/if}}" data-words="{{words}}">
+      {{! The link covers the whole card, with the categories on top of it. }}
+      <{{@root.level}} class="record-name text-side-title"><a class="wrap-anywhere no-underline after:absolute after:inset-0 hover:underline" href="{{url}}">{{title}}</a></{{@root.level}}>
+      {{#if categories}}
+        <ul class="mt-auto flex list-none flex-wrap gap-1" aria-label="Categories">
+          {{#each categories}}
+            <li class="relative"><a class="tag" href="{{url}}">{{name}}</a></li>
+          {{/each}}
+        </ul>
+      {{/if}}
+    </li>
+  {{/if}}
+{{/inline}}
+{{#if isIndex}}
+  <div class="policy-list policy-index record-list page-gutter{{#if filters}} lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start lg:gap-x-7.5{{/if}}" id="list-{{id}}" data-param="{{#if byLetter}}letter{{else}}category{{/if}}">
+    {{#if heading}}
+      <div class="mb-8 lg:col-span-2">{{{renderHeading heading}}}</div>
+    {{/if}}
+    {{#if filters}}
+      {{! They need the script; without it the whole list is there. }}
+      <div class="policy-filters mb-10 noscript:hidden lg:sticky lg:top-6" role="search" aria-labelledby="filters-{{id}}">
+        <h2 class="border-b border-line pb-4 text-side-title text-heading" id="filters-{{id}}">Filter Policies</h2>
+        <button type="button" class="policy-clear mt-3 inline-flex cursor-pointer items-center gap-2 bg-transparent py-1 text-link [font:inherit] hover:text-link-hover hover:underline">{{> shared/icon filterOff=true}}Clear filters</button>
+        <div class="mt-6">
+          <label class="font-bold" for="keywords-{{id}}">Keywords</label>
+          <input class="policy-keywords mt-2 block h-10 w-full max-w-68 rounded-[0.1875rem] border border-control bg-input px-4 [font:inherit] text-base! text-heading placeholder:text-tag-text placeholder:opacity-100" type="text" id="keywords-{{id}}" autocomplete="off" placeholder="type policy keywords to filter">
+        </div>
+        <div class="mt-6">
+          <label class="font-bold lg:hidden" for="options-{{id}}">{{#if byLetter}}First letter{{else}}Category{{/if}}</label>
+          <select class="policy-select mt-2 block h-10 w-full max-w-68 rounded-[0.1875rem] border border-control bg-input px-3 [font:inherit] text-base! text-heading lg:hidden" id="options-{{id}}">
+            <option value="">{{#if byLetter}}All letters{{else}}All categories{{/if}}</option>
+            {{#each options}}
+              {{#if count}}<option value="{{slug}}">{{name}} ({{count}})</option>{{/if}}
+            {{/each}}
+          </select>
+          <p class="hidden font-bold lg:block" id="options-label-{{id}}">{{#if byLetter}}Alphabetical{{else}}Categories{{/if}}</p>
+          <div class="mt-3 hidden gap-2 lg:flex{{#if byLetter}} flex-wrap{{else}} flex-col items-start{{/if}}" role="group" aria-labelledby="options-label-{{id}}">
+            {{#each options}}
+              <button type="button" class="filter-button{{#if ../byLetter}} filter-letter{{/if}}" aria-pressed="false" data-value="{{slug}}"{{#unless count}} disabled{{/unless}}>
+                {{~name~}}
+                {{~#unless ../byLetter}}<span class="filter-count" aria-hidden="true">{{count}}</span><span class="sr-only"> ({{count}})</span>{{/unless~}}
+              </button>
+            {{/each}}
+          </div>
+        </div>
+      </div>
+    {{/if}}
+    <div class="{{#if filters}}lg:col-start-2{{/if}}">
+      {{#if filters}}
+        <p class="policy-status sr-only" role="status"></p>
+      {{/if}}
+      {{#each groups}}
+        <section class="policy-group [.policy-group+&]:mt-15">
+          {{#if name}}
+            <{{@root.groupLevel}} class="text-display-title text-heading">{{name}}</{{@root.groupLevel}}>
+          {{/if}}
+          <ul class="record-items mt-6 grid list-none first:mt-0 {{#if @root.isLinks}}gap-2{{else}}gap-6{{#if @root.isList}} is-list{{else}} sm:grid-cols-2{{/if}}{{/if}}">
+            {{#each items}}
+              {{> policyItem}}
+            {{/each}}
+          </ul>
+        </section>
+      {{/each}}
+    </div>
+  </div>
+{{else}}
+  {{#> shared/record-list class="policy-list" empty="No policy fits this list yet. Visitors see nothing here."}}
+    {{> policyItem}}
+  {{/shared/record-list}}
+{{/if}}

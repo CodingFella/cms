@@ -171,3 +171,15 @@ describe('deleteTerm', () => {
     expect(getTerm(term.id)).toBeUndefined();
   });
 });
+
+describe('contact details', () => {
+  it('are kept for the taxonomies that have them, and checked', () => {
+    const office = createTerm('departments', { name: 'Mail Room', email: 'mail@example.edu', phone: '555-0100' });
+    expect(getTerm(office.id)).toMatchObject({ email: 'mail@example.edu', phone: '555-0100' });
+    updateTerm(office.id, { url: '/mail-room' });
+    expect(getTerm(office.id)).toMatchObject({ email: 'mail@example.edu', url: '/mail-room' });
+    expect(() => updateTerm(office.id, { url: 'javascript:alert(1)' })).toThrow();
+    expect(() => updateTerm(office.id, { email: 'not an address' })).toThrow();
+    expect(() => createTerm('topics', { name: 'No mail', email: 'a@example.edu' })).toThrow();
+  });
+});

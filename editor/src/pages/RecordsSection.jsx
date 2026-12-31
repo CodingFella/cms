@@ -26,7 +26,7 @@ function useRecordType() {
   return { type, loading: typeList.loading };
 }
 
-/** RecordEditor - one story or person. @param {{ part?: 'body'|'sidebar' }} props */
+/** RecordEditor - one story, person or policy. @param {{ part?: 'body'|'sidebar' }} props */
 export function RecordEditor({ part = 'body' }) {
   const { id, type } = useParams();
   const { type: contentType } = useRecordType();
@@ -44,7 +44,7 @@ export function RecordEditor({ part = 'body' }) {
   );
 }
 
-/** RecordsSection - all stories, or all people, to find one in. */
+/** RecordsSection - all stories, people or policies, to find one in. */
 export default function RecordsSection() {
   const { type, loading } = useRecordType();
   if (!type) {
@@ -82,7 +82,8 @@ function Records({ type }) {
   const { name, schema } = type;
   // In the URL, so that Back from a story leads to the same list.
   const [params, setParams] = useSearchParams();
-  const { items, total, loading, error } = useRecords(name, params);
+  // Without a publish date there is no newest one.
+  const { items, total, loading, error } = useRecords(name, params, !schema.fields.publishDate);
   const page = Math.max(1, Number(params.get('page')) || 1);
   const pages = Math.ceil(total / PAGE_SIZE);
   const filtered = [...params.keys()].some((key) => key !== 'page');
@@ -235,7 +236,8 @@ function Records({ type }) {
 
 function RecordTable({ type, items, dimmed }) {
   const { schema } = type;
-  const dated = !!schema.fields.publishDate;
+  const { publishDate, revisedDate, jobTitle } = schema.fields;
+  const dateField = publishDate ? 'publishDate' : revisedDate && 'revisedDate';
   const cell = 'max-w-60 truncate py-2.75 pr-5';
 
   return (
@@ -246,7 +248,7 @@ function RecordTable({ type, items, dimmed }) {
             {[
               schema.fields.title.label,
               'Section',
-              dated ? 'Publish date' : schema.fields.jobTitle?.label,
+              dateField ? schema.fields[dateField].label : jobTitle?.label,
               'Status',
               'Last saved',
             ].map((heading) => (
@@ -267,7 +269,7 @@ function RecordTable({ type, items, dimmed }) {
               <td className={cell} title={item.path}>
                 {item.section}
               </td>
-              <td className={cell}>{dated ? formatDay(item.fields.publishDate) : item.fields.jobTitle}</td>
+              <td className={cell}>{dateField ? formatDay(item.fields[dateField]) : item.fields.jobTitle}</td>
               <td className="py-2.75 pr-5 whitespace-nowrap">
                 <StatusBadge entry={item} />
               </td>

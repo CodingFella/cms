@@ -5,9 +5,11 @@ import slugify from 'slugify';
 import { all, generateId, get, run, transaction } from '../db/index.js';
 import { getTaxonomy } from '../taxonomies.js';
 import { getTypeById } from '../types/registry.js';
-import { ValidationError } from '../validation.js';
+import { URL_VALUE, ValidationError } from '../validation.js';
 
 const MAX_NAME = 100;
+const MAX_CONTACT = 300;
+const EMAIL = /^[^\s@/:]+@[^\s@/:]+\.[a-z]{2,}$/i;
 
 /**
  * @typedef {Object} Term
@@ -18,6 +20,10 @@ const MAX_NAME = 100;
  * @property {string|null} parent_id
  * @property {string} description
  * @property {string|null} page_id - The page it links to
+ * @property {string} url - Where it links to without a page here
+ * @property {string} location
+ * @property {string} email
+ * @property {string} phone
  */
 
 /** A term can't be removed or changed because of what depends on it. */
@@ -110,20 +116,44 @@ function checkPage(pageId) {
   return pageId;
 }
 
+/** How to reach a term, only for taxonomies that have that. */
+function checkContact(taxonomy, input, before = {}) {
+  const contact = {};
+  for (const key of ['url', 'location', 'email', 'phone']) {
+    const value = String(input[key] ?? before[key] ?? '').trim();
+    if (value && !getTaxonomy(taxonomy).contact) {
+      throw new ValidationError({ [key]: "These terms can't have contact details" });
+    }
+    if (value.length > MAX_CONTACT) {
+      throw new ValidationError({ [key]: `Must be at most ${MAX_CONTACT} characters` });
+    }
+    contact[key] = value;
+  }
+  if (contact.url && !URL_VALUE.test(contact.url)) {
+    throw new ValidationError({ url: 'The other address must be a path, such as /about, or start with https://' });
+  }
+  if (contact.email && !EMAIL.test(contact.email)) {
+    throw new ValidationError({ email: 'This is not an email address' });
+  }
+  return contact;
+}
+
 /**
  * @param {string} taxonomy
- * @param {{ name: string, parentId?: string, description?: string, pageId?: string }} input
+ * @param {{ name: string, parentId?: string, description?: string, pageId?: string,
+ *   url?: string, location?: string, email?: string, phone?: string }} input
  * @returns {Term}
  * @throws {ValidationError}
  */
-export const createTerm = transaction((taxonomy, { name, parentId, description, pageId }) => {
+export const createTerm = transaction((taxonomy, { name, parentId, description, pageId, ...rest }) => {
+  const { url, location, email, phone } = checkContact(taxonomy, rest);
   const parent = checkParent(taxonomy, parentId);
   const tidy = checkName(taxonomy, name, parent);
   const id = generateId('term');
   const now = new Date().toISOString();
   run(
-    `INSERT INTO terms (id, taxonomy, name, slug, parent_id, description, page_id, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO terms (id, taxonomy, name, slug, parent_id, description, page_id, url, location, email, phone, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       taxonomy,
@@ -132,6 +162,10 @@ export const createTerm = transaction((taxonomy, { name, parentId, description, 
       parent,
       String(description || '').trim(),
       checkPage(pageId),
+      url,
+      location,
+      email,
+      phone,
       now,
       now,
     ],
@@ -142,7 +176,8 @@ export const createTerm = transaction((taxonomy, { name, parentId, description, 
 /**
  * Change some of a term. Live at once, wherever it shows.
  * @param {string} id
- * @param {{ name?: string, parentId?: string|null, description?: string, pageId?: string|null }} changes
+ * @param {{ name?: string, parentId?: string|null, description?: string, pageId?: string|null,
+ *   url?: string, location?: string, email?: string, phone?: string }} changes
  * @returns {Term}
  * @throws {ValidationError}
  */
@@ -153,8 +188,10 @@ export const updateTerm = transaction((id, changes) => {
       ? term.parent_id
       : checkParent(term.taxonomy, changes.parentId, id);
   const name = checkName(term.taxonomy, changes.name ?? term.name, parent, id);
+  const { url, location, email, phone } = checkContact(term.taxonomy, changes, term);
   run(
-    `UPDATE terms SET name = ?, slug = ?, parent_id = ?, description = ?, page_id = ?, updated_at = ?
+    `UPDATE terms SET name = ?, slug = ?, parent_id = ?, description = ?, page_id = ?,
+       url = ?, location = ?, email = ?, phone = ?, updated_at = ?
      WHERE id = ?`,
     [
       name,
@@ -162,6 +199,10 @@ export const updateTerm = transaction((id, changes) => {
       parent,
       String(changes.description ?? term.description).trim(),
       changes.pageId === undefined ? term.page_id : checkPage(changes.pageId),
+      url,
+      location,
+      email,
+      phone,
       new Date().toISOString(),
       id,
     ],

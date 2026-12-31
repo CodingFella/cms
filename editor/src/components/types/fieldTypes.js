@@ -34,9 +34,11 @@ export const NEW_FIELD = {
 /** Rich text formatting as one switch each, with the tags it allows. */
 export const FORMATTING = [
   { name: 'Headings', tags: ['h2', 'h3'] },
+  { name: 'Smaller headings (4 and 5)', tags: ['h4', 'h5'] },
   { name: 'Bold', tags: ['strong'] },
   { name: 'Italic', tags: ['em'] },
   { name: 'Links', tags: ['a'] },
   { name: 'Lists', tags: ['ul', 'ol', 'li'] },
   { name: 'Quotes', tags: ['blockquote'] },
+  { name: 'Line breaks', tags: ['br'] },
 ];

@@ -1,7 +1,8 @@
-{{! The search box of a header. Takes class, and searchUrl from the block. }}
-<form class="relative w-51 {{class}}" action="{{searchUrl}}" method="get" role="search">
+{{! A search box, as in a header. Takes class and width, and from the block searchUrl
+    and, for what it searches, searchLabel. }}
+<form class="relative {{#if width}}{{width}}{{else}}w-51{{/if}} {{class}}" action="{{searchUrl}}" method="get" role="search"{{#if searchLabel}} aria-label="{{searchLabel}}"{{/if}}>
   {{! The browser's own clear button would cover ours. }}
-  <input class="h-11 w-full appearance-none rounded border border-heading bg-white pr-12 pl-2 [font:inherit] text-base! text-heading placeholder:text-bar-muted placeholder:opacity-100 [&::-webkit-search-cancel-button]:hidden" type="search" name="q" placeholder="Search" aria-label="Search">
+  <input class="h-11 w-full appearance-none rounded border border-heading bg-white pr-12 pl-2 [font:inherit] text-base! text-heading placeholder:text-bar-muted placeholder:opacity-100 [&::-webkit-search-cancel-button]:hidden" type="search" name="q" placeholder="{{#if searchLabel}}{{searchLabel}}{{else}}Search{{/if}}" aria-label="{{#if searchLabel}}{{searchLabel}}{{else}}Search{{/if}}">
   <button class="absolute top-0 right-1 grid size-11 cursor-pointer place-items-center bg-transparent text-bar-muted hover:text-link-hover" type="submit" aria-label="Search">
     {{> shared/search-icon}}
   </button>

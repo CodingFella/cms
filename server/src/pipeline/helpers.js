@@ -26,10 +26,12 @@ function wrapPart(parts, part, tags) {
 export function registerHelpers() {
   // {{formatDate publishDate}}, where `publishDate` is a date field: "May 31, 2026"
   const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
-  Handlebars.registerHelper('formatDate', (value) => {
+  // {{formatDate effectiveDate monthOnly=true}}: "May 2026"
+  const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  Handlebars.registerHelper('formatDate', (value, { hash = {} } = {}) => {
     if (!value) return '';
     const date = new Date(String(value).slice(0, 10)); // midnight UTC, so format it there
-    return Number.isNaN(date.getTime()) ? String(value) : DATE.format(date);
+    return Number.isNaN(date.getTime()) ? String(value) : (hash.monthOnly ? MONTH : DATE).format(date);
   });
 
   // The address of the site's CSS, for the layout's <head>
@@ -77,6 +79,7 @@ export function registerHelpers() {
   //   class
   //   loading - "eager" for an image at the top of the page, which the browser then
   //             also fetches before other images
+  //   decorative - true for a picture behind other things, which screen readers skip
   // Renders nothing if there is no image, or it was deleted.
   Handlebars.registerHelper('renderImage', (id, { hash = {} } = {}) => {
     const media = getMedia(id);
@@ -90,7 +93,7 @@ export function registerHelpers() {
       sizes: media.srcset && (hash.sizes || '100vw'),
       width: media.width,
       height: media.height,
-      alt: media.alt,
+      alt: hash.decorative ? '' : media.alt,
       fetchpriority: hash.loading === 'eager' ? 'high' : undefined,
     };
     const html = Object.entries(attributes)

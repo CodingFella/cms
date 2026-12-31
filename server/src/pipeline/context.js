@@ -30,8 +30,9 @@ import { runDriver } from './driver.js';
  *   component.js; set by renderPage
  * @property {(type: string, idOrPath: string) => Object|null} loadEntry
  * @property {(type: string, options?: { limit?: number, offset?: number }) => Object[]} loadEntries
- * @property {(ids?: string[]) => { id: string, name: string, url?: string }[]} loadTerms -
- *   In the order given. `url`: the page about the term, if visitors can see it
+ * @property {(ids?: string[]) => { id: string, name: string, slug: string, url?: string,
+ *   location: string, email: string, phone: string }[]} loadTerms - In the order given.
+ *   `url`: the page about the term, if visitors can see it, or else its own address
  * @property {(options: Object) => { items: Object[], total: number }} queryRecords -
  *   Options as in models/records.js. Items are the fields with `id` and `url`,
  *   not run through a driver: two stories can be related to each other
@@ -99,10 +100,11 @@ export function buildContext(entry, siteConfig, mode) {
       return (Array.isArray(ids) ? ids : [])
         .map(getTerm)
         .filter(Boolean)
-        .map(({ id, name, page_id: pageId }) => {
+        .map(({ id, name, slug, page_id: pageId, url: address, location, email, phone }) => {
           const page = pageId && getEntry(pageId);
           const path = page && (mode === 'preview' ? page.path : page.live_path);
-          return { id, name, ...(path && { url: path === '/home' ? '/' : path }) };
+          const url = path ? (path === '/home' ? '/' : path) : address;
+          return { id, name, slug, location, email, phone, ...(url && { url }) };
         });
     },
 

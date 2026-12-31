@@ -1,0 +1,125 @@
+{
+  "name": "policy",
+  "label": "Policy",
+  "labelPlural": "Policies",
+  "entryType": "page",
+  "collection": true,
+  "ownColumns": true,
+  "description": "A rule of the organization, with its dates and who is responsible. It shows in lists of policies, not in the page tree.",
+  "slug": {
+    "source": "title",
+    "editable": true
+  },
+  "display": {
+    "title": "title",
+    "list": ["title", "path", "status"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "required": true
+    },
+    "listTitle": {
+      "type": "text",
+      "label": "Title in lists",
+      "description": "With the subject first, such as \"Hazing Policy\" for \"Policy Prohibiting Hazing\". Empty: the title.",
+      "maxLength": 120
+    },
+    "parent": {
+      "type": "reference",
+      "to": "page",
+      "label": "Section",
+      "description": "The page it is below. Its URL starts with the one of that page.",
+      "required": true
+    },
+    "effectiveDate": {
+      "type": "date",
+      "width": "half",
+      "label": "Effective date",
+      "description": "The day it applies from. It doesn't hide the policy before then."
+    },
+    "revisedDate": {
+      "type": "date",
+      "width": "half",
+      "label": "Last revision"
+    },
+    "monthOnly": {
+      "type": "boolean",
+      "label": "Show the dates without the day",
+      "description": "For a policy that only names the month. Pick any day of it above."
+    },
+    "areas": {
+      "type": "terms",
+      "width": "half",
+      "taxonomy": "policy-areas",
+      "required": true,
+      "maxItems": 1,
+      "label": "Area",
+      "description": "The heading it is listed under."
+    },
+    "categories": {
+      "type": "terms",
+      "width": "half",
+      "taxonomy": "policy-categories",
+      "label": "Categories"
+    },
+    "departments": {
+      "type": "terms",
+      "width": "half",
+      "taxonomy": "departments",
+      "label": "Responsible offices",
+      "description": "Who answers questions about it. Their addresses and phone numbers are under Taxonomies, Departments."
+    },
+    "keywords": {
+      "type": "text",
+      "label": "Search words",
+      "description": "Other words that visitors may type to find it in a list, such as \"ada, 504\". They don't show.",
+      "maxLength": 200
+    },
+    "summary": {
+      "type": "longText",
+      "label": "Summary",
+      "description": "For lists, search engines and shared links.",
+      "maxLength": 300
+    },
+    "hideFromSearch": {
+      "type": "boolean",
+      "label": "Hide from search engines"
+    },
+    "layout": {
+      "type": "reference",
+      "to": "layout",
+      "label": "Layout"
+    },
+    "body": {
+      "type": "composition",
+      "label": "Policy text",
+      "textType": "rich-text-section",
+      "allowedTypes": ["rich-text-section", "definitions", "image", "buttons", "accordion"]
+    },
+    "breadcrumbs": {
+      "type": "boolean",
+      "label": "Show breadcrumbs",
+      "description": "Links to the pages above this one. On without a choice."
+    },
+    "sidebarType": {
+      "type": "enum",
+      "label": "Sidebar",
+      "description": "Empty follows the policy's layout.",
+      "values": ["inherit", "menu", "content", "none"],
+      "labels": {
+        "inherit": "Same as the page above",
+        "menu": "Section navigation",
+        "content": "Own content only",
+        "none": "No sidebar"
+      }
+    },
+    "sidebar": {
+      "type": "composition",
+      "label": "Policy sidebar",
+      "textType": "rich-text-section",
+      "allowedTypes": ["related-links", "side-card", "rich-text-section", "image", "buttons", "accordion"]
+    }
+  }
+}

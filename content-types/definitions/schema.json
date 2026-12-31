@@ -1,0 +1,52 @@
+{
+  "name": "definitions",
+  "label": "Definitions",
+  "entryType": "block",
+  "description": "A table of terms and what they mean, as in a policy or a contract.",
+  "display": {
+    "title": ["heading", "items.0.term"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "maxLength": 120,
+      "levels": ["h2", "h3"]
+    },
+    "termLabel": {
+      "type": "text",
+      "label": "Name of the first column",
+      "description": "\"Term\" if empty.",
+      "maxLength": 40
+    },
+    "definitionLabel": {
+      "type": "text",
+      "label": "Name of the second column",
+      "description": "\"Definition\" if empty.",
+      "maxLength": 40
+    },
+    "items": {
+      "type": "list",
+      "label": "Terms",
+      "minItems": 1,
+      "maxItems": 100,
+      "of": {
+        "type": "object",
+        "fields": {
+          "term": {
+            "type": "text",
+            "label": "Term",
+            "required": true,
+            "maxLength": 150
+          },
+          "definition": {
+            "type": "richText",
+            "label": "Definition",
+            "required": true,
+            "allowedTags": ["p", "strong", "em", "a", "ul", "ol", "li", "br"]
+          }
+        }
+      }
+    }
+  }
+}

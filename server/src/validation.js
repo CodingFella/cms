@@ -13,7 +13,7 @@ export class ValidationError extends Error {
 
 // A path for a page here, else a full address. Nothing that could be a script.
 // As toHref in the editor (utils/links.js).
-const URL_VALUE = /^(https?:\/\/|mailto:|tel:|[/#])\S*$/i;
+export const URL_VALUE = /^(https?:\/\/|mailto:|tel:|[/#])\S*$/i;
 
 const plural = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 

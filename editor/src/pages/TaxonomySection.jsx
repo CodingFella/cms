@@ -179,12 +179,26 @@ function TermRow({ term, terms, taxonomy, showPath, open, onToggle, ...actions }
   );
 }
 
+/** For taxonomies of offices. They show wherever the office is named with its details. */
+const CONTACT_FIELDS = [
+  { name: 'url', label: 'Other address', description: 'Where it links to without a page here.' },
+  { name: 'location', label: 'Location', description: 'The building, and the room if there is one.' },
+  { name: 'email', label: 'Email' },
+  { name: 'phone', label: 'Phone' },
+];
+
 function TermForm({ term, terms, taxonomy, onClose, onChange, onMerge, onRemove }) {
   const [draft, setDraft] = useState({
     name: term.name,
     parentId: term.parent_id,
     description: term.description,
     pageId: term.page_id,
+    ...(taxonomy.contact && {
+      url: term.url,
+      location: term.location,
+      email: term.email,
+      phone: term.phone,
+    }),
   });
   const [into, setInto] = useState('');
   const [asking, setAsking] = useState(false);
@@ -262,6 +276,21 @@ function TermForm({ term, terms, taxonomy, onClose, onChange, onMerge, onRemove 
         value={draft.pageId || ''}
         onChange={(pageId) => set({ pageId: pageId || null })}
       />
+      {taxonomy.contact && (
+        <div className="grid gap-5 sm:grid-cols-2">
+          {CONTACT_FIELDS.map(({ name, ...schema }) => (
+            <Field key={name} schema={schema} htmlFor={`${id}-${name}`}>
+              <input
+                id={`${id}-${name}`}
+                value={draft[name]}
+                maxLength={300}
+                onChange={(e) => set({ [name]: e.target.value })}
+                className={inputClass()}
+              />
+            </Field>
+          ))}
+        </div>
+      )}
       {error && (
         <p role="alert" className="text-danger-ink">
           {error}

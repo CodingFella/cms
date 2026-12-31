@@ -1,0 +1,112 @@
+{
+  "name": "policy-list",
+  "label": "Policy List",
+  "entryType": "block",
+  "description": "The policies of an area, category or office, by title. New ones show up by themselves.",
+  "display": {
+    "title": ["heading"],
+    "list": ["style"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "levels": ["h2", "h3"],
+      "maxLength": 80
+    },
+    "areas": {
+      "type": "terms",
+      "taxonomy": "policy-areas",
+      "label": "Areas",
+      "description": "Empty: all."
+    },
+    "categories": {
+      "type": "terms",
+      "taxonomy": "policy-categories",
+      "label": "Categories",
+      "description": "With areas as well, a policy needs both."
+    },
+    "departments": {
+      "type": "terms",
+      "taxonomy": "departments",
+      "label": "Responsible offices",
+      "description": "Includes the offices below them."
+    },
+    "match": {
+      "type": "enum",
+      "label": "With several areas, categories or offices",
+      "values": ["any", "all"],
+      "labels": {
+        "any": "A policy needs one of them",
+        "all": "A policy needs all of them"
+      },
+      "default": "any"
+    },
+    "section": {
+      "type": "reference",
+      "to": "page",
+      "label": "Only from this section",
+      "description": "Policies anywhere below that page."
+    },
+    "chosen": {
+      "type": "list",
+      "label": "Or choose the policies",
+      "description": "Shows only these, in this order.",
+      "maxItems": 60,
+      "of": {
+        "type": "object",
+        "fields": {
+          "policy": {
+            "type": "reference",
+            "to": "policy",
+            "label": "Policy",
+            "placeholder": "Search by title",
+            "required": true
+          }
+        }
+      }
+    },
+    "style": {
+      "type": "enum",
+      "label": "Style",
+      "values": ["cards", "list", "links"],
+      "labels": {
+        "cards": "Cards",
+        "list": "List with summaries",
+        "links": "Titles only"
+      },
+      "default": "cards"
+    },
+    "groupBy": {
+      "type": "enum",
+      "label": "Headings in the list",
+      "description": "With headings or filters, the list shows all its policies at once.",
+      "values": ["none", "area", "letter"],
+      "labels": {
+        "none": "None",
+        "area": "One for each area",
+        "letter": "One for each first letter"
+      },
+      "default": "none"
+    },
+    "filters": {
+      "type": "boolean",
+      "label": "Filters beside the list",
+      "description": "Visitors can type keywords, and pick a category, or a letter if those are the headings. Only one list of a page needs them.",
+      "default": false
+    },
+    "count": {
+      "type": "number",
+      "label": "How many",
+      "min": 1,
+      "max": 100,
+      "default": 24
+    },
+    "paging": {
+      "type": "boolean",
+      "label": "Links to more policies",
+      "description": "Adds pages with the rest below the list.",
+      "default": true
+    }
+  }
+}

@@ -1,5 +1,5 @@
 // server/src/import/records.js
-// Saves stories and people from another system. Knows nothing about that system:
+// Saves stories, people and policies from another system. Knows nothing about that system:
 // its reader turns each item into a neutral record first.
 
 import crypto from 'crypto';
@@ -21,13 +21,14 @@ import { ValidationError } from '../validation.js';
 /**
  * @typedef {Object} ImportRecord
  * @property {string} source - Its id in the other system, such as "t4:123"
- * @property {'story'|'person'} collection
+ * @property {'story'|'person'|'policy'} collection
  * @property {string} path - Its URL here. The page above it is made if need be
  * @property {string} [sectionTitle] - For that page
  * @property {Object} fields - Without `parent`, `body` and terms
  * @property {Record<string, string[]>} [terms] - Names of terms by field; those
  *   that don't exist are made
  * @property {[string, Object][]} [blocks] - The text, as [type, fields]
+ * @property {[string, Object][]} [sidebar] - The same for the column beside it
  */
 
 /**
@@ -200,7 +201,7 @@ export function saveRecord(record, options = {}, original = record) {
 }
 
 function write(record, plan, hash) {
-  const { collection, blocks = [] } = record;
+  const { collection, blocks = [], sidebar } = record;
   const { schema } = getType(collection);
   const terms = Object.fromEntries(
     Object.entries(record.terms || {}).map(([field, names]) => [
@@ -229,13 +230,16 @@ function write(record, plan, hash) {
     entry = createEntry({ contentType: collection, fields, slug: path.basename(record.path) });
   }
   if (plan.action !== 'merged') {
+    const rowsOf = (list) =>
+      list.map(([contentType, blockFields]) => {
+        const block = createEntry({ contentType, fields: blockFields, parentId: entry.id });
+        return { row: [{ blockId: block.id, span: 12 }] };
+      });
     fields = {
       ...entry.fields,
       ...fields,
-      body: blocks.map(([contentType, blockFields]) => {
-        const block = createEntry({ contentType, fields: blockFields, parentId: entry.id });
-        return { row: [{ blockId: block.id, span: 12 }] };
-      }),
+      body: rowsOf(blocks),
+      ...(sidebar && { sidebar: rowsOf(sidebar) }),
     };
   }
   updateEntry(entry.id, { fields });

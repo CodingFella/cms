@@ -1,0 +1,63 @@
+{
+  "name": "intro-band",
+  "label": "Intro Band",
+  "entryType": "block",
+  "description": "The headline of a site or section with a search box, beside a text about it and items that open.",
+  "placement": "banner",
+  "ownBackground": true,
+  "display": {
+    "title": ["heading"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Headline",
+      "required": true,
+      "maxLength": 120,
+      "levels": ["h1", "h2"]
+    },
+    "searchUrl": {
+      "type": "url",
+      "label": "Search page",
+      "description": "Adds a search box, which sends what is typed there to this page. Empty: no box."
+    },
+    "searchLabel": {
+      "type": "text",
+      "label": "Name of the search box",
+      "description": "What it searches, such as \"Search the policy website\".",
+      "maxLength": 40
+    },
+    "text": {
+      "type": "richText",
+      "label": "Text",
+      "allowedTags": ["p", "strong", "em", "a", "ul", "ol", "li"]
+    },
+    "items": {
+      "type": "list",
+      "label": "Items that open",
+      "maxItems": 8,
+      "of": {
+        "type": "object",
+        "fields": {
+          "heading": {
+            "type": "heading",
+            "label": "Heading",
+            "required": true,
+            "maxLength": 200,
+            "levels": ["h2", "h3"]
+          },
+          "body": {
+            "type": "richText",
+            "label": "Body",
+            "allowedTags": ["p", "strong", "em", "a", "ul", "ol", "li"]
+          }
+        }
+      }
+    },
+    "image": {
+      "type": "image",
+      "label": "Background",
+      "description": "A faint, light picture without anything to see on it: text goes over it."
+    }
+  }
+}

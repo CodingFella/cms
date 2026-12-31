@@ -1,0 +1,25 @@
+{{#if items}}
+  <section class="definitions page-gutter">
+    {{#if heading}}
+      {{{renderHeading heading class="mb-4 text-title text-heading"}}}
+    {{/if}}
+    {{! On phones the term is above its definition. The roles keep it a table for
+        screen readers, which forget that when CSS changes how its parts are laid out. }}
+    <table class="w-full border-collapse text-left align-top" role="table" aria-label="{{#if heading.text}}{{heading.text}}{{else}}{{definitionLabel}}{{/if}}">
+      <thead class="max-sm:sr-only" role="rowgroup">
+        <tr class="bg-panel" role="row">
+          <th class="w-[30%] border-b border-line px-3 py-3 font-normal" scope="col" role="columnheader">{{termLabel}}</th>
+          <th class="border-b border-line px-3 py-3 font-normal" scope="col" role="columnheader">{{definitionLabel}}</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        {{#each items}}
+          <tr class="border-b border-line max-sm:block max-sm:py-3" role="row">
+            <th class="px-3 py-3 align-top font-normal max-sm:block max-sm:p-0 max-sm:font-semibold" scope="row" role="rowheader">{{term}}</th>
+            <td class="rich-text rich-text-compact px-3 py-3 align-top max-sm:block max-sm:p-0" role="cell">{{{definition}}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </section>
+{{/if}}

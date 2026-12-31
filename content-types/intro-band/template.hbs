@@ -1,0 +1,24 @@
+{{! The picture fades into the page below. }}
+<section class="intro-band relative isolate bg-panel{{#if image}} after:absolute after:inset-0 after:-z-1 after:bg-linear-to-b after:from-transparent after:from-70% after:to-white{{/if}}">
+  {{#if image}}
+    {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover object-top" loading="eager" decorative=true}}}
+  {{/if}}
+  <div class="site-container grid gap-x-12 gap-y-6 py-12 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <div>
+      {{{renderHeading heading class="text-display-title text-heading"}}}
+      {{#if searchUrl}}
+        {{> shared/search class="mt-4" width="w-full max-w-68"}}
+      {{/if}}
+    </div>
+    <div>
+      {{#if text}}
+        <div class="rich-text rich-text-compact">{{{text}}}</div>
+      {{/if}}
+      {{#if items}}
+        <div class="mt-10">
+          {{> shared/accordion items=items}}
+        </div>
+      {{/if}}
+    </div>
+  </div>
+</section>

@@ -6,15 +6,16 @@ import { useApi } from '@/hooks/useApi';
 export const PAGE_SIZE = 50;
 
 /**
- * One page of the stories or people that match some filters.
+ * One page of the stories, people or policies that match some filters.
  *
  * @param {string}          type
  * @param {URLSearchParams} filters - search, below, status, page, and `term-` with
  *   the name of a field, such as term-topics
+ * @param {boolean}         byName - By name instead of the newest first
  * @returns {{ items: Object[], total: number, loading: boolean, error: string|null }}
  *   While loading, `items` are still those of the previous filters
  */
-export function useRecords(type, filters) {
+export function useRecords(type, filters, byName) {
   const api = useApi();
   const query = new URLSearchParams(
     [...filters].map(([key, value]) => [key.startsWith('term-') ? 'term' : key, value]),
@@ -22,7 +23,7 @@ export function useRecords(type, filters) {
   query.set('offset', (Math.max(1, Number(query.get('page')) || 1) - 1) * PAGE_SIZE);
   query.set('limit', PAGE_SIZE);
   query.delete('page');
-  if (type === 'person') query.set('sort', 'name');
+  if (byName) query.set('sort', 'name');
   const url = `/editor/records/${type}?${query}`;
 
   const [loaded, setLoaded] = useState({ url: null, type, items: [], total: 0, error: null });

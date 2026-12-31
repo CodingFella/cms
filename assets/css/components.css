@@ -144,6 +144,71 @@
   @apply flex list-none flex-wrap gap-x-6 gap-y-1;
 }
 
+/* A small label with rounded corners, such as a category. It is a link. */
+.tag {
+  @apply inline-block rounded-[0.625rem] bg-tag px-3 py-0.5 text-sm text-tag-text no-underline hover:text-tag-text hover:underline;
+}
+
+/* A policy in a list. Its link covers all of it. */
+.policy-card {
+  @apply relative flex flex-col gap-4 rounded-[0.625rem] bg-panel p-5 -outline-offset-2 hover:outline-3 hover:outline-line;
+}
+
+/* The filters of a list of policies */
+.filter-button {
+  @apply inline-flex cursor-pointer items-center gap-2 rounded-[0.625rem] border border-line bg-panel/30 px-3 py-1.5 text-left text-tag-text [font:inherit] text-[0.9375rem]! hover:bg-panel disabled:cursor-default disabled:opacity-50 disabled:bg-transparent aria-pressed:border-link aria-pressed:bg-link aria-pressed:text-white;
+}
+
+.filter-letter {
+  @apply size-10 justify-center p-0 font-bold not-disabled:bg-panel not-disabled:text-link aria-pressed:not-disabled:bg-link aria-pressed:not-disabled:text-white;
+}
+
+.filter-count {
+  @apply grid size-7.5 place-items-center rounded-full bg-panel text-sm text-tag-text;
+}
+
+.policy-index [hidden] {
+  display: none !important; /* over the classes of a card */
+}
+
+/* A policy: the box about it on the left, beside both its title and its text */
+.policy-contact {
+  @apply grid grid-cols-[1.875rem_minmax(0,1fr)] items-baseline;
+}
+
+.policy-contact .icon {
+  @apply text-tag-text opacity-60;
+}
+
+.policy-tools {
+  @apply mb-4 text-right;
+}
+
+.policy-print {
+  @apply gap-2 [font:inherit];
+}
+
+@media (min-width: 768px) {
+  .policy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 2rem;
+  }
+
+  .policy-side {
+    grid-area: 1 / 1 / span 2;
+  }
+
+  .policy-head {
+    grid-area: 1 / 2;
+  }
+
+  .policy-text {
+    grid-area: 2 / 2;
+  }
+}
+
 /* Previous and next page of a list */
 .pager {
   @apply mt-6 flex flex-wrap items-center gap-x-6 gap-y-2;
@@ -324,6 +389,18 @@
 
 .rich-text-section h3 {
   margin: 1.25rem 0 0.5rem;
+}
+
+.rich-text-section :is(h4, h5) {
+  @apply mt-5 mb-2 text-heading leading-snug;
+}
+
+.rich-text-section h4 {
+  @apply text-xl;
+}
+
+.rich-text-section h5 {
+  @apply text-lg;
 }
 
 .rich-text-section p {
@@ -555,6 +632,35 @@ h1.page-title {
 
 main > .page-title {
   padding: 2rem 2rem 0;
+}
+
+/* On paper only the page itself: no menus, buttons or boxes beside it */
+@media print {
+  .site-header,
+  .department-header,
+  .site-footer,
+  .breadcrumbs,
+  .page-side,
+  .pager,
+  .policy-tools {
+    display: none;
+  }
+
+  .policy {
+    display: block;
+  }
+
+  .policy-head {
+    margin-bottom: 1.5rem;
+  }
+
+  h1, h2, h3, h4, h5 {
+    break-after: avoid;
+  }
+
+  tr {
+    break-inside: avoid-page;
+  }
 }
 
 /* Header and footer */

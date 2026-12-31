@@ -11,7 +11,7 @@
     "body": {
       "type": "richText",
       "label": "Body",
-      "allowedTags": ["p", "h2", "h3", "strong", "em", "a", "ul", "ol", "li", "blockquote"],
+      "allowedTags": ["p", "h2", "h3", "h4", "h5", "strong", "em", "a", "ul", "ol", "li", "blockquote", "br"],
       "textStyles": ["lead"]
     },
     "align": {

@@ -119,6 +119,18 @@
   margin-top: 0.75em;
 }
 
+.richtext-body :is(h4, h5) {
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 0.75em;
+}
+
+.richtext-body h5 {
+  font-weight: 500;
+  color: var(--color-ink-muted);
+}
+
+.richtext-body :is(h4, h5):first-child,
 .richtext-body h2:first-child,
 .richtext-body h3:first-child {
   margin-top: 0;
@@ -188,12 +200,21 @@
   padding-left: 2.25em;
 }
 
-.richtext-body ol[type='a'] {
+/* `s`, because CSS ignores the case of this attribute otherwise. */
+.richtext-body ol[type='a' s] {
   list-style-type: lower-alpha;
 }
 
-.richtext-body ol[type='i'] {
+.richtext-body ol[type='A' s] {
+  list-style-type: upper-alpha;
+}
+
+.richtext-body ol[type='i' s] {
   list-style-type: lower-roman;
+}
+
+.richtext-body ol[type='I' s] {
+  list-style-type: upper-roman;
 }
 
 .richtext-body li + li {

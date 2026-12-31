@@ -14,6 +14,8 @@ const SLASH_GLYPHS = {
   lead: 'Aa',
   h2: 'H2',
   h3: 'H3',
+  h4: 'H4',
+  h5: 'H5',
   ul: <BulletListIcon className="mx-auto h-3 w-3" />,
   ol: <OrderedListIcon className="mx-auto h-3 w-3" />,
   blockquote: <BlockquoteIcon className="mx-auto h-3 w-3" />,

@@ -9,9 +9,11 @@ Match the page's voice. Write for scanning: short paragraphs, meaningful subhead
 ## Field guidance
 
 ### body
-The visible content. Use only the allowed tags: p, h2, h3, strong, em, a, ul, ol, li, blockquote.
+The visible content. Use only the allowed tags: p, h2, h3, h4, h5, strong, em, a, ul, ol, li, blockquote, br.
 - Start with the main point — don't bury it under throat-clearing.
 - Break long passages with `h2`/`h3` subheadings so readers can scan.
+- Use `h4` and `h5` only below an `h3` in long documents, such as policies.
+- Use `br` only where the lines belong together, such as in an address, never for space.
 - Use lists for steps or enumerations, not for every sentence.
 - Keep paragraphs to 2–4 sentences.
 

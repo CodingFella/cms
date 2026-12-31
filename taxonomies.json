@@ -11,12 +11,27 @@
     "singular": "Department",
     "description": "The school, department or office it belongs to.",
     "hierarchical": true,
+    "contact": true,
     "addRole": "editor"
   },
   "groups": {
     "label": "Groups",
     "singular": "Group",
     "description": "What someone is here, such as faculty or staff.",
+    "hierarchical": false,
+    "addRole": "editor"
+  },
+  "policy-areas": {
+    "label": "Policy areas",
+    "singular": "Policy area",
+    "description": "The part of the organization a policy is about. Each policy has one, and lists use them as headings.",
+    "hierarchical": false,
+    "addRole": "editor"
+  },
+  "policy-categories": {
+    "label": "Policy categories",
+    "singular": "Policy category",
+    "description": "What a policy covers, or the handbook it is part of. A policy can have several, from any area.",
     "hierarchical": false,
     "addRole": "editor"
   },

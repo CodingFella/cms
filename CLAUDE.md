@@ -148,14 +148,14 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **`findLinkedPage` (`models/links.js`) decides which page a URL leads to**, for the previews and for the card's "No page at this address".
   Don't look it up in the page tree, which has no stories or people.
   Links in text still store a path, not an ID, so they break when a page moves.
-- **The paragraph style is one choice**: Text, Lead, Heading 2 or Heading 3.
+- **The paragraph style is one choice**: Text, Lead, or a heading from 2 to 5, as far as the field allows them.
   `buildTextStyles` (`fields/richTextStyles.js`) feeds both the toolbar's and selection bubble's `TextStyleMenu` and the slash menu, so add a style there.
 - **Lead text is `<p class="lead">`, or `<ul class="lead">` for a whole list**, offered only by richText fields with `"textStyles": ["lead"]` in their schema.
   The editor extension (`LeadParagraph`), the sanitizer, and the CSS in `index.css` and `components.css` must agree, as with list styles.
   It is for whole paragraphs and lists that aren't inside of a list or quote; the extension takes it off elsewhere.
   On a list it is on the `ul` or `ol`, never on its items, so that the bullets grow too.
 - **List styles are a three-way contract.** The toolbar's list-style picker
-  writes `<ol type>` (native attribute; `1`/`a`/`i`) and marker classes on
+  writes `<ol type>` (native attribute; `1`/`a`/`i`/`A`/`I`) and marker classes on
   `<ul>` (`list-disc`/`list-circle`/`list-square`/`list-none` - no HTML attribute exists
   for ul). All three layers must agree: the editor extension
   (`MarkerBulletList` + `defaultBulletMarker` in `fields/richTextLists.js`,
@@ -518,7 +518,7 @@ Nobody types it, so don't add a block for it.
 - **Migrations run with foreign keys off**, because 0007 makes the `entries` table anew.
   `initDatabase` checks all references after each one.
 
-## Stories and people (records)
+## Stories, people and policies (records)
 
 **The code calls them records.**
 They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing and restoring are those of pages.
@@ -540,6 +540,15 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **Their details are edited above the text** (`RecordFields`), and `useRecordFields` holds them until the same Save.
 - **List blocks show `shared/record-list` with what `context.queryList` returns**, which also makes the page links: plain links with `?list=<block id>&page=2`.
 - **`treeUrl(entry)` gives the editor's address** of a page, link or record.
+- **Only a type with the field `sortName` is sorted by last name**; the others go by their title.
+- **A policy has one area and any number of categories**, in two taxonomies, because a category such as "Health and Safety" goes across areas.
+  Its dates are only shown: unlike a story's publish date, they don't hide it.
+- **`"ownColumns": true` in a record type's schema lets its template place everything**: it gets `breadcrumbs` and `side` as HTML, and prints the title itself.
+  Policies use it, for the box beside their title.
+- **A policy's text has the heading sizes of any text beside a sidebar** (`.page-content`), and its card takes `text-side-title`.
+  Don't give policies sizes of their own.
+- **Every heading below the title gets an `id` from its text** (`pipeline/headingIds.js`), so that a table of contents can link to it.
+  Changing a heading's text breaks links to it.
 
 ## Taxonomies and terms
 
@@ -549,6 +558,8 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
   With `"ordered": true`, the first one counts most.
 - **Terms have no drafts**: renaming or merging one is live at once.
 - **`mergeTerm` rewrites drafts, approved versions and history**, so that nothing turns "Modified".
+- **`"contact": true` gives the terms of a taxonomy an address, location, email and phone** (departments).
+  `loadTerms` returns them, with the term's page as its `url` if it has one.
 - **`addRole` says who may add terms**; changing them needs an editor.
 - **Don't put a `terms` field inside a list**: `indexTerms` only reads the fields of the entry itself.
 

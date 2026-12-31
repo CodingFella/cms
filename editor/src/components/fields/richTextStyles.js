@@ -121,6 +121,14 @@ export const LeadParagraph = Paragraph.extend({
   },
 });
 
+// h1 is the page's own title.
+const HEADINGS = [
+  { level: 2, keywords: 'title section' },
+  { level: 3, keywords: 'subtitle subsection' },
+  { level: 4, keywords: 'subsection' },
+  { level: 5, keywords: 'subsection' },
+];
+
 /**
  * The styles a field permits. Just "Text" when there is nothing to switch to.
  *
@@ -146,20 +154,13 @@ export function buildTextStyles(allowed, textStyles = []) {
       apply: (chain) => chain.setLead(),
     });
   }
-  if (allowed.has('h2')) {
+  for (const { level, keywords } of HEADINGS) {
+    if (!allowed.has(`h${level}`)) continue;
     styles.push({
-      key: 'h2',
-      title: 'Heading 2',
-      keywords: 'h2 heading title section',
-      apply: (chain) => chain.setNode('heading', { level: 2 }),
-    });
-  }
-  if (allowed.has('h3')) {
-    styles.push({
-      key: 'h3',
-      title: 'Heading 3',
-      keywords: 'h3 heading subtitle subsection',
-      apply: (chain) => chain.setNode('heading', { level: 3 }),
+      key: `h${level}`,
+      title: `Heading ${level}`,
+      keywords: `h${level} heading ${keywords}`,
+      apply: (chain) => chain.setNode('heading', { level }),
     });
   }
   return styles;

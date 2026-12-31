@@ -29,7 +29,9 @@ const BULLET_MARKERS = [
 const ORDERED_TYPES = [
   { value: '1', title: 'Decimal numbering', glyph: '1.' },
   { value: 'a', title: 'Letter numbering', glyph: 'a.' },
+  { value: 'A', title: 'Capital letter numbering', glyph: 'A.' },
   { value: 'i', title: 'Roman numbering', glyph: 'i.' },
+  { value: 'I', title: 'Capital Roman numbering', glyph: 'I.' },
 ];
 
 /**
