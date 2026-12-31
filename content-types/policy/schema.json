@@ -96,7 +96,7 @@
       "type": "composition",
       "label": "Policy text",
       "textType": "rich-text-section",
-      "allowedTypes": ["rich-text-section", "definitions", "image", "buttons", "accordion"]
+      "allowedTypes": ["rich-text-section", "data-table", "definitions", "image", "buttons", "accordion"]
     },
     "breadcrumbs": {
       "type": "boolean",

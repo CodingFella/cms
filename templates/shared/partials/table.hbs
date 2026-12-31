@@ -1,0 +1,44 @@
+{{! A table with headings for its columns and rows.
+    table: the value of a table field. title: what it shows. hideTitle: only for screen readers.
+    Where it gets too narrow (`stacked`), each row is a small list with the names of the
+    columns. The roles keep it a table for screen readers, which forget that when CSS
+    changes how its parts are laid out. }}
+{{#with (tableParts table)}}
+  {{#if groups}}
+    <div class="@container">
+      <table class="data-table-grid w-full border-collapse text-left tabular-nums stacked:block" role="table" data-stack="{{stack}}">
+        <caption class="{{#if ../hideTitle}}sr-only{{else}}pb-3 text-left font-heading text-side-title font-bold text-heading stacked:block{{/if}}">{{../title}}</caption>
+        <thead class="data-table-head stacked:sr-only" role="rowgroup">
+          <tr role="row">
+            {{#each columns}}
+              {{#if text}}
+                <th class="px-4 py-3 align-bottom font-bold{{#if isNumber}} text-right{{/if}}" scope="col" role="columnheader">{{text}}</th>
+              {{else}}
+                <td role="cell"></td>
+              {{/if}}
+            {{/each}}
+          </tr>
+        </thead>
+        {{#each groups}}
+          <tbody class="stacked:block" role="rowgroup">
+            {{#if heading}}
+              <tr class="border-b border-line stacked:block" role="row">
+                <th class="px-4 pt-6 pb-3 align-top font-bold stacked:block stacked:px-0" scope="rowgroup" role="rowheader" colspan="{{../columns.length}}">{{heading}}</th>
+              </tr>
+            {{/if}}
+            {{#each rows}}
+              <tr class="border-b border-line stacked:block stacked:py-3" role="row">
+                <th class="px-4 py-3 align-top font-normal stacked:block stacked:p-0 stacked:font-bold" scope="row" role="rowheader">{{name}}</th>
+                {{#each cells}}
+                  <td class="px-4 py-3 align-top{{#if isNumber}} text-right{{/if}} {{#if text}}stacked:flex stacked:justify-between stacked:gap-4 stacked:px-0 stacked:py-0.5 stacked:text-right{{else}}stacked:hidden{{/if}}" role="cell">
+                    {{#if text}}<span class="hidden min-w-0 text-left text-muted stacked:inline" aria-hidden="true">{{label}}</span><span class="stacked:max-w-3/5 stacked:shrink-0">{{text}}</span>{{/if}}
+                  </td>
+                {{/each}}
+              </tr>
+            {{/each}}
+          </tbody>
+        {{/each}}
+      </table>
+    </div>
+  {{/if}}
+{{/with}}

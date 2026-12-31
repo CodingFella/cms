@@ -10,6 +10,7 @@ import { BooleanField } from './BooleanField';
 import { EnumField } from './EnumField';
 import { DateField } from './DateField';
 import { ImageField } from './ImageField';
+import { TableField } from './TableField';
 import { TermsField } from './TermsField';
 import { UrlField } from './UrlField';
 import { ArrayField } from './ArrayField';
@@ -69,6 +70,9 @@ export function FieldRenderer({ name, schema, value, onChange, error, itemErrors
 
     case 'reference':
       return <ReferenceField {...commonProps} />;
+
+    case 'table':
+      return <TableField {...commonProps} />;
 
     case 'terms':
       return <TermsField {...commonProps} />;

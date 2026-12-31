@@ -5,7 +5,7 @@ import AddButton from '@/components/AddButton';
 import { FIELD_TYPES } from './fieldTypes';
 
 // Mirrors the server's schemaRules.js.
-const NOT_IN_LISTS = ['list', 'terms'];
+const NOT_IN_LISTS = ['list', 'terms', 'table'];
 
 /**
  * FieldTypeMenu - the "Add field" button and the types it offers.

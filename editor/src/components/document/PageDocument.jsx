@@ -6,7 +6,7 @@ import { PageDocumentContext } from '@/contexts/PageDocumentContext';
 import { usePageDocument } from '@/hooks/usePageDocument';
 import AlignButtons from '@/components/document/AlignButtons';
 import BackgroundMenu from '@/components/document/BackgroundMenu';
-import RemovedMessage from '@/components/document/RemovedMessage';
+import DocumentMessage from '@/components/document/DocumentMessage';
 import TextRowHandle from '@/components/document/TextRowHandle';
 import RichTextToolbar from '@/components/fields/RichTextToolbar';
 import LinkPopup from '@/components/fields/LinkPopup';
@@ -41,9 +41,9 @@ export default function PageDocument({ ref, onDirtyChange, onErrorCountChange, c
     errorCount,
     addBlockAtEnd,
     removeRow,
-    removedName,
-    undoRemoval,
-    dismissRemoval,
+    message,
+    onMessageAction,
+    dismissMessage,
     context,
   } = usePageDocument(props);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -95,7 +95,7 @@ export default function PageDocument({ ref, onDirtyChange, onErrorCountChange, c
             )}
           </div>
           {editable && <AddButton onClick={() => setPickerOpen(true)}>Add Block</AddButton>}
-          <RemovedMessage name={removedName} onUndo={undoRemoval} onDismiss={dismissRemoval} />
+          <DocumentMessage message={message} onAction={onMessageAction} onDismiss={dismissMessage} />
         </div>
       </div>
       <LinkPopup editor={editor} />

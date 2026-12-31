@@ -138,7 +138,7 @@
       "type": "composition",
       "label": "Story text",
       "textType": "rich-text-section",
-      "allowedTypes": ["rich-text-section", "image", "video", "quote", "cards", "buttons", "cta-band", "accordion"]
+      "allowedTypes": ["rich-text-section", "image", "video", "quote", "cards", "buttons", "cta-band", "accordion", "data-table"]
     },
     "breadcrumbs": {
       "type": "boolean",

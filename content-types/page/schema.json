@@ -38,7 +38,7 @@
       "label": "Page body",
       "backgrounds": true,
       "textType": "rich-text-section",
-      "allowedTypes": ["hero", "split-hero", "intro-band", "rich-text-section", "image", "video", "cards", "buttons", "cta-band", "form-embed", "accordion", "carousel", "stats", "quote", "split-display", "story-list", "people-list", "policy-list", "definitions", "theater-hero", "stat-stairs", "news-feed", "collage", "events-photos", "perspectives", "story-tabs", "next-steps"]
+      "allowedTypes": ["hero", "split-hero", "intro-band", "rich-text-section", "image", "video", "cards", "buttons", "cta-band", "form-embed", "accordion", "carousel", "stats", "quote", "split-display", "story-list", "people-list", "policy-list", "data-table", "definitions", "theater-hero", "stat-stairs", "news-feed", "collage", "events-photos", "perspectives", "story-tabs", "next-steps"]
     },
     "sidebarType": {
       "type": "enum",

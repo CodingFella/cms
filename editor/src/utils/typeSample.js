@@ -68,6 +68,11 @@ export function sampleValue(field) {
       return SAMPLE_IMAGE;
     case 'boolean':
       return false;
+    case 'table':
+      return {
+        columns: ['Name', 'Column 2', 'Column 3'].map((heading) => ({ text: heading })),
+        rows: ['Row 1', 'Row 2'].map((name) => [name, '1', '2']),
+      };
     default:
       return ''; // which page or term to show can't be guessed
   }

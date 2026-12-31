@@ -11,6 +11,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { TextSelection } from '@tiptap/pm/state';
 import { AuthContext } from '@/contexts/AuthContext';
 import CompositionEditor from '@/pages/CompositionEditor';
 import { usePreviewPanel } from '@/hooks/usePreviewPanel';
@@ -25,7 +26,7 @@ function schemaFor(name) {
 }
 
 // Content types as /editor/types returns them.
-const TYPES = ['page', 'layout', 'hero', 'rich-text-section', 'cta-band', 'accordion', 'related-links', 'side-card'].map(
+const TYPES = ['page', 'layout', 'hero', 'rich-text-section', 'cta-band', 'accordion', 'related-links', 'side-card', 'data-table'].map(
   (name) => ({ id: `ct_${name}`, name, schema: schemaFor(name) }),
 );
 
@@ -894,6 +895,40 @@ describe('the menu with more options', () => {
     renderHome();
     await screen.findByRole('button', { name: 'Page settings' });
     expect(screen.queryByRole('button', { name: 'More options' })).toBeNull();
+  });
+});
+
+describe('pasting a table into the text', () => {
+  const paste = async (html) => {
+    const { container } = renderHome();
+    await screen.findByDisplayValue('Welcome to My CMS');
+    const text = [...container.querySelectorAll('.ProseMirror p')].find((p) => p.textContent.includes('homegrown'));
+    const view = container.querySelector('.ProseMirror').editor.view;
+    await act(async () => {
+      view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(view.posAtDOM(text, 0)))));
+      view.pasteHTML(html);
+    });
+    return container;
+  };
+  const click = (name) => act(async () => fireEvent.click(screen.getByRole('button', { name })));
+
+  it('makes a table block of values', async () => {
+    await paste('<table><tr><td>Program</td><td>Units</td></tr><tr><td>Arts</td><td>175</td></tr></table>');
+    expect((await screen.findByRole('textbox', { name: 'Arts, Units' })).value).toBe('175');
+    expect(screen.queryByRole('button', { name: 'Make it a table' })).toBeNull();
+  });
+
+  it('makes lists of names, which can still become a table', async () => {
+    const container = await paste(
+      '<table><tr><td><p>Ann</p><p>Bo</p></td><td><p>Cy</p><p>Di</p></td></tr></table>',
+    );
+    expect(await screen.findByText('Pasted as lists with columns')).toBeDefined();
+    expect(container.querySelectorAll('.ProseMirror ul.list-columns-3 li')).toHaveLength(4);
+    await click('Make it a table');
+    expect(await screen.findByRole('textbox', { name: 'Heading of column 1' })).toBeDefined();
+    expect(container.querySelector('.ProseMirror ul.list-columns-3')).toBeNull();
+    expect(container.textContent).toContain('homegrown');
+    expect(screen.queryByText('Pasted as lists with columns')).toBeNull();
   });
 });
 

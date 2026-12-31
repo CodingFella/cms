@@ -32,6 +32,8 @@ export function snippetFor({ key, def, items = [] }) {
       return `<time datetime="{{${key}}}">{{formatDate ${key}}}</time>`;
     case 'url':
       return `<a href="{{${key}}}">{{${key}}}</a>`;
+    case 'table':
+      return `{{> shared/table table=${key} title="${(def.label || 'Table').replace(/"/g, '')}"}}`;
     case 'list':
       return `{{#each ${key}}}\n${indent(markup(items), 2)}\n{{/each}}`;
     default:

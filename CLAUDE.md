@@ -147,6 +147,13 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   `document.body`, so nothing inside a card can clip them. Keep `@tiptap/*`
   packages on the SAME patch version: their peer deps are exact-pinned, so a
   lone `npm i @tiptap/foo` (latest) can refuse to resolve.
+- **A `table` field holds `{ columns: [{ text, short? }], rows: [[string]] }`, plain text only** (`TableField`, `useTable`).
+  The first row and column are always headings, and a row with only its first cell is a heading for those below it.
+  There are no merged cells, colors, widths or "layout tables" on purpose: they are what makes tables inaccessible.
+- **`server/src/tables.js` has every rule about tables**: the limits, what is an error, what counts as a number, and whether a table has values to compare or only puts things side by side (`isLayoutTable`).
+  The editor imports it, so that a pasted table and an imported one turn out the same; don't write those rules twice.
+- **A table pasted into the page's text never stays HTML** (`convertTables` in `utils/tables.js`).
+  Values become a block of the allowed type that has a `table` field; layouts become lists with columns or text, and `DocumentMessage` offers "Make it a table".
 - **Links have one popup** (`LinkPopup`), a card that shows where a clicked link leads, or the form to set that.
   The editor holds which text it is for (`richTextLinks.js`), so open it with `openLinkForm`; anything that shows a rich text editor must also render `LinkPopup`.
 - **A field for where something leads has the type `url`** (`UrlField`), a string that is a path here or a full address, checked on save.
@@ -330,6 +337,10 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **The rest of the CSS is for what classes can't reach**: rich text (`rich-text` with `rich-text-compact`, `-card` or `-ruled`), backgrounds, and the space between blocks.
   Each template keeps one class with its own name (`cards`, `accordion`) for those rules.
 - **`site` is for a theme that must change a template's own classes.** Prefer a token.
+- **Tables come from `{{> shared/table table= title= hideTitle=}}`.**
+  Where there is little room each row becomes a list, with `stacked:`, which goes by the width of the block and the number of columns (`data-stack`).
+  It keeps ARIA roles on the elements, because `display` takes the table's own away.
+- **A type can't have the name of a Tailwind class**, because its name is a class in its template; so it is `data-table`, not `table`.
 - **`side:` styles a block in the sidebar**, e.g. `side:grid-cols-1`.
 - **There is no Tailwind reset**, because it takes the looks off headings and lists; `base.css` has ours.
 - **The space between blocks is in `components.css`** ("Space between the blocks of a page"), by what two neighboring rows hold.

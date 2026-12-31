@@ -2,6 +2,7 @@
 // Validate that entry fields match their content type schema
 
 import { isBackground } from './pipeline/backgrounds.js';
+import { isEmptyTable, isTable, tableError } from './tables.js';
 
 export class ValidationError extends Error {
   constructor(errors) {
@@ -177,6 +178,18 @@ function validateField(fieldName, fieldDef, value, errors, malformed) {
         errors[fieldName] = 'Required field is missing';
       } else if (fieldDef.maxItems && value.length > fieldDef.maxItems) {
         errors[fieldName] = `Must have at most ${plural(fieldDef.maxItems, 'term')}`;
+      }
+      break;
+    }
+
+    case 'table': {
+      if (!isTable(value)) {
+        refuse('Must be a table');
+      } else if (isEmptyTable(value)) {
+        if (fieldDef.required) errors[fieldName] = 'Required field is missing';
+      } else {
+        const problem = tableError(value);
+        if (problem) errors[fieldName] = problem;
       }
       break;
     }

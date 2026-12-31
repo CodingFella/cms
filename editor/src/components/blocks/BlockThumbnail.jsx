@@ -37,6 +37,15 @@ function shapeFor(name, type) {
           <div className="h-4 rounded-[1px] bg-line-strong" />
         </div>
       );
+    case 'table':
+      return (
+        <div className="grid w-4/5 grid-cols-3 gap-1">
+          <div className="col-span-3 h-3 rounded-[1px] bg-ink-faint" />
+          {Array.from({ length: 9 }, (_, i) => (
+            <div key={i} className="h-2.5 rounded-[1px] bg-line-strong" />
+          ))}
+        </div>
+      );
     default:
       return null; // settings (enum, boolean, ...) have no visual shape
   }

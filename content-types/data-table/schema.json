@@ -1,0 +1,30 @@
+{
+  "name": "data-table",
+  "label": "Table",
+  "entryType": "block",
+  "description": "Values to compare by row and column. To put names or links side by side, use a list with columns.",
+  "display": {
+    "title": ["title"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "description": "What the table shows. Screen readers say it first.",
+      "required": true,
+      "maxLength": 150
+    },
+    "showTitle": {
+      "type": "boolean",
+      "label": "Show the title above the table",
+      "description": "Turn it off if a heading right above already says the same. Screen readers still get it.",
+      "default": true
+    },
+    "table": {
+      "type": "table",
+      "label": "Table",
+      "description": "Paste from Excel, Google Sheets or Word into any cell. A row with only its first cell is a heading for the rows below it.",
+      "required": true
+    }
+  }
+}

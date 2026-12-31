@@ -1,6 +1,7 @@
 // editor/src/hooks/usePageDocument.js
 
 import { useEffect, useRef, useState } from 'react';
+import { closeHistory } from '@tiptap/pm/history';
 import { ReactNodeViewRenderer, useEditor } from '@tiptap/react';
 import { useApi } from '@/hooks/useApi';
 import { useSlashMenu } from '@/hooks/useSlashMenu';
@@ -8,6 +9,7 @@ import { buildExtensions } from '@/components/fields/richTextExtensions';
 import EmbeddedBlock from '@/components/document/EmbeddedBlock';
 import { useShownErrors } from '@/hooks/useShownErrors';
 import { showMovedRow } from '@/utils/movedRow';
+import { convertTables } from '@/utils/tables';
 import { findErrors, isDraft } from '@/utils/validate';
 import {
   assignSectionKeys,
@@ -27,6 +29,22 @@ import { BACKGROUND, NO_BACKGROUND } from '@/components/document/blockBackground
 
 /** What is stored of a text section, to compare it with what was saved. */
 const textState = ({ html, align }) => JSON.stringify([html, align]);
+
+/** The block type that a pasted table becomes: { name, field }, or undefined. */
+function tableTypeOf(allowedTypes = [], byName) {
+  for (const name of allowedTypes) {
+    const field = Object.entries(byName[name]?.schema.fields || {}).find(([, { type }]) => type === 'table');
+    if (field) return { name, field: field[0] };
+  }
+  return undefined;
+}
+
+/** What to say about a pasted table (see convertTables). */
+const PASTED = {
+  lists: 'Pasted as lists with columns',
+  text: 'Pasted as text, without the table',
+  table: 'Links in the table were left out',
+};
 
 /** Entries of the resolved blocks, keyed by id. */
 function entriesOf(blocks) {
@@ -88,7 +106,8 @@ export function usePageDocument({
   const { shown, enter, eventsFor, showAll } = useShownErrors();
   // Held here because moving a block may give its card a new node view.
   const [openMenu, setOpenMenuKey] = useState(null); // key
-  const [removedName, setRemovedName] = useState(null); // offers to undo a removal
+  // Offers to undo a removal, { removed: name }, or to keep a pasted table, { became, html }
+  const [notice, setNotice] = useState(null);
 
   // Dirty when the document has moved on from the last saved version.
   const versionRef = useRef(0);
@@ -97,7 +116,7 @@ export function usePageDocument({
   function touch() {
     versionRef.current += 1;
     setVersion(versionRef.current);
-    setRemovedName(null); // undo would now take back this edit instead
+    setNotice(null); // undo would now take back this edit instead
     onEdit?.();
   }
 
@@ -109,6 +128,58 @@ export function usePageDocument({
     knownKeys.add(key);
     enter(key);
     insertEmbed(editor, { key, type }, options);
+  }
+
+  // Pasted tables. A new block stands for each one that has values to compare.
+  const tableType = tableTypeOf(fieldSchema?.allowedTypes, byName);
+  const pasteRef = useRef(null); // the paste that is under way: { html, became, lostLinks }
+  const keepTablesRef = useRef(false);
+
+  function addTable(table, title) {
+    const key = newKey();
+    knownKeys.add(key);
+    const fields = { ...(title && { title }), [tableType.field]: table };
+    setDrafts((prev) => ({ ...prev, [key]: fields }));
+    return `<div data-embed="${key}" data-type="${tableType.name}"></div>`;
+  }
+
+  function transformPastedHTML(html) {
+    const result = convertTables(html, {
+      addTable: tableType && addTable,
+      keepTables: keepTablesRef.current,
+    });
+    pasteRef.current = { ...result, html };
+    return result.html;
+  }
+
+  /** The paste becomes one step for undo, so that it can be done again as a table. */
+  function handlePaste(view) {
+    const { became, lostLinks, html } = pasteRef.current || {};
+    pasteRef.current = null;
+    if (!became) return false;
+    view.dispatch(closeHistory(view.state.tr));
+    // After the edit, which clears it
+    if (became !== 'table' || lostLinks) setTimeout(() => setNotice({ became, html }));
+    return false;
+  }
+
+  function pasteAsTable(html) {
+    editor.commands.undo();
+    keepTablesRef.current = true;
+    editor.view.pasteHTML(html);
+    keepTablesRef.current = false;
+    editor.view.focus();
+  }
+
+  function describe({ removed, became }) {
+    if (removed) return { text: `${removed} removed`, action: 'Undo' };
+    const canKeep = became !== 'table' && tableType;
+    return { text: PASTED[became], ...(canKeep && { action: 'Make it a table' }) };
+  }
+
+  function onMessageAction() {
+    if (notice.removed) editor.commands.undo();
+    else pasteAsTable(notice.html);
   }
 
   // Extensions and content are fixed at mount, as useEditor expects.
@@ -160,6 +231,8 @@ export function usePageDocument({
         class: 'richtext-body page-document focus:outline-none',
         'aria-label': field === 'sidebar' ? 'Sidebar content' : 'Page content',
       },
+      transformPastedHTML,
+      handlePaste,
       // The dropped block is selected afterwards.
       handleDrop: (view, event, slice, moved) => {
         if (moved) requestAnimationFrame(() => showMovedRow(cardAt(view.state.selection.from)));
@@ -226,7 +299,7 @@ export function usePageDocument({
   function removeRow(pos, name, byTouch) {
     setOpenMenuKey(null);
     removeNode(editor, pos);
-    setRemovedName(name); // after the edit, which clears it
+    setNotice({ removed: name }); // after the edit, which clears it
     // For Cmd+Z. By touch it would only open the on-screen keyboard.
     if (!byTouch) editor.view.focus();
   }
@@ -361,9 +434,9 @@ export function usePageDocument({
       ? readEmbeds().reduce((n, { errors }) => n + Object.keys(errors).length, 0)
       : 0,
     removeRow,
-    removedName,
-    undoRemoval: () => editor.commands.undo(),
-    dismissRemoval: () => setRemovedName(null),
+    message: notice && describe(notice),
+    onMessageAction,
+    dismissMessage: () => setNotice(null),
     addBlockAtEnd: (type) => addEmbed(editor, type, { atEnd: true }),
     context: {
       pageId: page.id,

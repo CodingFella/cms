@@ -14,6 +14,7 @@ export const FIELD_TYPES = {
   image: { name: 'Image', hint: 'A picture from the media library' },
   reference: { name: 'Reference', hint: 'Link to a page or layout' },
   terms: { name: 'Terms', hint: 'Topics, tags or other terms' },
+  table: { name: 'Table', hint: 'Values to compare by row and column' },
   list: { name: 'List', hint: 'Repeating items, each with its own fields' },
 };
 

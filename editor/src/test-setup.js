@@ -21,6 +21,8 @@ class IntersectionObserverStub {
 
 globalThis.ResizeObserver ??= ResizeObserverStub;
 globalThis.IntersectionObserver ??= IntersectionObserverStub;
+// ProseMirror makes one to paste HTML by itself.
+globalThis.ClipboardEvent ??= class ClipboardEvent extends Event {};
 globalThis.matchMedia ??= () => ({
   matches: false,
   addEventListener() {},

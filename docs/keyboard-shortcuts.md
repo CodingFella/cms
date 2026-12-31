@@ -58,6 +58,12 @@ At the start of a line, followed by a space:
 
 `**bold**` and `*italic*` work anywhere in the text.
 
+## Filling in a table
+
+- `Tab` and `Shift+Tab`: go to the next or previous cell
+- `Enter` and `Shift+Enter`: go down or up. In the last row, `Enter` adds another one
+- `Option+Up` and `Option+Down`: move the row
+
 ## Choosing a section
 
 In the field "Section" of a story, person or policy, and wherever else you choose a page from the page tree:

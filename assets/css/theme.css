@@ -88,6 +88,26 @@
 /* In the sidebar, e.g. side:p-0 */
 @custom-variant side (.page-side &);
 
+/* In a table that is too narrow for its number of columns (shared/table), which has an
+   @container around it. The more columns, the sooner. */
+@custom-variant stacked {
+  @container (width < 36rem) {
+    &:is([data-stack="sm"], [data-stack="sm"] *) {
+      @slot;
+    }
+  }
+  @container (width < 48rem) {
+    &:is([data-stack="md"], [data-stack="md"] *) {
+      @slot;
+    }
+  }
+  @container (width < 64rem) {
+    &:is([data-stack="lg"], [data-stack="lg"] *) {
+      @slot;
+    }
+  }
+}
+
 /* A thin white frame around a photo, like that of a print. For @apply in the
    CSS of cards and of themes. */
 @utility photo-frame {

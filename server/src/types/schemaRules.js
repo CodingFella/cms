@@ -19,11 +19,12 @@ const FIELD_TYPES = [
   'image',
   'reference',
   'terms',
+  'table',
   'list',
 ];
 
 // Fields that an item of a list can't have.
-const NOT_IN_LISTS = ['list', 'terms'];
+const NOT_IN_LISTS = ['list', 'terms', 'table'];
 
 const HEADING_LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 

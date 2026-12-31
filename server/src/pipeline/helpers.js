@@ -3,6 +3,7 @@ import Handlebars from 'handlebars';
 import { renderCompositionGrid } from './composition.js';
 import { getMedia } from '../models/media.js';
 import { stylesheetUrl } from '../styles.js';
+import { tableParts } from '../tables.js';
 
 /**
  * Splits text around the first place where `part` is, and gives that the tags.
@@ -49,6 +50,9 @@ export function registerHelpers() {
   Handlebars.registerHelper('completeLinks', (links) =>
     (Array.isArray(links) ? links : []).filter(({ label, url }) => label && url),
   );
+
+  // {{#with (tableParts table)}}, where `table` is a table field: its `columns` and `groups`
+  Handlebars.registerHelper('tableParts', (table) => tableParts(table));
 
   Handlebars.registerHelper('json', (value) => {
     return new Handlebars.SafeString(JSON.stringify(value));

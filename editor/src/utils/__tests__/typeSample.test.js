@@ -31,6 +31,7 @@ describe('sampleValue', () => {
     ['enum', { values: ['a', 'b'], required: true }, 'a'],
     ['image', {}, SAMPLE_IMAGE],
     ['terms', {}, ''],
+    ['table', {}, expect.objectContaining({ rows: [['Row 1', '1', '2'], ['Row 2', '1', '2']] })],
   ])('%s %j', (type, def, expected) => {
     expect(sampleValue(field(type, def))).toEqual(expected);
   });

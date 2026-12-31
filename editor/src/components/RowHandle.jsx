@@ -1,7 +1,8 @@
 // editor/src/components/RowHandle.jsx
 
-import { Children, useEffect, useRef, useState } from 'react';
+import { Children, useRef, useState } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, DragHandle, TrashIcon } from '@/components/icons';
+import { useMenuDismiss } from '@/hooks/useMenuDismiss';
 import { moveByKey } from '@/utils/sorting';
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -63,25 +64,7 @@ export default function RowHandle({
   // A drag that starts while the menu is open closes it for good.
   if (dragging && ownOpen) setOwnOpen(false);
 
-  useEffect(() => {
-    if (!open) return;
-    function closeOutside(event) {
-      if (!wrapperRef.current?.contains(event.target)) setOpen(false);
-    }
-    function closeOnEscape(event) {
-      if (event.key !== 'Escape') return;
-      event.stopPropagation();
-      setOpen(false);
-      dotsRef.current?.focus();
-    }
-    // Capturing, because the page document stops some of these events.
-    document.addEventListener('pointerdown', closeOutside, true);
-    document.addEventListener('keydown', closeOnEscape, true);
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside, true);
-      document.removeEventListener('keydown', closeOnEscape, true);
-    };
-  });
+  useMenuDismiss(open, () => setOpen(false), wrapperRef, dotsRef);
 
   function setDots(element) {
     dotsRef.current = element;

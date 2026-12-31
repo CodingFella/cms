@@ -30,9 +30,12 @@ export default defineConfig({
     fs: {
       allow: [
         __dirname,
-        ...['docs', 'server/src/validation.js', 'server/src/pipeline/backgrounds.js'].map((file) =>
-          path.resolve(__dirname, '..', file),
-        ),
+        ...[
+          'docs',
+          'server/src/validation.js',
+          'server/src/tables.js',
+          'server/src/pipeline/backgrounds.js',
+        ].map((file) => path.resolve(__dirname, '..', file)),
       ],
     },
     proxy: {

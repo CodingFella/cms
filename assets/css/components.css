@@ -511,6 +511,16 @@ details[open] > .accordion-heading::before {
   content: "−" / "";
 }
 
+/* The headings of a table's columns. On a background they are a shade of it, so that
+   the text keeps its contrast. */
+.data-table-head {
+  background: var(--color-panel);
+}
+
+:is(.bg-light, .bg-dark, .bg-brand, .bg-accent) .data-table-head {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
 /* Space between the blocks of a page. In the main column a block has none of
    its own: these rules set the gap between two rows, by what is in them. A band
    is a run of rows with the same background (pipeline/composition.js). */
@@ -618,8 +628,8 @@ details[open] > .accordion-heading::before {
 }
 
 /* Beside a sidebar only some blocks need a gap: text brings its own. */
-.page-content > .row:has(> * > :is(.carousel, .video, .split-display, .stats, .quote, .form-embed)) + .row,
-.page-content > .row:not(:has(.rich-text-section)) + .row:has(> * > :is(.carousel, .video, .split-display, .stats, .quote, .form-embed)) {
+.page-content > .row:has(> * > :is(.carousel, .video, .split-display, .stats, .quote, .form-embed, .data-table)) + .row,
+.page-content > .row:not(:has(.rich-text-section)) + .row:has(> * > :is(.carousel, .video, .split-display, .stats, .quote, .form-embed, .data-table)) {
   margin-top: 2rem;
 }
 
