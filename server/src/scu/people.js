@@ -95,7 +95,7 @@ export function withPeopleLists(blocks, at, profiles) {
     } else if (!leadsToProfiles(block)) result.push(block);
     else if (!hasProfiles) {
       hasProfiles = true;
-      result.push(['people-list', { ...list, style: 'large', showSummary: true }, ...block.slice(2)]);
+      result.push(['people-list', { ...list, style: 'beside', columns: '1', photoSize: 'large', showSummary: true }, ...block.slice(2)]);
     }
   }
   return result;

@@ -716,7 +716,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       jobTitle,
       phone,
       url: href(attr(link, 'href')),
-      style: 'list',
+      style: 'beside',
     };
   }
 
@@ -745,7 +745,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       name,
       photo: { ...(row ? row.photo : photo(img)), alt: name },
       text,
-      style: row || isBeside ? 'list' : 'boxed',
+      style: row || isBeside ? 'beside' : 'boxed',
       // More than two next to each other would leave little room for the text.
       ...(isBeside && gridColumns(gridItemOf(node)) !== '1' && { columns: '2' }),
     };

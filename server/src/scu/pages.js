@@ -64,7 +64,7 @@ export function orderStaff(at, groups) {
   const blocks = page.fields.body.flatMap(({ row }) => row).map(({ blockId }) => getEntry(blockId));
   // The large ones are for profiles, and show all below the page.
   const lists = blocks.filter(
-    (block) => getTypeById(block.content_type_id).name === 'people-list' && block.fields.style !== 'large',
+    (block) => getTypeById(block.content_type_id).name === 'people-list' && block.fields.photoSize !== 'large',
   );
   groups.forEach((paths, i) => {
     const { section, ...fields } = lists[i].fields;

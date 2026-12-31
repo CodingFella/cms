@@ -25,7 +25,7 @@ it('replaces staff, and cards that all lead to profiles below the page, by one l
   const blocks = [['cards', { items: [card('/p/a')] }], ['cards', { items: [card('/p/b')] }], curated, elsewhere];
   const result = withPeopleLists(blocks, '/p', profiles);
   expect(result).toHaveLength(3);
-  expect(result[0]).toMatchObject(['people-list', { section: 'self', style: 'large', showSummary: true }]);
+  expect(result[0]).toMatchObject(['people-list', { section: 'self', style: 'beside', photoSize: 'large', showSummary: true }]);
   expect(result.slice(1)).toEqual([curated, elsewhere]);
 
   const staff = ['people', { items: [{ name: 'Ann Example' }] }];
@@ -50,18 +50,18 @@ it('makes a list for each group of people, with the heading above it', () => {
     ...text('<p>Hello</p><h3>Leads &amp; more</h3>'),
     group('Ann Lee', 'boxed'),
     ...text('<h3>Others</h3>'),
-    group('Bo Ray', 'list'),
+    group('Bo Ray', 'beside'),
   ];
   expect(withPeopleLists(blocks, '/p', new Set())).toMatchObject([
     ['rich-text-section', { body: '<p>Hello</p>' }],
     ['people-list', { heading: { text: 'Leads & more', level: 'h3' }, style: 'boxed', columns: '4', showSummary: true }],
-    ['people-list', { heading: { text: 'Others', level: 'h3' }, style: 'list', showSummary: true }],
+    ['people-list', { heading: { text: 'Others', level: 'h3' }, style: 'beside', showSummary: true }],
   ]);
   expect(groupsOf(blocks, '/p').map((people) => people.map(({ at }) => at))).toEqual([['/p/ann-lee'], ['/p/bo-ray']]);
 });
 
 it('shows a large group on one page, in the columns it has there', () => {
-  const items = Array.from({ length: 58 }, (_, i) => ({ name: `Ann ${i}`, style: 'list', columns: '2', text: '<p>Major: Art</p>' }));
+  const items = Array.from({ length: 58 }, (_, i) => ({ name: `Ann ${i}`, style: 'beside', columns: '2', text: '<p>Major: Art</p>' }));
   expect(withPeopleLists([['people', { items }]], '/p', new Set())[0][1]).toMatchObject({ count: 58, columns: '2' });
 });
 

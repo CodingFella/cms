@@ -880,11 +880,11 @@ describe('convertPage on the giving site', () => {
     expect(result).toHaveLength(1);
     const [type, { items }] = result[0];
     expect(type).toBe('people');
-    expect(items[0]).toMatchObject({ name: 'Ann Lee', jobTitle: 'Dean', phone: '408-555-0100', style: 'list' });
+    expect(items[0]).toMatchObject({ name: 'Ann Lee', jobTitle: 'Dean', phone: '408-555-0100', style: 'beside' });
     expect(items[0].photo.alt).toBe('Ann Lee');
     expect(items[1].photo).toBeUndefined();
     const [list] = withPeopleLists(result, '/team', new Set());
-    expect(list).toMatchObject(['people-list', { style: 'list', columns: '1' }]);
+    expect(list).toMatchObject(['people-list', { style: 'beside', columns: '1' }]);
   });
 
   it('keeps the boxes beside a page, with their buttons as links', () => {
@@ -907,7 +907,7 @@ describe('convertPage on the giving site', () => {
     const lines = '<strong>Hometown</strong>: Reno, NV<br><strong>Major</strong>: Art<br><strong>Graduation Year</strong>: 2027';
     const [[type, { items }], ...others] = read(lines);
     expect([type, items.length, others]).toEqual(['people', 2, []]);
-    expect(items[0]).toMatchObject({ name: 'Ann Lee', style: 'list', columns: '2' });
+    expect(items[0]).toMatchObject({ name: 'Ann Lee', style: 'beside', columns: '2' });
     expect(items[0].text).toContain('Reno, NV<br');
     expect(read('<strong>Major</strong>: Art')[0][0]).toBe('cards');
   });
@@ -920,10 +920,10 @@ describe('convertPage on the giving site', () => {
     const student = { name: 'Ann Lee ’27', text: '<p>Major: Art</p><p>Minor: French</p>' };
     expect(read(`<div class="row">${card}${card}</div>${row}`)).toMatchObject([
       ['people', { items: [{ ...student, style: 'boxed' }, { ...student, style: 'boxed' }] }],
-      ['people', { items: [{ ...student, style: 'list' }] }],
+      ['people', { items: [{ ...student, style: 'beside' }] }],
     ]);
     expect(read(row.replace('Major', 'Works on'))[0][0]).toBe('split-display');
     const fellow = row.replace(about, '<h3>Ann Lee \'27</h3>Art<br /><em><i>Her project</i></em><br /><br />Faculty Mentor: <a href="/bo/">Bo Ray</a>');
-    expect(read(fellow)).toMatchObject([['people', { items: [{ name: "Ann Lee '27", style: 'list' }] }]]);
+    expect(read(fellow)).toMatchObject([['people', { items: [{ name: "Ann Lee '27", style: 'beside' }] }]]);
   });
 });
