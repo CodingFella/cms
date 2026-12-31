@@ -47,6 +47,7 @@ Never make one up.
 
 ### summary
 One or two sentences on who they are, for search engines and for lists that show summaries.
+For someone without a page, it is all there is, so it can be longer, with a line for each fact.
 
 ### email, phone, office
 Only what the public may know.

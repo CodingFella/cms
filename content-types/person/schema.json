@@ -92,8 +92,8 @@
     "summary": {
       "type": "longText",
       "label": "Summary",
-      "description": "One or two sentences for search engines, shared links, and lists that show them.",
-      "maxLength": 300
+      "description": "One or two sentences for search engines, shared links, and lists that show them. Longer only for someone without a page.",
+      "maxLength": 600
     },
     "email": {
       "type": "text",
