@@ -192,6 +192,10 @@ function storyImage(media, slot) {
   const image = document.createElement('img');
   image.alt = ''; // the title right below is the link
   image.loading = 'lazy';
+  // Without this, the news site could set cookies here. It needs a header from there, so
+  // if a photo fails, it is loaded again as an ordinary image.
+  image.crossOrigin = 'anonymous';
+  image.addEventListener('error', () => image.removeAttribute('crossorigin'), { once: true });
   image.sizes = slot === 'center' ? '(min-width: 62rem) 445px, 100vw' : '(min-width: 62rem) 303px, (min-width: 48rem) 50vw, 100vw';
   image.srcset = files.map((file) => `${file.source_url} ${file.width}w`).join(', ');
   image.src = (files.find((file) => file.width >= 768) || files.at(-1)).source_url;
