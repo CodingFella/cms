@@ -7,6 +7,7 @@ import slugify from 'slugify';
 import { importPhoto, LIVE, withImages } from './site.js';
 
 const MAX_SUMMARY = 300;
+const MAX_HEADING = 80; // of a people list
 const SUFFIX = /^(.*?),?\s+((?:Ph\.?D\.?|J\.?D\.?|M\.?B\.?A\.?|M\.?S\.?)(?:\s*['‘’]\d\d)?|['‘’]\d\d)$/;
 
 const plain = (html) =>
@@ -39,17 +40,37 @@ export function summaryOf(blocks) {
   return first ? shorten(plain(first.replace(/^<strong>[\s\S]*?<\/strong>\s*<br\s*\/?>/, ''))) : '';
 }
 
+/** Its paragraphs as lines, such as "Major: Biology" and "Minor: French". */
+const linesOf = (html) =>
+  html
+    .split('</p>')
+    .map(plain)
+    .filter(Boolean)
+    .join('\n');
+
 const slugOf = (name) => slugify(name, { lower: true, strict: true });
 
-/** The staff in the blocks of a page, each with the path of their own page below it. */
-export const peopleOf = (blocks, at) =>
+/** The groups of staff in the blocks of a page, each person with the path of their own page below it. */
+export const groupsOf = (blocks, at) =>
   blocks
     .filter(([type]) => type === 'people')
-    .flatMap(([, { items }]) => items.map((contact) => ({ contact, at: `${at}/${slugOf(contact.name)}` })));
+    .map(([, { items }]) => items.map((contact) => ({ contact, at: `${at}/${slugOf(contact.name)}` })));
+
+export const peopleOf = (blocks, at) => groupsOf(blocks, at).flat();
+
+/** Takes the heading off the end of the text before a list, so that the names go below it. */
+function takeHeading(blocks) {
+  const [type, fields] = blocks.at(-1) || [];
+  const [found, level, text] = (type === 'rich-text-section' && fields.body.match(/<(h[23])>([^<]*)<\/\1>$/)) || [];
+  if (!found || plain(text).length > MAX_HEADING) return null;
+  const body = fields.body.slice(0, -found.length);
+  blocks.splice(-1, 1, ...(body ? [[type, { ...fields, body }]] : []));
+  return { text: plain(text), level };
+}
 
 /**
- * The blocks of a page with a list of people instead of its staff, and instead of
- * cards that only lead to the profiles below the page.
+ * The blocks of a page with a list for each group of its staff, and one instead of
+ * the cards that only lead to the profiles below the page.
  * @param {Set<string>} profiles - The paths of all profiles
  */
 export function withPeopleLists(blocks, at, profiles) {
@@ -57,16 +78,18 @@ export function withPeopleLists(blocks, at, profiles) {
     type === 'cards' && items.every(({ url }) => profiles.has(url) && path.dirname(url) === at);
   const list = { section: 'self', count: 50, paging: true };
   const result = [];
-  let hasList = false; // it shows all of them, so one is enough
+  let hasProfiles = false; // their list shows all of them, so one is enough
   for (const block of blocks) {
-    const isStaff = block[0] === 'people';
-    if (!isStaff && !leadsToProfiles(block)) result.push(block);
-    else if (!hasList) {
-      hasList = true;
-      const inList = isStaff && block[1].items.every((person) => person.inList);
-      let look = { style: 'large', showSummary: true };
-      if (isStaff) look = inList ? { style: 'list', columns: '1' } : { style: 'portraits', columns: '2' };
-      result.push(['people-list', { ...list, ...look }, ...block.slice(2)]);
+    if (block[0] === 'people') {
+      const { items } = block[1];
+      const { style = 'portraits' } = items[0];
+      const heading = takeHeading(result);
+      const look = { style, columns: style === 'portraits' ? '2' : '1', showSummary: items.some(({ text }) => text) };
+      result.push(['people-list', { ...(heading && { heading }), ...list, ...look }, ...block.slice(2)]);
+    } else if (!leadsToProfiles(block)) result.push(block);
+    else if (!hasProfiles) {
+      hasProfiles = true;
+      result.push(['people-list', { ...list, style: 'large', showSummary: true }, ...block.slice(2)]);
     }
   }
   return result;
@@ -78,7 +101,8 @@ export function withPeopleLists(blocks, at, profiles) {
  * @param {string} at - The path of their page
  */
 export async function toPerson(person, at) {
-  const { profile, title, blocks = [] } = person;
+  const { profile, title, text } = person;
+  const blocks = person.blocks || (text ? [['rich-text-section', { body: text }]] : []);
   const name = title || person.name;
   const photo = profile ? profile.photo : person.photo;
   // Some alt texts are the name of the file, or start with it.
@@ -94,9 +118,11 @@ export async function toPerson(person, at) {
     path: at,
     fields: {
       title: name,
+      // A student with a few lines has no more to say on a page.
+      ...(text && { hasPage: false }),
       ...(words && { sortName: `${words.at(-1)}, ${words.slice(0, -1).join(' ')}` }),
       ...(image && { image }),
-      summary: summaryOf(blocks),
+      summary: text ? shorten(linesOf(text)) : summaryOf(blocks),
       jobTitle: (profile || person).jobTitle || '',
       email: person.email || '',
       phone: person.phone || '',

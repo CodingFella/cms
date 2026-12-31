@@ -43,7 +43,7 @@ import { childrenOf, reorderTree } from './models/tree.js';
 import { headingSlug } from './pipeline/headingIds.js';
 import { saveRecord } from './import/records.js';
 import { convertPage } from './scu/convert.js';
-import { peopleOf, toPerson, withPeopleLists } from './scu/people.js';
+import { groupsOf, peopleOf, toPerson, withPeopleLists } from './scu/people.js';
 import { departmentLayout } from './scu/layouts.js';
 import { fetchPage, orderStaff, relink, saveDepartment, savePage } from './scu/pages.js';
 import { withPhonebookLinks } from './scu/phonebook.js';
@@ -336,7 +336,7 @@ async function importSection(section, { depth, replace, ...parts }) {
       if (action === 'invalid') throw new Error(`${record.path} can't be saved`);
     }
     for (const { at, blocks } of converted) {
-      const staff = peopleOf(blocks, at).map((person) => person.at);
+      const staff = groupsOf(blocks, at).map((group) => group.map((person) => person.at));
       if (staff.length && pages.some((page) => page.at === at)) orderStaff(at, staff);
     }
     for (const { url } of pages) saveMenu(localPath(url), menus.get(localPath(url)));
@@ -364,11 +364,11 @@ async function importBlocks(section, { replace }) {
   const html = await withPhonebookLinks(await fetchPage(url));
   if (!html) throw new Error(`There is no page at ${url}`);
   const { title, banner, split, blocks } = convertPage(html, url, linkerTo(new Set()), { withPeople: true });
-  const staff = peopleOf(blocks, at);
+  const staff = groupsOf(blocks, at);
   const content = await withPhotos(await withTitles(withPeopleLists(blocks, at, new Set())));
   const all = [...(await heroBlocks(title, banner, split, page.fields.title)), ...content];
   const records = [];
-  for (const person of staff) records.push(await toPerson(person.contact, person.at));
+  for (const person of staff.flat()) records.push(await toPerson(person.contact, person.at));
 
   transaction(() => {
     savePage({ url, blocks: all, keepSidebar: true });
@@ -377,7 +377,7 @@ async function importBlocks(section, { replace }) {
       console.log(`  ${action.padEnd(9)} ${record.path}${note ? `: ${note}` : ''}`);
       if (action === 'invalid') throw new Error(`${record.path} can't be saved`);
     }
-    if (staff.length) orderStaff(at, staff.map((person) => person.at));
+    if (staff.length) orderStaff(at, staff.map((group) => group.map((person) => person.at)));
   })();
   console.log(`  imported  ${at}: ${all.length} blocks`);
 }

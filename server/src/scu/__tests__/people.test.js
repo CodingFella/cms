@@ -1,7 +1,7 @@
 // The people on the pages of the live site. All names are made up.
 
 import { expect, it } from 'vitest';
-import { peopleOf, summaryOf, toPerson, withPeopleLists } from '../people.js';
+import { groupsOf, peopleOf, summaryOf, toPerson, withPeopleLists } from '../people.js';
 
 const text = (body) => [['rich-text-section', { body }]];
 
@@ -42,4 +42,27 @@ it('sorts someone by their last name, not by the class behind it', async () => {
   const contact = await toPerson({ name: 'Ann Example', url: '/directory/1' }, '/p/ann');
   expect(contact.fields.sortName).toBeUndefined();
   expect(contact.fields.links).toEqual([{ label: 'Phonebook', url: 'https://www.scu.edu/directory/1' }]);
+});
+
+it('makes a list for each group of people, with the heading above it', () => {
+  const group = (name, style) => ['people', { items: [{ name, style, text: '<p>Major: Art</p>' }] }];
+  const blocks = [
+    ...text('<p>Hello</p><h3>Leads &amp; more</h3>'),
+    group('Ann Lee', 'cards'),
+    ...text('<h3>Others</h3>'),
+    group('Bo Ray', 'list'),
+  ];
+  expect(withPeopleLists(blocks, '/p', new Set())).toMatchObject([
+    ['rich-text-section', { body: '<p>Hello</p>' }],
+    ['people-list', { heading: { text: 'Leads & more', level: 'h3' }, style: 'cards', showSummary: true }],
+    ['people-list', { heading: { text: 'Others', level: 'h3' }, style: 'list', showSummary: true }],
+  ]);
+  expect(groupsOf(blocks, '/p').map((people) => people.map(({ at }) => at))).toEqual([['/p/ann-lee'], ['/p/bo-ray']]);
+});
+
+it('keeps the lines about a student, in their summary and on their page', async () => {
+  const body = '<p>Major: Art</p><p>Clubs: <em>Review</em></p>';
+  const student = await toPerson({ name: 'Ann Lee ’27', text: body }, '/p/ann-lee-27');
+  expect(student.fields).toMatchObject({ hasPage: false, summary: 'Major: Art\nClubs: Review', sortName: 'Lee, Ann' });
+  expect(student.blocks).toEqual([['rich-text-section', { body }]]);
 });

@@ -53,14 +53,19 @@ export function savePage({ url, title, blocks, sidebar, keepSidebar = false, ...
   approveEntry(page.id);
 }
 
-/** Gives a page's list of its staff the order that they have on the live site. */
-export function orderStaff(at, paths) {
+/** Gives each list of a page's staff its people, in the order that they have on the live site. */
+export function orderStaff(at, groups) {
   const page = getDraftByPath(at);
   const blocks = page.fields.body.flatMap(({ row }) => row).map(({ blockId }) => getEntry(blockId));
-  const list = blocks.find((block) => getTypeById(block.content_type_id).name === 'people-list' && !block.fields.showSummary);
-  const { section, ...fields } = list.fields;
-  const chosen = paths.map((path) => ({ person: getDraftByPath(path).id }));
-  updateEntry(list.id, { fields: { ...fields, chosen } });
+  // The large ones are for profiles, and show all below the page.
+  const lists = blocks.filter(
+    (block) => getTypeById(block.content_type_id).name === 'people-list' && block.fields.style !== 'large',
+  );
+  groups.forEach((paths, i) => {
+    const { section, ...fields } = lists[i].fields;
+    const chosen = paths.map((path) => ({ person: getDraftByPath(path).id }));
+    updateEntry(lists[i].id, { fields: { ...fields, chosen } });
+  });
   approveEntry(page.id);
 }
 

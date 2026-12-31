@@ -710,7 +710,26 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       jobTitle,
       phone,
       url: href(attr(link, 'href')),
-      inList: true,
+      style: 'list',
+    };
+  }
+
+  /** A student with a photo, a class year, and lines such as "Major: Biology", in a row or a card. */
+  function readStudent(node) {
+    const row = splitColumns(node)?.item;
+    // A row can also be a grid with many cards.
+    const [card, ...others] = row ? [] : every(node, (n) => hasClass(n, 'card-body'));
+    if (others.length || (card && first(card, (n) => isTag(n, 'a')))) return null;
+    const heading = card && first(card, (n) => isHeading(n) && !!textOf(n));
+    const img = heading && first(node, (n) => isTag(n, 'img') && !!photo(n));
+    const name = row ? row.heading.text : heading && textOf(heading);
+    const text = row ? row.text : heading && cardText(getChildren(heading.parent).filter((n) => n !== heading));
+    if (!/\s['‘’]\d\d$/.test(name || '') || !/^<p>Majors?:/.test(text || '') || (!row && !img)) return null;
+    return {
+      name,
+      photo: { ...(row ? row.photo : photo(img)), alt: name },
+      text,
+      style: row ? 'list' : 'cards',
     };
   }
 
@@ -1034,10 +1053,10 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       addItem('stats', number, {});
       return true;
     }
-    const contact = withPeople && (readContact(node) || readStaffRow(node));
+    const contact = withPeople && (readContact(node) || readStaffRow(node) || readStudent(node));
     if (contact) {
       const block = last();
-      if (block?.[0] === 'people') block[1].items.push(contact);
+      if (block?.[0] === 'people' && block[1].items[0].style === contact.style) block[1].items.push(contact);
       else addBlock('people', { items: [contact] });
       return true;
     }

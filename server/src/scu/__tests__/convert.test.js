@@ -866,7 +866,7 @@ describe('convertPage on the giving site', () => {
     expect(result).toHaveLength(1);
     const [type, { items }] = result[0];
     expect(type).toBe('people');
-    expect(items[0]).toMatchObject({ name: 'Ann Lee', jobTitle: 'Dean', phone: '408-555-0100', inList: true });
+    expect(items[0]).toMatchObject({ name: 'Ann Lee', jobTitle: 'Dean', phone: '408-555-0100', style: 'list' });
     expect(items[0].photo.alt).toBe('Ann Lee');
     expect(items[1].photo).toBeUndefined();
     const [list] = withPeopleLists(result, '/team', new Set());
@@ -881,5 +881,18 @@ describe('convertPage on the giving site', () => {
     expect(convertPage(html, URL_, (link) => link).nav.side).toEqual([
       ['side-card', { title: 'Contact Us', body: '<p>408-555-0100</p><p><a href="mailto:a@scu.edu">a@scu.edu</a></p>' }],
     ]);
+  });
+
+  it('reads students with a class year and their major as people', () => {
+    const about = '<h3>Ann Lee ’27</h3><div>Major: Art</div><div>Minor: French</div>';
+    const card = `<div class="grid-item"><div class="card"><img src="/ann.png"><div class="card-body">${about}</div></div></div>`;
+    const row = `<div class="row"><div class="col-lg-3"><img src="/ann.png"></div><div class="col-lg-9">${about}</div></div>`;
+    const read = (html) => convertPage(`<h1>Team</h1><main>${html}</main>`, URL_, (link) => link, { withPeople: true }).blocks;
+    const student = { name: 'Ann Lee ’27', text: '<p>Major: Art</p><p>Minor: French</p>' };
+    expect(read(`<div class="row">${card}${card}</div>${row}`)).toMatchObject([
+      ['people', { items: [{ ...student, style: 'cards' }, { ...student, style: 'cards' }] }],
+      ['people', { items: [{ ...student, style: 'list' }] }],
+    ]);
+    expect(read(row.replace('Major', 'Works on'))[0][0]).toBe('split-display');
   });
 });

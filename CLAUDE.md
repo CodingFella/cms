@@ -437,6 +437,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **Staff with contact details become people below the page that lists them**, and its `people-list` has them in the live site's order (`orderStaff`).
   So a new colleague must also be added to that list.
   They are recognized by a round photo and an email, or by a photo at the left and a "Contact form" link to the phonebook (`readStaffRow`); the second kind becomes the style `list`.
+  Students with a class year and a line "Major: ..." become people too (`readStudent`), without a page and with those lines as their summary.
+  Each group gets its own list, with the heading above it as the list's own, so that the names are below it.
 - **A box beside a page there becomes a `side-card`**, with its buttons as links and its photo as an `image` above it (`sideCard`).
 - **`--blocks` replaces only the content of one page that is here already**, and keeps its layout, sidebar and settings.
   Use it for a single page below a section, because `--depth 0 --replace` would treat it as a section of its own.
@@ -617,11 +619,11 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **`"titleAbove": true` in a record type's schema puts the title above the breadcrumbs**, over both columns.
   `renderBody` prints it then, so the type's template must not.
 - **`"private": true` on a field keeps it out of `/api/pages`.**
-- **A section can have 16,000 of them.**
-  Never load all children of a page, and check the query plan of anything that looks for them (`idx_entries_parent`, `idx_entries_live_parent`, `idx_entries_pending_blocks`).
 - **A person with `hasPage: false` shows in lists only** (`hasOwnPage` in `models/records.js`): their path is a 404, and `url` is null in what `queryRecords` gives templates, so check it before printing a link.
   People saved before this field have none, which means they have a page.
   `"pageOnly": true` in a schema marks the fields that the editor hides for them; what is in there is kept.
+- **A section can have 16,000 of them.**
+  Never load all children of a page, and check the query plan of anything that looks for them (`idx_entries_parent`, `idx_entries_live_parent`, `idx_entries_pending_blocks`).
   An `OR`, `CASE` or type condition can make SQLite read every page; the `+` in some queries is there to prevent that.
 - **Their details are edited above the text** (`RecordFields`), and `useRecordFields` holds them until the same Save.
 - **List blocks show `shared/record-list` with what `context.queryList` returns**, which also makes the page links: plain links with `?list=<block id>&page=2`.
