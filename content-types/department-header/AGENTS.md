@@ -24,6 +24,10 @@ The search text is added as `?q=`.
 ### departmentName
 What people call the department, without "Office of": "Admission", "Financial Aid".
 
+### departmentLogo
+Only for schools and centers with an official logo that includes the university's shield.
+It shows in place of the name. Its alternative text is the name: "College of Arts and Sciences".
+
 ### departmentMenu
 Five to seven items that visitors look for most, in one or two words each.
 Pick pages, so that names and URLs stay right by themselves; use a URL for places that aren't in this CMS.

@@ -14,6 +14,7 @@ import {
   getEntryByPath,
   updateEntry,
 } from '../../models/entries.js';
+import { SAMPLE_IMAGE } from '../../models/media.js';
 import { loadAllTypes } from '../../types/loader.js';
 import { registerHelpers } from '../helpers.js';
 import { renderPage } from '../page.js';
@@ -192,6 +193,18 @@ describe('which department a page is in', () => {
       from: null,
       levels: 0,
     });
+  });
+});
+
+describe('the logo of a department', () => {
+  it('shows in place of its name, with only a link to the main site', () => {
+    edit(admission, { departmentLogo: SAMPLE_IMAGE.id });
+    approveEntry(admission.id);
+    const header = headerHtml(liveHtml(tours));
+    expect(header).not.toContain('text-department-name');
+    expect(header).not.toContain('scu-logo.svg');
+    expect(header).toMatch(/<a class="block[^>]*href="[^"]*"><img/);
+    expect(header).toContain('scu.edu</a>');
   });
 });
 

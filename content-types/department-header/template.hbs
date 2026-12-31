@@ -3,7 +3,12 @@
   {{> shared/skip-link}}
   <div class="border-b border-bar-line">
     <div class="site-container flex items-center justify-center lg:justify-between">
-      <a class="py-3.5 min-[81.25rem]:-ml-15" href="/"><img class="block" src="/assets/images/scu-logo.svg" width="205" height="68" alt="Santa Clara University home"></a>
+      {{#if logo}}
+        {{! The department's logo has the university's in it, so there is only a link here. }}
+        <a class="flex items-center gap-2 py-3 text-link no-underline hover:underline" href="/"><span class="flex rotate-180">{{> shared/icon arrow=true}}</span><span class="sr-only">Santa Clara University home, </span>scu.edu</a>
+      {{else}}
+        <a class="py-3.5 min-[81.25rem]:-ml-15" href="/"><img class="block" src="/assets/images/scu-logo.svg" width="205" height="68" alt="Santa Clara University home"></a>
+      {{/if}}
       <div class="hidden items-center lg:flex">
         {{#if utilityLinks}}
           <nav aria-label="Utility">
@@ -28,8 +33,12 @@
       </div>
     </div>
   </div>
-  <div class="site-container py-4 lg:pt-[74px] lg:pb-[41px]">
-    <p class="text-department-name font-bold"><a class="text-heading no-underline hover:underline" href="{{url}}">{{name}}</a></p>
+  <div class="site-container py-4 {{#if logo}}lg:py-10{{else}}lg:pt-[74px] lg:pb-[41px]{{/if}}">
+    {{#if logo}}
+      <a class="block w-fit min-[80rem]:-ml-15" href="{{url}}">{{{renderImage logo class="block h-auto max-h-24 w-auto max-w-full" sizes="400px" loading="eager"}}}</a>
+    {{else}}
+      <p class="text-department-name font-bold"><a class="text-heading no-underline hover:underline" href="{{url}}">{{name}}</a></p>
+    {{/if}}
   </div>
   {{! Without a menu there is still one on phones, for the links beside the logo. }}
   <div class="bg-department-bar shadow-[0_8px_16px_rgb(0_0_0/0.15)]{{#unless menu}} lg:hidden{{/unless}}">

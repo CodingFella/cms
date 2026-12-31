@@ -99,6 +99,11 @@
       "label": "Link of the name",
       "description": "Leave empty for this page."
     },
+    "departmentLogo": {
+      "type": "image",
+      "label": "Logo",
+      "description": "In place of the name at the top. Its alternative text must say the name, such as \"College of Arts and Sciences\"."
+    },
     "departmentMenu": {
       "type": "list",
       "label": "Menu",
@@ -174,7 +179,6 @@
           "heading": {
             "type": "text",
             "label": "Heading",
-            "required": true,
             "maxLength": 80
           },
           "links": {

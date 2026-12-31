@@ -29,7 +29,6 @@
           "heading": {
             "type": "text",
             "label": "Heading",
-            "required": true,
             "maxLength": 40
           },
           "links": {

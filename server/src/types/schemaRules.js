@@ -67,6 +67,7 @@ const LOCKED_FIELDS = {
     'departmentStart',
     'departmentName',
     'departmentUrl',
+    'departmentLogo',
     'departmentMenu',
     'departmentLinks',
     'departmentFooterHeading',

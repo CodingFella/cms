@@ -13,6 +13,12 @@ Their names and menus are set on their main pages.
 That opens "Department details", with the name, the menu, extra links at the top and the footer.
 What you leave empty in the footer comes from the layout.
 
+## The logo
+
+Schools and centers with an official logo can show it in place of their name.
+Upload it as a PNG with a transparent background, at least 800 pixels wide, and give it the name as its alternative text.
+Fill in the name too: the menu and the page settings still use it.
+
 ## The menu
 
 Each item is one of these:
