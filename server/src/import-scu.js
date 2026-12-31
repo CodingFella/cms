@@ -16,19 +16,18 @@
 
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { initDatabase, all, transaction } from './db/index.js';
+import { initDatabase, transaction } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
 import {
   createEntry,
-  updateEntry,
   approveEntry,
   deleteEntry,
   getDraftByPath,
-  getEntry,
 } from './models/entries.js';
 import { childrenOf, reorderTree } from './models/tree.js';
 import { convertPage } from './scu/convert.js';
 import { departmentLayout } from './scu/layouts.js';
+import { fetchPage, relink, saveDepartment, savePage } from './scu/pages.js';
 import { importPhoto, LIVE, linkerTo, localPath, normalize, withImages } from './scu/site.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,14 +35,6 @@ const PROJECT_ROOT = path.resolve(__dirname, '../..');
 
 const MAX_RELATED_LINKS = 20;
 const AT_ONCE = 5; // pages fetched at the same time
-
-/** @returns {Promise<string|null>} null for a file or a page that isn't there */
-async function fetchPage(url) {
-  const res = await fetch(url);
-  const isPage = res.ok && res.headers.get('content-type')?.includes('text/html');
-  // Some addresses lead out of the section.
-  return isPage && normalize(res.url) === url ? res.text() : null;
-}
 
 /**
  * The pages of a section, by URL, the ones above always first.
@@ -135,33 +126,6 @@ async function heroBlocks(title, banner, split, pageTitle) {
   ].filter(Boolean);
 }
 
-/** Creates a page or replaces its content, and publishes it. */
-function savePage({ url, title, blocks, sidebar, ...ownFields }) {
-  const at = localPath(url);
-  const existing = getDraftByPath(at);
-  const parent = getDraftByPath(path.dirname(at));
-  const fields = existing
-    ? { ...existing.fields }
-    : { title, ...(parent && { parent: parent.id }) };
-  const page =
-    existing || createEntry({ contentType: 'page', fields, slug: path.basename(at) });
-
-  const rowsOf = (list) =>
-    list.map(([contentType, blockFields, background]) => {
-      const block = createEntry({ contentType, fields: blockFields, parentId: page.id });
-      return { row: [{ blockId: block.id, span: 12 }], ...(background && { background }) };
-    });
-  updateEntry(page.id, {
-    fields: {
-      ...fields,
-      body: rowsOf(blocks),
-      sidebar: rowsOf(sidebar || []),
-      ...ownFields,
-    },
-  });
-  approveEntry(page.id);
-}
-
 /** The item for a page in a section menu, wherever it is. */
 function findItem(links, at) {
   for (const item of links) {
@@ -191,63 +155,14 @@ function saveMenu(at, items) {
   reorderTree(parent, [...ids, ...rest.map(({ id }) => id)]);
 }
 
-/**
- * Gives the main page of a department the name, menu and footer that it has on the
- * live site. After all pages are saved, because the menu refers to them.
- */
-function saveDepartment(at, { name, url, menu, footer }) {
-  const { id, fields } = getDraftByPath(at);
-  const items = menu.map(({ label, url: to, showBelow }) => {
-    const page = to.startsWith('/') && getDraftByPath(to);
-    if (!page) return { label, url: to, showBelow };
-    const own = page.fields.menuLabel || page.fields.title;
-    return { page: page.id, showBelow, ...(label !== own && { label }) };
-  });
-  const details = Object.entries(footer).map(([key, value]) => [`department${key}`, value]);
-  updateEntry(id, {
-    fields: {
-      ...fields,
-      departmentStart: true,
-      departmentName: name === fields.title ? '' : name,
-      departmentUrl: url === at ? '' : url,
-      departmentMenu: items,
-      ...Object.fromEntries(details),
-    },
-  });
-  approveEntry(id);
-}
-
 /** Whether a link leads to a page here, right below the one at `at`. */
 const isBelow = (url, at) => url.startsWith('/') && path.dirname(url) === at;
 
-/**
- * Points links to the live site at the pages that are now here. Only touches
- * blocks without changes waiting for approval, which it would publish.
- */
-function relink(linkTo) {
-  let count = 0;
-  const rows = all(
-    `SELECT id FROM entries WHERE entry_type NOT IN ('page', 'layout') AND status = 'approved'
-       AND deleted_at IS NULL AND fields LIKE '%scu.edu/%'`,
-  );
-  for (const { id } of rows) {
-    const before = JSON.stringify(getEntry(id).fields);
-    const after = before.replace(/https?:\/\/(?:www\.)?scu\.edu\/[^"\\<\s]*/g, (url) => {
-      const link = linkTo(url);
-      return link.startsWith('/') ? link : url;
-    });
-    if (after === before) continue;
-    updateEntry(id, { fields: JSON.parse(after) });
-    approveEntry(id);
-    count++;
-  }
-  return count;
-}
-
 async function importSection(section, { depth, replace }) {
   const root = normalize(new URL(section, LIVE).href);
-  const mainLayout = getDraftByPath('/home')?.fields.layout;
-  if (!mainLayout) throw new Error('Run seed-scu.js first');
+  const home = getDraftByPath('/home');
+  if (!home) throw new Error('Run seed-scu.js first');
+  const mainLayout = home.fields.layout || ''; // empty is the default one
 
   const found = await crawl(root, depth);
   const local = new Set([...found.keys()].map(localPath));

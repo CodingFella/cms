@@ -30,19 +30,20 @@ const BACKGROUNDS = {
 /** Links that have no address on the live site, by their text, and where they were meant to go */
 const MISSING_LINKS = { 'Upcoming Events': 'https://events.scu.edu/' };
 
-const escape = (text) =>
+// For the other readers of live pages too (policies.js)
+export const escape = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const tidy = (text) => text.replace(/\s+/g, ' ').trim();
-const textOf = (node) => tidy(textContent(node));
-const hasClass = (node, name) => (attr(node, 'class') || '').split(/\s+/).includes(name);
-const isTag = (node, ...names) => node.type === 'tag' && names.includes(node.name);
-const isHeading = (node) => node.type === 'tag' && /^h[1-6]$/.test(node.name);
+export const tidy = (text) => text.replace(/\s+/g, ' ').trim();
+export const textOf = (node) => tidy(textContent(node));
+export const hasClass = (node, name) => (attr(node, 'class') || '').split(/\s+/).includes(name);
+export const isTag = (node, ...names) => node.type === 'tag' && names.includes(node.name);
+export const isHeading = (node) => node.type === 'tag' && /^h[1-6]$/.test(node.name);
 const isBlock = (node) => isTag(node, 'p', 'div', 'ul', 'ol') || isHeading(node);
-const first = (node, test) => findOne(test, getChildren(node), true);
+export const first = (node, test) => findOne(test, getChildren(node), true);
 /** All the text nodes inside a node; findAll only finds tags. */
 const textNodes = (node) =>
   getChildren(node).flatMap((n) => (n.type === 'text' ? [n] : textNodes(n)));
-const every = (node, test) => findAll(test, getChildren(node));
+export const every = (node, test) => findAll(test, getChildren(node));
 
 /** Things visitors don't see, or that only work with the live site's scripts. */
 const isHidden = (node) =>

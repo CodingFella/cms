@@ -53,6 +53,11 @@
   --spacing-gutter: 30px;
 
   --color-card-line: rgb(0 0 0 / 0.125);
+  --color-control: var(--stone);
+  --color-input: var(--slate-xlight);
+  --color-panel: var(--fog-light);
+  --color-tag: color-mix(in srgb, var(--fog) 60%, transparent);
+  --color-tag-text: var(--slate);
   --color-card-cap: rgb(0 0 0 / 0.03);
 
   --color-bar: var(--santa-clara-red);
@@ -454,6 +459,11 @@
     border-bottom: 1px solid var(--slate-light);
   }
 
+  /* Below text, the first item has a line above it too. */
+  .intro-band .accordion-item:first-child {
+    border-top: 1px solid var(--slate-light);
+  }
+
   .accordion-heading {
     justify-content: space-between;
     gap: 16px;
@@ -520,7 +530,7 @@
     padding: 48px 0 0;
   }
 
-  main > :is(.story, .person) {
+  main > :is(.story, .person, .policy) {
     margin-inline: var(--page-gutter);
     padding-bottom: 48px;
   }
@@ -559,7 +569,7 @@
   }
 
   /* The space they give, on a page without them. */
-  main > :is(.page-columns, .story, .person):not(.breadcrumbs + *) {
+  main > :is(.page-columns, .story, .person, .policy):not(.breadcrumbs + *) {
     margin-top: 32px;
   }
 
@@ -634,13 +644,60 @@
     color: var(--heading);
   }
 
+  /* Policies */
+  .policy-card:hover {
+    outline-color: var(--fog-dark);
+  }
+
+  main > .policy {
+    column-gap: 30px;
+  }
+
+  main > .policy:not(.breadcrumbs + *) {
+    margin-top: 24px;
+  }
+
+  .policy .breadcrumbs {
+    margin: 8px 0 4px;
+  }
+
+  .policy-about {
+    --text: var(--slate-dark);
+    line-height: 1.5;
+  }
+
+  .policy-contact .icon {
+    color: var(--fog-dark);
+    opacity: 1;
+  }
+
+  .policy-print.btn {
+    min-width: 15rem;
+    padding: 0.6em 1em;
+    border-color: var(--fog-light);
+    background: var(--fog-light);
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--link);
+  }
+
+  .policy-print.btn:hover {
+    border-color: var(--fog);
+    background: var(--fog);
+    color: var(--link-hover);
+  }
+
+  .policy-print.btn::after {
+    display: none; /* it goes nowhere, so no arrow */
+  }
+
   /* Rows without space of their own. components.css has the other gaps. */
-  :is(.page-title, :is(.page-content, .story, .person) > .row) + .row:has(.hero-banner, .cta-photo) {
+  :is(.page-title, :is(.page-content, .story, .person, .policy) > .row) + .row:has(.hero-banner, .cta-photo) {
     margin-top: 48px;
   }
 
   .page-title + :is(.band, .row:has(.cards, .buttons)),
-  :is(.story, .person) > .row:has(.cards, .buttons) + .row:has(.cards, .buttons) {
+  :is(.story, .person, .policy) > .row:has(.cards, .buttons) + .row:has(.cards, .buttons) {
     margin-top: 32px;
   }
 

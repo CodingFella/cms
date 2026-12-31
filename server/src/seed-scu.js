@@ -6,6 +6,7 @@
 // users (unlike seed.js, which starts from an empty file).
 //
 // With --home it only replaces the content of the home page, and publishes that.
+// With --terms it only adds the terms for policies, if there are none.
 
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -14,6 +15,7 @@ import { loadAllTypes } from './types/loader.js';
 import { approveEntry, createEntry, getDraftByPath, updateEntry } from './models/entries.js';
 import { HOME_SUMMARY, homeBlocks } from './scu/home.js';
 import { createDepartmentLayout, createMainLayout, link, linkList } from './scu/layouts.js';
+import { addPolicyTerms } from './scu/policies.js';
 import { photoId } from './scu/photos.js';
 import { LIVE } from './scu/site.js';
 
@@ -373,6 +375,11 @@ async function seed() {
   initDatabase(path.join(PROJECT_ROOT, 'data', 'cms.db'));
   await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));
 
+  if (process.argv.includes('--terms')) {
+    console.log(`Terms added for policies: ${transaction(addPolicyTerms)()}`);
+    return;
+  }
+
   // Before the transaction, which can't wait for downloads.
   const homeContent = await homeBlocks();
   if (process.argv.includes('--home')) {
@@ -388,6 +395,7 @@ async function seed() {
   // All or nothing: a failed seed leaves the old content in place.
   const paths = transaction(() => {
     clearContent();
+    addPolicyTerms();
     const layout = createMainLayout();
     const department = createDepartmentLayout();
     // The page slugged "home" is served at /.

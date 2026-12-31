@@ -64,7 +64,9 @@ First-run / after a reset:
 node server/src/seed.js               # resets DB, seeds sample content
 node server/src/seed-scu.js           # or: the Santa Clara site; replaces all content, keeps users
 node server/src/seed-scu.js --home    # only the content of its home page
+node server/src/seed-scu.js --terms   # only the terms for policies, if there are none
 node server/src/import-scu.js /academics/   # then: the pages below one of its sections
+node server/src/import-policies.js                 # the policies, with the pages that list them
 T4_TOKEN=... node server/src/import-t4.js --section 13104 --url /academics/stories/ --dry-run
 node server/src/cli/create-admin.js   # creates the first admin (prompts)
 ```
@@ -345,6 +347,14 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 
 - **Keep its commits apart from CMS work**: site commits start with `SCU:`, general CMS updates don't.
 - **Its look is the theme `assets/css/themes/scu.css`**; keep its values out of the templates and the generic CSS.
+- **`scu/policies.js` has the areas and categories of the live site's policies.**
+  They are only added to an empty taxonomy, so that renamed or deleted ones don't come back.
+- **`import-policies.js` copies the policies from the live site**, with the index, the alphabetical index and "About".
+  Set `CMS_DB` to try it on a copy of the database.
+  Running it again updates policies that changed there, and leaves alone what was edited here unless given `--replace`.
+- **`scu/policyText.js` must not change a policy's text**: it keeps numbering, line breaks and heading levels, and throws on what it can't place.
+  What it writes must also survive the editor unchanged, or opening a policy makes it "Modified".
+- **`scu/pages.js` has what both imports of web pages share**: fetching, saving and pointing links at the new pages.
 - **Its brand color variables have the names and values of `scu.min.css`** on assets.scu.edu.
   Use the purpose ones (`--link`, `--heading`, `--btn-…`) for text, links and buttons.
 - **The brand font isn't in git**, because this repo is public; `themes/scu.css` says where to get it.
