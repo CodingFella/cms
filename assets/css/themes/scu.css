@@ -32,7 +32,7 @@
   /* Loaded from Adobe Fonts by the layout template */
   --font-heading: minion-pro, Georgia, "Times New Roman", serif;
 
-  --text-page-title: clamp(2rem, 5vw, 3rem);
+  --text-page-title: clamp(2rem, 1.5455rem + 1.9394vw, 3rem);
   --text-page-title--line-height: 1.2;
   --font-weight-page-title: 400;
   --text-title: 2rem;
@@ -264,7 +264,7 @@
   }
 
   /* macOS draws text heavier without this. The live site has it too, except on
-     accordion headings. */
+     page titles and accordion headings. */
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -535,7 +535,7 @@
 
   /* Heroes, stories and people */
   main .hero:not(:has(.hero-banner)) {
-    padding: 48px 0 0;
+    padding: 24px 0 0;
   }
 
   main > :is(.story, .person, .policy) {
@@ -543,9 +543,15 @@
     padding-bottom: 48px;
   }
 
+  /* The same for every page. The live site has twice the space without a department's menu. */
   main > .page-title {
-    margin: 48px var(--page-gutter) 0;
+    margin: 24px var(--page-gutter) 0;
     padding: 0;
+  }
+
+  h1.page-title {
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
   }
 
   /* In line with the menu beside it */
