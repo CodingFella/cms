@@ -27,6 +27,14 @@ The ID of a wide photo in the media library, shown behind the headline. Never ma
 ### photoFocus
 Which part of a tall photo stays in view: `top`, `center` or `bottom`. Pick the one with the people's faces.
 
+### textPosition
+`corner` for most pages: only the headline is on the photo.
+`center` puts the subhead and button on it too. Use it for the main page of a school, with a photo that is calm in the middle.
+
+### videoUrl
+The address of an .mp4 file, for the main page of a school at most. It has no sound and repeats, so it must not say or show anything that the text doesn't.
+The photo shows until it plays, and to visitors who turned off motion.
+
 ### caption
 One sentence about the photo, shown in its corner. Leave it empty without a photo.
 

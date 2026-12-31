@@ -29,6 +29,25 @@
       "default": "top",
       "description": "Wide screens cut off the rest."
     },
+    "textPosition": {
+      "type": "enum",
+      "label": "Text position",
+      "values": ["corner", "center"],
+      "labels": {
+        "corner": "Headline in the lower left",
+        "center": "Headline, subhead and button in the middle"
+      },
+      "default": "corner",
+      "description": "In the middle, the photo is darker so that the text stays readable."
+    },
+    "videoUrl": {
+      "type": "text",
+      "label": "Video",
+      "maxLength": 300,
+      "pattern": "^https://\\S+\\.mp4$",
+      "patternError": "Enter the address of a video file that ends in .mp4",
+      "description": "Optional. A short clip without sound that repeats over the photo, only to look at. Visitors can pause it."
+    },
     "caption": {
       "type": "richText",
       "label": "Photo caption",
@@ -38,7 +57,7 @@
     "subhead": {
       "type": "text",
       "label": "Subhead",
-      "maxLength": 200
+      "maxLength": 250
     },
     "buttonText": {
       "type": "text",

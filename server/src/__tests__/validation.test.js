@@ -66,7 +66,7 @@ describe('validateFields', () => {
     const schema = getType('hero').schema;
     const { valid, errors } = validateFields(schema, {
       headline: { text: 'Fine', level: 'h1' },
-      subhead: 'a'.repeat(201), // hero.subhead maxLength is 200
+      subhead: 'a'.repeat(251), // hero.subhead maxLength is 250
     });
 
     expect(valid).toBe(false);

@@ -1,24 +1,39 @@
 <section class="hero{{#unless image}} page-gutter{{/unless}}">
   {{#if image}}
     {{! The photo covers the banner, whatever their shapes. The layer above it keeps the headline readable. }}
-    <div class="hero-banner group/hero relative isolate bg-[#333] text-white before:absolute before:inset-0 before:-z-1 before:bg-black/20" data-focus="{{photoFocus}}">
+    <div class="hero-banner group/hero relative isolate bg-[#333] text-white before:absolute before:inset-0 before:-z-1 {{#if isCentered}}before:bg-black/55{{else}}before:bg-black/20{{/if}}" data-focus="{{photoFocus}}">
       {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover object-[50%_20%] group-data-[focus=center]/hero:object-[50%_50%] group-data-[focus=bottom]/hero:object-[50%_80%]" loading="eager"}}}
-      <div class="hero-content flex min-h-hero-height flex-col justify-between gap-6 px-hero-gutter py-6 text-shadow-[0_1px_2px_rgb(0_0_0/0.7)]">
+      {{#if video}}
+        {{! Its script plays it. Without that, or with motion turned off, there is the photo. }}
+        <video class="absolute inset-0 -z-2 size-full object-cover" src="{{video}}" preload="none" muted loop playsinline aria-hidden="true"></video>
+        {{> shared/video-toggle}}
+      {{/if}}
+      <div class="hero-content flex {{#if isCentered}}min-h-[clamp(24rem,47vw,37.5rem)]{{else}}min-h-hero-height{{/if}} flex-col justify-between gap-6 px-hero-gutter py-6 text-shadow-[0_1px_2px_rgb(0_0_0/0.7)]">
         {{#if caption}}
           <div class="hero-caption max-w-96 self-end bg-white/85 px-4 py-3 text-sm text-black text-shadow-none">{{{caption}}}</div>
         {{/if}}
-        {{{renderHeading headline class="mt-auto text-hero"}}}
+        {{#if isCentered}}
+          <div class="bg-dark mx-auto my-auto bg-transparent flex max-w-200 flex-col items-center gap-4 py-10 text-center">
+            {{{renderHeading headline class="text-[clamp(2rem,1.5rem+2vw,3.5rem)]/[1.2] text-white"}}}
+            {{#if subhead}}<p class="text-lg">{{subhead}}</p>{{/if}}
+            {{> shared/button label=buttonText url=buttonUrl style="secondary"}}
+          </div>
+        {{else}}
+          {{{renderHeading headline class="mt-auto text-hero"}}}
+        {{/if}}
       </div>
     </div>
   {{else}}
     {{{renderHeading headline class="page-title"}}}
   {{/if}}
-  {{#if subhead}}
-    <p class="{{#if image}}mx-hero-gutter mt-6{{else}}mt-4{{/if}} max-w-180 text-xl">{{subhead}}</p>
-  {{/if}}
-  {{#if image}}
-    {{> shared/button label=buttonText url=buttonUrl class="mx-hero-gutter mt-6"}}
-  {{else}}
-    {{> shared/button label=buttonText url=buttonUrl class="mt-4"}}
-  {{/if}}
+  {{#unless isCentered}}
+    {{#if subhead}}
+      <p class="{{#if image}}mx-hero-gutter mt-6{{else}}mt-4{{/if}} max-w-180 text-xl">{{subhead}}</p>
+    {{/if}}
+    {{#if image}}
+      {{> shared/button label=buttonText url=buttonUrl class="mx-hero-gutter mt-6"}}
+    {{else}}
+      {{> shared/button label=buttonText url=buttonUrl class="mt-4"}}
+    {{/if}}
+  {{/unless}}
 </section>
