@@ -447,6 +447,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **A table with values becomes a `data-table`, named by the heading above it** (`addDataTable`); one with links or images in it doesn't, because cells hold plain text.
   Names and short lines in a layout table become lists with columns below their headings (`addLists`); any other table stays text.
 - **A department inside of another gets its own name, menu and footer**, as `/giving/institutional` does.
+- **What comes after the row with the sidebar there goes over the full width here too** (`FULL_WIDTH` in `scu/convert.js`), as on `/cas/initiatives/`.
+  `convertPage` marks it with a part of its own between the blocks, which `savePage` turns into the row's `fullWidth`.
 - **A photo that floats there keeps its side** (`floatOf`), as on `/giving/how-to-give/catala/`.
 - **A photo with only a "Make a Gift" button gets the headline "Support Santa Clara Students"** (`GIFT_HEADLINE`), because a `cta-band` needs one.
 - **The import keeps line breaks**, and joins short lines that are a `<div>` each, such as an address, into one paragraph.

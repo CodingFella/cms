@@ -18,6 +18,8 @@ const MAX_LIST_COLUMNS = 3;
 const MAX_ICON = 64; // pixels
 const SLIDE_NAME = /^\s*([^:]{1,80}?)\s*:/;
 const MAX_ROWS = 6; // of a split display
+/** Stands between the blocks where the full width starts, below the sidebar. */
+export const FULL_WIDTH = 'full-width-line';
 const MAX_STATS = 12;
 const MAX_STAT = { number: 12, label: 120 };
 
@@ -1074,10 +1076,17 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     }
     return false;
   }
+  // The row with the sidebar. What comes after it goes over the full width there.
+  let sideRow = asRecord ? null : column;
+  while (sideRow && !hasClass(sideRow, 'row')) sideRow = sideRow.parent;
+  let isBelowSide = false; // until the first thing there
   function walk(node) {
     const outer = current;
     current = node;
+    if (isBelowSide) blocks.push([FULL_WIDTH, {}]);
+    isBelowSide = false;
     addNode(node);
+    if (sideRow && node === sideRow) isBelowSide = blocks.length > 0;
     current = outer;
   }
 
@@ -1471,6 +1480,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       if (asRecord) [picture, job].filter(Boolean).forEach((n) => DomUtils.removeElement(n));
     }
     getChildren(main).forEach(walk);
+    if (last()?.[0] === FULL_WIDTH) blocks.pop();
   }
 
   styleCards();

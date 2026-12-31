@@ -858,6 +858,17 @@ describe('convertPage on the giving site', () => {
     expect(buttons.items[0].label).toBe('Go there');
   });
 
+  it('marks where the content goes below the sidebar, over the full width', () => {
+    const page = (inside, below) => `<h1>Team</h1><main><section><div class="row">
+      <div class="col-md-3"><nav class="sidebar"><ul><li><a href="/here/">Here</a></li></ul></nav></div>
+      <div class="col-md-9">${inside}</div></div></section>${below}</main>`;
+    const types = (html) => convertPage(html, URL_, (link) => link).blocks.map(([type]) => type);
+    const line = 'full-width-line';
+    expect(types(page('<p>One</p>', '<div><p>Two</p></div><p>Three</p>'))).toEqual(['rich-text-section', line, 'rich-text-section']);
+    expect(types(page('<p>One</p>', '<script>1</script>'))).toEqual(['rich-text-section']);
+    expect(types(page('', '<p>Two</p>'))).toEqual(['rich-text-section']);
+  });
+
   it('reads a list of staff with a link to the phonebook as people', () => {
     const row = (name, file, link) => `<div class="row"><div class="col-md-4"><img src="${file}" width="500" height="400"></div>
       <div class="col-md-8"><h3>${name}</h3><p>Dean</p><p>408-555-0100</p><p><a href="https://phonebook.scu.edu/${link}">Contact form</a></p></div></div><hr>`;

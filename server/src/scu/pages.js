@@ -12,6 +12,7 @@ import {
   updateEntry,
 } from '../models/entries.js';
 import { getTypeById } from '../types/registry.js';
+import { FULL_WIDTH } from './convert.js';
 import { localPath, normalize } from './site.js';
 
 /** @returns {Promise<string|null>} null for a file or a page that isn't there */
@@ -37,10 +38,14 @@ export function savePage({ url, title, blocks, sidebar, keepSidebar = false, ...
     existing || createEntry({ contentType: 'page', fields, slug: path.basename(at) });
 
   const rowsOf = (list) =>
-    list.map(([contentType, blockFields, background]) => {
+    list.flatMap(([contentType, blockFields, background], i) => {
+      if (contentType === FULL_WIDTH) return [];
       const own = blockFields.section === 'self' ? { ...blockFields, section: page.id } : blockFields;
       const block = createEntry({ contentType, fields: own, parentId: page.id });
-      return { row: [{ blockId: block.id, span: 12 }], ...(background && { background }) };
+      const fullWidth = list[i - 1]?.[0] === FULL_WIDTH;
+      return [
+        { row: [{ blockId: block.id, span: 12 }], ...(background && { background }), ...(fullWidth && { fullWidth }) },
+      ];
     });
   updateEntry(page.id, {
     fields: {
