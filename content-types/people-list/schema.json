@@ -73,27 +73,28 @@
     "style": {
       "type": "enum",
       "label": "Style",
-      "values": ["boxed", "framed", "beside", "portraits", "links"],
+      "description": "Contact details show only beside a photo.",
+      "values": ["boxed", "framed", "beside", "round", "links"],
       "labels": {
         "boxed": "Boxed",
         "framed": "No box, photos with a thin frame",
-        "beside": "No box, photo beside the text and contact details",
-        "portraits": "Round portraits with contact details",
-        "links": "Names only"
+        "beside": "No box, photo beside the text",
+        "round": "No box, round photo beside the text",
+        "links": "Titles or names only"
       },
       "default": "boxed"
     },
     "columns": {
       "type": "enum",
       "label": "At most per row",
-      "description": "Narrow places, such as beside a sidebar, show fewer. Photos beside the text and round portraits: two at most.",
+      "description": "Narrow places, such as beside a sidebar, show fewer. With photos beside the text, two at most.",
       "values": ["1", "2", "3", "4"],
       "default": "3"
     },
     "photoSize": {
       "type": "enum",
       "label": "Photo size",
-      "description": "Only for photos beside the text.",
+      "description": "Only for the style \"No box, photo beside the text\".",
       "values": ["small", "large"],
       "labels": {
         "small": "Small",

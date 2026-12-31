@@ -5,12 +5,10 @@
 
       With a look the items show in shared/item-grid, and need the fields it takes;
       look, columns, photo, photoSize and noPhoto are passed on to it. Otherwise:
-      The block is one item, for the styles "cards" (policies) and "list"; its fields are those of
-      the record, and those of the list are in @root, such as @root.isList.
-      The style "links" shows only titles, so it doesn't use the block.
+      The block is one item, as policies have it; its fields are those of the record, and
+      those of the list are in @root, such as @root.isList.
+      Their style "links" shows only titles, so it doesn't use the block.
       Everything else comes from context.queryList.
-      linksClass: more classes for the style "links".
-      gridClass: the columns and gaps, instead of those of the styles "cards" and "list".
       empty: what a preview says when nothing fits. Visitors see nothing. --}}
 {{#if items}}
   <div class="record-list {{class}} page-gutter" id="list-{{id}}">
@@ -20,7 +18,7 @@
     {{#if look}}
       {{> shared/item-grid class="mt-4 first:mt-0" look=look columns=columns photo=photo photoSize=photoSize noPhoto=noPhoto}}
     {{else}}
-      <ul class="record-items mt-4 grid list-none first:mt-0 {{#if isLinks}}gap-2{{#if linksClass}} {{linksClass}}{{/if}}{{else if gridClass}}{{gridClass}}{{else if isList}}is-list gap-6{{else}}gap-6 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]{{/if}}">
+      <ul class="record-items mt-4 grid list-none first:mt-0 {{#if isLinks}}gap-2{{else if isList}}is-list gap-6{{else}}gap-6 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]{{/if}}">
         {{#each items}}
           {{#if ../isLinks}}
             <li>{{#if url}}<a href="{{url}}">{{title}}</a>{{else}}{{title}}{{/if}}</li>

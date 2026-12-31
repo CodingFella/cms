@@ -42,26 +42,27 @@
     "columns": {
       "type": "enum",
       "label": "At most per row",
-      "description": "Narrow places, such as beside a sidebar, show fewer. Photos beside the text: two at most.",
+      "description": "Narrow places, such as beside a sidebar, show fewer. With photos beside the text, two at most.",
       "values": ["1", "2", "3", "4"],
       "default": "3"
     },
     "style": {
       "type": "enum",
       "label": "Style",
-      "values": ["boxed", "framed", "beside", "tile"],
+      "values": ["boxed", "framed", "beside", "round", "tile"],
       "labels": {
         "boxed": "Boxed",
         "framed": "No box, photos with a thin frame",
         "beside": "No box, photo beside the text",
-        "tile": "Colored tiles, photo and heading only"
+        "round": "No box, round photo beside the text",
+        "tile": "Colored tiles, photo and title only"
       },
       "default": "boxed"
     },
     "photoShape": {
       "type": "enum",
       "label": "Photo shape",
-      "description": "A wide photo would cut off faces. Not for tiles.",
+      "description": "A wide photo would cut off faces. Not for round ones.",
       "values": ["wide", "square"],
       "labels": {
         "wide": "Wide",
@@ -72,7 +73,7 @@
     "photoSize": {
       "type": "enum",
       "label": "Photo size",
-      "description": "Only for photos beside the text.",
+      "description": "Only for the style \"No box, photo beside the text\".",
       "values": ["small", "large"],
       "labels": {
         "small": "Small",

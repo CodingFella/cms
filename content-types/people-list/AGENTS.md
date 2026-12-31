@@ -34,14 +34,14 @@ It turns off the choices above.
 `boxed` for a team with portraits.
 `framed` is the same without boxes.
 `beside` for a directory with contact details: the photo is beside the text.
-`portraits` for the contacts of an office: a round photo with the contact details beside it.
+`round` for the contacts of an office: a round photo with the contact details beside it.
 `links` for many names in little space.
 
 ### columns
 For `boxed` and `framed`, `3` or `4`; `4` for many people.
-For `beside` and `portraits`, `2` for short entries, such as contacts, and `1` when summaries show or job titles are long.
+For `beside` and `round`, `2` for short entries, such as contacts, and `1` when summaries show or job titles are long.
 They never show more than two.
-`links` doesn't use it.
+For `links`, `4`.
 
 ### photoSize
 For `beside` only.

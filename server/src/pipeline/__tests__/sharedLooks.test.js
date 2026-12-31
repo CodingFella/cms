@@ -6,16 +6,23 @@ import { readFileSync } from 'fs';
 const fieldsOf = (type) =>
   JSON.parse(readFileSync(new URL(`../../../../content-types/${type}/schema.json`, import.meta.url), 'utf8')).fields;
 
-it.each(['story-list', 'people-list'])('gives %s the options of cards', (type) => {
-  const cards = fieldsOf('cards');
+const LABELS = {
+  boxed: 'Boxed',
+  framed: 'No box, photos with a thin frame',
+  beside: 'No box, photo beside the text',
+  round: 'No box, round photo beside the text',
+  tile: 'Colored tiles, photo and title only',
+  links: 'Titles or names only',
+};
+
+// A block only offers a style that its content always suits.
+it.each([
+  ['cards', ['links']], // a list of links belongs in the text
+  ['story-list', ['round', 'tile']], // their photos are scenes, and some have none
+  ['people-list', ['tile']], // some have no page to link to
+])('gives %s the same styles, but for its exceptions', (type, exceptions) => {
   const { style, columns, photoSize } = fieldsOf(type);
-  expect(photoSize).toEqual(cards.photoSize);
-  // The descriptions differ, because people also have round portraits.
-  expect({ ...columns, description: '' }).toEqual({ ...cards.columns, description: '' });
-  expect(style.default).toBe(cards.style.default);
-  for (const look of ['boxed', 'framed', 'beside']) {
-    expect(style.values).toContain(look);
-    // That of people also says that there are contact details.
-    expect(style.labels[look]).toContain(cards.style.labels[look]);
-  }
+  const labels = Object.fromEntries(Object.entries(LABELS).filter(([look]) => !exceptions.includes(look)));
+  expect(style).toMatchObject({ values: Object.keys(labels), labels, default: 'boxed' });
+  expect({ columns, photoSize }).toEqual({ columns: fieldsOf('cards').columns, photoSize: fieldsOf('cards').photoSize });
 });

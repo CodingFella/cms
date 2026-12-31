@@ -1,5 +1,3 @@
-const LOOKS = ['boxed', 'framed', 'beside'];
-
 export default function driver(entry, context) {
   const list = context.queryList(entry, {
     collection: 'story',
@@ -10,32 +8,25 @@ export default function driver(entry, context) {
   });
   // Lists from before this setting have no value.
   const showDetails = entry.showDetails !== false;
-  // How shared/item-grid shows them; the style with only links doesn't use it
-  const look = !list.isLinks && (LOOKS.includes(entry.style) ? entry.style : 'boxed');
 
   return {
     ...entry,
     ...list,
-    look,
+    // What shared/item-grid takes
+    look: entry.style || 'boxed',
     columns: entry.columns || '3',
     photo: 'wide',
     photoSize: entry.photoSize || 'small',
-    items: list.items.map((story) => {
-      const url = story.externalUrl || story.url;
-      if (!look) return { ...story, url };
-      // What shared/item-grid takes
-      const { title, image, summary } = story;
-      return {
-        title,
-        level: list.level,
-        url,
-        image,
-        text: summary,
-        ...(showDetails && {
-          label: context.loadTerms(story.topics?.slice(0, 1))[0]?.name,
-          date: story.publishDate,
-        }),
-      };
-    }),
+    items: list.items.map(({ title, url, externalUrl, image, summary, topics, publishDate }) => ({
+      title,
+      level: list.level,
+      url: externalUrl || url,
+      image,
+      text: summary,
+      ...(showDetails && {
+        label: context.loadTerms(topics?.slice(0, 1))[0]?.name,
+        date: publishDate,
+      }),
+    })),
   };
 }

@@ -322,7 +322,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **`form-embed` only shows forms of the services in `formHosts` (`site.config.json`) in a frame**, because they look like part of this site.
   Any other address gets a link only.
 - **`people-list` prints each person's `summary` only with `showSummary`**, as for profiles of students and donors.
-  Contact details show only in its styles `beside` and `portraits` (round photos).
+  Contact details show only in its styles `beside` and `round`.
   `beside` with the `photoSize` `large` is for profiles; the import of Santa Clara uses it for them.
 - **`people-list` shows one picture for everyone without a photo**, `personPhoto` in `site.config.json`; without that setting their space stays empty.
   It is decoration, so its `alt` is empty, and it is never stored on a person.
@@ -335,11 +335,12 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   A partial that needs a type's `component.js` asks for it with `{{useScript "accordion"}}`.
 - **Every link that looks like a button comes from `shared/button` or `shared/button-list`**, which leave out half-filled ones.
   Pass the style as `style`, and what it is without a choice as `fallback`.
-- **Cards, stories and people share their look**: `shared/item-grid` draws the styles `boxed`, `framed` and `beside` of `cards`, `story-list` and `people-list`.
+- **Cards, stories and people share their look**: `shared/item-grid` draws all styles of `cards`, `story-list` and `people-list`.
   Each driver turns its content into the items that the partial takes, so change the look there and never in one of the three.
-  The options in their schemas are the same too; `sharedLooks.test.js` checks that.
+  The options in their schemas are the same too, but a block only offers a style that its content always suits: `tile` is for cards only, `round` not for stories, and `links` not for cards.
+  `sharedLooks.test.js` checks that.
   Faces need `photo="square"`: people always have it, and cards have the field `photoShape` for it.
-  The other styles still have HTML of their own, and `policy-list` stays apart on purpose, because it has another use.
+  `policy-list` stays apart on purpose, because it has another use.
 - **`item-grid` goes by the width of its place, not of the screen**: `columns` is the most it shows in a row, and `--least` how narrow an item can get.
 - **A partial also sees the fields of the block that uses it**, so pass every option whose name the block could use for something else.
 - **Some partials take HTML**, such as `{{#> shared/header-menu}}...{{/shared/header-menu}}` and `shared/record-list`, whose block is one item.

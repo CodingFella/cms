@@ -39,7 +39,7 @@ It turns off the choices above.
 `links` in a sidebar.
 
 ### columns
-For `beside`, `1`.
+For `beside` and `links`, `1`.
 For the others, `3` for most lists, `4` for many stories with short titles on a page without a sidebar.
 Beside a sidebar there is only room for two.
 

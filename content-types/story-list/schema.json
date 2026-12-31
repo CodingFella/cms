@@ -72,21 +72,21 @@
         "boxed": "Boxed",
         "framed": "No box, photos with a thin frame",
         "beside": "No box, photo beside the text",
-        "links": "Links only"
+        "links": "Titles or names only"
       },
       "default": "boxed"
     },
     "columns": {
       "type": "enum",
       "label": "At most per row",
-      "description": "Narrow places, such as beside a sidebar, show fewer. Photos beside the text: two at most.",
+      "description": "Narrow places, such as beside a sidebar, show fewer. With photos beside the text, two at most.",
       "values": ["1", "2", "3", "4"],
       "default": "3"
     },
     "photoSize": {
       "type": "enum",
       "label": "Photo size",
-      "description": "Only for photos beside the text.",
+      "description": "Only for the style \"No box, photo beside the text\".",
       "values": ["small", "large"],
       "labels": {
         "small": "Small",
@@ -97,7 +97,7 @@
     "showDetails": {
       "type": "boolean",
       "label": "Show topic and date",
-      "description": "Not for links only.",
+      "description": "Not for titles only.",
       "default": true
     },
     "count": {

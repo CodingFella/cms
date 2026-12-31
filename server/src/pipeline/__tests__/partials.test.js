@@ -93,6 +93,13 @@ it('puts items in boxes, and leaves out what they lack', () => {
   expect(grid([{ title: 'A', level: 'h3' }], 'noPhoto="/none.webp"')).toMatch(/<img class="item-photo" src="\/none.webp" alt=""/);
 });
 
+it('shows only the titles in the look for links', () => {
+  const items = [{ title: 'A', url: '/a', text: 'One' }, { title: 'B', text: 'Two' }];
+  const html = render('{{> shared/item-grid items=items look="links" columns="1"}}', { items });
+  expect(html).toMatch(/<li><a href="\/a">A<\/a><\/li>\s*<li>B<\/li>/);
+  expect(html).not.toMatch(/One|Two/);
+});
+
 it('loads photos no larger than their place in the grid', () => {
   const sizes = (columns) => render('{{photoSizes columns}}', { columns });
   expect(sizes('1')).toBe('100vw');

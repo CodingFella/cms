@@ -13,28 +13,45 @@
       email, phone
       html     longer text that was sanitized on save: that of a richText field
       text     the same as plain text, with its line breaks
-    look: "boxed", "framed" for no box and a thin frame around the photos, or "beside"
-          for the same with each photo beside its text
+    look: "boxed"
+          "framed"  no box, and a thin frame around the photos
+          "beside"  the same with each photo beside its text
+          "round"   the same with small round photos
+          "tile"    a photo with the title on a colored bar, and nothing else
+          "links"   only the titles
     columns: how many at most next to each other, "1" to "4". Narrow places show fewer.
-             With the photos beside the text, two at most.
-    photoSize: "small" or "large", for photos beside the text
-    photo: "wide", or "square" for faces
+             With photos beside the text, also round ones, two at most.
+    photoSize: "small" or "large", for the look "beside"
+    photo: "wide", or "square" for faces. Not for round ones.
     noPhoto: the address of a picture for items without a photo
     class: more classes for the list --}}
 <ul class="item-grid {{class}}" role="list" data-look="{{look}}" data-columns="{{columns}}" data-photo="{{photo}}" data-photo-size="{{photoSize}}">
   {{#each items}}
-    <li{{#if (eq ../look "boxed")}} class="card overflow-hidden"{{/if}}>
+    {{#if (eq ../look "links")}}
+    <li>{{#if url}}<a href="{{url}}">{{title}}</a>{{else}}{{title}}{{/if}}</li>
+    {{else}}
+    <li{{#if (eq ../look "boxed")}} class="card overflow-hidden"{{else if (eq ../look "tile")}} class="relative bg-brand"{{/if}}>
       {{#if image}}
         {{{renderImage image class="item-photo" sizes=(photoSizes ../columns ../look ../photoSize)}}}
       {{else if ../noPhoto}}
         <img class="item-photo" src="{{../noPhoto}}" alt="" width="760" height="760" loading="lazy">
       {{/if}}
+      {{#if (eq ../look "tile")}}
+        <div class="p-4">
+          {{#if url}}
+            {{!-- The link covers the whole tile, but its name is only the title. Its ::after is the arrow. --}}
+            <a class="btn btn-tertiary text-tile-title before:absolute before:inset-0 [&.btn-tertiary]:py-0" href="{{url}}"><{{level}} class="item-title font-body text-tile-title font-medium wrap-anywhere text-inherit">{{title}}</{{level}}></a>
+          {{else}}
+            <{{level}} class="item-title font-body text-tile-title font-medium wrap-anywhere">{{title}}</{{level}}>
+          {{/if}}
+        </div>
+      {{else}}
       <div class="item-body *:not-first:mt-1">
         {{#if label}}
           <p class="text-sm">{{label}}</p>
         {{/if}}
         {{#if title}}
-          <{{level}} class="item-title text-card-title side:text-side-title{{#if (eq ../look "beside")}} max-sm:text-side-title{{/if}}">{{#if url}}<a class="wrap-anywhere" href="{{url}}">{{title}}</a>{{else}}<span class="wrap-anywhere">{{title}}</span>{{/if}}</{{level}}>
+          <{{level}} class="item-title text-card-title side:text-side-title{{#if (eq ../look "beside" "round")}} max-sm:text-side-title{{/if}}">{{#if url}}<a class="wrap-anywhere" href="{{url}}">{{title}}</a>{{else}}<span class="wrap-anywhere">{{title}}</span>{{/if}}</{{level}}>
         {{/if}}
         {{#if date}}
           <p class="text-sm"><time datetime="{{date}}">{{formatDate date}}</time></p>
@@ -55,6 +72,8 @@
           <div class="rich-text-card"><p class="whitespace-pre-line">{{text}}</p></div>
         {{/if}}
       </div>
+      {{/if}}
     </li>
+    {{/if}}
   {{/each}}
 </ul>

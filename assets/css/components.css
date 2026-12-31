@@ -81,7 +81,7 @@
 }
 
 /* Faces: a wide photo would cut off heads. */
-.item-grid[data-photo="square"] .item-photo {
+.item-grid:is([data-photo="square"], [data-look="round"]) .item-photo {
   @apply aspect-square object-[50%_20%];
 }
 
@@ -103,16 +103,20 @@
   @apply pt-6;
 }
 
-/* Each photo beside its text. Without a photo the text keeps the space, so that all
+/* Each photo beside its text, also the small round ones. Without a photo the text keeps the space, so that all
    line up. */
-.item-grid[data-look="beside"] {
+.item-grid:is([data-look="beside"], [data-look="round"]) {
   --least: 20rem;
   --photo-width: 11.25rem;
 
   @apply gap-y-10 data-[columns=3]:[--per-row:2] data-[columns=4]:[--per-row:2] data-[photo-size=large]:[--photo-width:18rem];
 }
 
-.item-grid[data-look="beside"]:has(.item-photo) > li {
+.item-grid[data-look="round"] {
+  --photo-width: 7.5rem;
+}
+
+.item-grid:is([data-look="beside"], [data-look="round"]):has(.item-photo) > li {
   @apply grid grid-cols-[min(var(--photo-width),35%)_minmax(0,1fr)] items-start gap-x-4 sm:gap-x-6;
 }
 
@@ -120,12 +124,28 @@
   @apply photo-frame;
 }
 
-.item-grid[data-look="beside"]:has(.item-photo) .item-body {
+.item-grid[data-look="round"] .item-photo {
+  @apply rounded-full border border-line;
+}
+
+.item-grid:is([data-look="beside"], [data-look="round"]):has(.item-photo) .item-body {
   @apply col-start-2;
 }
 
-/* Cards as tiles, or buttons, next to each other, as many as data-columns says */
-.cards:not(.item-grid),
+/* Tiles hold little text, so three fit beside a sidebar. */
+.item-grid[data-look="tile"]:not([data-columns="4"]) {
+  --least: 11rem;
+}
+
+.item-grid[data-look="tile"]:not([data-photo="square"]) .item-photo {
+  @apply aspect-5/4;
+}
+
+.item-grid[data-look="links"] {
+  @apply gap-y-2;
+}
+
+/* Buttons next to each other, as many as data-columns says */
 .buttons {
   @apply grid grid-cols-1 gap-x-gutter gap-y-6 sm:data-[columns=2]:grid-cols-2 sm:data-[columns=3]:grid-cols-3 sm:data-[columns=4]:grid-cols-2 lg:data-[columns=4]:grid-cols-4;
 }
@@ -646,8 +666,8 @@ details[open] > .accordion-heading::before {
 }
 
 :is(main, .band, .page-content)
-  > .row:has(.cards:not([data-look="framed"], [data-look="beside"]))
-  + .row:has(.cards:not([data-look="framed"], [data-look="beside"])) {
+  > .row:has(.cards:is([data-look="boxed"], [data-look="tile"]))
+  + .row:has(.cards:is([data-look="boxed"], [data-look="tile"])) {
   margin-top: 1.5rem;
 }
 

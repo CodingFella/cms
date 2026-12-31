@@ -290,16 +290,13 @@ describe('list blocks', () => {
     expect(await names()).toEqual(['Both Faculty']);
   });
 
-  it('show people as round portraits with their contact details, in one or two columns', async () => {
+  it('show people with round photos and their contact details', async () => {
     const team = page('Contacts');
     live(make('person', { title: 'Ann Example', parent: team.id, email: 'ann@example.com' }));
-    const block = put(team, 'people-list', { section: team.id, style: 'portraits', columns: '1' });
+    put(team, 'people-list', { section: team.id, style: 'round', columns: '1' });
     const html = await load('/contacts');
     expect(html).toContain('mailto:ann@example.com');
-    expect(html).not.toContain('auto-fill');
-    updateEntry(block.id, { fields: { section: team.id, style: 'portraits', columns: '2' } });
-    approveEntry(team.id);
-    expect(await load('/contacts')).toContain('auto-fill');
+    expect(html).toContain('data-look="round" data-columns="1"');
   });
 
   it('show people with a large portrait beside their summary', async () => {

@@ -35,6 +35,7 @@ In boxes, a sidebar beside them leaves room for only two.
 `boxed` for cards that stand by themselves.
 `framed` has no box, for cards that read on from the text above them; their photos get a thin white frame.
 `beside` puts each photo beside its text, for a few cards with longer texts. Use `1` per row, or `2` for short ones.
+`round` is the same with a small round photo, for cards about people.
 `tile` shows only a photo and the heading on a colored bar. Give every tile a photo and a url, and leave `text` empty: it isn't shown. Use it with `3` per row for two to four places to go.
 Use one style for all the cards on a page.
 
