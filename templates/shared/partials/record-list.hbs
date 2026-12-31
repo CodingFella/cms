@@ -8,13 +8,14 @@
       The style "links" shows only titles, so it doesn't use the block.
       Everything else comes from context.queryList.
       linksClass: more classes for the style "links".
+      gridClass: the columns and gaps, instead of those of the styles "cards" and "list".
       empty: what a preview says when nothing fits. Visitors see nothing. --}}
 {{#if items}}
   <div class="record-list {{class}} page-gutter" id="list-{{id}}">
     {{#if heading}}
       {{{renderHeading heading}}}
     {{/if}}
-    <ul class="record-items mt-4 grid list-none first:mt-0 {{#if isLinks}}gap-2{{#if linksClass}} {{linksClass}}{{/if}}{{else if isList}}is-list gap-6{{else}}gap-6 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]{{/if}}">
+    <ul class="record-items mt-4 grid list-none first:mt-0 {{#if isLinks}}gap-2{{#if linksClass}} {{linksClass}}{{/if}}{{else if gridClass}}{{gridClass}}{{else if isList}}is-list gap-6{{else}}gap-6 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]{{/if}}">
       {{#each items}}
         {{#if ../isLinks}}
           <li><a href="{{url}}">{{title}}</a></li>

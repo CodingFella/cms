@@ -1,0 +1,51 @@
+{
+  "name": "quote",
+  "label": "Quote",
+  "entryType": "block",
+  "description": "What someone said, in large type, with their name and an optional portrait.",
+  "display": {
+    "title": ["name", "quote"]
+  },
+  "fields": {
+    "quote": {
+      "type": "longText",
+      "label": "Quote",
+      "description": "Without quotation marks: they are added.",
+      "required": true,
+      "maxLength": 400
+    },
+    "name": {
+      "type": "text",
+      "label": "Who said it",
+      "required": true,
+      "maxLength": 100
+    },
+    "detail": {
+      "type": "text",
+      "label": "About them",
+      "description": "Such as a job title, or a major and class year.",
+      "maxLength": 120
+    },
+    "url": {
+      "type": "url",
+      "label": "Link for the name",
+      "description": "Their profile or story."
+    },
+    "image": {
+      "type": "image",
+      "label": "Portrait",
+      "description": "Cut to an oval, so the face should be in the middle."
+    },
+    "photoPosition": {
+      "type": "enum",
+      "label": "Portrait position",
+      "description": "On phones it is always above the quote.",
+      "values": ["left", "right"],
+      "labels": {
+        "left": "Left",
+        "right": "Right"
+      },
+      "default": "left"
+    }
+  }
+}

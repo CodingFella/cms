@@ -289,6 +289,18 @@ describe('list blocks', () => {
     expect(await names()).toEqual(['Both Faculty']);
   });
 
+  it('show people as round portraits with their contact details, in one or two columns', async () => {
+    const team = page('Contacts');
+    live(make('person', { title: 'Ann Example', parent: team.id, email: 'ann@example.com' }));
+    const block = put(team, 'people-list', { section: team.id, style: 'portraits' });
+    const html = await load('/contacts');
+    expect(html).toContain('mailto:ann@example.com');
+    expect(html).not.toContain('auto-fill');
+    updateEntry(block.id, { fields: { section: team.id, style: 'portraits', columns: '2' } });
+    approveEntry(team.id);
+    expect(await load('/contacts')).toContain('auto-fill');
+  });
+
   it('show the policies of an area by title, with their categories', async () => {
     const index = page('Policies');
     const [risk, finance] = ['Risk', 'Finance'].map((name) => createTerm('policy-areas', { name }));

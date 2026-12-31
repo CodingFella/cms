@@ -41,7 +41,7 @@ The ID of a portrait in the media library.
 Never make one up.
 
 ### summary
-One or two sentences on what they do, for search engines.
+One or two sentences on who they are, for search engines and for lists that show summaries.
 
 ### email, phone, office
 Only what the public may know.

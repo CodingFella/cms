@@ -5,7 +5,7 @@
   "description": "The people of a department, group or section, by last name. New ones show up by themselves.",
   "display": {
     "title": ["heading"],
-    "list": ["style"]
+    "list": ["style", "columns"]
   },
   "fields": {
     "heading": {
@@ -73,13 +73,27 @@
     "style": {
       "type": "enum",
       "label": "Style",
-      "values": ["cards", "list", "links"],
+      "values": ["cards", "list", "portraits", "links"],
       "labels": {
         "cards": "Cards",
         "list": "List with photos and contact details",
+        "portraits": "Round portraits with contact details",
         "links": "Names only"
       },
       "default": "cards"
+    },
+    "columns": {
+      "type": "enum",
+      "label": "Columns",
+      "description": "For the list and the round portraits. Narrow screens always show one.",
+      "values": ["1", "2"],
+      "default": "1"
+    },
+    "showSummary": {
+      "type": "boolean",
+      "label": "Show summaries",
+      "description": "The one in each person's details. Not for names only.",
+      "default": false
     },
     "count": {
       "type": "number",

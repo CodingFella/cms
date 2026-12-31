@@ -33,7 +33,16 @@ It turns off the choices above.
 ### style
 `cards` for a team with portraits.
 `list` for a directory with contact details.
+`portraits` for the contacts of an office: a round photo with the contact details beside it.
 `links` for many names in little space.
+
+### columns
+For `list` and `portraits` only.
+`2` for short entries, such as contacts; `1` when summaries show or job titles are long.
+
+### showSummary
+On for people whom visitors don't know yet, such as students with a scholarship.
+Off for a directory, where it gets in the way.
 
 ### count
 As many as fit on one page of the list; 24 to 50 for a directory.

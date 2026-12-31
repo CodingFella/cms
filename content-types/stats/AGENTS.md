@@ -10,7 +10,8 @@ Plain facts. The number impresses by itself, so the label only explains it.
 ## Field guidance
 
 ### items
-One to three numbers, most often three.
+Most often three, and never more than three on a colored background.
+For a report, such as the results of a year, up to twelve; a number that fills the last row looks best, such as six or nine.
 They belong to one subject.
 
 #### number
@@ -22,6 +23,10 @@ Never make one up or round it up: use only numbers from a source.
 What it counts, so that number and label read as one sentence: "1/3" and "of students take part in a program abroad".
 Under 12 words, without a period.
 Say over which time or group when that isn't clear.
+
+#### icon
+Only decoration: screen readers skip it, so the label has to say everything.
+Give every number one, or none.
 
 ## Anti-patterns
 - Don't use it for dates, phone numbers or steps.

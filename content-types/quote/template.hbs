@@ -1,0 +1,17 @@
+{{#if quote}}
+  {{! The portrait comes first in the HTML, also where wide screens show it on the right:
+      nothing in it can have focus, and phones show it above the quote. }}
+  <figure class="quote page-gutter{{#if image}} grid items-center gap-x-12 gap-y-6 {{#if isPhotoRight}}md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]{{else}}md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]{{/if}}{{/if}}">
+    {{#if image}}
+      <div class="{{#if isPhotoRight}}md:col-start-2 md:row-start-1{{/if}}">
+        {{{renderImage image class="mx-auto block aspect-5/6 h-auto w-full max-w-60 rounded-[50%] object-cover" sizes="240px"}}}
+      </div>
+    {{/if}}
+    <div class="border-l-6 border-link pl-5 {{#if isPhotoRight}}{{#if image}}md:col-start-1 md:row-start-1{{/if}}{{/if}}">
+      <blockquote class="text-quote text-link"><p>“{{quote}}”</p></blockquote>
+      {{#if name}}
+        <figcaption class="mt-3">{{#if url}}<a href="{{url}}">{{name}}</a>{{else}}{{name}}{{/if}}{{#if detail}}, {{detail}}{{/if}}</figcaption>
+      {{/if}}
+    </div>
+  </figure>
+{{/if}}

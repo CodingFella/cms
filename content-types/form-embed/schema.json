@@ -1,0 +1,45 @@
+{
+  "name": "form-embed",
+  "label": "Embedded Form",
+  "entryType": "block",
+  "description": "A form from another service, such as Qualtrics, filled in on the page.",
+  "display": {
+    "title": ["title"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "description": "Names the form for people who use a screen reader. It isn't shown.",
+      "required": true,
+      "maxLength": 120
+    },
+    "url": {
+      "type": "text",
+      "label": "Address of the form",
+      "description": "Only services this site allows show on the page. For any other, there is only the link.",
+      "required": true,
+      "pattern": "^https://\\S+$",
+      "patternError": "Enter a full address that starts with https://",
+      "sample": "https://example.com/form"
+    },
+    "linkLabel": {
+      "type": "text",
+      "label": "Text of the link to the form",
+      "description": "For those who can't use it on this page. Without a text it is \"Open this form on a page of its own\".",
+      "maxLength": 80
+    },
+    "size": {
+      "type": "enum",
+      "label": "Height",
+      "description": "What doesn't fit scrolls inside the form.",
+      "values": ["short", "medium", "tall"],
+      "labels": {
+        "short": "Short, a few questions",
+        "medium": "Medium",
+        "tall": "Tall, a full screen"
+      },
+      "default": "medium"
+    }
+  }
+}

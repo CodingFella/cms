@@ -2,7 +2,7 @@
   "name": "stats",
   "label": "Big Numbers",
   "entryType": "block",
-  "description": "Up to four numbers in large type, each with a line that says what it counts.",
+  "description": "Numbers in large type, each with a line that says what it counts and an optional icon.",
   "display": {
     "title": ["items.0.number"]
   },
@@ -11,7 +11,7 @@
       "type": "list",
       "label": "Numbers",
       "minItems": 1,
-      "maxItems": 3,
+      "maxItems": 12,
       "of": {
         "type": "object",
         "fields": {
@@ -27,6 +27,20 @@
             "label": "What it counts",
             "required": true,
             "maxLength": 120
+          },
+          "icon": {
+            "type": "enum",
+            "label": "Icon",
+            "description": "Decoration above the number. Give all of them one, or none.",
+            "values": ["education", "gift", "money", "handshake", "heart", "person"],
+            "labels": {
+              "education": "Graduation cap",
+              "gift": "Gift",
+              "money": "Dollar coin",
+              "handshake": "Handshake",
+              "heart": "Heart",
+              "person": "Person"
+            }
           }
         }
       }

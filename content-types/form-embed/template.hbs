@@ -1,0 +1,11 @@
+{{#if formUrl}}
+  <div class="form-embed page-gutter">
+    {{#if isEmbedded}}
+      {{! A light background, because the form's own page can be see-through, with dark text. }}
+      <iframe class="block w-full border border-line bg-white {{height}}" src="{{formUrl}}" title="{{title}}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <p class="mt-3 text-sm"><a href="{{formUrl}}">{{linkLabel}}</a></p>
+    {{else}}
+      <p>{{> shared/button label=linkLabel url=formUrl}}</p>
+    {{/if}}
+  </div>
+{{/if}}

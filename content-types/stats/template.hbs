@@ -1,10 +1,15 @@
 {{#if items}}
-  <ul class="stats page-gutter flex list-none flex-wrap justify-center gap-x-gutter gap-y-8 text-center">
-    {{#each items}}
-      <li class="w-full sm:w-64">
-        <p class="text-stat font-bold text-heading">{{number}}</p>
-        <p class="leading-normal">{{label}}</p>
-      </li>
-    {{/each}}
-  </ul>
+  <div class="stats page-gutter">
+    <ul class="mx-auto flex list-none flex-wrap justify-center gap-x-gutter gap-y-8 text-center {{width}}">
+      {{#each items}}
+        <li class="w-full sm:w-64">
+          {{#if iconPath}}
+            <svg class="mx-auto mb-2 block size-12 fill-none stroke-link stroke-[1.25] [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path d="{{iconPath}}"/></svg>
+          {{/if}}
+          <p class="{{@root.size}} font-bold text-heading">{{number}}</p>
+          <p class="leading-normal">{{label}}</p>
+        </li>
+      {{/each}}
+    </ul>
+  </div>
 {{/if}}

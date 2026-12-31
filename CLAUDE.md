@@ -304,6 +304,10 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   Print the choice as a data attribute and use `data-[columns=3]:…`, or let the driver return whole class names.
   `bg-{{background}}` and `btn-{{style}}` work because `components.css` has those itself.
 - **Give `renderImage` `loading="eager"` only for the photo at the top of a page**: it also gets `fetchpriority="high"`, which helps only if few images have it.
+- **`form-embed` only shows forms of the services in `formHosts` (`site.config.json`) in a frame**, because they look like part of this site.
+  Any other address gets a link only.
+- **`people-list` prints each person's `summary` only with `showSummary`**, as for profiles of students and donors.
+  Its style `portraits` (round photos) is for staff with contact details; that and `list` can have two `columns`.
 - **What several templates share is a component** in `components.css`: `btn` (with `btn-secondary` or `btn-tertiary`), `card`, `link-row`, `pager`.
   Use those before writing the same classes again, and add one when a set of classes repeats; `@apply` works there.
   In the template, add only what is special about that place: `class="btn mt-4"`.
