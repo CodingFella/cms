@@ -324,6 +324,8 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   Its style `portraits` (round photos) is for staff with contact details; that and `list` can have two `columns`.
   `large` is for profiles, with each photo whole and in a frame; the import of Santa Clara uses it for them.
 - **What several templates share is a component** in `components.css`: `btn` (with `btn-secondary` or `btn-tertiary`), `card`, `link-row`, `pager`.
+- **`people-list` shows one picture for everyone without a photo**, `personPhoto` in `site.config.json`; without that setting their space stays empty.
+  It is decoration, so its `alt` is empty, and it is never stored on a person.
   Use those before writing the same classes again, and add one when a set of classes repeats; `@apply` works there.
   In the template, add only what is special about that place: `class="btn mt-4"`.
 - **A component with HTML of its own is a partial** in `templates/shared/partials/`, such as `{{> shared/accordion items=questions}}`.

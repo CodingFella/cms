@@ -4,6 +4,24 @@ const COLUMNS = {
   2: 'grid-cols-[repeat(auto-fill,minmax(min(100%,max(20rem,40%)),1fr))]',
 };
 
+const CROPPED = 'block aspect-square h-auto w-full object-cover object-[50%_20%]';
+
+// The look of the photos in each style
+const PHOTOS = {
+  cards: { photoBoxClass: '', photoClass: CROPPED, photoSizes: '(min-width: 576px) 240px, 50vw' },
+  list: { photoBoxClass: 'mb-4 max-w-36 sm:mb-0', photoClass: CROPPED, photoSizes: '144px' },
+  portraits: {
+    photoBoxClass: '',
+    photoClass: `${CROPPED} rounded-full border border-line`,
+    photoSizes: '120px',
+  },
+  large: {
+    photoBoxClass: 'mb-6',
+    photoClass: 'photo-frame block h-auto w-full',
+    photoSizes: '(min-width: 1200px) 290px, (min-width: 576px) 28vw, 38vw',
+  },
+};
+
 export default function driver(entry, context) {
   const list = context.queryList(entry, {
     collection: 'person',
@@ -14,6 +32,7 @@ export default function driver(entry, context) {
     name: 'People',
   });
 
+  const noPhoto = context.siteConfig?.personPhoto;
   const isPortraits = entry.style === 'portraits';
   const isLarge = entry.style === 'large';
   const columns = COLUMNS[entry.columns] || '';
@@ -23,8 +42,11 @@ export default function driver(entry, context) {
     isPortraits,
     isLarge,
     hasContact: list.isList || isPortraits || isLarge,
-    // Someone without a photo keeps the space for one, so that all names line up.
-    hasPhotos: list.items.some(({ image }) => image),
+    ...(PHOTOS[entry.style] || PHOTOS.cards),
+    // Everyone without a photo gets the same picture, if the site has one.
+    // Otherwise they keep the space for it, so that all names line up.
+    noPhoto,
+    hasPhotos: !!noPhoto || list.items.some(({ image }) => image),
     gridClass: isPortraits
       ? `gap-x-6 gap-y-10 ${columns}`
       : isLarge

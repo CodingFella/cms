@@ -52,6 +52,10 @@ As many as fit on one page of the list; 24 to 50 for a directory.
 ### paging
 Keep it on, or those after the last one can't be found.
 
+## People without a photo
+Every list shows the same picture for them, `personPhoto` in `site.config.json`.
+So leave the photo of a person empty, and never upload a placeholder.
+
 ## Anti-patterns
 - Don't make a list for one person: link to their page.
 - Don't split faculty and staff by hand; use two lists with a group each.
