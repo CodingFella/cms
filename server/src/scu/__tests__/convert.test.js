@@ -850,6 +850,20 @@ describe('convertPage on the giving site', () => {
     expect(rest).toEqual([]);
   });
 
+  it('keeps the style of an accordion, and starts a new one where it changes', () => {
+    const item = (id, name) =>
+      `<div class="${name} accordion-item"><a href="#accordion-panel-${id}"><h3>${id}</h3></a>
+        <div class="collapse" id="accordion-panel-${id}"><p>Text</p></div></div>`;
+    const found = blocks(
+      item(1, 'default-accordion') + item(2, 'card-2') + item(3, 'card-2') + item(4, 'card-1 bg-fog-light'),
+    );
+    expect(found.map(([type, { style, items }]) => [type, style, items.length])).toEqual([
+      ['accordion', undefined, 1],
+      ['accordion', 'white', 2],
+      ['accordion', 'tinted', 1],
+    ]);
+  });
+
   it('keeps the photo of a band that has only a gift button, and gives it a headline', () => {
     const band = (label) =>
       `<div class="jumbotron block" style="background-image: url('/b.jpg')"><div class="h1 block-title"></div>

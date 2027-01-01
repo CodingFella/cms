@@ -45,6 +45,17 @@
         }
       }
     },
+    "style": {
+      "type": "enum",
+      "label": "Style",
+      "values": ["lines", "white", "tinted"],
+      "labels": {
+        "lines": "Lines between items",
+        "white": "White cards, for colored backgrounds",
+        "tinted": "Tinted cards, for white backgrounds"
+      },
+      "default": "lines"
+    },
     "allowMultipleOpen": {
       "type": "boolean",
       "label": "Allow multiple sections open at once",

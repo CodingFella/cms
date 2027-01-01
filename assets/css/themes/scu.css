@@ -527,6 +527,14 @@
     padding: 0 0 24px;
   }
 
+  .accordion:not([data-style="lines"]) .accordion-heading :is(h2, h3) {
+    font-weight: 400;
+  }
+
+  .accordion:not([data-style="lines"]) > .accordion-item[open] {
+    outline-color: var(--bronco-red);
+  }
+
   /* A section that is only a list of links */
   .accordion-body > .rich-text:only-child > ul:only-child {
     padding: 0;

@@ -3,9 +3,10 @@
 
       items: a list of { heading, body, openByDefault }. `body` is printed as HTML,
         so it must come from a content or richText field.
+      style: "lines" (also without one), or a card for each item: "white" or "tinted".
       allowMultipleOpen: without it, opening one item closes the others.
       group: a name for each, when one block has several accordions. --}}
-<div class="accordion page-gutter">
+<div class="accordion page-gutter" data-style="{{#if style}}{{style}}{{else}}lines{{/if}}">
   {{#if allowMultipleOpen}}
     {{#if items.[1]}}
       {{! The button needs its script; the items work without. }}
@@ -18,7 +19,7 @@
   {{/if}}
   {{#each items}}
     {{! Browsers keep only one <details> open among those that share a name. }}
-    <details class="accordion-item"{{#unless ../allowMultipleOpen}} name="accordion-{{@root._context.meta.id}}{{#if ../group}}-{{../group}}{{/if}}"{{/unless}}{{#if openByDefault}} open{{/if}}>
+    <details class="accordion-item{{#if (eq ../style "white" "tinted")}} card{{/if}}"{{#unless ../allowMultipleOpen}} name="accordion-{{@root._context.meta.id}}{{#if ../group}}-{{../group}}{{/if}}"{{/unless}}{{#if openByDefault}} open{{/if}}>
       <summary class="accordion-heading">{{{renderHeading heading}}}</summary>
       <div class="accordion-body">{{{renderContent body}}}</div>
     </details>

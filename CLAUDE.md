@@ -339,6 +339,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **A component with HTML of its own is a partial** in `templates/shared/partials/`, such as `{{> shared/accordion items=questions}}`.
   Its comment says what it takes.
   The accordion prints each `body` as HTML, so pass it a content or richText field only; map other field names in the driver.
+  Its `style` is `lines`, or `white` or `tinted` for cards; give cards an outline when open, never a border, or the text moves.
   A partial that needs a type's `component.js` asks for it with `{{useScript "accordion"}}`.
 - **Every link that looks like a button comes from `shared/button` or `shared/button-list`**, which leave out half-filled ones.
   Pass the style as `style`, and what it is without a choice as `fallback`.
@@ -510,6 +511,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   Every richText field must have `br` in its `allowedTags`, or the words on both sides run together; a test checks this.
 - **What is in an item of an accordion there goes through the same patterns as a page** (`readContent`), and stays in its place.
   Blocks that an accordion can't have, such as cards, become text, photos and buttons (`asContent`).
+- **"White Card" and "Light Beige Card" accordions there are the styles `white` and `tinted`** (`ACCORDION_STYLES`), and a change of style starts a new block.
 - **`/giving/` needs `--depth 5`**, or its profiles are left out.
 - **The imported text isn't in git**, because this repo is public.
   `scu/convert.js` turns the live site's HTML into blocks, so add a pattern there when a section uses another one.
