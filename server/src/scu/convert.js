@@ -47,6 +47,8 @@ const isParagraph = (text) => text.length > (/[^.]\.$/.test(text) ? MAX_SENTENCE
 
 /** The headline of a photo with only a "Make a Gift" button on it, which has none there */
 const GIFT_HEADLINE = 'Support Santa Clara Students';
+/** The styles of accordions, by their class there ("White Card" and "Light Beige Card"); lines have none here */
+const ACCORDION_STYLES = { 'card-1': 'tinted', 'card-2': 'white' };
 /** The blocks that an item of an accordion can have among its text (its schema) */
 const IN_ACCORDION = ['image', 'data-table', 'video', 'buttons'];
 const GIFT_BUTTON = /^(make|give)\b.*\bgift|^give now/i;
@@ -1105,8 +1107,9 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       body,
       ...(hasClass(panel, 'show') && { openByDefault: true }),
     };
-    if (block?.[0] === 'accordion') block[1].items.push(item);
-    else addBlock('accordion', { allowMultipleOpen: true, items: [item] });
+    const style = ACCORDION_STYLES[Object.keys(ACCORDION_STYLES).find((name) => hasClass(node, name))];
+    if (block?.[0] === 'accordion' && block[1].style === style) block[1].items.push(item);
+    else addBlock('accordion', { ...(style && { style }), allowMultipleOpen: true, items: [item] });
   }
 
   /** The table's columns, if each has a heading at its top; null for other tables. */
