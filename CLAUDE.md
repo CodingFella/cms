@@ -449,7 +449,9 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   The link below them goes to the calendar of the section (`CALENDARS`), which a page there doesn't say.
 - **A photo beside a heading, text and at most one link becomes a `split-display`**; with more than that it stays an image and text.
 - **A photo at the left of a text that starts with a name in bold becomes a card** with the style `beside` (`readNamed`), as on `/cas/initiatives/sinatra-chair-in-the-performing-arts/`.
+  If the name starts a sentence, it is the heading and also stays in the text, as on the pages of the Vari Fellows.
   Teasers of stories (`media` there) get that style too.
+- **A card there with a photo but no heading is named by its first sentence, if that starts with a link** (`readLinkedCard`), as on `/cas/initiatives/sinatra-chair-in-the-performing-arts/brian-thorstenson/`.
 - **Links that open the "Leave Santa Clara University's Website?" dialog lead straight to the other site** (`leavingTo`).
 - **The Translate box of department pages is left out**, because its links translate the live page.
 - **A table that only puts links in columns becomes a list with columns and no bullets** (`linkColumns` in `scu/convert.js`), as on `/services/`.

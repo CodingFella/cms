@@ -234,8 +234,44 @@ describe('convertPage', () => {
       },
     ]);
     expect(blocks(bio('Ann', 'Hi.', 'col-md-3'))[0][1].photoSize).toBe('small');
-    const sentence = '<div class="row"><div class="col-md-4"><img src="/a.jpg" alt="Ann"></div><div class="col-md-8"><strong>Ann</strong> dances.</div></div>';
-    expect(blocks(sentence)[0][0]).toBe('image');
+  });
+
+  it('names a card without a heading by its first sentence, if that starts with a link', () => {
+    const card = (text) =>
+      `<div class="grid-item"><div class="card"><img src="/a.jpg" alt="A"><div class="card-body"><div class="card-text"><p>${text}</p></div></div></div></div>`;
+    const titled = '<div class="grid-item"><div class="card"><img src="/b.jpg" alt="B"><h3>Titled</h3></div></div>';
+    const found = blocks(
+      card('<a href="/guide/">Theatre</a> library guide. An introduction.') +
+        card('<a href="/photos/">Photos</a> of <em>a skylark called</em>.') +
+        titled,
+    );
+    expect(found).toHaveLength(1);
+    const [[type, { columns, items }]] = found;
+    expect([type, columns]).toEqual(['cards', '2']);
+    expect(items.map(({ heading, url, text }) => [heading.text, url, text])).toEqual([
+      ['Theatre library guide', 'https://www.scu.edu/guide/', '<p>An introduction.</p>'],
+      ['Photos of a skylark called', 'https://www.scu.edu/photos/', undefined],
+      ['Titled', undefined, undefined],
+    ]);
+    expect(blocks(card('No link here.'))[0][0]).toBe('image');
+  });
+
+  it('names a card by a paragraph that looks like a heading', () => {
+    const [[type, { columns, items }]] = blocks('<div class="card"><div class="card-body"><p class="h2">Friday</p><p>At noon</p></div></div>');
+    expect([type, columns]).toEqual(['cards', '1']);
+    expect(items).toEqual([{ heading: { text: 'Friday', level: 'h2' }, text: '<p>At noon</p>' }]);
+  });
+
+  it('keeps the name in the text of such a card when it starts a sentence', () => {
+    const row = (text) =>
+      `<div class="row"><div class="col-md-3"><img src="/a.jpg" alt="Ann"></div><div class="col-md-9"><p>${text}</p></div></div>`;
+    const [[type, { style, items }], ...others] = blocks(row('<strong>Ann Lee</strong>, a senior, dances.') + row('<strong>Bo </strong>is a junior.'));
+    expect([type, style, others]).toEqual(['cards', 'beside', []]);
+    expect(items.map(({ heading, text }) => [heading.text, text])).toEqual([
+      ['Ann Lee', '<p>Ann Lee, a senior, dances.</p>'],
+      ['Bo', '<p>Bo is a junior.</p>'],
+    ]);
+    expect(blocks(row('<strong>Role</strong>: President'))[0][0]).toBe('image');
   });
 
   it('puts the items of a grid together, also one that comes after another grid', () => {

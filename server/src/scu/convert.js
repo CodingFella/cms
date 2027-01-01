@@ -16,6 +16,7 @@ const MAX_SUBHEAD = 250;
 const MAX_BAND_BUTTONS = 3;
 const MAX_LIST_COLUMNS = 3;
 const MAX_ICON = 64; // pixels
+const MAX_LINKED_TITLE = 100;
 const SLIDE_NAME = /^\s*([^:]{1,80}?)\s*:/;
 const MAX_ROWS = 6; // of a split display
 /** Stands between the blocks where the full width starts, below the sidebar. */
@@ -578,6 +579,30 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     return link && textOf(link) === textOf(line) ? line : null;
   }
 
+  /**
+   * A card with a photo and no heading, whose text starts with a link, such as "Photos of a performance."
+   * That sentence becomes the heading, and the link that of the card.
+   */
+  function readLinkedCard(node) {
+    const card = hasClass(node, 'card') ? node : first(node, (n) => hasClass(n, 'card'));
+    const body = card && first(card, (n) => hasClass(n, 'card-text'));
+    const [img, ...others] = card ? every(card, (n) => isTag(n, 'img')) : [];
+    const file = body && img && !others.length && photo(img);
+    if (!file || textOf(card) !== textOf(body) || first(card, (n) => isTag(n, 'iframe', 'table') || hasClass(n, 'btn'))) return null;
+    const html = cardText(getChildren(body));
+    const [, url, label, paragraph] = html.match(/^<p><a href="([^"]+)">([^<]+)<\/a>(.*?)<\/p>/) || [];
+    // Not at the period of an abbreviation, such as "Dr."
+    const [, sentence, end, more] = paragraph?.match(/^(|.*?[\p{L}\d]{4})((?:<\/em>)?[.!?]?(?:<\/em>)?)(?:\s+(?=\p{Lu})(.*))?$/u) || [];
+    if (sentence === undefined || /<(?!\/?em>)/.test(sentence)) return null;
+    const title = textOf(parseDocument(label + sentence + end)).replace(/\.$/, '');
+    if (title.length > MAX_LINKED_TITLE) return null;
+    const text = (more ? `<p>${more}</p>` : '') + html.slice(html.indexOf('</p>') + 4);
+    return {
+      item: { heading: { text: title, level: 'h2' }, url: url.replaceAll('&amp;', '&'), photo: file, ...(text && { text }) },
+      columns: isBesideOthers(card) ? gridColumns(node) : '1',
+    };
+  }
+
   /** A card that is only a number, what it counts, and a picture for decoration. */
   function readNumber(node) {
     const number = first(node, (n) => isHeading(n) && !!textOf(n));
@@ -817,7 +842,10 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     };
   }
 
-  /** A row with a photo on the left, and text whose first line is a name in bold, such as the bio of an artist. */
+  /**
+   * A row with a photo on the left, and text that starts with a name in bold, such as the bio of an artist.
+   * A name on a line of its own only becomes the heading; one that starts a sentence also stays in it.
+   */
   function readNamed(node) {
     const columns = getChildren(node).filter((n) => n.type === 'tag' && !isHidden(n));
     if (!hasClass(node, 'row') || columns.length !== 2 || textOf(columns[0])) return null;
@@ -825,8 +853,10 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     const file = !others.length && img && photo(img);
     if (!file || first(columns[1], (n) => isHeading(n) || isTag(n, 'img', 'iframe', 'table') || hasClass(n, 'btn'))) return null;
     const html = cardText(getChildren(columns[1]));
-    const [found, name, end] = html.match(/^<p><strong>((?:(?!<\/strong>).)+)<\/strong>(<br>|<\/p>)/) || [];
-    const text = found && (end === '<br>' ? `<p>${html.slice(found.length)}` : html.slice(found.length));
+    const [found, name, end] = html.match(/^<p><strong>((?:(?!<\/strong>).)+)<\/strong>(<br>|<\/p>|,? (?=\p{L}))/u) || [];
+    const isSentence = end?.endsWith(' ');
+    const rest = found && html.slice(found.length);
+    const text = isSentence ? `<p>${name}${end}${rest}` : end === '<br>' ? `<p>${rest}` : rest;
     const words = textOf(parseDocument(name || ''));
     if (!text || words.length > MAX_NAME) return null;
     const link = name.match(/^<a href="([^"]+)">[^<]*<\/a>$/)?.[1];
@@ -1277,10 +1307,16 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     if (hasClass(node, 'media') || hasClass(node, 'card') || hasClass(node, 'grid-item')) {
       const heading = first(
         node,
-        (n) => !!textOf(n) && (isHeading(n) || hasClass(n, 'h4') || hasClass(n, 'card-title')),
+        (n) => !!textOf(n) && (isHeading(n) || hasClass(n, 'h4') || hasClass(n, 'card-title') || (isTag(n, 'p') && hasClass(n, 'h2'))),
       );
       const title = heading || (first(node, (n) => isTag(n, 'img')) && first(node, (n) => hasClass(n, 'card-text')) && linkLine(node));
       if (title) return addCard(node, title);
+      const linked = readLinkedCard(node);
+      if (linked) {
+        addItem('cards', linked.item, { columns: '2' });
+        boxed.set(linked.item, linked.columns);
+        return;
+      }
     }
     // A colored band with a photo beside its text
     const picture = hasClass(node, 'bg-primary') && first(node, (n) => !!backgroundOf(n));
