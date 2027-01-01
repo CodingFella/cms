@@ -474,6 +474,9 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **Every story and profile below a section becomes a story or person** (`isRecord` in `scu/convert.js`), with the department that it is in (`departmentAt`).
   A list of all stories becomes one `story-list` (`withStoryList`), and a list of profiles that T4 makes becomes a `people-list` (`readProfiles`).
   A story without text there gets the address that other pages have for its title as `externalUrl`.
+- **A list with numbered pages there gets all but the first from a JSON file** (`scu/storyFeeds.js`), so the HTML never has all of it.
+  An archive of a section, as on `/cas/english/news-events/`, becomes a `story-list`, and its stories on other sites become stories with an `externalUrl`.
+  Lists with fewer than five per page are teasers picked with a tag in T4, and stay cards.
 - **Profiles get their phone and office from the public phonebook** (`contactOf` in `scu/phonebook.js`), as a script does there.
   Emails that it only shows to those who log in are left out.
 - **Videos from Vimeo that play by themselves there wait for a click here**, like all others.

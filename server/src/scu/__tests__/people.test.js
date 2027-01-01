@@ -1,7 +1,7 @@
 // The people on the pages of the live site. All names are made up.
 
 import { expect, it } from 'vitest';
-import { alumAsPerson, groupsOf, peopleOf, summaryOf, toPerson, withPeopleLists } from '../people.js';
+import { alumAsPerson, groupsOf, peopleOf, summaryOf, takeGraduation, toPerson, withPeopleLists } from '../people.js';
 
 const text = (body) => [['rich-text-section', { body }]];
 
@@ -25,7 +25,7 @@ it('replaces staff, and cards that all lead to profiles below the page, by one l
   const blocks = [['cards', { items: [card('/p/a')] }], ['cards', { items: [card('/p/b')] }], curated, elsewhere];
   const result = withPeopleLists(blocks, '/p', profiles);
   expect(result).toHaveLength(3);
-  expect(result[0]).toMatchObject(['people-list', { section: 'self', style: 'beside', photoSize: 'large', showSummary: true }]);
+  expect(result[0]).toMatchObject(['people-list', { section: 'self', style: 'beside', photoSize: 'large', show: expect.arrayContaining(['email', 'text']) }]);
   expect(result.slice(1)).toEqual([curated, elsewhere]);
 
   const staff = ['people', { items: [{ name: 'Ann Example' }] }];
@@ -36,11 +36,11 @@ it('replaces staff, and cards that all lead to profiles below the page, by one l
   expect(peopleOf([staff], '/p')).toEqual([{ contact: { name: 'Ann Example' }, at: '/p/ann-example' }]);
 });
 
-it('sorts someone by their last name, not by the class behind it', async () => {
+it('takes degrees and the class out of a name', async () => {
   const profile = await toPerson({ profile: {}, title: "Bo B. Example MBA'76", url: 'https://x.test/' }, '/p/bo');
-  expect(profile.fields).toMatchObject({ sortName: 'Example, Bo B.', links: [] });
+  expect(profile.fields).toMatchObject({ title: 'Bo B. Example', suffix: 'MBA', classYear: 1976, links: [] });
   const contact = await toPerson({ name: 'Ann Example', url: '/directory/1' }, '/p/ann');
-  expect(contact.fields.sortName).toBeUndefined();
+  expect(contact.fields.classYear).toBeUndefined();
   expect(contact.fields.links).toEqual([{ label: 'Phonebook', url: 'https://www.scu.edu/directory/1' }]);
 });
 
@@ -54,8 +54,8 @@ it('makes a list for each group of people, with the heading above it', () => {
   ];
   expect(withPeopleLists(blocks, '/p', new Set())).toMatchObject([
     ['rich-text-section', { body: '<p>Hello</p>' }],
-    ['people-list', { heading: { text: 'Leads & more', level: 'h3' }, style: 'boxed', columns: '4', showSummary: true }],
-    ['people-list', { heading: { text: 'Others', level: 'h3' }, style: 'beside', showSummary: true }],
+    ['people-list', { heading: { text: 'Leads & more', level: 'h3' }, style: 'boxed', columns: '4', show: ['nameDetails', 'classYear', 'jobTitle', 'department', 'text'] }],
+    ['people-list', { heading: { text: 'Others', level: 'h3' }, style: 'beside', show: expect.arrayContaining(['phone', 'text']) }],
   ]);
   expect(groupsOf(blocks, '/p').map((people) => people.map(({ at }) => at))).toEqual([['/p/ann-lee'], ['/p/bo-ray']]);
 });
@@ -75,7 +75,7 @@ it('keeps all that is said about a student without a page, with its links', asyn
 it('keeps the lines about a student, in lists and on their page', async () => {
   const body = '<p>Major: Art</p><p>Clubs: <em>Review</em></p>';
   const student = await toPerson({ name: 'Ann Lee ’27', text: body }, '/p/ann-lee-27');
-  expect(student.fields).toMatchObject({ hasPage: false, listText: body, sortName: 'Lee, Ann' });
+  expect(student.fields).toMatchObject({ hasPage: false, listText: body, title: 'Ann Lee', classYear: 2027 });
   expect(student.blocks).toEqual([['rich-text-section', { body }]]);
 });
 
@@ -84,7 +84,17 @@ it('makes a person of a story about someone with a class year', async () => {
   const page = { title: 'Ann B. Lee, Class of 2011', story, blocks: [] };
   const person = await toPerson(alumAsPerson(page), '/stories/ann');
   expect(person.collection).toBe('person');
-  expect(person.fields).toMatchObject({ title: page.title, sortName: 'Lee, Ann B.', jobTitle: 'Writer', summary: 'I loved it.' });
+  expect(person.fields).toMatchObject({ title: 'Ann B. Lee', classYear: 2011, jobTitle: 'Writer', summary: 'I loved it.' });
   const other = { ...page, title: 'A New Book' };
   expect(alumAsPerson(other)).toBe(other);
+});
+
+it('takes the graduation year out of the text for lists', () => {
+  const line = '<strong>Graduation Year</strong>: 2028';
+  const major = '<strong>Major</strong>: Art';
+  const text = `<p>${major}</p>`;
+  for (const html of [`<p>${major}<br />${line}</p>`, `<p>${line}<br>${major}</p>`, `${text}<p>${line}</p>`]) {
+    expect(takeGraduation(html)).toEqual({ text, classYear: 2028 });
+  }
+  expect(takeGraduation(text)).toEqual({ text });
 });

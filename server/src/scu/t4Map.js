@@ -3,6 +3,7 @@
 
 import { DomUtils, parseDocument } from 'htmlparser2';
 import { choices, elementsOf, plainText, sectionSlug } from '../import/t4Client.js';
+import { readYear, splitName } from '../import/names.js';
 import { today } from '../today.js';
 import { convertPage } from './convert.js';
 
@@ -341,9 +342,13 @@ export async function toPerson(item, { t4, page, linkTo }) {
   const text = (name) => plainText(stripTags(elements[name]));
 
   const [first, middle, last] = ['First Name', 'Middle Name', 'Last Name'].map(text);
-  const after = [text('Suffix'), text('Class year')].filter(Boolean);
   const name = [first, middle, last].filter(Boolean).join(' ');
   if (!name) throw new SkipError('has no name');
+
+  const parts = splitName(name);
+  const classYear = readYear(text('Class year')) || parts.classYear;
+  if (text('Class year') && !classYear) notes.push(`unreadable class year "${text('Class year')}"`);
+  const suffix = [parts.suffix, text('Suffix')].filter(Boolean).join(', ');
 
   const html = Object.entries(PROFILE_TEXT)
     .map(([field, heading]) => {
@@ -362,10 +367,13 @@ export async function toPerson(item, { t4, page, linkTo }) {
 
   return {
     fields: {
-      title: [name, ...after].join(', '),
+      title: parts.title,
+      prefix: parts.prefix || '',
+      suffix,
+      ...(classYear && { classYear }),
       // Only where the last word isn't the last name
       sortName:
-        last && (after.length || last.includes(' '))
+        last.includes(' ') && parts.title.endsWith(last)
           ? `${last}, ${[first, middle].filter(Boolean).join(' ')}`
           : '',
       jobTitle: fit([text('Title'), text('Organization')].filter(Boolean).join(', '), 200),

@@ -6,6 +6,7 @@ import path from 'path';
 import slugify from 'slugify';
 import { escape } from './convert.js';
 import { contactOf } from './phonebook.js';
+import { splitName } from '../import/names.js';
 import { fit, toDay } from './t4Map.js';
 import { importPhoto, LIVE, localPath, normalize, withImages } from './site.js';
 
@@ -13,7 +14,6 @@ const MAX_SUMMARY = 300;
 const MAX_PERSON_SUMMARY = 600;
 const MAX_PER_PAGE = 100; // of a people list
 const MAX_HEADING = 80; // of a people list
-const SUFFIX = /^(.*?),?\s+((?:Ph\.?D\.?|J\.?D\.?|M\.?B\.?A\.?|M\.?S\.?)(?:\s*['‘’]\d\d)?|['‘’]\d\d|Class of \d{4})$/;
 const ALUM = /\S, Class of \d{4}$/;
 
 const plain = (html) =>
@@ -55,6 +55,22 @@ export function alumAsPerson(page) {
 
 const slugOf = (name) => slugify(name, { lower: true, strict: true });
 
+const GRADUATION = String.raw`(?:<strong>)?Graduation Year:?\s*(?:</strong>)?:?\s*(\d{4})\s*`;
+const GRADUATION_LINE = new RegExp(String.raw`<br\s*/?>${GRADUATION}(?=<br|</p>)|<p>${GRADUATION}</p>|(?<=<p>)${GRADUATION}<br\s*/?>`);
+
+/** Takes the line "Graduation Year: 2028" out of a text, because that has a field. */
+export function takeGraduation(html) {
+  const [line, ...years] = html.match(GRADUATION_LINE) || [];
+  return line ? { text: html.replace(line, ''), classYear: Number(years.find(Boolean)) } : { text: html };
+}
+
+/** What a list shows about its people, as the live site does. */
+const shownIn = (style, hasText) => [
+  ...['nameDetails', 'classYear', 'jobTitle', 'department'],
+  ...(style === 'boxed' ? [] : ['email', 'phone']),
+  ...(hasText ? ['text'] : []),
+];
+
 /** The groups of staff in the blocks of a page, each person with the path of their own page: below it, unless a list says where. */
 export const groupsOf = (blocks, at) =>
   blocks
@@ -93,7 +109,7 @@ export function withPeopleLists(blocks, at, profiles) {
       const { items } = block[1];
       const { style = 'round', columns = COLUMNS[style] || '1' } = items[0];
       const heading = takeHeading(result);
-      const look = { style, columns, showSummary: items.some(({ text }) => text) };
+      const look = { style, columns, show: shownIn(style, items.some(({ text }) => text)) };
       const count = Math.min(Math.max(list.count, items.length), MAX_PER_PAGE);
       result.push(['people-list', { ...(heading && { heading }), ...list, count, ...look }, ...block.slice(2)]);
     } else if (!leadsToProfiles(block)) result.push(block);
@@ -101,7 +117,7 @@ export function withPeopleLists(blocks, at, profiles) {
       hasProfiles = true;
       // The photos of those with a class year are small there.
       const photoSize = block[1].items.every(({ heading }) => ALUM.test(heading?.text)) ? 'small' : 'large';
-      result.push(['people-list', { ...list, style: 'beside', columns: '1', photoSize, showSummary: true }, ...block.slice(2)]);
+      result.push(['people-list', { ...list, style: 'beside', columns: '1', photoSize, show: shownIn('beside', true) }, ...block.slice(2)]);
     }
   }
   return result;
@@ -141,6 +157,13 @@ export function addressElsewhere(title, at, pages) {
   return '';
 }
 
+/** Where an address leads now: older ones of news redirect to the news site (not for HEAD). */
+export async function addressNow(url) {
+  if (!url.startsWith(`${LIVE}/news-and-events/`)) return url;
+  const res = await fetch(url).catch(() => null);
+  return res?.ok ? res.url : url;
+}
+
 /**
  * A story as an ImportRecord (import/records.js), with its photo in the library.
  * @param {Object} page - A converted page with `story`
@@ -162,7 +185,7 @@ export async function toStory({ title, story, blocks }, at, pages) {
       title,
       publishDate,
       summary: fit(summary, MAX_SUMMARY),
-      externalUrl: blocks.length ? '' : addressElsewhere(title, at, pages),
+      externalUrl: blocks.length ? '' : await addressNow(addressElsewhere(title, at, pages)),
       byline: author.replace(/^by:?\s+/i, ''),
       ...(image && { image, caption: caption || '' }),
     },
@@ -170,6 +193,18 @@ export async function toStory({ title, story, blocks }, at, pages) {
       ...(subhead ? [['rich-text-section', { body: `<p class="lead">${escape(subhead)}</p>` }]] : []),
       ...content.filter(Boolean),
     ],
+  };
+}
+
+/** A story on another site, as storyFeeds.js finds them: only its card is here. */
+export async function toLinkedStory({ url, title, summary, photo, date }, folder) {
+  const image = photo && (await importPhoto(photo, { byName: false }));
+  const at = `${folder}/${slugOf(title)}`;
+  return {
+    source: `scu:${at}`,
+    collection: 'story',
+    path: at,
+    fields: { title, publishDate: date, summary: fit(summary, MAX_SUMMARY), externalUrl: url, ...(image && { image }) },
   };
 }
 
@@ -187,8 +222,7 @@ export async function toPerson(person, at) {
   // Some alt texts are the name of the file, or start with it.
   const isFileName = photo && /\.(png|jpe?g)\b|^[a-z]+$/.test(photo.alt || '');
   const image = photo && (await importPhoto({ ...photo, alt: isFileName ? name : photo.alt }, { byName: false }));
-  const [, beforeSuffix] = name.match(SUFFIX) || [];
-  const words = beforeSuffix?.split(' ');
+  const list = takeGraduation(text || '');
   const content = [];
   for (const block of blocks) content.push(await withImages(block, { byName: false }));
   return {
@@ -196,10 +230,10 @@ export async function toPerson(person, at) {
     collection: 'person',
     path: at,
     fields: {
-      title: name,
+      ...(list.classYear && { classYear: list.classYear }),
+      ...splitName(name),
       // A student with a few lines has no more to say on a page.
-      ...(text && { hasPage: false, listText: text }),
-      ...(words && { sortName: `${words.at(-1)}, ${words.slice(0, -1).join(' ')}` }),
+      ...(text && { hasPage: false, listText: list.text }),
       ...(image && { image }),
       summary: text ? '' : fit(profile?.summary || summaryOf(blocks), MAX_PERSON_SUMMARY),
       jobTitle: (profile || person).jobTitle || '',

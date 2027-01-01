@@ -67,6 +67,12 @@ export function departmentAt(at) {
   return undefined;
 }
 
+/** The term of that department, if it is one without others below it: not a school. */
+export function departmentTermAt(at) {
+  const term = findTerm(departmentAt(at) || '');
+  return term && !listTerms(TAXONOMY).some(({ parent_id: parentId }) => parentId === term.id) ? term : undefined;
+}
+
 /**
  * Adds the schools and departments that aren't there yet. One that is, but below no school,
  * goes below its own; otherwise those stay as they are.

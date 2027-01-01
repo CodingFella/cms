@@ -101,6 +101,8 @@ it('turns a profile into a person with headed text', async () => {
     Group_23: '88:5',
     'First Name': 'Ana',
     'Last Name': 'de la Cruz',
+    Suffix: 'Ph.D.',
+    'Class year': "'11",
     Title: 'Professor',
     Organization: 'Law &amp; Ethics',
     Email: 'ana@example.edu',
@@ -122,6 +124,8 @@ it('turns a profile into a person with headed text', async () => {
   });
   expect(fields).toMatchObject({
     title: 'Ana de la Cruz',
+    suffix: 'Ph.D.',
+    classYear: 2011,
     sortName: 'de la Cruz, Ana',
     jobTitle: 'Professor, Law & Ethics',
     links: [

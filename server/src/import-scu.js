@@ -39,17 +39,21 @@ import {
   approveEntry,
   deleteEntry,
   getDraftByPath,
+  getEntry,
+  updateEntry,
 } from './models/entries.js';
+import { storiesHere } from './models/news.js';
 import { childrenOf, reorderTree } from './models/tree.js';
 import { headingSlug } from './pipeline/headingIds.js';
-import { saveRecord } from './import/records.js';
+import { keepImported, saveRecord } from './import/records.js';
 import { convertPage, isRecord } from './scu/convert.js';
-import { alumAsPerson, groupsOf, peopleOf, toPerson, toStory, withPeopleLists, withStoryList } from './scu/people.js';
-import { departmentAt, linkDepartments } from './scu/departments.js';
+import { alumAsPerson, groupsOf, peopleOf, toLinkedStory, toPerson, toStory, withPeopleLists, withStoryList } from './scu/people.js';
+import { departmentAt, departmentTermAt, linkDepartments } from './scu/departments.js';
 import { departmentLayout } from './scu/layouts.js';
 import { fetchPage, orderStaff, relink, saveDepartment, savePage } from './scu/pages.js';
 import { withPhonebookLinks } from './scu/phonebook.js';
 import { sectionBanners } from './scu/sectionBanners.js';
+import { feedLinks, loadFeeds, storiesElsewhere, withArchive } from './scu/storyFeeds.js';
 import { lockupId } from './scu/photos.js';
 import { importPhoto, LIVE, linkerTo, localPath, normalize, withImages } from './scu/site.js';
 
@@ -81,7 +85,10 @@ async function crawl(root, depth, { only, skip }) {
   async function add(url) {
     if (pages.has(url) || missing.has(url)) return;
     const html = await withPhonebookLinks(await fetchPage(url));
-    if (html) pages.set(url, html);
+    if (html) {
+      await loadFeeds(html);
+      pages.set(url, html);
+    }
     else missing.add(url);
   }
 
@@ -91,7 +98,9 @@ async function crawl(root, depth, { only, skip }) {
   for (let clicks = 1; clicks <= depth; clicks++) {
     const found = new Set();
     for (const url of level) {
-      for (const [, href] of (pages.get(url) || '').matchAll(/<a\s[^>]*?href=["']([^"']+)/gi)) {
+      const html = pages.get(url) || '';
+      const hrefs = [...html.matchAll(/<a\s[^>]*?href=["']([^"']+)/gi)].map(([, href]) => href);
+      for (const href of [...hrefs, ...feedLinks(html)]) {
         try {
           const link = normalize(new URL(href, url).href).split('#')[0];
           if (isInSection(link) && !pages.has(link)) found.add(link);
@@ -243,6 +252,44 @@ function departmentHere(at) {
 /** Whether a link leads to a page here, right below the one at `at`. */
 const isBelow = (url, at) => url.startsWith('/') && path.dirname(url) === at;
 
+/**
+ * What an archive needs besides its list: the stories on other sites that aren't here, as
+ * records, and the ids of those that are here, but not for its department.
+ * @param {Object[]} records - Those of this import
+ */
+async function completeArchive({ folder, items }, term, records) {
+  const here = storiesHere(items.map(({ url }) => url));
+  const dates = new Map(records.flatMap(({ path: at, fields }) => [at, fields.externalUrl].map((key) => [key, fields.publishDate])));
+  const savedAt = (url) => (url.startsWith(LIVE) ? getDraftByPath(localPath(url)) : null) || getEntry(here.get(url));
+  const found = await storiesElsewhere(
+    items,
+    ({ url }) => dates.get(url) || (url.startsWith(LIVE) && dates.get(localPath(url))) || savedAt(url)?.fields.publishDate,
+  );
+  const added = [];
+  for (const story of found) {
+    added.push({ ...(await toLinkedStory(story, folder)), ...(term && { terms: { departments: [term.name] } }) });
+  }
+  const shared = items
+    .map(({ url }) => savedAt(url))
+    .filter((story) => term && story?.collection === 'story' && !story.fields.departments?.includes(term.id));
+  return { added, shared: shared.map(({ id }) => id) };
+}
+
+/** Gives stories that are here another department, so that its lists have them too. */
+function shareStories(ids, term) {
+  for (const id of ids) {
+    const { fields, unpublished_changes: isEdited } = getEntry(id);
+    if (isEdited) {
+      console.warn(`${fields.title} has unpublished changes, so it isn't in the list of ${term.name}`);
+      continue;
+    }
+    keepImported(id, () => {
+      updateEntry(id, { fields: { ...fields, departments: [...(fields.departments || []), term.id] } });
+      approveEntry(id);
+    });
+  }
+}
+
 async function importSection(section, { depth, replace, ...parts }) {
   const root = normalize(new URL(section, LIVE).href);
   const home = getDraftByPath('/home');
@@ -286,6 +333,7 @@ async function importSection(section, { depth, replace, ...parts }) {
     return above ? above.shown && JSON.stringify(nav.side) === JSON.stringify(above.side) : !nav.side.length;
   };
   const pages = [];
+  const archives = [];
   const people = converted.filter(({ profile, story }) => profile || story).map((page) => ({ page, at: page.at }));
   const profiles = new Set(people.filter(({ page }) => page.profile).map(({ at }) => at));
   const stories = new Set(people.filter(({ page }) => page.story).map(({ at }) => at));
@@ -295,7 +343,10 @@ async function importSection(section, { depth, replace, ...parts }) {
   for (const { url, at, isRoot, title, banner, split, blocks: ownBlocks, nav, breadcrumbs, ...page } of converted) {
     if (page.profile || page.story) continue;
     people.push(...peopleOf(ownBlocks, at));
-    const blocks = withStoryList(withPeopleLists(ownBlocks, at, profiles), at, stories);
+    const term = departmentTermAt(at);
+    const listed = withArchive(withPeopleLists(ownBlocks, at, profiles), at, page.html, { linkTo, department: term?.id });
+    if (listed.archive) archives.push({ ...listed.archive, term });
+    const blocks = withStoryList(listed.blocks, at, stories);
     const isStart = departments.has(at) && !!departments.get(at);
     const itemsIn = ({ root: top, links }) => {
       const isWhole = top ? top === at : isRoot;
@@ -361,6 +412,13 @@ async function importSection(section, { depth, replace, ...parts }) {
     }
   }
 
+  const shared = [];
+  for (const { term, ...archive } of archives) {
+    const { added, shared: ids } = await completeArchive(archive, term, records);
+    records.push(...added);
+    shared.push([ids, term]);
+  }
+
   // All or nothing: a failed import leaves the site as it was.
   const count = transaction(() => {
     // Pages below the first have none of their own, so that they follow it.
@@ -373,6 +431,7 @@ async function importSection(section, { depth, replace, ...parts }) {
       console.log(`  ${action.padEnd(9)} ${record.path}${note ? `: ${note}` : ''}`);
       if (action === 'invalid') throw new Error(`${record.path} can't be saved`);
     }
+    for (const [ids, term] of shared) shareStories(ids, term);
     for (const { at, blocks } of converted) {
       const staff = groupsOf(blocks, at).map((group) => group.map((person) => person.at));
       if (staff.length && pages.some((page) => page.at === at)) orderStaff(at, staff);
@@ -402,14 +461,20 @@ async function importBlocks(section, { replace }) {
   }
   const html = await withPhonebookLinks(await fetchPage(url));
   if (!html) throw new Error(`There is no page at ${url}`);
-  const { title, banner, split, blocks, section: ownSection } = convertPage(html, url, linkerTo(new Set()), { withPeople: true });
+  await loadFeeds(html);
+  const linkTo = linkerTo(new Set());
+  const { title, banner, split, blocks, section: ownSection } = convertPage(html, url, linkTo, { withPeople: true });
   const staff = groupsOf(blocks, at);
   const contacts = staff.flat().filter(({ contact }) => !contact.path);
-  const content = await withPhotos(await withTitles(withPeopleLists(blocks, at, new Set()), title));
+  const term = departmentTermAt(at);
+  const { blocks: listed, archive } = withArchive(withPeopleLists(blocks, at, new Set()), at, html, { linkTo, department: term?.id });
+  const content = await withPhotos(await withTitles(listed, title));
   const top = [...sectionBanners([{ at, section: ownSection }]).values()];
   const all = [...(await withPhotos(top, BANNER_PHOTOS)), ...(await heroBlocks(title, banner, split, page.fields.title)), ...content];
   const records = [];
   for (const person of contacts) records.push(await toPerson(person.contact, person.at));
+  const { added = [], shared = [] } = archive ? await completeArchive(archive, term, []) : {};
+  records.push(...added);
 
   transaction(() => {
     savePage({ url, blocks: all, keepSidebar: true });
@@ -419,6 +484,7 @@ async function importBlocks(section, { replace }) {
       console.log(`  ${action.padEnd(9)} ${record.path}${note ? `: ${note}` : ''}`);
       if (action === 'invalid') throw new Error(`${record.path} can't be saved`);
     }
+    shareStories(shared, term);
     if (staff.length) orderStaff(at, staff.map((group) => group.map((person) => person.at)));
   })();
   console.log(`  imported  ${at}: ${all.length} blocks`);
