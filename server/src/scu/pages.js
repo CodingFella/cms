@@ -14,6 +14,7 @@ import {
 } from '../models/entries.js';
 import { getTypeById } from '../types/registry.js';
 import { FULL_WIDTH } from './convert.js';
+import { linkHeadings, SECTION_BANNER } from './sectionBanners.js';
 import { localPath, normalize } from './site.js';
 
 /** @returns {Promise<string|null>} null for a file or a page that isn't there */
@@ -38,16 +39,28 @@ export function savePage({ url, title, blocks, sidebar, keepSidebar = false, ...
   const page =
     existing || createEntry({ contentType: 'page', fields, slug: path.basename(at) });
 
-  const rowsOf = (list) =>
-    list.flatMap(([contentType, blockFields, background], i) => {
+  const rowsOf = (list) => {
+    // Its links to headings need the blocks that have those.
+    const banner = list.find(([contentType]) => contentType === SECTION_BANNER);
+    const made = [];
+    const rows = list.filter((item) => item !== banner).flatMap(([contentType, blockFields, background], i, others) => {
       if (contentType === FULL_WIDTH) return [];
       const own = blockFields.section === 'self' ? { ...blockFields, section: page.id } : blockFields;
       const block = createEntry({ contentType, fields: own, parentId: page.id });
-      const fullWidth = list[i - 1]?.[0] === FULL_WIDTH;
+      made.push(block);
+      const fullWidth = others[i - 1]?.[0] === FULL_WIDTH;
       return [
         { row: [{ blockId: block.id, span: 12 }], ...(background && { background }), ...(fullWidth && { fullWidth }) },
       ];
     });
+    if (!banner) return rows;
+    const block = createEntry({
+      contentType: SECTION_BANNER,
+      fields: linkHeadings(banner[1], made, at),
+      parentId: page.id,
+    });
+    return [{ row: [{ blockId: block.id, span: 12 }] }, ...rows];
+  };
   updateEntry(page.id, {
     fields: {
       ...fields,

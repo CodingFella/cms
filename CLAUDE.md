@@ -464,6 +464,9 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   So do fellows with a class year after their name and a line "Faculty Mentor: ..."; the link on the mentor stays, because `listText` can have links.
   Each group gets its own list, with the heading above it as the list's own, so that the names are below it.
 - **A box beside a page there becomes a `side-card`**, with its buttons as links and its photo as an `image` above it (`sideCard`).
+- **The band with a title, social links and a box of links at the top there becomes a `section-banner`** (`findSectionBanner` in `scu/convert.js`).
+  `scu/sectionBanners.js` keeps one for a whole section, on its top page, and points the links at our headings.
+  A link goes to the heading with its own text, because some lead to the wrong place there.
 - **`--blocks` replaces only the content of one page that is here already**, and keeps its layout, sidebar and settings.
   Use it for a single page below a section, because `--depth 0 --replace` would treat it as a section of its own.
   It refuses a page with unpublished changes unless given `--replace`.

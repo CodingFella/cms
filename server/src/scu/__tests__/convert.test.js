@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { convertPage } from '../convert.js';
 import { withPeopleLists } from '../people.js';
+import { sectionBanners } from '../sectionBanners.js';
 
 const URL_ = 'https://www.scu.edu/section/page/';
 const convert = (main, { aside = '', url = URL_ } = {}) =>
@@ -989,5 +990,77 @@ describe('convertPage on the giving site', () => {
     const fellow = row.replace(about, '<h3>Ann Lee \'27</h3>Art<br /><em><i>Her project</i></em><br /><br />Faculty Mentor: <a href="/bo/">Bo Ray</a>');
     const fellowText = '<p>Art<br><em>Her project</em></p><p>Faculty Mentor: <a href="https://www.scu.edu/bo/">Bo Ray</a></p>';
     expect(read(fellow)).toMatchObject([['people', { items: [{ name: "Ann Lee '27", style: 'beside', text: fellowText }] }]]);
+  });
+});
+
+describe('the banner of a section', () => {
+  const ICON = (name, url) => `<a href="${url}"><img src="/media/${name}.png" alt="${name}"></a>`;
+  const banner = (title, more = '', style = '') =>
+    `<div id="jt-1" class="jumbotron block text-white" style="${style}"><div class="container">${title}${more}</div></div>`;
+  const read = (html) => convertPage(html, URL_, (link) => link.replace('https://www.scu.edu/here/', '/here/'));
+
+  it('has its text, social links, and links to the headings after the places they lead to', () => {
+    const { section, title, blocks: content } = read(
+      banner(
+        '<div class="h1 block-title"></div><div class="h1"><a href="/top/">Advising</a></div><p>One line</p>',
+        `<p>${ICON('fb', 'https://www.facebook.com/a/')}${ICON('li', 'https://www.linkedin.com/b')}</p><p>&nbsp;</p>
+         <div class="d-none d-lg-flex"><a href="#guides">Guides</a><a href="#costs">Costs</a><a href="#gone">Gone</a><a href="/here/b/">B</a></div>`,
+      ) +
+        `<main><h1>The team</h1><h2>First</h2><p><a id="guides"></a></p><div><h2>Reference Guides</h2></div>
+         <p>x</p><a name="costs"></a><h3>Costs</h3></main>`,
+    );
+    expect(section).toEqual({
+      title: 'Advising',
+      text: 'One line',
+      socialLinks: [
+        { platform: 'facebook', url: 'https://www.facebook.com/a/' },
+        { platform: 'linkedin', url: 'https://www.linkedin.com/b' },
+      ],
+      links: [
+        { label: 'Guides', url: { toHeading: 'Reference Guides' } },
+        { url: { toHeading: 'Costs' } },
+        { label: 'B', url: '/here/b/' },
+      ],
+    });
+    expect(title).toBe('The team');
+    expect(JSON.stringify(content)).not.toContain('Advising');
+  });
+
+  it('prefers a heading with the same text as the link', () => {
+    const { section } = read(
+      `${banner('<h1>A</h1>', '<a href="#x">Questions</a>')}<main><a id="x"></a><h2>Other</h2><h2>Questions</h2></main>`,
+    );
+    expect(section.links).toEqual([{ url: { toHeading: 'Questions' } }]);
+  });
+
+  it("isn't the title of a page that has one of its own, and may have a photo", () => {
+    const html = banner('<h1 class="h1 block-title">The Blog</h1>', '<p>By Ann</p>', 'background-image:url(/media/a.jpg)');
+    const page = read(`${html}<main><h1>A post</h1></main>`);
+    expect([page.title, page.section.title]).toEqual(['A post', 'The Blog']);
+    expect(page.section.photo.url).toBe('https://www.scu.edu/media/a.jpg');
+    expect(read(`${html}<main><p>x</p></main>`).title).toBe('The Blog');
+  });
+
+  it('is not the opening of a page with a long text, nor a band in the content', () => {
+    expect(read(`${banner('<h1>Long</h1>', `<p>${'word '.repeat(60)}</p>`)}<main></main>`).section).toBeNull();
+    expect(read(`<h1>P</h1><main>${banner('<h2 class="block-title">Band</h2>')}</main>`).section).toBeNull();
+  });
+
+  it('is kept once, at the top of the pages that have the same one', () => {
+    const page = (at, title, links = []) => ({ at, section: title && { title, socialLinks: [], links } });
+    const link = { label: 'A', url: '/a' };
+    const result = sectionBanners(
+      [page('/a/b/c', 'Top', [link]), page('/a', 'Top', [link]), page('/a/b', null), page('/a/d', 'Top'), page('/a/e', 'Other')],
+      () => null,
+    );
+    expect(Object.fromEntries([...result].map(([at, [, fields]]) => [at, fields]))).toEqual({
+      '/a': { title: 'Top', socialLinks: [], links: [link], showBelow: true },
+      '/a/b/c': { links: [link] },
+      '/a/e': { title: 'Other', socialLinks: [], links: [] },
+    });
+    expect(sectionBanners([page('/x/y', 'Here', [link])], () => ({ title: 'Here' })).get('/x/y')).toEqual([
+      'section-banner',
+      { links: [link] },
+    ]);
   });
 });

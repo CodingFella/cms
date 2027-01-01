@@ -71,6 +71,9 @@
   --color-department-bar-strong: var(--slate);
 
   --color-split: var(--fog-light);
+
+  --color-section: var(--slate-dark);
+  --color-section-tint: rgb(3 59 76);
 }
 
 /* Lines a block up with the header and footer, directly on a page */

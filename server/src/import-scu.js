@@ -47,6 +47,7 @@ import { groupsOf, peopleOf, toPerson, withPeopleLists } from './scu/people.js';
 import { departmentLayout } from './scu/layouts.js';
 import { fetchPage, orderStaff, relink, saveDepartment, savePage } from './scu/pages.js';
 import { withPhonebookLinks } from './scu/phonebook.js';
+import { sectionBanners } from './scu/sectionBanners.js';
 import { lockupId } from './scu/photos.js';
 import { importPhoto, LIVE, linkerTo, localPath, normalize, withImages } from './scu/site.js';
 
@@ -264,6 +265,9 @@ async function importSection(section, { depth, replace, ...parts }) {
   const pages = [];
   const people = converted.filter(({ profile }) => profile).map((page) => ({ page, at: page.at }));
   const profiles = new Set(people.map(({ at }) => at));
+  const sections = sectionBanners(
+    converted.filter((page) => !page.profile && (replace || !getDraftByPath(page.at))),
+  );
   for (const { url, at, isRoot, title, banner, split, blocks: ownBlocks, nav, breadcrumbs, ...page } of converted) {
     if (page.profile) continue;
     people.push(...peopleOf(ownBlocks, at));
@@ -292,6 +296,7 @@ async function importSection(section, { depth, replace, ...parts }) {
       continue;
     }
     const pageTitle = isStart ? departments.get(at).name : title;
+    const top = sections.has(at) ? [sections.get(at)] : [];
     const content = await withPhotos(await withTitles(blocks));
     const item = menus.get(path.dirname(at))?.find((link) => link.url === at);
     pages.push({
@@ -299,6 +304,7 @@ async function importSection(section, { depth, replace, ...parts }) {
       at,
       title: pageTitle,
       blocks: [
+        ...(await withPhotos(top)),
         ...(await heroBlocks(title, banner, split, getDraftByPath(at)?.fields.title ?? pageTitle)),
         ...content,
       ],
@@ -363,10 +369,11 @@ async function importBlocks(section, { replace }) {
   }
   const html = await withPhonebookLinks(await fetchPage(url));
   if (!html) throw new Error(`There is no page at ${url}`);
-  const { title, banner, split, blocks } = convertPage(html, url, linkerTo(new Set()), { withPeople: true });
+  const { title, banner, split, blocks, section: ownSection } = convertPage(html, url, linkerTo(new Set()), { withPeople: true });
   const staff = groupsOf(blocks, at);
   const content = await withPhotos(await withTitles(withPeopleLists(blocks, at, new Set())));
-  const all = [...(await heroBlocks(title, banner, split, page.fields.title)), ...content];
+  const top = [...sectionBanners([{ at, section: ownSection }]).values()];
+  const all = [...(await withPhotos(top)), ...(await heroBlocks(title, banner, split, page.fields.title)), ...content];
   const records = [];
   for (const person of staff.flat()) records.push(await toPerson(person.contact, person.at));
 

@@ -82,6 +82,19 @@ const CALENDARS = [
 /** The widgets that show cards there. All others are lists, but only LiveWhale knows which are which. */
 const CARD_WIDGETS = ['612', '616', '623'];
 
+/** The platforms that a section banner has links for, by the host of their address */
+const PLATFORM_HOSTS = {
+  'facebook.com': 'facebook',
+  'twitter.com': 'x',
+  'x.com': 'x',
+  'linkedin.com': 'linkedin',
+  'youtube.com': 'youtube',
+  'instagram.com': 'instagram',
+  'tiktok.com': 'tiktok',
+};
+/** With more text than this below its title, a banner is the opening of a page instead. */
+const MAX_BANNER_TEXT = 200;
+
 /** The names of social media, by their class in a "social-grid" */
 const SOCIAL = {
   facebook: 'Facebook',
@@ -206,6 +219,25 @@ function gatherGrids(main) {
   }
 }
 
+/**
+ * The banner above the main part of a page with the name of its section, such as
+ * "Academic Advising", or null.
+ */
+function findSectionBanner(doc, main) {
+  const box = first(
+    doc,
+    (n) => /^jt-\d+$/.test(attr(n, 'id') || '') && hasClass(n, 'jumbotron') && hasClass(n, 'block') && !isIn(n, main),
+  );
+  const title = box && sectionTitle(box);
+  if (!title || textOf(title).length > MAX_NAME) return null;
+  const length = every(box, (n) => isTag(n, 'p')).map(textOf).join(' ').length;
+  return length <= MAX_BANNER_TEXT && !first(box, (n) => hasClass(n, 'btn')) ? box : null;
+}
+
+/** Its title, which isn't always the heading that is meant for it. */
+const sectionTitle = (box) =>
+  first(box, (n) => (isTag(n, 'h1') || hasClass(n, 'h1') || hasClass(n, 'block-title')) && !!textOf(n));
+
 /** Buttons that say nothing without what is around them */
 const GENERIC_BUTTON = /^(more information|more info|(read|learn|see)?\s*more)$/i;
 
@@ -262,7 +294,9 @@ function replaceWith(node, others) {
  *   each image as `photo: { url, alt }` and the row's background third if it has one, and what is in the column beside them.
  *   `split`: the text, links and videoUrl of a headline that has them beside its photo.
  *   `department`: see readDepartment. `story`: { photo?, caption?, author, date }.
- *   `profile`: { photo?, jobTitle? } for the page of one person
+ *   `profile`: { photo?, jobTitle? } for the page of one person. `section`: the fields of the
+ *   section banner above the page, with its photo as `photo` and links to places on the page
+ *   as { toHeading: text }, or null
  */
 export function convertPage(html, url, linkTo, { asRecord = false, withPeople = false } = {}) {
   const doc = parseDocument(closeInMain(html));
@@ -272,7 +306,10 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     normalize(main);
   }
   // On the site of a department it is in the main content.
-  const headline = first(doc, (n) => isTag(n, 'h1') && !isBandTitle(n));
+  const sectionBox = findSectionBanner(doc, main);
+  const isHeadlineTag = (n) => isTag(n, 'h1') && !isBandTitle(n);
+  const headline =
+    first(doc, (n) => isHeadlineTag(n) && !(sectionBox && isIn(n, sectionBox))) || first(doc, isHeadlineTag);
   // Below a photo with the headline, some pages have it again for screen readers.
   const isHeadline = (n) => n === headline || (isTag(n, 'h1') && !!headline && textOf(n) === textOf(headline));
   const column = sideColumn(doc);
@@ -1482,6 +1519,51 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     return { photo: { url: src, alt: '' }, ...(caption && { caption }), ...(focus && { focus }) };
   }
 
+  function readSectionBanner() {
+    if (!sectionBox) return null;
+    const title = sectionTitle(sectionBox);
+    const links = every(sectionBox, (n) => isTag(n, 'a') && !!attr(n, 'href') && !isIn(n, title));
+    const platformOf = (link) => {
+      const host = attr(link, 'href').match(/^https?:\/\/(?:www\.)?([^/]+)/)?.[1];
+      return first(link, (n) => isTag(n, 'img', 'i')) ? PLATFORM_HOSTS[host] : undefined;
+    };
+    const text = every(sectionBox, (n) => isTag(n, 'p') && !first(n, (a) => isTag(a, 'a')) && n !== title)
+      .map(textOf)
+      .filter(Boolean)
+      .join('\n');
+    const photo = backgroundOf(sectionBox);
+    return {
+      title: textOf(title),
+      ...(text && { text }),
+      ...(photo && { photo: { url: photo, alt: '' } }),
+      socialLinks: links
+        .filter(platformOf)
+        .map((link) => ({ platform: platformOf(link), url: attr(link, 'href') })),
+      links: links
+        .filter((link) => !platformOf(link) && !!textOf(link))
+        .flatMap((link) => {
+          const label = textOf(link);
+          const at = attr(link, 'href');
+          const to = at.startsWith('#') ? headingAt(at.slice(1), label) : href(at);
+          if (!to) return [];
+          if (!at.startsWith('#')) return [{ label, url: to }];
+          return [{ ...(to !== label && { label }), url: { toHeading: to } }];
+        }),
+    };
+  }
+
+  /**
+   * The text of the heading that a link in the banner leads to: one with the same text, as
+   * some links there lead to the wrong place, or else the next one after that place.
+   */
+  function headingAt(id, label) {
+    if (main && first(main, (n) => isHeading(n) && textOf(n) === label)) return label;
+    const nodes = every(doc, () => true);
+    const start = nodes.findIndex((n) => attr(n, 'id') === id || (isTag(n, 'a') && attr(n, 'name') === id));
+    const heading = start < 0 ? null : nodes.slice(start).find((n) => isHeading(n) && !!textOf(n));
+    return heading && textOf(heading);
+  }
+
   /** Which part of the photo shows, when the page has CSS of its own for that. */
   function heroFocus() {
     const css = findAll((n) => n.type === 'style', getChildren(doc)).map((n) => textContent(n)).join('\n');
@@ -1555,7 +1637,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   styleCards();
   const department = readDepartment(doc, href, { list, paragraphs });
   const breadcrumbs = !!first(doc, (n) => isTag(n, 'nav') && /^breadcrumb$/i.test(attr(n, 'aria-label') || ''));
-  return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, { href, readButton, cardText, photo }), breadcrumbs, department, story, profile };
+  return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, { href, readButton, cardText, photo }), breadcrumbs, department, story, profile, section: readSectionBanner() };
 }
 
 /** The column beside the content. Some pages of departments have it inside of it. */
