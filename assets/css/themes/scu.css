@@ -593,7 +593,7 @@
   }
 
   /* The breadcrumbs' own space is enough, and opening text is close to what it introduces. */
-  main > .breadcrumbs + .row:has(.rich-text-section, .image:not(.content-block *), .record-list) {
+  main > .breadcrumbs + .row:has(.rich-text-section, :is(.image, .photo-grid):not(.content-block *), .record-list) {
     padding-top: 0;
   }
 

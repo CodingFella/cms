@@ -8,9 +8,11 @@ import { escape } from './convert.js';
 import { contactOf } from './phonebook.js';
 import { splitName } from '../import/names.js';
 import { fit, toDay } from './t4Map.js';
-import { importPhoto, LIVE, localPath, normalize, withImages } from './site.js';
+import { importPhoto, LIVE, localPath, NEWS, normalize, withImages } from './site.js';
+import { storyAt } from '../wordpress.js';
 
 const MAX_SUMMARY = 300;
+const MAX_CAPTION = 300; // of a story's photo
 const MAX_PERSON_SUMMARY = 600;
 const MAX_PER_PAGE = 100; // of a people list
 const MAX_HEADING = 80; // of a people list
@@ -164,6 +166,14 @@ export async function addressNow(url) {
   return res?.ok ? res.url : url;
 }
 
+const lettersOf = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/** The address of a story on the news site, if it has one with the same title and last part of the address. */
+async function addressInNews(title, at) {
+  const story = await storyAt(NEWS, `${NEWS}/${path.basename(at)}/`).catch(() => null);
+  return story && lettersOf(story.title) === lettersOf(title) ? story.url : '';
+}
+
 /**
  * A story as an ImportRecord (import/records.js), with its photo in the library.
  * @param {Object} page - A converted page with `story`
@@ -185,9 +195,11 @@ export async function toStory({ title, story, blocks }, at, pages) {
       title,
       publishDate,
       summary: fit(summary, MAX_SUMMARY),
-      externalUrl: blocks.length ? '' : await addressNow(addressElsewhere(title, at, pages)),
+      externalUrl: blocks.length
+        ? ''
+        : (await addressNow(addressElsewhere(title, at, pages))) || (await addressInNews(title, at)),
       byline: author.replace(/^by:?\s+/i, ''),
-      ...(image && { image, caption: caption || '', photoPosition }),
+      ...(image && { image, caption: fit(caption || '', MAX_CAPTION), photoPosition }),
     },
     blocks: [
       ...(subhead ? [['rich-text-section', { body: `<p class="lead">${escape(subhead)}</p>` }]] : []),

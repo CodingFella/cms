@@ -16,6 +16,7 @@ const MAX_SUBHEAD = 250;
 const MAX_BAND_BUTTONS = 3;
 const MAX_LIST_COLUMNS = 3;
 const MAX_ICON = 64; // pixels
+const MAX_BESIDE = 400; // pixels: photos in one paragraph up to this wide are next to each other
 const MAX_LINKED_TITLE = 100;
 const SLIDE_NAME = /^\s*([^:]{1,80}?)\s*:/;
 const MAX_ROWS = 6; // of a split display
@@ -51,7 +52,7 @@ const GIFT_HEADLINE = 'Support Santa Clara Students';
 /** The styles of accordions, by their class there ("White Card" and "Light Beige Card"); lines have none here */
 const ACCORDION_STYLES = { 'card-1': 'tinted', 'card-2': 'white' };
 /** The blocks that an item of an accordion can have among its text (its schema) */
-const IN_ACCORDION = ['image', 'data-table', 'video', 'buttons'];
+const IN_ACCORDION = ['image', 'photo-grid', 'data-table', 'video', 'buttons'];
 const GIFT_BUTTON = /^(make|give)\b.*\bgift|^give now/i;
 
 /** What the pictures above big numbers show, by the end of their file name */
@@ -500,9 +501,16 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   let continues = false; // whether more of the same text, cards or buttons may follow
 
   let current = null; // what is being read
-  /** Whether text is centered there; only in bands, because elsewhere that is mostly by accident. */
+  /** Whether a paragraph is a centered quote, or the lines right after one, such as its source. */
+  function isCenteredQuote(node) {
+    if (!node || !isTag(node, 'p') || !/text-align:\s*center/.test(attr(node, 'style') || '')) return false;
+    return /^["“]/.test(textOf(node)) || isCenteredQuote(DomUtils.prevElementSibling(node));
+  }
+
+  /** Whether text is centered there; only quotes and in bands, because elsewhere that is mostly by accident. */
   function isCentered(node) {
     if (!node || !fitsCenter(node)) return false;
+    if (isCenteredQuote(node)) return true;
     let centered = null;
     for (let n = node; n && n !== main; n = n.parent) {
       const style = (attr(n, 'style') || '').match(/text-align:\s*(\w+)/)?.[1];
@@ -570,8 +578,85 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     if (!file) return;
     const fits = caption && caption.length <= MAX_CAPTION;
     const position = floatOf(img);
-    blocks.push(['image', { photo: file, ...(fits && { caption }), ...(position && { position }) }]);
+    const block = ['image', { photo: file, ...(fits && { caption }), ...(position && { position }) }];
+    const row = !position && rowOf(img);
+    if (row) inRow.set(block, row);
+    blocks.push(block);
     if (caption && !fits) addText(`<p>${escape(caption)}</p>`);
+  }
+
+  /** Whether a card there has nothing but a photo and a short line of text, which is its caption. */
+  function isCaptionedCard(node) {
+    return (
+      hasClass(node, 'card') &&
+      every(node, (n) => isTag(n, 'img') && !!photo(n)).length === 1 &&
+      !first(node, (n) => isTag(n, 'a', 'ul', 'ol', 'figcaption') || isHeading(n)) &&
+      every(node, (n) => isTag(n, 'p') && !!textOf(n)).length === 1 &&
+      textOf(node).length <= MAX_CAPTION
+    );
+  }
+
+  const inRow = new Map(); // photos side by side: their block, and what rowOf says
+
+  /**
+   * The row of photos that one is in there, or null. Nothing but photos and their captions
+   * is in such a row: columns, items of a grid, or photos in one paragraph.
+   * @returns {{ cells: Object[], columns: number }|null}
+   */
+  function rowOf(img) {
+    const photosIn = (node) => [node, ...every(node, () => true)].filter((n) => isTag(n, 'img') && !!photo(n) && !(Number(attr(n, 'width')) <= MAX_ICON));
+    const captions = (node) =>
+      [node, ...every(node, () => true)]
+        .filter((n) => (isTag(n, 'figcaption') && !isHidden(n)) || isCaptionedCard(n))
+        .map(textOf)
+        .join(' ');
+    const isCell = (node) => photosIn(node).length === 1 && textOf(node) === captions(node);
+    let cell = img;
+    while (cell.parent && cell.parent !== main && !hasClass(cell.parent, 'block') && isCell(cell.parent)) cell = cell.parent;
+    if (!isCell(cell) || !cell.parent) return null;
+
+    const isColumn = (node) => /(^|\s)col-(\w+-)?([1-9])(\s|$)/.test(attr(node, 'class') || '');
+    const isInline = isTag(cell, 'img', 'a', 'span') && Number(attr(img, 'width')) <= MAX_BESIDE;
+    if (!isColumn(cell) && !hasClass(cell, 'grid-item') && !isInline) return null;
+    const siblings = getChildren(cell.parent).filter((n) => (n.type === 'text' ? !!n.data.trim() : n.type === 'tag' && !isHidden(n)));
+    const at = siblings.indexOf(cell);
+    let [from, to] = [at, at];
+    while (from > 0 && isCell(siblings[from - 1])) from -= 1;
+    while (to < siblings.length - 1 && isCell(siblings[to + 1])) to += 1;
+    const cells = siblings.slice(from, to + 1);
+    if (cells.length < 2) return null;
+    const width = Number((attr(cell, 'class') || '').match(/(?:^|\s)col-(?:\w+-)?([1-9])(?:\s|$)/)?.[1]);
+    const columns = isInline ? cells.length : width ? Math.floor(12 / width) : Number(gridColumns(cell));
+    return { cells, columns: Math.min(Math.max(columns, 2), 4) };
+  }
+
+  /** Photos that are side by side there become one block. Rows right below each other do too. */
+  function joinPhotos(list) {
+    const joined = [];
+    for (const block of list) {
+      const row = inRow.get(block);
+      const above = joined.at(-1);
+      if (row && above?.row && above.block[2] === block[2]) above.photos.push(block);
+      else joined.push({ block, row, photos: [block] });
+    }
+    return joined.map(({ block, row, photos }, i) => {
+      if (photos.length < 2) return block;
+      const items = photos.map(([, { photo: file, caption }]) => ({ photo: file, ...(caption && { caption }) }));
+      const auto = items.length === 2 || items.length === 4 ? 2 : 3;
+      if (items.length === 2) captionBoth(items, joined[i + 1]?.block);
+      const columns = Math.min(row.columns, items.length);
+      return ['photo-grid', { items, columns: columns === auto ? 'auto' : String(columns) }, ...block.slice(2)];
+    });
+  }
+
+  /** "Left: Ann Lee. Right: Bo Ray." below two photos is the caption of each. */
+  function captionBoth(items, below) {
+    const found = below?.[0] === 'rich-text-section' && below[1].body.match(/^<p>Left: ([^<]+?)\.? Right: ([^<]+?)\.?<\/p>/);
+    if (!found || items.some(({ caption }) => caption)) return;
+    const texts = found.slice(1).map((html) => textContent(parseDocument(html)));
+    if (texts.some((text) => text.length > MAX_CAPTION)) return;
+    texts.forEach((caption, i) => Object.assign(items[i], { caption }));
+    below[1].body = below[1].body.slice(found[0].length);
   }
 
   /** The photos in a heading or lead, which only take text here. Icons aren't photos. */
@@ -962,10 +1047,11 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   /**
    * A row with a photo on the left, and text that starts with a name in bold, such as the bio of an artist.
    * A name on a line of its own only becomes the heading; one that starts a sentence also stays in it.
+   * The card has one link, so a link on only the start of that line is for all of it here.
    */
   function readNamed(node) {
     const columns = getChildren(node).filter((n) => n.type === 'tag' && !isHidden(n));
-    if (!hasClass(node, 'row') || columns.length !== 2 || textOf(columns[0])) return null;
+    if (!(hasClass(node, 'row') || isTag(node, 'tr')) || columns.length !== 2 || textOf(columns[0])) return null;
     const [img, ...others] = every(columns[0], (n) => isTag(n, 'img'));
     const file = !others.length && img && photo(img);
     if (!file || first(columns[1], (n) => isHeading(n) || isTag(n, 'img', 'iframe', 'table') || hasClass(n, 'btn'))) return null;
@@ -976,7 +1062,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     const text = isSentence ? `<p>${name}${end}${rest}` : end === '<br>' ? `<p>${rest}` : rest;
     const words = textOf(parseDocument(name || ''));
     if (!text || words.length > MAX_NAME) return null;
-    const link = name.match(/^<a href="([^"]+)">[^<]*<\/a>$/)?.[1];
+    const link = name.match(/^<a href="([^"]+)">[^<]*<\/a>[^<]*$/)?.[1];
     const level = blocks.some(([, { body }]) => body?.includes('<h2>')) ? 'h3' : 'h2';
     return {
       item: { heading: { text: words, level }, ...(link && { url: link.replaceAll('&amp;', '&') }), photo: file, text },
@@ -1190,7 +1276,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     tableTopic = topic;
     bandStart = start;
     getChildren(panel).forEach(walk);
-    const found = blocks.splice(start);
+    const found = joinPhotos(blocks.splice(start));
     ({ top, tableTopic, bandStart, continues } = outer);
 
     const parts = [];
@@ -1265,6 +1351,26 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     const areHeadings = heads?.length > 1 && heads.every((n) => !!first(n, isHeading));
     if (!areHeadings || !others.length || others.some((row) => row.length !== heads.length)) return null;
     return heads.map((head, i) => [head, ...others.map((row) => row[i])]);
+  }
+
+  /** Whether a paragraph is a quote that is only indented there: in quotation marks, or long and all in italics. */
+  function isIndentedQuote(node) {
+    const style = (isTag(node, 'p') && attr(node, 'style')) || '';
+    const text = textOf(node);
+    if (!(Number(style.match(/padding-left:\s*(\d+)px/)?.[1]) >= 20) || /text-indent/.test(style) || first(node, (n) => isTag(n, 'img'))) return false;
+    const isItalic = every(node, (n) => isTag(n, 'em', 'i')).some((n) => textOf(n) === text);
+    return /^["“]./.test(text) || (isItalic && text.length > MAX_LINE && !/^[[(*–—-]/.test(text));
+  }
+
+  /** Quotes that follow each other are one. */
+  function addIndentedQuote(node) {
+    const quote = paragraphs(getChildren(node));
+    const block = last();
+    const body = block?.[0] === 'rich-text-section' && block !== besidePhoto && block[1].body;
+    const previous = DomUtils.prevElementSibling(node);
+    if (body && body.endsWith('</blockquote>') && previous && isIndentedQuote(previous)) {
+      block[1].body = body.replace(/<\/blockquote>$/, () => `${quote}</blockquote>`);
+    } else addText(`<blockquote>${quote}</blockquote>`);
   }
 
   function addQuote(node) {
@@ -1359,6 +1465,10 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     if (profiles) return addBlock('people', { items: profiles });
     if (hasClass(node, 'large-stats')) return addNumbers(node);
     if (node === banner) return; // see readBanner
+    if (isCaptionedCard(node)) {
+      const img = first(node, (n) => isTag(n, 'img'));
+      if (rowOf(img)) return addImage(img, textOf(node));
+    }
     const widget = hasClass(node, 'lwcw') && (attr(node, 'data-options') || '').match(/\bid=(\d+)/)?.[1];
     if (widget) return addEvents(widget);
     if (hasClass(node, 'social-grid')) return addSocialLinks(node);
@@ -1416,8 +1526,14 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
         return addItem('cards', item, { columns: gridColumns(gridItemOf(node)), style: 'tile' });
       }
     }
-    const named = readNamed(node);
-    if (named) return addItem('cards', named.item, { columns: '1', style: 'beside', photoShape: 'square', photoSize: named.size });
+    // Each row can also be one of a table.
+    const people = isTag(node, 'table') ? every(node, (n) => isTag(n, 'tr') && !isHidden(n)).map(readNamed) : [readNamed(node)];
+    if (people.length && people.every(Boolean)) {
+      people.forEach(({ item, size }) =>
+        addItem('cards', item, { columns: '1', style: 'beside', photoShape: 'square', photoSize: size }),
+      );
+      return;
+    }
     const beside = splitColumns(node);
     if (beside) return addItem('split-display', beside.item, { style: beside.style }, colorOf(node.parent));
     // A grid can have all its cards in one item, or a list.
@@ -1490,6 +1606,8 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     }
     const headed = isTag(node, 'table') && headedColumns(node);
     if (headed) return headed.flat().forEach((cell) => getChildren(cell).forEach(walk));
+    if (isIndentedQuote(node)) return addIndentedQuote(node);
+    if (isAuthorLine(node)) return addText(`<p><strong>${escape(textOf(node))}</strong></p>`);
     const look = headingLook(node);
     if (look && !first(node, isBlock)) {
       if (isParagraph(textOf(node))) return addText(paragraphs(getChildren(node), '<p class="lead">'));
@@ -1573,6 +1691,12 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     const isShort = text.length <= MAX_LINE || (text.endsWith('?') && text.length <= MAX_QUESTION);
     // "Ann Lee '19" is who wrote it.
     return isShort && !/^(by\s|["“‘—–-])|[.,:;]$|['’]\d\d$/i.test(text) && !!next && !!textOf(next) && !hasClass(next, size);
+  }
+
+  /** Whether something is a heading, or looks like one, that only says who wrote the text: "By Ann Lee '19". */
+  function isAuthorLine(node) {
+    const isLarge = isHeading(node) || (isTag(node, 'p') && ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].some((name) => hasClass(node, name)));
+    return isLarge && textOf(node).length <= MAX_LINE && /^[Bb]y:?\s+\p{Lu}[^:!?]*\s\p{L}/u.test(textOf(node)) && !first(node, (n) => isTag(n, 'a', 'img'));
   }
 
   /** The heading that something is, or looks like: 'h2', 'h3' or null. */
@@ -1800,7 +1924,14 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   if (storyTitle) {
     title = textOf(storyTitle);
     const picture = first(main, (n) => isTag(n, 'figure') && !isHidden(n));
-    if (picture && first(picture, (n) => isTag(n, 'img'))) walk(picture);
+    if (picture && first(picture, (n) => isTag(n, 'img'))) {
+      walk(picture);
+      // The live site's script shows the caption, if the story is set to have one: its
+      // own, or else the one in the page, which is that of the photo.
+      const captions = [first(main, (n) => attr(n, 'id') === 'altCaption'), first(picture, isCaption)];
+      const caption = /\bvar imgCaption = 'yes'/.test(html) && captions.map((n) => n && textOf(n)).find(Boolean);
+      if (caption && last()?.[0] === 'image') last()[1].caption = caption;
+    }
 
     // The credit is the first line of the story.
     const credit = first(
@@ -1883,7 +2014,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
 
   styleCards();
   const department = readDepartment(doc, href, { list, paragraphs });
-  return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, { href, readButton, cardButton, cardText, photo }), breadcrumbs: hasBreadcrumbs, department, story, profile, section: readSectionBanner() };
+  return { title, banner: readBanner(), split: readSplit(), blocks: joinPhotos(blocks).filter(([type, { body }]) => type !== 'rich-text-section' || body), nav: readNav(column, url, { href, readButton, cardButton, cardText, photo }), breadcrumbs: hasBreadcrumbs, department, story, profile, section: readSectionBanner() };
 }
 
 /** The column beside the content. Some pages of departments have it inside of it. */

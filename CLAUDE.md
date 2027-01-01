@@ -455,6 +455,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **A colored band with a photo beside its text becomes a `cta-band` with `photoPosition: "beside"`**, as on `/faculty-and-staff/`.
   It is as wide as the content and its element is `cta-beside`, because the CSS for `cta-band` is for bands that go from edge to edge.
 - **A block from `convertPage` can have a third part, the background of its row**, by what the live site's color is called here (`BACKGROUNDS`).
+- **Photos side by side there become one `photo-grid`** (`rowOf` in `scu/convert.js`), with rows right below each other in one block.
+  "Left: ... Right: ..." below two photos becomes their captions.
 - **Slides become a `carousel`, unless their captions start with a name** ("Study: ..."); those become cards.
 - **Events become a list of all that the widget has**, except for the widgets in `CARD_WIDGETS`, which are cards there.
   The link below them goes to the calendar of the section (`CALENDARS`), which a page there doesn't say.
@@ -481,7 +483,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   Each group gets its own list, with the heading above it as the list's own, so that the names are below it.
 - **Every story and profile below a section becomes a story or person** (`isRecord` in `scu/convert.js`), with the department that it is in (`departmentAt`).
   A list of all stories becomes one `story-list` (`withStoryList`), and a list of profiles that T4 makes becomes a `people-list` (`readProfiles`).
-  A story without text there gets the address that other pages have for its title as `externalUrl`.
+  A story without text there gets the address that other pages have for its title as `externalUrl`, or else that of the same story on the news site (`addressInNews`).
 - **A list with numbered pages there gets all but the first from a JSON file** (`scu/storyFeeds.js`), so the HTML never has all of it.
   An archive of a section, as on `/cas/english/news-events/`, becomes a `story-list`, and its stories on other sites become stories with an `externalUrl`.
   Lists with fewer than five per page are teasers picked with a tag in T4, and stay cards.
@@ -512,6 +514,9 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   One in a narrow column beside text (`isBesideText`) goes to the left, such as the cover of a book; the text after that row is a section of its own, so that it starts below the photo.
   A gray line (`text-muted`) alone with a photo in its box is its caption (`captionIn`).
 - **A paragraph that only looks like a heading there (`<p class="h4">`) becomes one** if it introduces what follows (`introduces`), and keeps its link.
+- **A heading there that only says "By Ann Lee" becomes bold text** (`isAuthorLine`), because it introduces nothing.
+- **A paragraph that is only indented there becomes a quote** if it is in quotation marks, or long and all in italics (`isIndentedQuote`).
+- **Centered text there stays centered only in bands, or if it is a quote** with its source (`isCenteredQuote`).
 - **Stories with photos in a sidebar there become `cards` in the style `framed`** ("More About Cruz").
 - **A photo with only a "Make a Gift" button gets the headline "Support Santa Clara Students"** (`GIFT_HEADLINE`), because a `cta-band` needs one.
 - **The import keeps line breaks**, and joins short lines that are a `<div>` each, such as an address, into one paragraph.
@@ -734,7 +739,7 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **A story's own page never shows its summary**, which is for lists, search engines and shared links.
 - **`photoPosition` says where a story's page shows its photo** (`right`, `top` or `none`), and the file never decides.
   It is never larger than its file: at the right it is a `float-photo`, whose `--float-share` is the most it takes of the width.
-  The import reads it from the live site's `var pos` (`positionOf` in `scu/convert.js`).
+  The import reads it from the live site's `var pos` (`positionOf` in `scu/convert.js`), and whether it has a caption from `var imgCaption`.
 - **A program is one subject, whether it is a major, a minor or both** (`offeredAs`).
   One without departments counts as interdisciplinary.
 - **A person's `title` is only their name**; `prefix`, `suffix` and `classYear` are fields.

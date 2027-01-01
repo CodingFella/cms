@@ -1,7 +1,7 @@
 // server/src/scu/__tests__/convert.test.js
 // Made-up pages in the markup of the live site.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { convertPage, isRecord } from '../convert.js';
 import { addressElsewhere, toStory, withPeopleLists, withStoryList } from '../people.js';
 import { sectionBanners } from '../sectionBanners.js';
@@ -208,6 +208,13 @@ describe('convertPage', () => {
     const script = (size) => `<script>$( '.grid-item.grid-01' ).addClass( '${size}' ).addClass( 'mb-3' );</script>`;
     expect(settings(script('col-lg-4') + item.repeat(3))).toEqual([['3', 'framed']]);
     expect(settings(script('col-md-6') + item.repeat(2))).toEqual([['2', 'framed']]);
+  });
+
+  it('makes a card of a person in a table, whose link is for the whole heading', () => {
+    const row = `<tr><td><img src="/ann.jpg" alt="Ann"></td><td><p><strong><a href="/ann.pdf">Ann Lee</a>: Up</strong></p><p>Ann writes.</p></td></tr>`;
+    const [[type, { style, items }]] = blocks(`<table>${row}</table>`);
+    expect([type, style]).toEqual(['cards', 'beside']);
+    expect(items).toMatchObject([{ heading: { text: 'Ann Lee: Up' }, url: expect.stringMatching(/ann\.pdf$/), text: '<p>Ann writes.</p>' }]);
   });
 
   it('makes cards of photos beside a text that starts with a name in bold', () => {
@@ -436,6 +443,44 @@ describe('convertPage', () => {
     ]);
   });
 
+  describe('photos side by side', () => {
+    const img = (name, width = 760) => `<img src="/${name}.jpg" alt="${name}" width="${width}">`;
+    const col = (name, more = '') => `<div class="col-md-6"><p>${img(name)}</p>${more}</div>`;
+    const photo = (name) => ({ photo: { url: `https://www.scu.edu/${name}.jpg`, alt: name } });
+
+    it('become one block, with the rows right below each other', () => {
+      const row = (a, b) => `<div class="row">${col(a)}${col(b)}</div>`;
+      expect(blocks(row('a', 'b') + row('c', 'd') + row('e', 'f'))).toEqual([
+        ['photo-grid', { items: ['a', 'b', 'c', 'd', 'e', 'f'].map(photo), columns: '2' }],
+      ]);
+    });
+
+    it('keep their captions, also from a line that names them by their side', () => {
+      const caption = (text) => `<figcaption>${text}</figcaption>`;
+      const named = [{ ...photo('a'), caption: 'Ann & Bo' }, { ...photo('b'), caption: 'Cy' }];
+      expect(blocks(`<div class="row">${col('a', caption('Ann &amp; Bo'))}${col('b', caption('Cy'))}</div>`)).toEqual([
+        ['photo-grid', { items: named, columns: 'auto' }],
+      ]);
+      expect(blocks(`<p>${img('a', 300)}${img('b', 300)}</p><p>Left: Ann &amp; Bo. Right: Cy.</p>`)).toEqual([
+        ['photo-grid', { items: named, columns: 'auto' }],
+      ]);
+    });
+
+    it('can be cards with only a line of text, which is the caption', () => {
+      const card = (name) => `<div class="grid-item grid-02"><div class="card"><img src="/${name}.jpg" alt="${name}">
+        <div class="card-body"><p class="card-text">Name of ${name}</p><br></div></div></div>`;
+      expect(blocks(card('a') + card('b'))).toEqual([
+        ['photo-grid', { items: ['a', 'b'].map((n) => ({ ...photo(n), caption: `Name of ${n}` })), columns: 'auto' }],
+      ]);
+    });
+
+    it('stay apart if they are wide, or beside text', () => {
+      expect(blocks(`<p>${img('a')}${img('b')}</p>`).map(([type]) => type)).toEqual(['image', 'image']);
+      const beside = `<div class="row">${col('a')}<div class="col-md-6"><p>Text</p></div></div>`;
+      expect(blocks(beside).map(([type]) => type)).not.toContain('photo-grid');
+    });
+  });
+
   it('keeps big numbers with the color behind them, or as a list when they do not fit', () => {
     const stats = (number) => `<div class="large-stats bg-agave-dark"><div><div class="large-stats-numbers"><strong>${number}</strong></div>
       <div>of students</div><div>&nbsp;</div></div></div>`;
@@ -475,6 +520,31 @@ describe('convertPage', () => {
     expect(position(img)).toBeUndefined();
     // A box with more in it is a column, not a photo.
     expect(position(`<div class="float-left"><div>${img}</div><p>More</p></div>`)).toBeUndefined();
+  });
+
+  it('makes bold text of a heading that only says who wrote the text', () => {
+    const body = (html) => blocks(`${html}<p>Text</p>`)[0][1].body;
+    expect(body(`<h5>By Ann Lee '19</h5>`)).toMatch(/^<p><strong>By Ann Lee .19<\/strong><\/p>/);
+    expect(body('<p class="h5">by Bo T. Ray</p>')).toBe('<p><strong>by Bo T. Ray</strong></p><p>Text</p>');
+    expect(body('<h5>By the numbers</h5>')).toMatch(/^<h2>/);
+    expect(body('<p>By Ann Lee</p>')).toBe('<p>By Ann Lee</p><p>Text</p>');
+  });
+
+  it('makes quotes of paragraphs that are only indented, if they are quotes', () => {
+    const indented = (text) => `<p style="padding-left: 40px;">${text}</p>`;
+    const long = `<em>${'I will look into it. '.repeat(5).trim()}</em>`;
+    const body = (html) => blocks(`<p>Ann says:</p>${html}`)[0][1].body.replace('<p>Ann says:</p>', '');
+    expect(body(indented(long) + indented(long))).toBe(`<blockquote><p>${long}</p><p>${long}</p></blockquote>`);
+    expect(body(indented('“It is.”'))).toBe('<blockquote><p>“It is.”</p></blockquote>');
+    expect(body(indented('Monday, 2 - 4 pm') + indented('<em>A note</em>'))).toBe('<p>Monday, 2 - 4 pm</p><p><em>A note</em></p>');
+  });
+
+  it('keeps a quote centered with its source, but no other text outside of bands', () => {
+    const centered = (text) => `<p style="text-align: center;">${text}</p>`;
+    const sections = blocks(`${centered('Hello')}<p>Text</p>${centered('“It is.”')}${centered('Ann Lee')}<p>More</p>`);
+    expect(sections.map(([, { body, align }]) => [body, align])).toEqual([
+      ['<p>Hello</p><p>Text</p>', undefined], ['<p>“It is.”</p><p>Ann Lee</p>', 'center'], ['<p>More</p>', undefined],
+    ]);
   });
 
   it('reads the gray line below a photo as its caption', () => {
@@ -655,10 +725,26 @@ describe('convertPage', () => {
         `<script>var pos = '${place}';</script>`, URL_, (to) => to, { asRecord: true }).story.photoPosition;
     expect(['inset', 'top', '', 'thumb'].map((place) => positionOf(place))).toEqual(['right', 'top', 'top', 'none']);
     expect(positionOf('inset', '<p><img src="/a.jpg" alt="A"></p>')).toBe('none'); // it would show twice
+    const captionOf = (show, own = '') =>
+      convertPage(html('').replace('<div class="lead">', `<figure><img src="/a.jpg" alt="A"><figcaption class="d-none">Ann</figcaption></figure>
+        <span id="altCaption" class="d-none">${own}</span><div class="lead">`) +
+        `<script>var imgCaption = '${show}';</script>`, URL_, (to) => to, { asRecord: true }).story.caption;
+    expect([captionOf('yes'), captionOf('yes', '<p>Ann at work</p>'), captionOf('', '<p>Ann at work</p>')]).toEqual(['Ann', 'Ann at work', undefined]);
     const link = (href) => `<a class="x" href="${href}">New Book</a>`;
     const pages = [{ url: URL_, html: link('/news/new-book.html') + link('https://a.example/book') }];
     expect((await toStory(read(''), '/news/new-book', pages)).fields.externalUrl).toBe('https://a.example/book');
     expect(addressElsewhere('Other', '/news/other', pages)).toBe('');
+
+    // Else the same story on the news site, if it has the same title too
+    const inNews = async (title) => {
+      const story = { link: 'https://news.scu.edu/new-book/', title: { rendered: title }, date: '2015-09-06T00:00:00' };
+      vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => [story] })));
+      const { fields: found } = await toStory(read(''), '/news/new-book', []);
+      vi.unstubAllGlobals();
+      return found.externalUrl;
+    };
+    expect(await inNews('‘New book’')).toBe('https://news.scu.edu/new-book/');
+    expect(await inNews('New books')).toBe('');
   });
 
   it('makes one list of an archive of stories, but keeps a few that were chosen', () => {

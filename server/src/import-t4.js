@@ -127,7 +127,7 @@ async function withPhotos(record, photo) {
 const withoutPhotos = (record) => ({
   ...record,
   blocks: record.blocks
-    .filter(([type]) => !['image', 'carousel', 'split-display'].includes(type)) // they need theirs
+    .filter(([type]) => !['image', 'photo-grid', 'carousel', 'split-display'].includes(type)) // they need theirs
     .map(([type, { items, ...fields }]) => [
       type,
       { ...fields, ...(items && { items: items.map(({ photo: _photo, ...item }) => item) }) },

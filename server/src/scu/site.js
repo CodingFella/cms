@@ -7,6 +7,7 @@ import { getDraftByPath } from '../models/entries.js';
 import { photoId } from './photos.js';
 
 export const LIVE = 'https://www.scu.edu';
+export const NEWS = 'https://news.scu.edu';
 
 // Links that are broken on the live site, and where they were meant to go
 const LINK_FIXES = {
@@ -153,7 +154,7 @@ async function contentWithImages(parts, options) {
 
 /**
  * Swaps the photos of a block and its items for images in the library. When one
- * can't be fetched, a slide is left out, and a split display becomes cards.
+ * can't be fetched, a slide or a photo in a row is left out, and a split display becomes cards.
  */
 export async function withImages([type, { photo, items, ...fields }, background], options) {
   if (items) {
@@ -169,8 +170,9 @@ export async function withImages([type, { photo, items, ...fields }, background]
     if (!fields.image && type === 'image') return null;
   }
   const rest = background ? [background] : [];
-  if (type === 'carousel') {
+  if (['carousel', 'photo-grid'].includes(type)) {
     fields.items = fields.items.filter(({ image }) => image);
+    if (type === 'photo-grid' && fields.items.length === 1) return ['image', fields.items[0], ...rest];
     if (fields.items.length < 2) return null;
   }
   if (type === 'split-display' && fields.items.some(({ image }) => !image)) {
