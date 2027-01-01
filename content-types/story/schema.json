@@ -133,7 +133,7 @@
     "externalUrl": {
       "type": "text",
       "label": "Full story on another site",
-      "description": "Lists then link straight to it.",
+      "description": "Lists then link straight to it. Without text here, the story has no page of its own.",
       "pattern": "^https?://\\S+$",
       "patternError": "Enter a full address that starts with https://"
     },

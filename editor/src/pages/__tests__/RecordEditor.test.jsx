@@ -232,6 +232,72 @@ describe('a new story', () => {
   });
 });
 
+describe('a story on another site', () => {
+  const choose = async () => {
+    await act(async () => fireEvent.click(screen.getByRole('radio', { name: 'From another site' })));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Our book' } });
+  };
+  const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const posts = () => api.mock.calls.filter(([, options]) => options?.method === 'POST');
+
+  it('is described on one screen, for the department that its section is in', async () => {
+    const before = api.getMockImplementation();
+    api.mockImplementation((url, options) =>
+      url === '/editor/terms/departments'
+        ? Promise.resolve({ data: [{ id: 't_art', name: 'Art', page_id: 'pg_news' }], taxonomy: { canAdd: false } })
+        : before(url, options),
+    );
+    await open('/records/story/new?parent=pg_news');
+    await choose();
+    const add = screen.getByRole('button', { name: 'Add story' });
+    expect(add.disabled).toBe(true);
+    type(/^Link to the story/, ' https://paper.example/book ');
+    type('Summary', 'Short');
+    await act(async () => fireEvent.click(add));
+    expect(posts()).toHaveLength(1);
+    expect(posts()[0][1].body.fields).toEqual({
+      title: 'Our book',
+      externalUrl: 'https://paper.example/book',
+      publishDate: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+      summary: 'Short',
+      departments: ['t_art'],
+      body: [],
+      parent: 'pg_news',
+    });
+  });
+
+  it.each([
+    ['paper.example', storySchema.fields.externalUrl.patternError],
+    ['https://news.example/a/', 'For a story on news.example, choose "From news.example" above'],
+  ])('is not added with the link %s, and says why', async (link, message) => {
+    await open('/records/story/new?parent=pg_news');
+    await choose();
+    type(/^Link to the story/, link);
+    expect(screen.queryByText(message)).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add story' })));
+    expect(screen.getByText(message)).toBeDefined();
+    expect(posts()).toEqual([]);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Link to the story/)));
+  });
+
+  it('has a form with only what lists need', async () => {
+    const entry = { ...STORY, fields: { ...STORY.fields, externalUrl: 'https://paper.example/' }, is_elsewhere: true };
+    const before = api.getMockImplementation();
+    api.mockImplementation((url, options) =>
+      url === '/editor/entries/story/st_1' && !options?.method ? Promise.resolve({ data: entry }) : before(url, options),
+    );
+    await open('/records/story/st_1');
+    expect((await screen.findByLabelText('Link to the story')).value).toBe('https://paper.example/');
+    expect(screen.getByText('Only in lists of stories')).toBeDefined();
+    for (const name of ['Photo caption', 'Photo on the page', 'Related stories', 'Edit URL', 'Preview', 'Add Block']) {
+      expect(screen.queryByText(name)).toBeNull();
+    }
+    type('Summary', 'Short');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+    expect(puts()[0][1].body.fields).toEqual({ ...entry.fields, summary: 'Short' });
+  });
+});
+
 describe('a story of the news site', () => {
   const found = [
     { url: 'https://news.example/a/', title: 'Robots', date: '2026-09-04', thumbnail: null, entryId: null },

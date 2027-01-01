@@ -758,6 +758,10 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
   Such a story (`from_news`) has a form of its own, with only a section, departments and tags (`NEWS_FORM` in `RecordFields`), and no page (`hasOwnPage`).
   Any story whose `externalUrl` is on the news site becomes one, unless it has a text of its own, which would be out of reach.
   One such story has all its departments, so give a list of news the field `departments`, not `section`.
+- **A story with an `externalUrl` and no text is on another site** (`isElsewhere` in `models/records.js`, `is_elsewhere` on the entry), and has no page either.
+  The server works that out from what is saved, so that the form doesn't change while someone types a link.
+  `externalFields` (`utils/externalStory.js`) has the fields of its form, for adding one (`useExternalStory`) and for editing it.
+  With a text it is an ordinary story, whose page ends with the link.
 - **`"listOnly": true` in a record type's schema means that none of them has a page**, as for programs (`hasOwnPage`).
   Lists and menus lead to a program's `link`, an ordinary page, because faculty, courses and news must be below it, and nothing can be below a record.
   So don't give programs a body, sidebar or `hasPage` again; `docs/stories-and-people.md` explains it to editors.

@@ -3,9 +3,8 @@
 import { useState } from 'react';
 import BlockCard from '@/components/blocks/BlockCard';
 import { NewsSummary } from '@/components/NewsSummary';
-import { FieldRenderer } from '@/components/fields/FieldRenderer';
-import { SectionField } from '@/components/fields/SectionField';
-import { fieldError, nestedErrors } from '@/utils/fieldErrors';
+import { RecordFieldGrid } from '@/components/RecordFieldGrid';
+import { externalFields } from '@/utils/externalStory';
 import { inListsOnly } from '@/utils/records';
 
 // Edited elsewhere on the screen: the title above, the text below, and the layout
@@ -32,6 +31,7 @@ const NEWS_FORM = ['parent', 'departments', 'tags'];
  * @param {string}   [slug]   - The last part of its URL
  * @param {boolean}  [isNews] - Whether it is a story of the news site, whose details
  *   come from there
+ * @param {boolean}  [isElsewhere] - Whether it is a story on any other site
  * @param {boolean}  [canDelete] - Whether the user can delete it
  */
 export default function RecordFields({
@@ -46,19 +46,28 @@ export default function RecordFields({
   pageMap,
   slug,
   isNews,
+  isElsewhere,
   canDelete,
 }) {
   const [expanded, setExpanded] = useState(true);
   const hasErrors = (name) =>
     Object.keys(errors).some((path) => path === name || path.startsWith(`${name}.`));
-  const listsOnly = isNews || inListsOnly(schema, fields);
-  const shown = Object.entries(schema.fields).filter(([name, { type, pageOnly }]) => {
+  const listsOnly = isNews || isElsewhere || inListsOnly(schema, fields);
+  const external = isElsewhere ? externalFields(schema) : [];
+  const others = Object.entries(schema.fields).filter(([name, { type, pageOnly }]) => {
     if (only) return only.includes(name);
     if (isNews) return NEWS_FORM.includes(name);
+    if (isElsewhere) return hasErrors(name) && !ELSEWHERE.includes(name) && !external.some(([shown]) => shown === name);
     // What keeps it from being published must not be hidden.
     if (pageOnly && listsOnly && !hasErrors(name)) return false;
     return type !== 'composition' && !ELSEWHERE.includes(name);
   });
+  const shown = [...external, ...others].map(([name, def]) =>
+    // For a type that can have pages, what it says there is about the URL.
+    name === 'parent' && listsOnly && !isElsewhere && !schema.listOnly
+      ? [name, { ...def, description: undefined }]
+      : [name, def],
+  );
   // Of the fields that are here: the others are on another screen.
   const errorCount = Object.keys(errors).filter((path) =>
     shown.some(([name]) => path === name || path.startsWith(`${name}.`)),
@@ -72,40 +81,17 @@ export default function RecordFields({
       errorCount={errorCount}
       events={events}
     >
-      <fieldset disabled={disabled} inert={disabled} className="@container min-w-0">
-        <div className="grid gap-5 @lg:grid-cols-2">
-          {isNews && (
-            <div className="min-w-0 @lg:col-span-2">
-              <NewsSummary fields={fields} canDelete={canDelete} />
-            </div>
-          )}
-          {shown.map(([name, def]) => {
-            const props = {
-              name,
-              schema: def,
-              // A switch that was added later has no value yet in what was saved before.
-              value: fields[name] ?? (def.type === 'boolean' ? !!def.default : ''),
-              onChange: (value) => onChange(name, value),
-              error: fieldError(errors, name),
-            };
-            return (
-              <div key={name} className={`min-w-0 ${def.width === 'half' ? '' : '@lg:col-span-2'}`}>
-                {name === 'parent' ? (
-                  <SectionField
-                    {...props}
-                    // For a type that can have pages, what it says there is about the URL.
-                    schema={listsOnly && !schema.listOnly ? { ...def, description: undefined } : def}
-                    pageMap={pageMap}
-                    slug={listsOnly ? undefined : slug}
-                  />
-                ) : (
-                  <FieldRenderer {...props} itemErrors={nestedErrors(errors, name)} siblings={fields} />
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </fieldset>
+      <RecordFieldGrid
+        shown={shown}
+        fields={fields}
+        onChange={onChange}
+        errors={errors}
+        pageMap={pageMap}
+        slug={listsOnly ? undefined : slug}
+        disabled={disabled}
+      >
+        {isNews && <NewsSummary fields={fields} canDelete={canDelete} />}
+      </RecordFieldGrid>
     </BlockCard>
   );
 }

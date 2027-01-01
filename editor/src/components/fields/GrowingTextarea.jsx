@@ -48,6 +48,7 @@ export function GrowingTextarea({
     >
       <textarea
         rows={1}
+        aria-invalid={!!error || undefined}
         {...props}
         value={value}
         onChange={handleChange}

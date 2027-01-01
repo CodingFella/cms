@@ -68,6 +68,7 @@ IDs of up to three stories that a reader of this one would open next.
 ### externalUrl
 For a story whose full text is on another site.
 Then the body is a short introduction, or empty.
+With an empty one, the story only shows in lists, which lead to the other site.
 
 ### body
 Short paragraphs, with an `h2` every three to five of them.

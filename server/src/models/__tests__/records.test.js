@@ -66,6 +66,26 @@ describe('today', () => {
   });
 });
 
+describe('a story on another site', () => {
+  it('has no page until it has a text here', () => {
+    const news = page('Press');
+    const entry = live(story({ title: 'Our book in the paper', parent: news.id, externalUrl: 'https://paper.example/' }));
+    expect(getEntry(entry.id).is_elsewhere).toBe(true);
+    expect(ids({ below: news.id })).toEqual([entry.id]);
+    expect(getEntryByPath(entry.live_path)).toBeNull();
+    expect(findLinkedPage(entry.live_path)).toBeNull();
+    expect(searchLinks('Our book in the paper')).toEqual([]);
+
+    const text = createEntry({ contentType: 'rich-text-section', fields: { body: '<p>Hi</p>' }, parentId: entry.id });
+    updateEntry(entry.id, { fields: { ...entry.fields, body: [{ row: [{ blockId: text.id, span: 12 }] }] } });
+    expect(getEntry(entry.id).is_elsewhere).toBeUndefined();
+    expect(getEntryByPath(entry.live_path)).toBeNull(); // not before it is published
+    approveEntry(entry.id);
+    expect(getEntryByPath(entry.live_path).id).toBe(entry.id);
+    expect(searchLinks('Our book in the paper')).toHaveLength(1);
+  });
+});
+
 describe('where records are', () => {
   it('have the URL of their section, but are not in the tree or its menu', () => {
     const news = page('News one');

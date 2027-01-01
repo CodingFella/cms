@@ -65,13 +65,22 @@ export const isScheduled = ({ collection, fields }) =>
   !!collection && day(fields.publishDate) > today();
 
 /**
+ * Whether a story is on another site only: it has a link to it, and no text here.
+ */
+export const isElsewhere = ({ collection, fields }) =>
+  !!collection && !!fields.externalUrl && !fields.body?.length;
+
+/**
  * Whether an entry has a page of its own. What is in lists only has a path too, but nothing
- * may link to it. That goes for a person without `hasPage`, a story of the news site, and for
+ * may link to it. That goes for a person without `hasPage`, a story on another site, and for
  * all entries of a type with `"listOnly": true`, such as programs.
  */
 export const hasOwnPage = (entry) =>
   !entry.collection ||
-  (entry.fields.hasPage !== false && !getType(entry.collection)?.schema.listOnly && !newsCopyOf(entry));
+  (entry.fields.hasPage !== false &&
+    !getType(entry.collection)?.schema.listOnly &&
+    !isElsewhere(entry) &&
+    !newsCopyOf(entry));
 
 /** The publish date of a record's published version, if that is still to come. */
 export const scheduledFor = (id) =>

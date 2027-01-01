@@ -66,6 +66,22 @@ University news stays on news.scu.edu, but lists here can lead to it.
 - If you picked the wrong story, delete it and add the right one: its link can't be changed.
   Contributors can do that until it is published, and editors always can.
 
+## Adding a story from another site
+
+An article about us in a newspaper can be in lists here too.
+
+1. Press the plus button next to "Stories", and choose "From another site".
+2. Type a title, paste the link to the article, and choose the section it is below.
+3. Fill in the date, a summary and a photo, as lists should show them.
+   Use only photos that we may use.
+4. Press "Add story", and then Publish.
+
+- Lists lead straight to the article, so the story has no page here.
+- Its department is the one that the section is in, unless you choose others.
+- Nothing follows changes on the other site, so you can edit everything here.
+- To write the story here after all, empty its link and save.
+- A story with a text and a link keeps its page, which shows the text with the link below it.
+
 ## Dates
 
 - **Publish date:** visitors can't see the story before this day.

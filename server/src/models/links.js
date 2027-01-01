@@ -42,6 +42,8 @@ export function searchLinks(search) {
        FROM entries WHERE entry_type = 'page' AND deleted_at IS NULL
          AND (collection IS NULL OR (json_extract(fields, '$.hasPage') IS NOT 0
            AND collection NOT IN (SELECT value FROM json_each(?))
+           AND (coalesce(json_extract(fields, '$.externalUrl'), '') = ''
+             OR coalesce(json_array_length(fields, '$.body'), 0) > 0)
            AND id NOT IN (SELECT entry_id FROM news_copies))))
      WHERE instr(lower(label), lower(?)) OR instr(path, lower(?))
      ORDER BY instr(lower(label), lower(?)) = 0, collection IS NOT NULL,
