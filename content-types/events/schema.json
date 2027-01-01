@@ -2,17 +2,24 @@
   "name": "events",
   "label": "Events",
   "entryType": "block",
-  "description": "The next events from a LiveWhale calendar, as cards with their dates.",
+  "description": "The next events from a LiveWhale calendar, as cards or a list with their dates.",
   "display": {
-    "title": ["heading"],
-    "list": ["count"]
+    "title": [
+      "heading"
+    ],
+    "list": [
+      "style"
+    ]
   },
   "fields": {
     "heading": {
       "type": "heading",
       "label": "Heading",
       "maxLength": 80,
-      "levels": ["h2", "h3"],
+      "levels": [
+        "h2",
+        "h3"
+      ],
       "description": "Leave empty if the text above already says it."
     },
     "eventsUrl": {
@@ -24,24 +31,43 @@
       "patternError": "Enter the address of a LiveWhale widget, such as https://events.scu.edu/live/widget/826",
       "description": "The address of a LiveWhale widget. Which events it has is set in LiveWhale."
     },
+    "style": {
+      "type": "enum",
+      "label": "Style",
+      "values": [
+        "cards",
+        "list"
+      ],
+      "labels": {
+        "cards": "Cards, three in a row",
+        "list": "List, with the date beside each event"
+      },
+      "default": "cards"
+    },
+    "showAll": {
+      "type": "boolean",
+      "label": "Show all events",
+      "description": "All that the widget has, however many that are.",
+      "default": false
+    },
     "count": {
       "type": "number",
       "label": "Events at most",
+      "description": "The next few, such as 3. Only counts when \"Show all events\" is off.",
       "min": 1,
       "max": 12,
       "default": 3
     },
     "linkLabel": {
       "type": "text",
-      "label": "Calendar link text",
-      "required": true,
+      "label": "Button text",
       "maxLength": 60,
-      "description": "Below the events. Also what visitors have when the events can't be loaded."
+      "description": "Below the events, and what visitors have when those can't be loaded. Of several event blocks in a row, give it to the last one only."
     },
     "linkUrl": {
       "type": "url",
-      "label": "Calendar link address",
-      "required": true
+      "label": "Button link",
+      "description": "The full calendar that these events are from."
     }
   }
 }

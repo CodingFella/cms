@@ -381,9 +381,11 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **`videoPlayer` in `site.config.json` is the folder of a Video.js skin.**
   The host of Santa Clara's only allows it on www.scu.edu, so elsewhere, also on localhost, the browser's own player is used.
 - **News and events are fetched by the visitor's browser** from WordPress and LiveWhale.
-  Use only text and links from there, never HTML, and always give the block a link for when they fail.
+  Use only text, links and the addresses of photos from there, never HTML, and always give the block a link for when they fail.
 - **`events` works with any LiveWhale widget**, whatever its look: `readEvents` in its `component.js` goes by what they share.
   Its classes are in the `<template>` of `template.hbs`, because Tailwind doesn't read `component.js`.
+- **`events` blocks in the style `list` that follow each other look like one list**, until one has a heading.
+  So only the last has the button, and "No events to show right now." shows only if none of them has any.
 - **The shapes in `assets/images/shapes/` are masks**, which browsers only load from the same site, so they can't stay on assets.scu.edu.
   The theme's own images are in `assets/images/scu/`, so that they load without a connection to another server.
 

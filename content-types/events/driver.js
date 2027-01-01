@@ -13,9 +13,12 @@ function widgetOf(link) {
 
 export default function driver(entry, context) {
   const count = Number.isInteger(entry.count) ? Math.min(Math.max(entry.count, 1), MAX_COUNT) : DEFAULT_COUNT;
+  const isList = entry.style === 'list';
   return {
     ...entry,
-    count,
+    style: isList ? 'list' : 'cards',
+    isList,
+    count: entry.showAll ? null : count, // null for as many as the widget has
     widget: widgetOf(entry.eventsUrl),
     hasHeading: !!entry.heading?.text,
     eventLevel: entry.heading?.text && entry.heading.level === 'h3' ? 'h4' : 'h3',
