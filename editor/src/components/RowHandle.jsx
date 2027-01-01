@@ -141,7 +141,7 @@ export default function RowHandle({
       </span>
 
       {open && (
-        <div className="absolute top-0 left-full z-8 ml-1.5 w-43 rounded border border-line-strong bg-white py-1 text-ink shadow-lg">
+        <div className="absolute top-0 left-full z-8 ml-1.5 w-max min-w-43 rounded border border-line-strong bg-white py-1 text-ink shadow-lg">
           {onMove && (
             <>
               {moveItem(-1, 'Move up', <ArrowUpIcon className="h-4 w-3.5" />, '↑', canMoveUp)}

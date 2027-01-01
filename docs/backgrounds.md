@@ -11,6 +11,9 @@ A color behind some blocks sets them apart from the rest of the page.
 For one block, you can also press the dots beside it and pick a color there.
 "None", the first square, takes the background away.
 
+"Adobe light", a pale cream, and "Light gray" are both quiet, so they look alike right next to each other.
+Put white or a dark color between them where you can.
+
 ## While you edit
 
 A bar beside the blocks shows which ones have a background, and its name if there is room.

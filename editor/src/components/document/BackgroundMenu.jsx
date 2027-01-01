@@ -53,7 +53,7 @@ export default function BackgroundMenu({ editor, backgrounds }) {
             role="menu"
             aria-label="Background"
             style={position}
-            className="fixed z-50 w-42 rounded border border-line-strong bg-white shadow-lg"
+            className="fixed z-50 w-max rounded border border-line-strong bg-white shadow-lg"
           >
             <BackgroundSwatches
               inMenu

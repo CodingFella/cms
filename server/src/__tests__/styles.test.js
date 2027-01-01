@@ -87,7 +87,7 @@ it('shows the backgrounds in the editor as they are on the site', async () => {
     const values = {};
     root.walkDecls((decl) => {
       if (decl.prop.startsWith('--')) values[decl.prop] ??= decl.value;
-      if (decl.prop === 'background' && /^\.bg-\w+$/.test(decl.parent.selector)) values[decl.parent.selector] = decl.value;
+      if (decl.prop === 'background' && /^\.bg-[\w-]+$/.test(decl.parent.selector)) values[decl.parent.selector] = decl.value;
     });
     for (const { value, color } of listBackgrounds(config)) {
       const found = values[`.bg-${value}`];

@@ -38,7 +38,7 @@ export default function BackgroundSwatches({ backgrounds, current, onSelect, inM
             onMouseLeave={() => setPointed(null)}
             onFocus={() => setPointed(value)}
             onBlur={() => setPointed(null)}
-            className={`flex size-8 items-center justify-center rounded hover:bg-panel focus-visible:-outline-offset-2 ${
+            className={`flex size-8 shrink-0 items-center justify-center rounded hover:bg-panel focus-visible:-outline-offset-2 ${
               value === current ? 'ring-2 ring-ink ring-inset' : ''
             }`}
           >
