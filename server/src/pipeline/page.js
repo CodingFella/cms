@@ -216,6 +216,7 @@ export function renderPage(pageEntry, siteConfig, mode, drafts, query = {}) {
   const context = {
     ...buildContext(pageEntry, siteConfig, mode),
     drafts,
+    pagePath: pageEntry.path,
     components: new Set(),
     loadDepartment: () => buildDepartment(pageEntry, pagesAbove(pageEntry, mode), mode),
     request: {

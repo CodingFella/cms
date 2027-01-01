@@ -11,6 +11,12 @@ export default function driver(entry, context) {
   // There is only room for them where the photo isn't above the text.
   const showContact = look === 'beside' || look === 'round';
 
+  /** Someone's department, unless the list is on one of its own pages. */
+  const departmentOf = (ids) => {
+    const { name, url } = context.loadTerms(ids?.slice(0, 1))[0] || {};
+    return url && `${context.pagePath}/`.startsWith(`${url}/`) ? null : name;
+  };
+
   return {
     ...entry,
     ...list,
@@ -26,7 +32,7 @@ export default function driver(entry, context) {
       level: list.level,
       url,
       image,
-      lines: [jobTitle, context.loadTerms(departments?.slice(0, 1))[0]?.name].filter(Boolean),
+      lines: [jobTitle, departmentOf(departments)].filter(Boolean),
       ...(showContact && { email, phone }),
       ...(entry.showSummary && (listText ? { html: listText } : { text: summary })),
     })),

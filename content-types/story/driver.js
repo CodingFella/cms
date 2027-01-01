@@ -1,3 +1,5 @@
+const OPENING = 120; // so many letters tell whether the text has the summary
+
 export default function driver(entry, context) {
   const load = (collection, ids) =>
     ids.length ? context.queryRecords({ collection, ids, limit: ids.length }).items : [];
@@ -7,8 +9,18 @@ export default function driver(entry, context) {
     ...(entry.byline ? [{ name: entry.byline }] : []),
   ];
 
+  // Many texts open with the words of the summary, which then don't show twice.
+  const plain = (html) => html.replace(/<[^>]*>/g, ' ').replace(/&#?\w+;/g, ' ').replace(/\W+/g, ' ').trim().toLowerCase();
+  const opening = (entry.body || [])
+    .slice(0, 2)
+    .map(({ row }) => context.loadEntry('rich-text-section', row[0]?.blockId)?.body || '')
+    .join(' ');
+  const summary = plain(entry.summary || '').slice(0, OPENING);
+  const isRepeated = !!summary && plain(opening).slice(0, summary.length + OPENING).includes(summary);
+
   return {
     ...entry,
+    summary: isRepeated ? '' : entry.summary,
     id: context.meta.id,
     names: names.map((name, i) => ({
       ...name,

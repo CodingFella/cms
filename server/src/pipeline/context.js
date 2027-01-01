@@ -45,6 +45,7 @@ import { runDriver } from './driver.js';
  *   For a section banner (pipeline/sectionBanner.js): its links, the address of the page
  *   that its title is about, unless that is this one; `path`, the same also on that page;
  *   and whether that title is the headline
+ * @property {string} [pagePath] - The URL of the page that is rendered; set by renderPage
  * @property {{ list?: string, page?: number }} [request] - Which page of which
  *   list was asked for; set by renderPage
  * @property {(entry: Object, options: Object) => Object} queryList -

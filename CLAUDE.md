@@ -707,6 +707,8 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
   So don't give programs a body, sidebar or `hasPage` again; `docs/stories-and-people.md` explains it to editors.
 - **The filters of `program-list` only hide what is on the page already** (its `component.js`), so the list has no pages, and shows all without the script.
 - **`"ownColumns": true` in a record type's schema lets its template place everything**: it gets `breadcrumbs` and `side` as HTML, and prints the title itself.
+- **A `people-list` on a department's own pages leaves that department out** (`departmentOf` in its driver), by the path of the page (`context.pagePath`).
+- **A story's page leaves out a summary that its text opens with**; lists still show it.
   Policies use it, for the box beside their title.
 - **A policy's text has the heading sizes of any text beside a sidebar** (`.page-content`), and its card takes `text-side-title`.
   Don't give policies sizes of their own.

@@ -28,3 +28,12 @@ it('shows the text for lists of someone who has one, and else their summary', ()
   expect(second.text).toBe('Bo sings.');
   expect(driver({}, context).items[0]).not.toHaveProperty('html');
 });
+
+it('leaves out the department on its own pages, where it is that of everyone', () => {
+  const ann = { title: 'Ann', jobTitle: 'Lecturer', departments: ['d'] };
+  const linesOn = (pagePath) =>
+    driver({}, { pagePath, loadTerms: () => [{ name: 'English', url: '/cas/english' }], queryList: () => ({ items: [ann] }) }).items[0].lines;
+  expect(linesOn('/cas/english/staff')).toEqual(['Lecturer']);
+  expect(linesOn('/cas/english')).toEqual(['Lecturer']);
+  expect(linesOn('/cas/english-club')).toEqual(['Lecturer', 'English']);
+});

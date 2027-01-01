@@ -74,6 +74,7 @@ export function renderEntry(entry, type, context, isFloated = false) {
   // renderPage can load each type's client script once.
   blockContext.components = context.components;
   blockContext.request = context.request;
+  blockContext.pagePath = context.pagePath;
   blockContext.loadDepartment = context.loadDepartment;
   blockContext.isFloated = isFloated;
   blockContext.section = context.section;
