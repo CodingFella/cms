@@ -386,6 +386,8 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 `theater-hero`, `stat-stairs`, `news-feed`, `collage`, `events-photos`, `perspectives`, `story-tabs` and `next-steps` were made for the home page of scu.edu.
 
 - **Each has its CSS in `assets/css/blocks/<type>.css`**, because classes can't express most of it; `blocks.css` has what they share.
+- **Never use the name of another type as a class in there**: `.story` in `story-tabs.css` once made every link in a story dead.
+  A test checks this.
 - **Their root has the class `full-bleed`**: it goes from edge to edge and has its space above and below inside, so the gap rules leave it alone.
 - **A heading with a part in italics is one `heading` field and a text field `italic`** that repeats those words: `{{{renderHeading heading italic=italic}}}`.
   Words that aren't in the heading change nothing.

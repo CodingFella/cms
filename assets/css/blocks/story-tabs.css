@@ -162,7 +162,7 @@
     transition: opacity 0.25s ease, visibility 0s 0.25s;
   }
 
-  :is(.story[data-active] > .story-text, .story-captions > .story-text[data-active]) {
+  :is(.story-slide[data-active] > .story-text, .story-captions > .story-text[data-active]) {
     visibility: visible;
     opacity: 1;
     transition: opacity 0.25s ease 0.15s, visibility 0s;
@@ -207,7 +207,7 @@
       visibility: hidden;
     }
 
-    .story {
+    .story-slide {
       grid-area: 1 / 1;
       display: grid;
       grid-template-columns: var(--card-width) minmax(0, 1fr);
@@ -225,18 +225,18 @@
     }
 
     /* The cards behind are darker, and only there to look at. */
-    .story:not([data-active]) {
+    .story-slide:not([data-active]) {
       pointer-events: none;
     }
 
-    .story:not([data-active]) .story-card::after {
+    .story-slide:not([data-active]) .story-card::after {
       content: "";
       position: absolute;
       inset: 0;
       background: rgb(0 0 0 / 0.06);
     }
 
-    .story:not([data-active]) .play-mark {
+    .story-slide:not([data-active]) .play-mark {
       opacity: 0;
     }
 
@@ -317,7 +317,7 @@
       padding: 3rem;
     }
 
-    .story {
+    .story-slide {
       column-gap: 7rem;
     }
 
@@ -360,7 +360,7 @@
       padding: 2rem 2.5rem;
     }
 
-    .story {
+    .story-slide {
       column-gap: 2.5rem;
     }
 
@@ -455,7 +455,7 @@
       grid-template-rows: minmax(0, 1fr) auto;
     }
 
-    .story {
+    .story-slide {
       column-gap: 3.375rem;
     }
 
@@ -617,14 +617,14 @@
       scrollbar-width: none;
     }
 
-    .story {
+    .story-slide {
       --near: 0;
       flex: none;
       width: var(--card-width);
       scroll-snap-align: center;
     }
 
-    .story[data-active] {
+    .story-slide[data-active] {
       --near: 1;
     }
 

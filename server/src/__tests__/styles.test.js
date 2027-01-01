@@ -53,6 +53,20 @@ it('gives each theme its own values', async () => {
   expect(generic).not.toContain('santa-clara');
 });
 
+it('has no block whose CSS changes another type, whose name is a class too', () => {
+  const types = fs.readdirSync(TYPES);
+  const blocks = new URL('../../../assets/css/blocks/', import.meta.url);
+  for (const file of fs.readdirSync(blocks).filter((name) => types.includes(path.parse(name).name))) {
+    const own = path.parse(file).name;
+    const others = [];
+    postcss.parse(fs.readFileSync(new URL(file, blocks), 'utf8')).walkRules(({ selector }) => {
+      const names = [...selector.matchAll(/\.([a-z][\w-]*)/g)].map(([, name]) => name);
+      if (names.some((name) => name !== own && types.includes(name))) others.push(selector);
+    });
+    expect({ file, others }).toEqual({ file, others: [] });
+  }
+});
+
 it('has no template that puts a class together from a field, which Tailwind would miss', () => {
   // components.css has these itself.
   const fine = [/^bg-\{\{background\}\}$/, /^btn-\{\{#if style\}\}$/];

@@ -22,7 +22,7 @@
               <div class="story-fold-inner">
                 <div class="story-deck">
                   {{#each stories}}
-                    <div class="story"{{#if @first}} data-active{{/if}} style="--depth: {{@index}}">
+                    <div class="story-slide"{{#if @first}} data-active{{/if}} style="--depth: {{@index}}">
                       <div class="story-card">
                         {{#if (videoFile videoUrl)}}
                           <button class="story-play" type="button" data-cursor="play" data-video="{{videoFile videoUrl}}" data-title="{{videoTitle}}">
