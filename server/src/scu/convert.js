@@ -764,27 +764,41 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   }
 
   /**
-   * The cells of a table that only puts a list of links in columns: one row, with
-   * mostly links, each in a paragraph of its own. Null for any other table.
+   * The lines of a table that only puts a list of links in columns, and how many columns:
+   * one row, with mostly links, each in a paragraph of its own. Null for anything else.
    */
   function linkColumns(table) {
+    if (!isTag(table, 'table')) return null;
     const rows = every(table, (n) => isTag(n, 'tr') && !isHidden(n));
     if (rows.length !== 1) return null;
     const cells = getChildren(rows[0]).filter((n) => isTag(n, 'td') && !!textOf(n));
     const lines = cells.flatMap((cell) => getChildren(cell).filter((n) => !!textOf(n)));
-    const isLink = (n) => {
-      const link = first(n, (a) => isTag(a, 'a'));
-      return !!link && textOf(link) === textOf(n);
-    };
-    const isList = lines.every((n) => isTag(n, 'p')) && lines.filter(isLink).length > lines.length / 2;
-    return isList && cells.length > 1 ? cells : null;
+    const isList = lines.every((n) => isTag(n, 'p')) && lines.filter(isOnlyLink).length > lines.length / 2;
+    return isList && cells.length > 1 ? { lines, columns: cells.length } : null;
   }
 
-  /** The links as one list, without bullets and with as many columns as the table. */
-  function addColumnList(cells) {
-    const lines = cells.flatMap((cell) => getChildren(cell).filter((n) => isTag(n, 'p')));
-    const items = lines.map((n) => paragraphs(getChildren(n))).filter(Boolean);
-    const columns = Math.min(cells.length, MAX_LIST_COLUMNS);
+  /** Whether the text of something is that of one link. */
+  function isOnlyLink(node) {
+    const link = first(node, (n) => isTag(n, 'a') && !hasClass(n, 'btn'));
+    return !!link && textOf(link) === textOf(node);
+  }
+
+  /** The cells of a grid that has only one link in each, and how many are in a row; null for any other grid. */
+  function linkGrid(node) {
+    if (!hasClass(node, 'row')) return null;
+    const cells = getChildren(node).filter((n) => n.type === 'tag' && !isHidden(n));
+    const lines = cells.filter((n) => !!textOf(n));
+    const widths = new Set(cells.map((n) => attr(n, 'class')?.match(/(?:^|\s)col-(?:sm|md|lg)-(\d+)(?=\s|$)/)?.[1]));
+    const [width] = widths;
+    const isPlain = (n) => isOnlyLink(n) && !first(n, (child) => isTag(child, 'img', 'iframe', 'table') || isHeading(child));
+    if (widths.size !== 1 || !(width <= 6) || lines.length < 2 || !lines.every(isPlain)) return null;
+    return { lines, columns: Math.floor(12 / width) };
+  }
+
+  /** Lines with links as one list, without bullets and with as many columns as there. */
+  function addColumnList({ lines, columns: perRow }) {
+    const items = lines.map((n) => itemText(getChildren(n))).filter(Boolean);
+    const columns = Math.min(perRow, MAX_LIST_COLUMNS);
     addText(`<ul class="list-none list-columns-${columns}">${items.map((item) => `<li>${item}</li>`).join('')}</ul>`);
     continues = false; // a list below it is another one
   }
@@ -1211,7 +1225,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       return;
     }
     if (isTag(node, 'img')) return addImage(node);
-    const columns = isTag(node, 'table') && linkColumns(node);
+    const columns = linkColumns(node) || linkGrid(node);
     if (columns) return addColumnList(columns);
     if (isTag(node, 'table')) {
       const cells = readCells(node);

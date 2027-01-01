@@ -439,6 +439,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **Links that open the "Leave Santa Clara University's Website?" dialog lead straight to the other site** (`leavingTo`).
 - **The Translate box of department pages is left out**, because its links translate the live page.
 - **A table that only puts links in columns becomes a list with columns and no bullets** (`linkColumns` in `scu/convert.js`), as on `/services/`.
+  So does a grid with one link in each cell (`linkGrid`), as on `/cas/academics/departments-and-programs/`.
 - **The import takes the menu from the live site**: its order, its names, a `link` for each item that isn't a page here, and `hideFromMenu` for pages it leaves out.
 - **Pages about one person (`full-profile` there) become people**, not stories, with the start of their text as `summary` (`scu/people.js`).
   Cards that only lead to the profiles below their page become one `people-list`.

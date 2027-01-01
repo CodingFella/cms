@@ -782,6 +782,20 @@ describe('convertPage on the giving site', () => {
     ]);
   });
 
+  it('makes a list with columns of a grid with a link in each cell', () => {
+    const grid = (size, ...cells) =>
+      `<div class="row">${cells.map((cell) => `<div class="col-md-${size}">${cell}<hr></div>`).join('')}</div>`;
+    const link = (name) => `<a href="/here/${name}/">${name}</a>`;
+    const list = (columns, ...names) =>
+      `<ul class="list-none list-columns-${columns}">${names.map((name) => `<li><p>${link(name)}</p></li>`).join('')}</ul>`;
+    const two = grid(6, `<p>${link('a')}</p>`, `<p>${link('b')}</p>`, `<p>${link('c')}</p><p>&nbsp;</p>`);
+    expect(blocks(`<h2>Programs</h2>${two}${grid(4, link('d'), `&nbsp;${link('e')}`, link('f'))}`)).toEqual([
+      ['rich-text-section', { body: `<h2>Programs</h2>${list(2, 'a', 'b', 'c')}${list(3, 'd', 'e', 'f')}` }],
+    ]);
+    // One with other text in it is no list of links.
+    expect(blocks(grid(6, `<p>${link('a')}</p>`, '<p>Some text</p>'))[0][1].body).not.toContain('<ul');
+  });
+
   it('makes lists with columns of names that a table puts side by side', () => {
     const names = (...list) => list.map((name) => `<p>${name}</p>`).join('');
     const officers = `<table><tr><td>${names('<b>President:</b><br>Ann', '<b>Historian:</b><br>Bo')}</td>
