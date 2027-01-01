@@ -107,6 +107,12 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **A photo that text runs around is the `image` block's `position`**, not HTML in the text.
   `"floatField"` in a schema names the field with the side.
   `renderCompositionGrid` then puts the block and the text section after it in one `.float-row`; without such text the photo is on its own.
+- **`photo-grid` is for two or more photos side by side, `image` for one.**
+  They stay apart because only a single photo can have text around it.
+  Its driver works out the rows from the sizes of the files, which it gets from `context.loadImage`.
+- **`"itemLabel": "photo"` on a list names its items**, in lowercase: "Add photo", "Photo 2".
+  A list whose items have an image shows it in each closed row (`useThumbnails`).
+  If items need nothing but that image, its button adds several at once (`ManyMediaPicker`).
 - **`setAll: true` on an enum inside a list** adds a control above the list that changes every item, after a warning (`SetAllField`).
   Nothing is stored for it, only each item's own value; the field needs a `default` for items that have none.
 - **Ask with `ConfirmDialog`** when a warning needs details; `window.confirm` is fine for one line.

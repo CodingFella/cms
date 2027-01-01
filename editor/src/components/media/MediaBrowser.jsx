@@ -5,14 +5,29 @@ import Button from '@/components/Button';
 import { inputClass } from '@/components/fields/styles';
 import { IMAGE_TYPES } from '@/utils/media';
 
-function Tile({ media, onSelect }) {
+/** One image. `place`: its number among the picked ones, 0 if it isn't; undefined where only one is picked. */
+function Tile({ media, onSelect, place, disabled }) {
   return (
     <button
       type="button"
       onClick={() => onSelect(media)}
-      className="group/tile flex min-w-0 flex-col rounded text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+      disabled={disabled}
+      aria-pressed={place === undefined ? undefined : place > 0}
+      className="group/tile relative flex min-w-0 flex-col rounded text-left disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
     >
-      <span className="flex aspect-4/3 w-full items-center justify-center overflow-hidden rounded border border-line-strong bg-panel transition-colors group-hover/tile:border-ink-faint">
+      {place > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute top-2 left-2 z-1 flex size-6 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white tabular-nums ring-2 ring-white"
+        >
+          {place}
+        </span>
+      )}
+      <span
+        className={`flex aspect-4/3 w-full items-center justify-center overflow-hidden rounded border bg-panel transition-colors ${
+          place > 0 ? 'border-ink ring-1 ring-ink' : 'border-line-strong group-hover/tile:border-ink-faint'
+        }`}
+      >
         <img
           src={media.thumbnail}
           alt=""
@@ -34,9 +49,11 @@ function Tile({ media, onSelect }) {
  *
  * @param {Object}   library    - From useMediaLibrary
  * @param {Function} onSelect   - (media) => void
+ * @param {string[]} [picked]   - For picking several: the IDs so far, in order
+ * @param {boolean}  [isFull]   - No more can be picked
  * @param {Function} [onUpload] - (files) => void; omit for roles that can't add
  */
-export default function MediaBrowser({ library, onSelect, onUpload }) {
+export default function MediaBrowser({ library, onSelect, onUpload, picked, isFull }) {
   const { items, total, loading, error, search, setSearch, uploading, uploadErrors } = library;
   const fileRef = useRef(null);
   const [dropping, setDropping] = useState(false);
@@ -134,7 +151,13 @@ export default function MediaBrowser({ library, onSelect, onUpload }) {
       {items.length > 0 && (
         <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-5 gap-y-6">
           {items.map((media) => (
-            <Tile key={media.id} media={media} onSelect={onSelect} />
+            <Tile
+              key={media.id}
+              media={media}
+              onSelect={onSelect}
+              place={picked && picked.indexOf(media.id) + 1}
+              disabled={isFull && !picked.includes(media.id)}
+            />
           ))}
         </div>
       )}

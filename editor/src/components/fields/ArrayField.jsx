@@ -6,19 +6,24 @@ import AddButton from '@/components/AddButton';
 import DropLine from '@/components/DropLine';
 import RowHandle from '@/components/RowHandle';
 import SortableList from '@/components/SortableList';
-import { ChevronDown, ChevronRight } from '@/components/icons';
+import { ManyMediaPicker } from '@/components/media/MediaPicker';
+import { ChevronDown, ChevronRight, ImageIcon } from '@/components/icons';
+import { useAuth } from '@/contexts/AuthContext';
 import { usePageDocumentContext } from '@/contexts/PageDocumentContext';
 import { useEntryLabels } from '@/hooks/useEntryOptions';
 import { useSortableRow } from '@/hooks/useSortableList';
+import { useThumbnails } from '@/hooks/useThumbnails';
 import { itemError, nestedErrors } from '@/utils/fieldErrors';
+import { canEditMedia } from '@/utils/media';
 import { moveByKey } from '@/utils/sorting';
 import { withValue } from '../../../../server/src/content.js';
 import { Field } from './Field';
 import { SetAllField } from './SetAllField';
 
 // Derive a row title from the item's first text-like sub-field, else from the entry
-// it refers to, else "Item N".
-function itemTitle(item, itemFields, index, entryLabels, headings) {
+// it refers to, else "Item N", or what the list calls its items.
+function itemTitle(item, { of, itemLabel = 'item' }, index, entryLabels, headings) {
+  const itemFields = of?.fields || {};
   for (const [fieldName, fs] of Object.entries(itemFields)) {
     const val = item[fieldName];
     const text =
@@ -34,12 +39,19 @@ function itemTitle(item, itemFields, index, entryLabels, headings) {
     if (text && text.trim()) return text;
   }
   const [reference] = referenceIn(itemFields) || [];
-  return entryLabels?.get(item[reference]) || `Item ${index + 1}`;
+  return entryLabels?.get(item[reference]) || `${itemLabel[0].toUpperCase()}${itemLabel.slice(1)} ${index + 1}`;
 }
 
 /** The first field of the items that picks another entry: [name, schema]. */
 const referenceIn = (itemFields) =>
   Object.entries(itemFields).find(([, { type }]) => type === 'reference');
+
+/** The first image field of the items: [name, schema]. */
+const imageIn = (itemFields) => Object.entries(itemFields).find(([, { type }]) => type === 'image');
+
+/** Whether an item needs nothing but its image, so that several can be added at once. */
+const needsOnlyImage = (itemFields) =>
+  Object.values(itemFields).every(({ type, required }) => !!required === (type === 'image'));
 
 /** An item's option for a `setAll` field. Items from before the field have none. */
 const optionOf = (item, fieldName, fieldSchema) => item[fieldName] || fieldSchema.default;
@@ -50,6 +62,7 @@ function ItemRow({
   index,
   name,
   title,
+  picture,
   note,
   item,
   itemFields,
@@ -94,6 +107,15 @@ function ItemRow({
         onKeyDown={(event) => movable && moveByKey(event, onMove)}
         className="relative flex min-h-11 items-center gap-3 px-(--card-inset,0px) hover:bg-panel"
       >
+        {picture !== undefined && (
+          <span className="flex h-8 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xs bg-panel text-ink-faint">
+            {picture ? (
+              <img src={picture} alt="" className="size-full object-cover" />
+            ) : (
+              <ImageIcon className="size-4" />
+            )}
+          </span>
+        )}
         {/* Stretched over the whole row, so all of it toggles. */}
         <button
           type="button"
@@ -164,6 +186,9 @@ function ItemRow({
  * An enum in the items with `setAll: true` and a default can also be set for
  * all items at once, above the list. Closed rows then show each item's option.
  *
+ * `itemLabel` is what the list calls one item, such as "photo": "Add photo".
+ * Rows show the images of their items. If those need nothing else, "Add photos" adds several.
+ *
  * @param {string}   name      - Field key
  * @param {Object}   schema    - Field schema (type 'list', with `of`)
  * @param {Array}    value     - Current array of item objects
@@ -172,6 +197,30 @@ function ItemRow({
  * @param {Object}   [itemErrors] - Messages inside the items ("1.heading")
  */
 export function ArrayField(props) {
+  const image = imageIn(props.schema.of?.fields || {});
+  return image ? <ListWithImages {...props} imageField={image[0]} /> : <NamedList {...props} />;
+}
+
+/** A list whose rows show an image each, and that can take several images at once. */
+function ListWithImages({ imageField, ...props }) {
+  const { user } = useAuth();
+  const [picked, setPicked] = useState([]); // shown without waiting for a fetch
+  const items = Array.isArray(props.value) ? props.value : [];
+  const ids = items.map((item) => item[imageField]).filter(Boolean);
+  const thumbnails = useThumbnails(ids, picked);
+  const takesMany = canEditMedia(user) && needsOnlyImage(props.schema.of.fields);
+  return (
+    <NamedList
+      {...props}
+      // Rows line up, so either all have room for an image or none.
+      pictureOf={ids.length ? (item) => thumbnails.get(item[imageField]) ?? null : undefined}
+      imageField={takesMany ? imageField : undefined}
+      onPicked={(media) => setPicked((prev) => [...prev, ...media])}
+    />
+  );
+}
+
+function NamedList(props) {
   const reference = referenceIn(props.schema.of?.fields || {});
   return reference ? <ListOfReferences {...props} reference={reference} /> : <List {...props} />;
 }
@@ -185,8 +234,19 @@ function ListOfReferences({ reference: [fieldName, { to }], ...props }) {
 
 const newId = () => Math.random().toString(36).slice(2);
 
-function List({ name, schema, value = [], onChange, error, itemErrors = {}, entryLabels }) {
-  const { minItems, maxItems } = schema;
+function List({
+  name,
+  schema,
+  value = [],
+  onChange,
+  error,
+  itemErrors = {},
+  entryLabels,
+  pictureOf,
+  imageField, // set if several images can be added at once
+  onPicked,
+}) {
+  const { minItems, maxItems, itemLabel = 'item' } = schema;
   const itemFields = schema.of?.fields || {};
   const items = Array.isArray(value) ? value : [];
   const headings = usePageDocumentContext()?.headings; // by their current text
@@ -196,9 +256,10 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
   if (ids.length !== items.length) setIds(items.map((_, i) => ids[i] ?? newId()));
   const [openId, setOpenId] = useState(null);
   const [lastAddedId, setLastAddedId] = useState(null); // the item that filled the list
+  const [picking, setPicking] = useState(false);
   const rows = items.map((item, i) => ({ id: ids[i], item, index: i }));
   const titleOf = ({ item, index }) =>
-    itemTitle(item, itemFields, index, entryLabels, headings);
+    itemTitle(item, schema, index, entryLabels, headings);
 
   const setAllFields = Object.entries(itemFields).filter(([, fs]) => fs.setAll);
   const optionsOf = (fieldName) =>
@@ -211,8 +272,8 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
     onChange(next);
   }
 
-  function addItem() {
-    if (maxItems && items.length >= maxItems) return;
+  /** A new item, with what it has by default. */
+  function blankItem() {
     // Only sub-fields with a default: '' isn't a valid number, toggle or list
     const blank = {};
     for (const [fieldName, fieldSchema] of Object.entries(itemFields)) {
@@ -223,12 +284,28 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
       const options = new Set(optionsOf(fieldName));
       if (options.size === 1) [blank[fieldName]] = options;
     }
-    onChange([...items, blank]);
-    const id = newId();
-    setIds([...ids, id]);
-    setOpenId(id);
+    return blank;
+  }
+
+  function addItems(added) {
+    onChange([...items, ...added]);
+    const newIds = added.map(newId);
+    setIds([...ids, ...newIds]);
     // The button that had the focus is gone then.
-    if (items.length + 1 === maxItems) setLastAddedId(id);
+    if (items.length + added.length === maxItems) setLastAddedId(newIds.at(-1));
+    return newIds;
+  }
+
+  function addItem() {
+    if (maxItems && items.length >= maxItems) return;
+    const [id] = addItems([blankItem()]);
+    setOpenId(id);
+  }
+
+  function addImages(media) {
+    onPicked(media);
+    addItems(media.map(({ id }) => ({ ...blankItem(), [imageField]: id })));
+    setPicking(false);
   }
 
   function removeItem(index) {
@@ -275,6 +352,7 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
                   movable={rows.length > 1}
                   name={`${name}-${row.id}`}
                   title={titleOf(row)}
+                  picture={pictureOf?.(row.item)}
                   note={setAllFields
                     .map(([fieldName, fs]) => {
                       const option = optionOf(row.item, fieldName, fs);
@@ -299,10 +377,12 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
 
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         {canAdd ? (
-          <AddButton onClick={addItem}>Add item</AddButton>
+          <AddButton onClick={imageField ? () => setPicking(true) : addItem}>
+            {`Add ${itemLabel}${imageField ? 's' : ''}`}
+          </AddButton>
         ) : (
           <p className="py-1 text-ink-muted">
-            {minItems === maxItems ? 'This list always has the same length' : 'Remove an item to add another'}
+            {minItems === maxItems ? 'This list always has the same length' : `Remove ${/^[aeiou]/.test(itemLabel) ? 'an' : 'a'} ${itemLabel} to add another`}
           </p>
         )}
         {maxItems && (
@@ -311,6 +391,14 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
           </p>
         )}
       </div>
+      {picking && (
+        <ManyMediaPicker
+          itemLabel={itemLabel}
+          max={maxItems ? maxItems - items.length : undefined}
+          onSelect={addImages}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </Field>
   );
 }

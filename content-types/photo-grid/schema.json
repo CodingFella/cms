@@ -1,0 +1,43 @@
+{
+  "name": "photo-grid",
+  "label": "Photo Grid",
+  "entryType": "block",
+  "description": "Two or more photos side by side, each with an optional caption. For one photo, use Image.",
+  "display": {
+    "title": ["items.0.caption"]
+  },
+  "fields": {
+    "items": {
+      "type": "list",
+      "label": "Photos",
+      "itemLabel": "photo",
+      "minItems": 2,
+      "of": {
+        "type": "object",
+        "fields": {
+          "image": {
+            "type": "image",
+            "label": "Photo",
+            "required": true
+          },
+          "caption": {
+            "type": "text",
+            "label": "Caption",
+            "maxLength": 250,
+            "description": "Shown under this photo."
+          }
+        }
+      }
+    },
+    "columns": {
+      "type": "enum",
+      "label": "Photos per row",
+      "description": "Automatic shows two per row for 2 or 4 photos, otherwise three. Phones always show one per row.",
+      "values": ["auto", "2", "3", "4"],
+      "labels": {
+        "auto": "Automatic"
+      },
+      "default": "auto"
+    }
+  }
+}

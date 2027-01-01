@@ -32,6 +32,19 @@ The text has to come right after the image, and only that text runs around it.
 Press "Preview" to see it, because the editor still shows the image above the text.
 On phones the image is always above the text.
 
+## Several photos side by side
+
+Pick "Photo Grid" instead of Image.
+Press "Add photos", click each photo you want, and press the button at the bottom.
+They are added in the order in which you clicked them.
+
+Photos in a row get the same height, and nothing is cut off.
+Small photos aren't enlarged, so one small photo makes its whole row small.
+Each photo can have its own caption, and on phones the photos are below each other.
+
+For photos that take turns, use a Slideshow.
+For pictures that lead to other pages, use Cards.
+
 ## Deleting images
 
 Click an image, then "Delete image".

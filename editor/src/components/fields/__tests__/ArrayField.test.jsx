@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { AuthContext } from '@/contexts/AuthContext';
 import { ArrayField } from '@/components/fields/ArrayField';
+
+const image = (id) => ({ id, filename: `${id}.jpg`, alt: '', thumbnail: `/uploads/${id}/small.jpg` });
+const api = vi.fn(async (url) => {
+  const ids = new URLSearchParams(url.split('?')[1]).get('ids');
+  const data = (ids ? ids.split(',') : ['m1', 'm2', 'm3']).filter((id) => id !== 'gone').map(image);
+  return { data, total: data.length };
+});
+vi.mock('@/hooks/useApi', () => ({ useApi: () => api }));
 
 const schema = {
   type: 'list',
@@ -212,5 +221,69 @@ describe('ArrayField', () => {
     fireEvent.click(row('Two'));
     expect(screen.queryByText('Heading: Too long')).toBeNull();
     expect(screen.getByText('Too long')).toBeTruthy();
+  });
+});
+
+describe('a list of photos', () => {
+  const photos = {
+    type: 'list',
+    label: 'Photos',
+    itemLabel: 'photo',
+    maxItems: 4,
+    of: {
+      type: 'object',
+      fields: {
+        image: { type: 'image', label: 'Photo', required: true },
+        caption: { type: 'text', label: 'Caption' },
+      },
+    },
+  };
+  function show(initial, { role = 'editor', schema: used = photos } = {}) {
+    const onChange = vi.fn();
+    function Photos() {
+      const [value, setValue] = useState(initial);
+      const change = (items) => {
+        onChange(items);
+        setValue(items);
+      };
+      return <ArrayField name="items" schema={used} value={value} onChange={change} />;
+    }
+    const { container } = render(
+      <AuthContext.Provider value={{ user: { role } }}>
+        <Photos />
+      </AuthContext.Provider>,
+    );
+    const pictures = () => [...container.querySelectorAll('[data-row] img')].map((img) => img.getAttribute('src'));
+    return { pictures, items: () => onChange.mock.lastCall[0] };
+  }
+
+  it('shows each photo in its row, and asks once for those that are gone', async () => {
+    api.mockClear();
+    const { pictures } = show([{ image: 'm1', caption: 'Ann' }, { image: 'gone' }, {}]);
+    await waitFor(() => expect(pictures()).toEqual(['/uploads/m1/small.jpg']));
+    expect(titles()).toEqual(['Ann', 'Photo 2', 'Photo 3']);
+    expect(api).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds several at once, in the order they were picked, up to the limit', async () => {
+    const { items } = show([{ image: 'm0' }, { image: 'm0' }]);
+    fireEvent.click(row('Add photos'));
+    const tile = (id) => screen.findByRole('button', { name: new RegExp(`${id}.jpg`) });
+    fireEvent.click(await tile('m3'));
+    fireEvent.click(await tile('m2'));
+    expect((await tile('m3')).getAttribute('aria-pressed')).toBe('true');
+    expect((await tile('m1')).disabled).toBe(true);
+    fireEvent.click(row('Add 2 photos'));
+    expect(items().map((item) => item.image)).toEqual(['m0', 'm0', 'm3', 'm2']);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { expanded: true })).toBeNull();
+  });
+
+  it('adds one at a time when items need more than a photo', () => {
+    const { heading } = schema.of.fields;
+    const fields = { ...photos.of.fields, heading: { ...heading, required: true } };
+    show([], { schema: { ...photos, of: { type: 'object', fields } } });
+    fireEvent.click(row('Add photo'));
+    expect(openRows()).toEqual(['Photo 1']);
   });
 });

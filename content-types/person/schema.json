@@ -200,7 +200,7 @@
       "type": "composition",
       "label": "Profile text",
       "textType": "rich-text-section",
-      "allowedTypes": ["rich-text-section", "image", "video", "cards", "buttons", "accordion", "data-table"]
+      "allowedTypes": ["rich-text-section", "image", "photo-grid", "video", "cards", "buttons", "accordion", "data-table"]
     },
     "breadcrumbs": {
       "type": "boolean",

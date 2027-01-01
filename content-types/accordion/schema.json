@@ -35,7 +35,7 @@
             "headingsBelow": "heading",
             "allowedTags": ["p", "h3", "h4", "h5", "strong", "em", "a", "ul", "ol", "li", "blockquote", "br"],
             "textStyles": ["lead"],
-            "allowedTypes": ["image", "data-table", "video", "buttons"]
+            "allowedTypes": ["image", "photo-grid", "data-table", "video", "buttons"]
           },
           "openByDefault": {
             "type": "boolean",

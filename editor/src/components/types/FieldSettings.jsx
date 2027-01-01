@@ -191,6 +191,21 @@ export default function FieldSettings({ field, onChange, locked, disabled, error
           </div>
         )}
 
+        {def.type === 'list' && (
+          <Field
+            schema={{ label: 'Name of one item', description: 'For the button below the list, such as "Add photo".' }}
+            htmlFor={`${inputId}-item`}
+          >
+            <input
+              id={`${inputId}-item`}
+              value={def.itemLabel || ''}
+              placeholder="item"
+              onChange={(e) => set({ itemLabel: e.target.value })}
+              className={inputClass()}
+            />
+          </Field>
+        )}
+
         {def.type === 'enum' && (
           <Options
             values={def.values || ['']}

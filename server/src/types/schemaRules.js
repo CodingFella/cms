@@ -254,6 +254,7 @@ function settingsError(def, schemaOf) {
       if (!getTaxonomy(def.taxonomy)) return 'Choose a taxonomy';
       return rangeError(def, 'minItems', 'maxItems', isWhole, 'terms');
     case 'list':
+      if (typeof (def.itemLabel ?? '') !== 'string') return 'The name of an item must be text';
       return rangeError(def, 'minItems', 'maxItems', isWhole, 'items');
     default:
       return null;

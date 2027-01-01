@@ -39,8 +39,13 @@ function readFilename(req) {
 }
 
 // GET /editor/media?search=&limit=&offset= - newest first
+// GET /editor/media?ids=a,b - only those that still exist, in that order
 router.get('/', (req, res) => {
-  const { search, limit, offset } = req.query;
+  const { search, limit, offset, ids } = req.query;
+  if (typeof ids === 'string') {
+    const data = ids.split(',').slice(0, 100).map(getMedia).filter(Boolean);
+    return res.json({ data, total: data.length });
+  }
   const { items, total } = listMedia({
     search: typeof search === 'string' ? search : '',
     limit: wholeNumber(limit, 48, 100),

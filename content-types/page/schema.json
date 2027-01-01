@@ -39,7 +39,7 @@
       "backgrounds": true,
       "fullWidthLine": true,
       "textType": "rich-text-section",
-      "allowedTypes": ["section-banner", "hero", "split-hero", "intro-band", "rich-text-section", "image", "video", "cards", "buttons", "cta-band", "form-embed", "accordion", "carousel", "stats", "quote", "split-display", "spotlight", "story-list", "people-list", "policy-list", "program-list", "data-table", "definitions", "theater-hero", "stat-stairs", "news-feed", "collage", "events", "events-photos", "perspectives", "story-tabs", "next-steps"]
+      "allowedTypes": ["section-banner", "hero", "split-hero", "intro-band", "rich-text-section", "image", "photo-grid", "video", "cards", "buttons", "cta-band", "form-embed", "accordion", "carousel", "stats", "quote", "split-display", "spotlight", "story-list", "people-list", "policy-list", "program-list", "data-table", "definitions", "theater-hero", "stat-stairs", "news-feed", "collage", "events", "events-photos", "perspectives", "story-tabs", "next-steps"]
     },
     "sidebarType": {
       "type": "enum",

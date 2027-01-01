@@ -560,7 +560,7 @@ li:has(.item-button) > .item-body {
   --text-side-title: var(--text-lg);
 }
 
-.content-block > .image {
+.content-block > :is(.image, .photo-grid) {
   padding-block: 0;
 }
 
@@ -711,15 +711,16 @@ details[open] > .accordion-heading::before {
    its own: these rules set the gap between two rows, by what is in them. A band
    is a run of rows with the same background (pipeline/composition.js). */
 .image,
+.photo-grid,
 .record-list {
   padding-block: 1.5rem;
 }
 
-.page-side .image {
+.page-side :is(.image, .photo-grid) {
   padding-block: 0;
 }
 
-:is(main, .band) > .row > * > :is(.rich-text-section, .image, .record-list) {
+:is(main, .band) > .row > * > :is(.rich-text-section, .image, .photo-grid, .record-list) {
   padding-block: 0;
 }
 
@@ -870,8 +871,8 @@ main > .row:has(> * > .full-bleed) + .row:has(> * > .full-bleed) {
 
 /* The first block, and the last one above the footer. A hero without a photo is
    only a headline, so it counts as the page's title. */
-main > :not(.row, .band) + .row:has(.rich-text-section, .image:not(.content-block *), .record-list),
-main > .row:first-child:has(.rich-text-section, .image:not(.content-block *), .record-list) {
+main > :not(.row, .band) + .row:has(.rich-text-section, :is(.image, .photo-grid):not(.content-block *), .record-list),
+main > .row:first-child:has(.rich-text-section, :is(.image, .photo-grid):not(.content-block *), .record-list) {
   padding-top: 1.5rem;
 }
 
@@ -999,7 +1000,7 @@ main > .page-columns + :is(.row, .band) {
   margin-top: 4rem;
 }
 
-main > .page-columns + .row:has(.rich-text-section, .image:not(.content-block *), .record-list) {
+main > .page-columns + .row:has(.rich-text-section, :is(.image, .photo-grid):not(.content-block *), .record-list) {
   padding-top: 0;
 }
 

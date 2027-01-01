@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { getType } from '../types/registry.js';
 import { asLive, getDraftByPath, getEntry, getEntryByPath, listEntries } from '../models/entries.js';
 import { hasOwnPage, isScheduled, queryRecords, withoutPrivate } from '../models/records.js';
+import { getMedia } from '../models/media.js';
 import { getTerm } from '../models/terms.js';
 import { buildDepartmentMenu } from './departmentMenu.js';
 import { runDriver } from './driver.js';
@@ -31,6 +32,8 @@ import { runDriver } from './driver.js';
  *   component.js; set by renderPage
  * @property {(type: string, idOrPath: string) => Object|null} loadEntry
  * @property {(type: string, options?: { limit?: number, offset?: number }) => Object[]} loadEntries
+ * @property {(id: string) => { width: number, height: number }|null} loadImage - An image of the
+ *   media library, for a driver that needs its size; templates print it with renderImage
  * @property {(ids?: string[]) => { id: string, name: string, slug: string, url?: string,
  *   location: string, email: string, phone: string }[]} loadTerms - In the order given.
  *   `url`: the page about the term, if visitors can see it, or else its own address
@@ -103,6 +106,8 @@ export function buildContext(entry, siteConfig, mode) {
         runDriver(type, e, buildContext(e, siteConfig, mode)),
       );
     },
+
+    loadImage: getMedia,
 
     loadTerms(ids) {
       return (Array.isArray(ids) ? ids : [])

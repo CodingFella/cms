@@ -1,0 +1,18 @@
+{{#if rows}}
+  <div class="photo-grid page-gutter">
+    <div class="@container flex flex-col gap-4">
+      {{#each rows}}
+        <div class="mx-auto flex w-full max-w-[min(var(--most),var(--share))] gap-4 @max-xl:max-w-none @max-xl:flex-col" style="--most: {{most}}px; --share: {{share}}%">
+          {{#each photos}}
+            <figure class="m-0 min-w-0 flex-[var(--grow)_1_0] @max-xl:mx-auto @max-xl:w-full @max-xl:max-w-(--width) @max-xl:flex-none" style="--grow: {{grow}}; --width: {{width}}px">
+              {{{renderImage image sizes=sizes class="block h-auto w-full"}}}
+              {{#if caption}}
+                <figcaption class="mt-2 text-sm text-muted">{{caption}}</figcaption>
+              {{/if}}
+            </figure>
+          {{/each}}
+        </div>
+      {{/each}}
+    </div>
+  </div>
+{{/if}}

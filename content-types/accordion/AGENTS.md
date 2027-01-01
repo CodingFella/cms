@@ -22,7 +22,7 @@ Write as a question or short phrase. Front-load the keyword.
 A list of text and blocks, in the order they are read: `[{ "text": "<p>...</p>" }, { "type": "image", "fields": { ... } }]`.
 Start with text that answers the heading directly in its first sentence, in 1-3 short paragraphs.
 - Tags in text: p, h3, h4, h5, strong, em, a, ul, ol, li, blockquote, br.
-- Blocks: `image`, `data-table`, `video` and `buttons`; follow the guide of each one.
+- Blocks: `image`, `photo-grid`, `data-table`, `video` and `buttons`; follow the guide of each one.
 - Use a subheading only when an item has several parts. It must be one level below the item's heading (h3 below an h2), without skipping any.
 - Add a photo only when it shows something the text is about. To let text run around it, give it a `position` and put the text right after it.
 - Use a `data-table` for values to compare, and never an image of a table.

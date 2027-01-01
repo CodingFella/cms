@@ -204,6 +204,14 @@ describe('browsing', () => {
     expect(ids(await list({ search: 'bronco_' }))).toEqual([first.id]);
   });
 
+  it('gives several images by their IDs, in that order and without those that are gone', async () => {
+    const add = async (name) =>
+      (await request(server).post('/editor/media').set('Cookie', cookies.editor).set('Content-Type', 'image/jpeg').set('X-Filename', name).send(photo)).body.data.id;
+    const [a, b] = [await add('a.jpg'), await add('b.jpg')];
+    const { body } = await request(server).get(`/editor/media?ids=${b},med_gone,${a}`).set('Cookie', cookies.viewer);
+    expect(body.data.map(({ id }) => id)).toEqual([b, a]);
+  });
+
   it('refuses alt text that is too long to be read aloud', async () => {
     const media = await add('long.jpg');
     const res = await send('patch', `/editor/media/${media.id}`).send({ alt: 'a'.repeat(251) });
