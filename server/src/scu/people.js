@@ -10,9 +10,11 @@ import { fit, toDay } from './t4Map.js';
 import { importPhoto, LIVE, localPath, normalize, withImages } from './site.js';
 
 const MAX_SUMMARY = 300;
+const MAX_PERSON_SUMMARY = 600;
 const MAX_PER_PAGE = 100; // of a people list
 const MAX_HEADING = 80; // of a people list
-const SUFFIX = /^(.*?),?\s+((?:Ph\.?D\.?|J\.?D\.?|M\.?B\.?A\.?|M\.?S\.?)(?:\s*['‘’]\d\d)?|['‘’]\d\d)$/;
+const SUFFIX = /^(.*?),?\s+((?:Ph\.?D\.?|J\.?D\.?|M\.?B\.?A\.?|M\.?S\.?)(?:\s*['‘’]\d\d)?|['‘’]\d\d|Class of \d{4})$/;
+const ALUM = /\S, Class of \d{4}$/;
 
 const plain = (html) =>
   html
@@ -42,6 +44,13 @@ export function summaryOf(blocks) {
   const lines = [...html.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/g)].map(([, line]) => line);
   const first = lines.find((line) => plain(line.replace(/<strong>[\s\S]*?<\/strong>/g, '')).length > 40);
   return first ? shorten(plain(first.replace(/^<strong>[\s\S]*?<\/strong>\s*<br\s*\/?>/, ''))) : '';
+}
+
+/** A story about what someone does since they graduated, "Ann Lee, Class of 2011", as their profile. Others stay. */
+export function alumAsPerson(page) {
+  const { story, ...rest } = page;
+  if (!story || !ALUM.test(page.title)) return page;
+  return { ...rest, story: null, profile: { photo: story.photo, jobTitle: story.subhead || '', summary: story.summary, links: [] } };
 }
 
 const slugOf = (name) => slugify(name, { lower: true, strict: true });
@@ -90,7 +99,9 @@ export function withPeopleLists(blocks, at, profiles) {
     } else if (!leadsToProfiles(block)) result.push(block);
     else if (!hasProfiles) {
       hasProfiles = true;
-      result.push(['people-list', { ...list, style: 'beside', columns: '1', photoSize: 'large', showSummary: true }, ...block.slice(2)]);
+      // The photos of those with a class year are small there.
+      const photoSize = block[1].items.every(({ heading }) => ALUM.test(heading?.text)) ? 'small' : 'large';
+      result.push(['people-list', { ...list, style: 'beside', columns: '1', photoSize, showSummary: true }, ...block.slice(2)]);
     }
   }
   return result;
@@ -190,7 +201,7 @@ export async function toPerson(person, at) {
       ...(text && { hasPage: false, listText: text }),
       ...(words && { sortName: `${words.at(-1)}, ${words.slice(0, -1).join(' ')}` }),
       ...(image && { image }),
-      summary: text ? '' : summaryOf(blocks),
+      summary: text ? '' : fit(profile?.summary || summaryOf(blocks), MAX_PERSON_SUMMARY),
       jobTitle: (profile || person).jobTitle || '',
       email: profile?.email || person.email || '',
       phone: contact.phone || '',

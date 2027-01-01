@@ -1,7 +1,7 @@
 // The people on the pages of the live site. All names are made up.
 
 import { expect, it } from 'vitest';
-import { groupsOf, peopleOf, summaryOf, toPerson, withPeopleLists } from '../people.js';
+import { alumAsPerson, groupsOf, peopleOf, summaryOf, toPerson, withPeopleLists } from '../people.js';
 
 const text = (body) => [['rich-text-section', { body }]];
 
@@ -77,4 +77,14 @@ it('keeps the lines about a student, in lists and on their page', async () => {
   const student = await toPerson({ name: 'Ann Lee ’27', text: body }, '/p/ann-lee-27');
   expect(student.fields).toMatchObject({ hasPage: false, listText: body, sortName: 'Lee, Ann' });
   expect(student.blocks).toEqual([['rich-text-section', { body }]]);
+});
+
+it('makes a person of a story about someone with a class year', async () => {
+  const story = { summary: 'I loved it.', subhead: 'Writer', photo: null, date: '', author: '' };
+  const page = { title: 'Ann B. Lee, Class of 2011', story, blocks: [] };
+  const person = await toPerson(alumAsPerson(page), '/stories/ann');
+  expect(person.collection).toBe('person');
+  expect(person.fields).toMatchObject({ title: page.title, sortName: 'Lee, Ann B.', jobTitle: 'Writer', summary: 'I loved it.' });
+  const other = { ...page, title: 'A New Book' };
+  expect(alumAsPerson(other)).toBe(other);
 });

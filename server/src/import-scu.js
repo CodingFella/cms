@@ -44,7 +44,7 @@ import { childrenOf, reorderTree } from './models/tree.js';
 import { headingSlug } from './pipeline/headingIds.js';
 import { saveRecord } from './import/records.js';
 import { convertPage, isRecord } from './scu/convert.js';
-import { groupsOf, peopleOf, toPerson, toStory, withPeopleLists, withStoryList } from './scu/people.js';
+import { alumAsPerson, groupsOf, peopleOf, toPerson, toStory, withPeopleLists, withStoryList } from './scu/people.js';
 import { departmentAt, linkDepartments } from './scu/departments.js';
 import { departmentLayout } from './scu/layouts.js';
 import { fetchPage, orderStaff, relink, saveDepartment, savePage } from './scu/pages.js';
@@ -260,7 +260,7 @@ async function importSection(section, { depth, replace, ...parts }) {
     at: localPath(url),
     isRoot: url === root,
     html,
-    ...convertPage(html, url, linkTo, { asRecord: isRecord(html), withPeople: true }),
+    ...alumAsPerson(convertPage(html, url, linkTo, { asRecord: isRecord(html), withPeople: true })),
   }));
   const { department } = converted[0];
   // Departments inside of this one: pages with another header than the one above

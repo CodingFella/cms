@@ -1065,6 +1065,78 @@ describe('convertPage on the giving site', () => {
     ]);
   });
 
+  it('keeps the photo and button of a box beside a page together', () => {
+    const box = `<div class="card my-3"><img src="/why.jpg"><div class="card-body">
+      <div><a class="btn btn-primary" href="/why/">Why English?</a></div></div></div>`;
+    const html = `<h1>Awards</h1><div class="row"><div class="col"><main><p>Text</p></main></div>
+      <aside class="col"><nav class="sidebar"><ul><li><a href="/here/">Here</a></li></ul></nav>${box}</aside></div>`;
+    const { side } = convertPage(html, URL_, (link) => link).nav;
+    expect(side).toEqual([
+      ['side-card', expect.objectContaining({ photo: expect.anything(), buttonLabel: 'Why English?', buttonStyle: 'primary' })],
+    ]);
+  });
+
+  it('reads how many cards are in a row when a script sets it for all grids at once', () => {
+    const card = (name) => `<div class="grid-item grid-01"><div class="card"><img src="/${name}.jpg"><div class="card-body">
+      <h2><a href="/${name}/">${name}</a></h2></div></div></div>`;
+    const script = (size) => `<script>$( '.grid-item').addClass( 'grid-00' ); $( '.grid-item' ).addClass( 'col-lg-${size}' )</script>`;
+    const columns = (size) => blocks(`<div class="row">${card('a')}${card('b')}</div>${script(size)}`)[0][1].columns;
+    expect([columns(4), columns(3), columns(6)]).toEqual(['3', '4', '2']);
+  });
+
+  it('puts stories with photos beside a page on cards', () => {
+    const story = (name, img) => `<li class="media"><div class="media-left">${img}</div><div class="media-body">
+      <div class="h4"><a href="/${name}/">${name}</a></div><p>About <em>it</em></p></div></li>`;
+    const side = (...stories) =>
+      convertPage(
+        `<h1>Ann</h1><div class="row"><div class="col"><main><p>Text</p></main></div><aside class="col"><nav class="sidebar"><ul>
+        <li><a href="/here/">Here</a></li></ul></nav><h2>More</h2><div class="news"><ul>${stories.join('')}</ul></div></aside></div>`,
+        URL_,
+        (link) => link,
+      ).nav.side;
+    const [heading, [type, { style, columns, items }]] = side(story('One', '<img src="/one.jpg">'), story('Two', ''));
+    expect(heading).toEqual(['rich-text-section', { body: '<h2>More</h2>' }]);
+    expect([type, style, columns]).toEqual(['cards', 'framed', '1']);
+    expect(items[0]).toMatchObject({ heading: { text: 'One', level: 'h3' }, text: '<p>About <em>it</em></p>' });
+    expect(items.map((item) => !!item.photo)).toEqual([true, false]);
+    expect(side(story('Two', '')).map(([name]) => name)).not.toContain('cards');
+  });
+
+  it('puts a photo in a narrow column at the left of its text, and what follows below both', () => {
+    const row = (size) => `<h2>Books</h2><div class="row"><div class="col-md-${size}"><img src="/book.jpg"></div>
+      <div class="col-md-9">Ann Lee. <em>Book</em>. 2024.</div></div><ul><li>Article</li></ul>`;
+    const [, [type, { position }], text, below] = blocks(row(3));
+    expect([type, position]).toEqual(['image', 'left']);
+    expect(text[1].body).toBe('<p>Ann Lee. <em>Book</em>. 2024.</p>');
+    expect(below[1].body).toBe('<ul><li><p>Article</p></li></ul>');
+    expect(blocks(row(6))[1][1]).not.toHaveProperty('position');
+  });
+
+  it('makes headings of paragraphs that only look like one, with their links', () => {
+    const read = (text) => blocks(text)[0][1].body;
+    expect(read('<p class="h4">Careers</p><p>Text</p><p class="h4"><a href="/here/a/">Connect</a></p><p>Text</p>')).toBe(
+      '<h2>Careers</h2><p>Text</p><h2><a href="/here/a/">Connect</a></h2><p>Text</p>',
+    );
+    expect(read('<h2>Part</h2><p class="h4">One</p><p>Text</p><p class="h4">Two</p><p>Text</p>')).toContain('<h3>Two</h3>');
+    for (const line of ['By Ann Lee', 'Ann Lee ’19', 'This is a sentence.', '“A quote”']) {
+      expect(read(`<p class="h5">${line}</p><p>Text</p>`)).not.toContain('<h');
+    }
+    expect(read('<p>Text</p><p class="h4">The end</p>')).not.toContain('<h');
+  });
+
+  it('gives a card its only button, unless its heading leads somewhere else', () => {
+    const card = (heading, label = 'Checklist') => `<div class="grid-item grid-01"><div class="card"><div class="card-body">
+      <h2 class="card-title">${heading}</h2><div><a class="btn btn-primary" href="/list/">${label}</a></div></div></div></div>`;
+    const read = (...args) => blocks(`<div class="row">${card(...args)}${card(...args)}</div>`)[0][1].items[0];
+    expect(read('Major')).toMatchObject({ buttonLabel: 'Checklist', buttonStyle: 'primary', url: expect.stringContaining('/list') });
+    expect(read('Major')).not.toHaveProperty('text');
+    const linked = read('<a href="/major/">Major</a>');
+    expect(linked.url).toContain('/major');
+    expect(linked).not.toHaveProperty('buttonLabel');
+    expect(linked.text).toContain('Checklist');
+    expect(read('Major', 'Read More')).not.toHaveProperty('buttonLabel');
+  });
+
   it('reads students with their graduation year on a line of its own as people', () => {
     const item = (lines) => `<div class="grid-item grid-01"><div class="media"><div class="media-left"><img src="/ann.png"></div>
       <div class="media-body"><div class="h4"><strong>Ann Lee</strong></div><p>${lines}</p></div></div></div>`;

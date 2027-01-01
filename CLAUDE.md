@@ -463,6 +463,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **The import takes the menu from the live site**: its order, its names, a `link` for each item that isn't a page here, and `hideFromMenu` for pages it leaves out.
 - **Pages about one person (`full-profile` there) become people**, not stories, with the start of their text as `summary` (`scu/people.js`).
   Cards that only lead to the profiles below their page become one `people-list`.
+- **A story called "Ann Lee, Class of 2011" becomes a person** (`alumAsPerson`), with the line below its title as the job, as on `/cas/english/life-after-scu/why-english/`.
 - **Staff with contact details become people below the page that lists them**, and its `people-list` has them in the live site's order (`orderStaff`).
   So a new colleague must also be added to that list.
   They are recognized by a round photo and an email, or by a photo at the left and a "Contact form" link to the phonebook (`readStaffRow`); the second kind becomes the style `beside`.
@@ -477,7 +478,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **Videos from Vimeo that play by themselves there wait for a click here**, like all others.
 - **The main page of a department has the department's name as its title**, which the banner shows as the `h1`.
   A headline in a band of it, such as "English: From Page to Digital Age", is an `h2` there.
-- **A box beside a page there becomes a `side-card`**, with its buttons as links and its photo as an `image` above it (`sideCard`).
+- **A box beside a page there becomes a `side-card`** with its photo and button (`sideCard`); several buttons become links in its text.
+- **The only button of a card there is the card's own button** (`cardButton`), unless the heading leads somewhere else.
 - **The band with a title, social links and a box of links at the top there becomes a `section-banner`** (`findSectionBanner` in `scu/convert.js`).
   `scu/sectionBanners.js` keeps one for a whole section, on its top page, and points the links at our headings.
   A link goes to the heading with its own text, because some lead to the wrong place there.
@@ -495,6 +497,9 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **What comes after the row with the sidebar there goes over the full width here too** (`FULL_WIDTH` in `scu/convert.js`), as on `/cas/initiatives/`.
   `convertPage` marks it with a part of its own between the blocks, which `savePage` turns into the row's `fullWidth`.
 - **A photo that floats there keeps its side** (`floatOf`), as on `/giving/how-to-give/catala/`.
+  One in a narrow column beside text (`isBesideText`) goes to the left, such as the cover of a book; the text after that row is a section of its own, so that it starts below the photo.
+- **A paragraph that only looks like a heading there (`<p class="h4">`) becomes one** if it introduces what follows (`introduces`), and keeps its link.
+- **Stories with photos in a sidebar there become `cards` in the style `framed`** ("More About Cruz").
 - **A photo with only a "Make a Gift" button gets the headline "Support Santa Clara Students"** (`GIFT_HEADLINE`), because a `cta-band` needs one.
 - **The import keeps line breaks**, and joins short lines that are a `<div>` each, such as an address, into one paragraph.
   In text of one line, such as a heading, a break becomes a space, so read that with `textOf`, never `textContent`.

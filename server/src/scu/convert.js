@@ -65,6 +65,8 @@ const NUMBER_ICONS = {
 
 /** Longer than this, a <div> is a paragraph, and not a line of one, such as of an address. */
 const MAX_LINE = 80;
+/** The longest question that can be a heading, as in an interview */
+const MAX_QUESTION = 200;
 const LINE_BREAK = parseDocument('<br>').children[0];
 
 /** "< BACK" at the end of a profile: the breadcrumbs do that here */
@@ -175,8 +177,18 @@ function floatOf(img) {
     const names = (attr(n, 'class') || '').match(/(?:^|\s)(?:pull|float(?:-(?:sm|md|lg|xl))?)-(left|right)(?=\s|$)/);
     const side = names?.[1] || (attr(n, 'style') || '').match(/(?:^|[;\s])float:\s*(left|right)/i)?.[1];
     if (side) return side.toLowerCase();
+    if (isBesideText(n)) return 'left';
   }
   return null;
+}
+
+/** Whether something is in a narrow column of its own, with text in the only other one after it. */
+function isBesideText(cell) {
+  const [, size] = (attr(cell, 'class') || '').match(/(?:^|\s)col-\w+-([2-4])(?=\s|$)/) || [];
+  if (!size || !hasClass(cell.parent, 'row')) return false;
+  const cells = getChildren(cell.parent).filter((n) => n.type === 'tag');
+  const [, text] = cells;
+  return cells.length === 2 && cells[0] === cell && !!visibleText(text).trim() && !first(text, (n) => isTag(n, 'img'));
 }
 
 /** Whether something is in one of the bands that a page is made of. */
@@ -489,12 +501,17 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   }
   const fitsCenter = (node) => !isTag(node, 'ul', 'ol', 'blockquote');
 
+  // The text in a row with a photo. What follows is a section of its own, so that it goes below the photo.
+  let besidePhoto = null;
+
+  const levelOfLook = {}; // of paragraphs that look like headings, by their class
+
   function addText(html) {
     if (!html) return;
     // A second list right after the first one belongs to it.
     const block = last();
     const align = isCentered(current) ? 'center' : undefined;
-    if (block?.[0] === 'rich-text-section' && block[1].align === align) {
+    if (block?.[0] === 'rich-text-section' && block[1].align === align && block !== besidePhoto) {
       const { body } = block[1];
       const joins = html.startsWith('<ul>') && body.endsWith('</ul>') && continues;
       block[1].body = joins ? body.slice(0, -5) + html.slice(4) : body + html;
@@ -571,8 +588,26 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     return html;
   }
 
+  /**
+   * Takes the button out of a card that has only one, for the fields of ours. Null if the
+   * heading leads somewhere else, because a card has one link here.
+   */
+  function cardButton(node, heading) {
+    const links = every(node, (n) => isTag(n, 'a') && hasClass(n, 'btn'));
+    const button = links.length === 1 && readButton(links[0]);
+    if (!button || !/^(https?:|\/)/.test(button.url) || hasClass(links[0], 'dropdown-toggle')) return null;
+    if (first(node, (n) => hasClass(n, 'modal'))) return null;
+    const link = heading && first(heading, (n) => isTag(n, 'a'));
+    if (link && href(attr(link, 'href') || '') !== button.url) return null;
+    DomUtils.removeElement(links[0]);
+    const { label, url: to, style } = button;
+    // "Read More" says nothing by itself, so then the heading is the link.
+    return heading && GENERIC_LINK.test(label) ? { url: to } : { url: to, buttonLabel: label, buttonStyle: style };
+  }
+
   function addCard(node, heading) {
     const img = first(node, (n) => isTag(n, 'img') && !!photo(n));
+    const button = cardButton(node, heading);
     const link = first(heading, (n) => isTag(n, 'a'));
     // Everything beside the heading, wherever the image left it
     const rest = getChildren(heading.parent).filter((n) => n !== heading);
@@ -598,6 +633,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
         ...(to && { url: href(attr(to, 'href')) }),
         ...(img && { photo: photo(img) }),
         ...(text && { text }),
+        ...button,
       },
       { columns: '2' },
     );
@@ -681,12 +717,12 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     };
   }
 
-  /** Cards per row of a grid. The live site sets them by script, for each kind of grid. */
+  /** Cards per row of a grid. The live site sets them by script, for each kind of grid or for all at once. */
   function gridColumns(item) {
     if (hasClass(item.parent?.parent, 'grid4col')) return '4';
     const scripts = every(main, (n) => n.type === 'script').map((n) => textContent(n)).join('\n');
-    for (const [, name, size] of scripts.matchAll(/'\.grid-item\.([\w-]+)'\s*\)\.addClass\(\s*'col-\w+-(\d+)'/g)) {
-      if (hasClass(item, name)) return { 3: '4', 4: '3' }[size] || '2';
+    for (const [, name, size] of scripts.matchAll(/'\.grid-item(?:\.([\w-]+))?'\s*\)\.addClass\(\s*'col-\w+-(\d+)'/g)) {
+      if (name ? hasClass(item, name) : hasClass(item, 'grid-item')) return { 3: '4', 4: '3' }[size] || '2';
     }
     return '2';
   }
@@ -1290,6 +1326,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     isBelowSide = false;
     addNode(node);
     if (sideRow && node === sideRow) isBelowSide = blocks.length > 0;
+    if (hasClass(node, 'row') && getChildren(node).some(isBesideText) && blocks.at(-2)?.[1].position) besidePhoto = last();
     current = outer;
   }
 
@@ -1382,6 +1419,16 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       );
       const title = heading || (first(node, (n) => isTag(n, 'img')) && first(node, (n) => hasClass(n, 'card-text')) && linkLine(node));
       if (title) return addCard(node, title);
+      // Only a photo and a button
+      const box = hasClass(node, 'card') ? node : first(node, (n) => hasClass(n, 'card'));
+      const picture = box && first(box, (n) => isTag(n, 'img') && !!photo(n));
+      const words = box && every(box, (n) => isTag(n, 'a') && hasClass(n, 'btn')).map(textOf).join(' ');
+      const button = picture && words === textOf(box) && cardButton(box);
+      if (button) {
+        addItem('cards', { photo: photo(picture), ...button }, { columns: '2' });
+        boxed.set(last()[1].items.at(-1), isBesideOthers(box) ? gridColumns(node) : '1');
+        return;
+      }
       const linked = readLinkedCard(node);
       if (linked) {
         addItem('cards', linked.item, { columns: '2' });
@@ -1446,7 +1493,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       return;
     }
     if (isHeading(node)) {
-      const text = paragraphs(getChildren(node)).replace(/<br>|<\/p><p>/g, ' ').replace(/<\/?p>/g, '').replace(/<\/?(strong|em)>/g, '');
+      const text = headingText(node);
       const tag = Number(node.name[1]) === top ? 'h2' : 'h3';
       continues = false;
       addPhotosIn(node);
@@ -1455,9 +1502,11 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     }
 
     // A paragraph that looks like a heading, and introduces what is below it
-    if (isTag(node, 'p') && ['h1', 'h2', 'h3'].some((name) => hasClass(node, name)) && textOf(node)) {
-      const tag = blocks.some(([, { body }]) => body?.includes('<h2>')) ? 'h3' : 'h2';
-      return addText(`<${tag}>${escape(textOf(node))}</${tag}>`);
+    const size = isTag(node, 'p') && !!textOf(node) && ['h1', 'h2', 'h3', 'h4', 'h5'].find((name) => hasClass(node, name));
+    if (size && (size < 'h4' || introduces(node, size))) {
+      // Those that look the same have the same level.
+      const tag = (levelOfLook[size] ??= blocks.some(([, { body }]) => body?.includes('<h2>')) ? 'h3' : 'h2');
+      return addText(`<${tag}>${headingText(node)}</${tag}>`);
     }
 
     // Boxes hold other things, or are used as paragraphs.
@@ -1495,6 +1544,20 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       return;
     }
     addText(paragraphs(isTag(node, 'p', 'div', 'span') ? getChildren(node) : [node]));
+  }
+
+  /** The text of a heading with its links, in one line. */
+  function headingText(node) {
+    return paragraphs(getChildren(node)).replace(/<br>|<\/p><p>/g, ' ').replace(/<\/?p>/g, '').replace(/<\/?(strong|em)>/g, '');
+  }
+
+  /** Whether a paragraph with larger text is the heading of what follows, and not an author, a quote or a sentence. */
+  function introduces(node, size) {
+    const text = textOf(node);
+    const next = DomUtils.nextElementSibling(node);
+    const isShort = text.length <= MAX_LINE || (text.endsWith('?') && text.length <= MAX_QUESTION);
+    // "Ann Lee '19" is who wrote it.
+    return isShort && !/^(by\s|["“‘—–-])|[.,:;]$|['’]\d\d$/i.test(text) && !!next && !!textOf(next) && !hasClass(next, size);
   }
 
   /** The heading that something is, or looks like: 'h2', 'h3' or null. */
@@ -1799,7 +1862,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
 
   styleCards();
   const department = readDepartment(doc, href, { list, paragraphs });
-  return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, { href, readButton, cardText, photo }), breadcrumbs: hasBreadcrumbs, department, story, profile, section: readSectionBanner() };
+  return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, { href, readButton, cardButton, cardText, photo }), breadcrumbs: hasBreadcrumbs, department, story, profile, section: readSectionBanner() };
 }
 
 /** The column beside the content. Some pages of departments have it inside of it. */
@@ -1814,7 +1877,7 @@ function sideColumn(doc) {
  *   the section menu, as { label, url, links? }; side: the blocks below it; shown:
  *   whether the page has such a column at all
  */
-function readNav(column, url, { href, readButton, cardText, photo }) {
+function readNav(column, url, { href, readButton, cardButton, cardText, photo }) {
   if (!column) return { root: null, links: [], side: [], shown: false };
   // The open page isn't a link there, and for a story that is the page above it.
   const self = new URL('.', url).href;
@@ -1879,6 +1942,17 @@ function readNav(column, url, { href, readButton, cardText, photo }) {
       return links.length ? [['related-links', { title: textOf(title), links }]] : [];
     }
     if (hasClass(node, 'card') && !first(node, (n) => isTag(n, 'iframe'))) return sideCard(node);
+    const teasers = every(node, (n) => hasClass(n, 'media-body')).flatMap((body) => {
+      const link = first(body, (n) => isTag(n, 'a') && !!textOf(n));
+      const to = link && href(attr(link, 'href'));
+      const img = first(body.parent, (n) => isTag(n, 'img') && !!photo(n));
+      const text = cardText(every(body, (n) => isTag(n, 'p') && !!textOf(n)));
+      const heading = link && { text: textOf(link), level: 'h3' };
+      return to ? [{ heading, url: to, ...(img && { photo: photo(img) }), ...(text && { text }) }] : [];
+    });
+    if (teasers.length <= MAX_CARDS && teasers.some((item) => item.photo)) {
+      return [['cards', { columns: '1', style: 'framed', items: teasers }]];
+    }
     const stories = every(node, (n) => hasClass(n, 'media-body')).flatMap((body) => {
       const link = first(body, (n) => isTag(n, 'a') && !!textOf(n));
       const to = link && href(attr(link, 'href'));
@@ -1896,19 +1970,24 @@ function readNav(column, url, { href, readButton, cardText, photo }) {
     const header = first(node, (n) => hasClass(n, 'card-header'));
     const text = first(node, (n) => hasClass(n, 'card-text'));
     const img = first(node, (n) => isTag(n, 'img') && !isIn(n, text) && !!photo(n));
+    const button = !(text && first(text, (n) => hasClass(n, 'btn'))) && cardButton(node);
     const buttons = every(node, (n) => isTag(n, 'a') && hasClass(n, 'btn') && !isIn(n, text))
       .map(readButton)
       .filter(Boolean);
     const body = text ? cardText(getChildren(text)) : '';
-    // The box has no buttons here; one that only says "email" shows the address.
+    // The box has one button here, so several are links; one that only says "email" shows the address.
     const links = buttons.map(({ label, url: to }) => {
       const shown = to.startsWith('mailto:') && /^e-?mail$/i.test(label) ? to.slice('mailto:'.length) : label;
       return `<p><a href="${escape(to)}">${escape(shown)}</a></p>`;
     });
+    if (body || (img && button)) {
+      const all = body + links.join('');
+      return [['side-card', { ...(header && { title: textOf(header) }), ...(img && { photo: photo(img) }), ...(all && { body: all }), ...button }]];
+    }
     return [
       ...(img ? [['image', { photo: photo(img) }]] : []),
-      ...(body ? [['side-card', { ...(header && { title: textOf(header) }), body: body + links.join('') }]] : []),
-      ...(!body && buttons.length ? [['buttons', { items: buttons, columns: '1' }]] : []),
+      ...(button ? [['buttons', { items: [{ label: button.buttonLabel, url: button.url, style: button.buttonStyle }], columns: '1' }]] : []),
+      ...(buttons.length ? [['buttons', { items: buttons, columns: '1' }]] : []),
     ];
   }
 }
