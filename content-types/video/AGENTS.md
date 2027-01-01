@@ -1,17 +1,18 @@
 # Video
 
 ## Purpose
-A YouTube video that adds something the text can't, such as a tour or a student telling their own story.
+A video from YouTube or Vimeo that adds something the text can't, such as a tour or a student telling their own story.
 
 ## Before you add one
-- The video needs captions that a person has checked. The ones YouTube makes by itself are not enough.
+- The video needs captions that a person has checked. The ones YouTube or Vimeo makes by itself are not enough.
 - If it shows something important that nobody says out loud, it needs audio description, or a version that has it.
 - It must not flash more than three times a second.
 
 ## Field guidance
 
 ### url
-The address of the video on YouTube, such as https://www.youtube.com/watch?v=... or https://youtu.be/...
+The address of the video, such as https://www.youtube.com/watch?v=..., https://youtu.be/... or https://vimeo.com/...
+An unlisted video on Vimeo needs the whole address, with the code at its end.
 Links to other sites show nothing.
 
 ### title

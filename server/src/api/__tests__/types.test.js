@@ -404,11 +404,16 @@ describe('preview', () => {
     expect(await show({ items: [{}] })).toBe(false); // a row with only an arrow
   });
 
-  it("shows a still image for a YouTube video, whose player can't run there", async () => {
+  it("shows a stand-in for a video, whose player can't run there", async () => {
     const fields = { url: 'https://youtu.be/aqz-KE-bpKQ', title: 'Film' };
     const res = await call('post', '/video/preview', { fields, draft: draftOf(await read('video')) });
     expect(res.body.data.html).toContain('https://i.ytimg.com/vi/aqz-KE-bpKQ/');
     expect(res.body.data.html).not.toContain('/embed/');
+    const vimeo = await call('post', '/video/preview', {
+      fields: { ...fields, url: 'https://vimeo.com/1062951616' },
+      draft: draftOf(await read('video')),
+    });
+    expect(vimeo.body.data.html).not.toContain('player.vimeo.com');
   });
 
   it('renders a type that is not saved yet', async () => {

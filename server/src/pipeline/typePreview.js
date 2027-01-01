@@ -29,10 +29,12 @@ function isBlank(html) {
 }
 
 /**
- * YouTube's player doesn't run in a sandboxed frame, so show the video's still image.
+ * Players don't run in a sandboxed frame. YouTube gives the still image of a video by its
+ * ID, which shows instead. Vimeo doesn't, so its videos are a box with the name.
  */
 function withoutPlayers(html) {
-  return html.replace(
+  const box = "style='position:fixed;inset:0;display:grid;place-items:center;background:#1a1a1a;color:#fff;font:1.25rem sans-serif'";
+  return html.replace(/src="https:\/\/player\.vimeo\.com\/video\/[^"]*"/g, `srcdoc="<div ${box}>Vimeo video</div>"`).replace(
     /src="https:\/\/www\.youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})[^"]*"/g,
     (_, id) =>
       `srcdoc="<img alt='' src='https://i.ytimg.com/vi/${id}/hqdefault.jpg' style='position:fixed;inset:0;width:100%;height:100%;object-fit:cover'>"`,

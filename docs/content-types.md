@@ -79,7 +79,7 @@ Nothing in this form is saved.
 If the name of a field makes a poor sample, developers can give it a `sample` in `schema.json`, such as `"sample": "100"` for a number in large type.
 For a list, `sample` has one object for each item, with only the fields that need one.
 
-Videos from YouTube show as a still image there.
+Videos show as a still image there, those from Vimeo as a dark box.
 Pages and layouts have a preview of their own, on the page itself.
 
 ## Putting it on the live site

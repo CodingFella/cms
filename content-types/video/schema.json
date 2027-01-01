@@ -2,16 +2,16 @@
   "name": "video",
   "label": "Video",
   "entryType": "block",
-  "description": "A YouTube video, played on the page.",
+  "description": "A video from YouTube or Vimeo, played on the page.",
   "display": {
     "title": ["title"]
   },
   "fields": {
     "url": {
       "type": "text",
-      "label": "YouTube link",
+      "label": "YouTube or Vimeo link",
       "required": true,
-      "description": "The address of the video on YouTube. It needs captions that someone has checked.",
+      "description": "The address of the video on YouTube or Vimeo. It needs captions that someone has checked.",
       "sample": "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
     },
     "title": {
