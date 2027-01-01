@@ -489,6 +489,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   If that address is in the old news section (`/news-and-events/`), its text, photo and author come here instead of a link (`oldNewsStory`), because it isn't on the news site.
 - **A list with numbered pages there gets all but the first from a JSON file** (`scu/storyFeeds.js`), so the HTML never has all of it.
   An archive of a section, as on `/cas/english/news-events/`, becomes a `story-list`, and its stories on other sites become stories with an `externalUrl`.
+  One with stories from anywhere that share a tag there, as on `/cas/faculty/`, becomes a list of a tag here (`TAGGED`); add others to that.
   Lists with fewer than five per page are teasers picked with a tag in T4, and stay cards.
 - **Profiles get their phone and office from the public phonebook** (`contactOf` in `scu/phonebook.js`), as a script does there.
   Emails that it only shows to those who log in are left out.

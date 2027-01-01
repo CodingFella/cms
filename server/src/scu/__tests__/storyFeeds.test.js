@@ -31,6 +31,7 @@ it('makes one list of an archive, by department if it has one', () => {
     title: `Story & ${own(6)}`,
     summary: 'Short.',
     photo: { url: 'https://www.scu.edu/p.jpg', alt: 'A robot' },
+    tags: [],
   });
   expect(withArchive([first], '/art/news', html, { linkTo }).blocks[0][1].section).toBe('self');
   expect(feedLinks(html)).toContain(`https://www.scu.edu${own(6)}`);
@@ -44,6 +45,17 @@ it('leaves teasers, lists of other sections and pages with two lists alone', () 
   same('/music', page('1-1'));
   same('/art/news', page('1-1', '2-1'));
   same('/art/news', page('9-9')); // could not be loaded
+});
+
+it('makes a list by tag of stories from anywhere, if it knows the tag that they share', () => {
+  const tagged = (name) => ({ rowspp: 5, stories: urls.map((url, i) => ({ ...item(url), tags: [`home ${i}`, name] })) });
+  const tagId = (name) => `tag ${name}`;
+  addFeed('3-1', tagged('faculty story'));
+  const { blocks, archive } = withArchive([first], '/music', page('3-1'), { linkTo, department: 'term', tagId });
+  expect(blocks).toEqual([['story-list', { tags: ['tag Faculty News'], style: 'beside', columns: '1', count: 5, paging: true }]]);
+  expect(archive).toMatchObject({ folder: '/cas/news-events/stories', tag: { id: 'tag Faculty News', name: 'Faculty News' } });
+  addFeed('3-2', tagged('other story'));
+  expect(withArchive([first], '/music', page('3-2'), { linkTo, tagId }).archive).toBe(null);
 });
 
 it('finds where a story is now, and gives one without a date that of the one before', async () => {
