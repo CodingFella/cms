@@ -257,6 +257,14 @@
     --btn-focus-line: var(--white);
   }
 
+  /* Light on any background, but the outline around them goes by what is behind them. */
+  .filter-button,
+  .filter-input {
+    --text: var(--black);
+    --heading: var(--slate-dark);
+    --link: var(--santa-clara-red);
+  }
+
   /* macOS draws text heavier without this. The live site has it too, except on
      page titles and accordion headings. */
   html {
@@ -532,7 +540,7 @@
     padding: 24px 0 0;
   }
 
-  main > :is(.story, .person, .policy) {
+  main > :is(.story, .person, .policy, .program) {
     margin-inline: var(--page-gutter);
     padding-bottom: 48px;
   }
@@ -577,7 +585,7 @@
   }
 
   /* The space they give, on a page without them. */
-  main > :is(.page-columns, .story, .person, .policy):not(.breadcrumbs + *) {
+  main > :is(.page-columns, .story, .person, .policy, .program):not(.breadcrumbs + *) {
     margin-top: 32px;
   }
 
@@ -620,7 +628,7 @@
   }
 
   /* Text of stories and people without a side column */
-  main > :is(.story, .person) .rich-text-section {
+  main > :is(.story, .person, .program) .rich-text-section {
     padding: 24px 0 48px;
   }
 
@@ -715,12 +723,12 @@
   }
 
   /* Rows without space of their own. components.css has the other gaps. */
-  :is(.page-title, :is(.page-content, .story, .person, .policy) > .row) + .row:has(.hero-banner, .cta-photo) {
+  :is(.page-title, :is(.page-content, .story, .person, .policy, .program) > .row) + .row:has(.hero-banner, .cta-photo) {
     margin-top: 48px;
   }
 
   .page-title + :is(.band, .row:has(.cards, .buttons:not(.content-block *))),
-  :is(.story, .person, .policy) > .row:has(.cards, .buttons:not(.content-block *)) + .row:has(.cards, .buttons:not(.content-block *)) {
+  :is(.story, .person, .policy, .program) > .row:has(.cards, .buttons:not(.content-block *)) + .row:has(.cards, .buttons:not(.content-block *)) {
     margin-top: 32px;
   }
 

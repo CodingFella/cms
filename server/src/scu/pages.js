@@ -103,16 +103,17 @@ export function saveDepartment(at, { name, url, logo, menu, links, footer }) {
 }
 
 /**
- * Points links to the live site at the pages that are now here. Only touches
- * blocks without changes waiting for approval, which it would publish.
+ * Points links to the live site at the pages that are now here, in blocks and programs.
+ * Only touches those without changes waiting for approval, which it would publish.
  */
 export function relink(linkTo) {
   let count = 0;
   const rows = all(
-    `SELECT id FROM entries WHERE entry_type NOT IN ('page', 'layout') AND status = 'approved'
-       AND deleted_at IS NULL AND fields LIKE '%scu.edu/%'`,
+    `SELECT id FROM entries WHERE (entry_type NOT IN ('page', 'layout') OR collection = 'program')
+       AND status = 'approved' AND deleted_at IS NULL AND fields LIKE '%scu.edu/%'`,
   );
   for (const { id } of rows) {
+    if (getEntry(id).unpublished_changes) continue;
     const before = JSON.stringify(getEntry(id).fields);
     const after = before.replace(/https?:\/\/(?:www\.)?scu\.edu\/[^"\\<\s]*/g, (url) => {
       const link = linkTo(url);

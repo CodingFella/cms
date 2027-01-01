@@ -69,6 +69,7 @@ node server/src/import-scu.js /academics/   # then: the pages below one of its s
 node server/src/import-scu.js /giving/contact-us/ --blocks   # only the content of one page
 node server/src/import-scu.js /cas/ --only faculty,academics --skip 'news/*'   # only parts of a section
 node server/src/import-policies.js                 # the policies, with the pages that list them
+node server/src/import-programs.js                 # majors and minors, after the page that lists them is here
 T4_TOKEN=... node server/src/import-t4.js --section 13104 --url /academics/stories/ --dry-run
 node server/src/cli/create-admin.js   # creates the first admin (prompts)
 ```
@@ -397,6 +398,9 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **`import-policies.js` copies the policies from the live site**, with the index, the alphabetical index and "About".
   Set `CMS_DB` to try it on a copy of the database.
   Running it again updates policies that changed there, and leaves alone what was edited here unless given `--replace`.
+- **`import-programs.js` turns the cards of `/cas/academics/undergraduate-majors-and-minors/` into programs** (`scu/programs.js`), and puts a `program-list` in their place.
+  A card there can hold several programs: its photo and text go to the one it is named after, or else the text goes to the department's term.
+  Importing that page again with `import-scu.js --replace` or `--blocks` brings the cards back, so run this one after it.
 - **`scu/policyText.js` must not change a policy's text**: it keeps numbering, line breaks and heading levels, and throws on what it can't place.
   What it writes must also survive the editor unchanged, or opening a policy makes it "Modified".
 - **`scu/pages.js` has what both imports of web pages share**: fetching, saving and pointing links at the new pages.
