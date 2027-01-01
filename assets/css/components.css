@@ -4,6 +4,7 @@
 
 /* Backgrounds. base.css says which colors go with each. */
 .bg-light { background: #f5f5f5; }
+.bg-fog-light { background: #f0edea; }
 .bg-adobe-light { background: #faf5e6; }
 .bg-dark  { background: #1a1a1a; }
 .bg-brand { background: #2563eb; }
@@ -14,7 +15,7 @@
   @apply rounded border border-card-line bg-card;
 }
 
-:is(.bg-light, .bg-adobe-light, .bg-dark, .bg-brand, .bg-accent, .card) {
+:is(.bg-light, .bg-fog-light, .bg-adobe-light, .bg-dark, .bg-brand, .bg-accent, .card) {
   color: var(--text);
 }
 
@@ -653,7 +654,7 @@ details[open] > .accordion-heading::before {
   background: var(--color-panel);
 }
 
-:is(.bg-light, .bg-adobe-light, .bg-dark, .bg-brand, .bg-accent) .data-table-head {
+:is(.bg-light, .bg-fog-light, .bg-adobe-light, .bg-dark, .bg-brand, .bg-accent) .data-table-head {
   background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 

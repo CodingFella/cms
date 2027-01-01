@@ -881,7 +881,7 @@ Follow this whenever you create or change one; numbers are WCAG success criteria
 ### CSS
 
 - **Contrast**: 4.5:1 for text, 3:1 for large text (24px, or 18.66px bold), and 3:1 for meaningful icons, control borders and focus outlines (1.4.3, 1.4.11).
-  Check hover and focus too, on each of `.bg-light`, `.bg-adobe-light`, `.bg-dark`, `.bg-brand` and `.bg-accent`; text over a photo needs a dark layer behind it.
+  Check hover and focus too, on each of `.bg-light`, `.bg-fog-light`, `.bg-adobe-light`, `.bg-dark`, `.bg-brand` and `.bg-accent`; text over a photo needs a dark layer behind it.
 - **Never show something by color alone** (1.4.1): links in running text stay underlined.
 - **Never remove the focus outline** without a replacement, and check that `overflow: hidden` doesn't cut it off (2.4.7).
   Sticky elements must not cover what has focus (2.4.11).

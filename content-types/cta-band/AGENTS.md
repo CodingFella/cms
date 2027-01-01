@@ -47,7 +47,9 @@ Shows without a photo, or with one beside the text.
 - `brand` (default) — highest emphasis; use for the primary conversion point.
 - `dark` — strong contrast without brand color.
 - `light` — quieter; use when the band sits among other bold sections.
-- `adobe-light` - a pale cream, as quiet as `light` but warmer. Don't put it right next to a `light` band: the two look alike.
+- `fog-light` - a warm gray, as quiet as `light` but a little darker.
+- `adobe-light` - a pale cream, as quiet as `light` but warmer.
+  Don't put two of these three light colors right next to each other: they look alike.
 - `accent` - a second color, for a band that shouldn't compete with one in the brand color.
 
 ### size

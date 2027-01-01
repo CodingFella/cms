@@ -230,6 +230,7 @@
 
   :root,
   .bg-light,
+  .bg-fog-light,
   .bg-adobe-light,
   .card {
     --text: var(--black);
@@ -313,6 +314,10 @@
 @layer components {
   .bg-light {
     background: var(--slate-xlight);
+  }
+
+  .bg-fog-light {
+    background: var(--fog-light);
   }
 
   .bg-adobe-light {

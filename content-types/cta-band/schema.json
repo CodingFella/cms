@@ -61,7 +61,7 @@
       "type": "enum",
       "label": "Background",
       "description": "Shows without a photo, or with one beside the text.",
-      "values": ["light", "adobe-light", "dark", "brand", "accent"],
+      "values": ["light", "fog-light", "adobe-light", "dark", "brand", "accent"],
       "default": "brand"
     },
     "size": {
