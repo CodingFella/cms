@@ -82,6 +82,7 @@
     "menuLabel": {
       "type": "text",
       "label": "Name in the navigation",
+      "description": "Also in the breadcrumbs of the pages below. Empty: its title.",
       "maxLength": 80
     },
     "departmentStart": {

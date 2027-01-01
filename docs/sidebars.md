@@ -62,6 +62,7 @@ Pages below that use the same sidebar show your content too.
 ## Breadcrumbs
 
 Breadcrumbs are the links to the pages above, such as "Home › Admission › Visits & Events", at the top of a page.
+A page with a "Name in the navigation" has that name there too.
 Pages with something in their sidebar and pages in a section have them; other pages don't.
 To change that for one page, turn "Show breadcrumbs" on or off in its "Page settings".
 Pages below it keep their own.

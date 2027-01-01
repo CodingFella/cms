@@ -663,6 +663,7 @@ Nobody types it, so don't add a block for it.
   `PUT /editor/tree/order` takes all children of one page and answers 409 when they aren't the current ones.
 - **Links to other places are entries of the type `link`** in the same tree, edited at `/links/:id`.
   They have no slug or path, and are approved on their own.
+- **`menuLabel` is also a page's name in the breadcrumbs of the pages below it.**
 - **Load the tree with `GET /editor/tree`** (`listTree`), not `listEntries`, which stops at 50.
 - **For visitors, use `childrenOf(id, 'live')`**: it goes by `live_parent_id`, so a page that waits to move is listed where it still is.
 - **Migrations run with foreign keys off**, because 0007 makes the `entries` table anew.

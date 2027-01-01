@@ -32,10 +32,11 @@ const renderScripts = (components) =>
     .join('\n');
 
 /** Home > pages above > this page. */
+/** The pages above have their names from the section navigation here too. */
 function renderBreadcrumbs(page, above) {
   const links = [{ path: '/', title: 'Home' }];
   for (const { path, fields } of above.toReversed()) {
-    if (path !== '/home') links.push({ path, title: fields.title });
+    if (path !== '/home') links.push({ path, title: fields.menuLabel || fields.title });
   }
   const items = links.map(({ path, title }) => `<li><a href="${esc(path)}">${esc(title)}</a></li>`);
   items.push(`<li aria-current="page">${esc(page.fields.title)}</li>`);
