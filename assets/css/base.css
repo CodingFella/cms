@@ -7,6 +7,11 @@
   border: 0 solid; /* so that `border-l border-dotted` draws one line */
 }
 
+/* A link to a place on the page leaves some space above it. */
+:where([id]) {
+  scroll-margin-top: 1.5rem;
+}
+
 :root {
   --hero-size: 2rem;
   --hero-leading: 1.6;

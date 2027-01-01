@@ -3,6 +3,7 @@ import Handlebars from 'handlebars';
 import { renderCompositionGrid, renderContent } from './composition.js';
 import { getMedia } from '../models/media.js';
 import { stylesheetUrl } from '../styles.js';
+import { socialLinks } from './social.js';
 import { tableParts } from '../tables.js';
 
 /**
@@ -50,6 +51,9 @@ export function registerHelpers() {
   Handlebars.registerHelper('completeLinks', (links) =>
     (Array.isArray(links) ? links : []).filter(({ label, url }) => label && url),
   );
+
+  // {{#each (socialLinks links)}}: those that are complete, with `name`, `viewBox` and `path`
+  Handlebars.registerHelper('socialLinks', (links) => socialLinks(links));
 
   // {{#with (tableParts table)}}, where `table` is a table field: its `columns` and `groups`
   Handlebars.registerHelper('tableParts', (table) => tableParts(table));

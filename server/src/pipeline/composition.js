@@ -4,6 +4,7 @@ import { getEntry, getApprovedFields } from '../models/entries.js';
 import { getAllTypes, getType, getTypeById } from '../types/registry.js';
 import { isContent } from '../content.js';
 import { runDriver } from './driver.js';
+import { tagHeadings } from './headingIds.js';
 import { renderBlock } from './renderer.js';
 import { buildContext } from './context.js';
 import { backgroundClass } from './backgrounds.js';
@@ -65,7 +66,7 @@ function sideOf(type, fields) {
  * @param {import("./context").Context} context - Of the page, or the block it is in
  * @param {boolean} [isFloated]
  */
-function renderEntry(entry, type, context, isFloated = false) {
+export function renderEntry(entry, type, context, isFloated = false) {
   // Build context for THIS block, inheriting mode from the parent context
   const blockContext = buildContext(entry, context.siteConfig, context.mode);
 
@@ -75,6 +76,7 @@ function renderEntry(entry, type, context, isFloated = false) {
   blockContext.request = context.request;
   blockContext.loadDepartment = context.loadDepartment;
   blockContext.isFloated = isFloated;
+  blockContext.section = context.section;
   if (type.hasComponent) context.components?.add(type.name);
 
   return renderBlock(type.name, runDriver(type.name, entry, blockContext), blockContext);
@@ -141,10 +143,10 @@ export function renderCompositionGrid(compositionData, context) {
 
   rows.forEach((row, index) => {
     const side = floatSide(row, rows[index + 1]);
-    const cells = row.blocks.map(({ entry, type, span }) => ({
-      span,
-      html: renderEntry(entry, type, context, !!side),
-    }));
+    const cells = row.blocks.map(({ entry, type, span }) => {
+      const html = renderEntry(entry, type, context, !!side);
+      return { span, html: context.tagHeadings ? tagHeadings(html, entry.id) : html };
+    });
     if (side) {
       photo = { html: cells[0].html, side };
       return;

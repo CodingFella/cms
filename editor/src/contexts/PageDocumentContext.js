@@ -10,6 +10,8 @@ import { createContext, useContext } from 'react';
  *   setCollapsed(key, value), editable, openMenu: key of the block whose menu is
  *   open, setOpenMenu(key, open), canMoveBlock(key, direction),
  *   moveBlock(key, direction), removeBlock(key, name, byTouch),
+ *   headings: of a page's document, { list(): see headingsOf in server/src/headings.js,
+ *   find(link): the one that a link means, toLink(position in the list): the link to one },
  *   hasSidebar, fullWidthOf(pos): see fullWidthAction, toggleFullWidth(pos),
  *   backgrounds: [{ value, label, color }], setBlockBackground(key, value) }
  */

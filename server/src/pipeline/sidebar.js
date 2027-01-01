@@ -3,6 +3,7 @@
 import { getEntry } from '../models/entries.js';
 import { findLayout, pagesAbove, resolveLayout } from '../models/pages.js';
 import { departmentOwner, isDepartmentLayout } from './department.js';
+import { findSectionBanner } from './sectionBanner.js';
 import { buildSectionMenu } from './sectionMenu.js';
 import { hasTitle } from './title.js';
 
@@ -58,7 +59,8 @@ export function hasBreadcrumbs(page, owners, inSection) {
  * has without one of its own, `department`, whose details its layout shows,
  * `breadcrumbs`, whether it has them, or null for the home page, which never does,
  * and `showTitle`, the same for its title, or null for a story or person, which
- * always has it. `hasColumn`: whether there is a column beside the content at all.
+ * always has it, and `banner`, the page that its section banner comes from, or null if it
+ * has none or only its own. `hasColumn`: whether there is a column beside the content at all.
  * `from` is the page that picked the layout, or null for the default.
  * @param {import('../models/entries.js').Entry} page
  */
@@ -70,6 +72,7 @@ export function describeSidebar(page) {
   const owner =
     layout && isDepartmentLayout(layout) ? departmentOwner(page, above, 'preview') : null;
   const menu = buildSectionMenu(page, above, 'preview');
+  const banner = findSectionBanner(page, 'preview', undefined, above);
   const nameOf = ({ id, fields }) => ({ id, title: fields.title });
 
   return {
@@ -96,6 +99,7 @@ export function describeSidebar(page) {
     },
     parent: above[0] ? nameOf(above[0]) : null,
     menu,
+    banner: banner && banner.owner.id !== page.id ? nameOf(banner.owner) : null,
     breadcrumbs: page.path === '/home' ? null : hasBreadcrumbs(page, owners, !!menu),
     showTitle: page.collection ? null : hasTitle(page, 'preview'),
     parts: owners.map((owner) => ({

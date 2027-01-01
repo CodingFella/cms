@@ -64,6 +64,12 @@
   --color-department-bar-strong: #444; /* hover */
 
   --color-split: #f5f5f5; /* behind the text of a split hero */
+
+  /* The banner of a section: white text on this color, or on a photo below the tint */
+  --text-section-banner: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --text-section-banner--line-height: 1.2;
+  --color-section: #2b2b2b;
+  --color-section-tint: #1a1a1a;
 }
 
 /* These have the value of a variable that changes with the place on the page:

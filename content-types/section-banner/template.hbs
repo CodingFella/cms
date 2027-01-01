@@ -1,0 +1,41 @@
+<div class="section-banner">
+  <div class="relative isolate bg-section px-[15px] pt-9 text-center text-white lg:pt-14 {{#if sectionLinks}}pb-17 lg:pb-22{{else}}pb-9 lg:pb-14{{/if}}">
+    {{#if image}}
+      {{! The layer keeps white text readable on any photo, also a white one (7:1). }}
+      {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover" loading="eager" decorative=true}}}
+      <div class="absolute inset-0 -z-1 bg-section-tint/85"></div>
+    {{/if}}
+    <div class="mx-auto max-w-285">
+      {{#if isHeadline}}
+        <h1 class="text-section-banner font-bold wrap-anywhere text-white">{{title}}</h1>
+      {{else if titleUrl}}
+        {{! Not a heading: that is the title of the page, below. }}
+        <p class="font-heading text-section-banner font-bold wrap-anywhere"><a class="text-white no-underline hover:underline focus-visible:outline-white" href="{{titleUrl}}">{{title}}</a></p>
+      {{else}}
+        <p class="font-heading text-section-banner font-bold wrap-anywhere">{{title}}</p>
+      {{/if}}
+      {{#if text}}
+        <p class="mt-3 text-lg whitespace-pre-line">{{text}}</p>
+      {{/if}}
+      {{> shared/social-links links=socialLinks of=title class="mt-4 justify-center gap-3" linkClass="grid size-8 place-items-center text-white hover:opacity-85 focus-visible:outline-white" iconClass="h-5"}}
+    </div>
+  </div>
+  {{#if sectionLinks}}
+    {{! Over the lower edge of the banner. Only one of the two lists shows, and only that one is read out. }}
+    <nav class="relative z-1 mx-auto -mt-7.75 w-[calc(100%-30px)] max-w-277.5 border border-section bg-white text-base" aria-label="On this page">
+      <ul class="hidden list-none flex-wrap justify-around lg:flex" role="list">
+        {{#each sectionLinks}}
+          <li><a class="block p-4 text-section no-underline hover:underline" href="{{url}}">{{label}}</a></li>
+        {{/each}}
+      </ul>
+      <details class="group lg:hidden">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 p-4 font-medium text-section [&::-webkit-details-marker]:hidden">On this page <svg class="h-2 w-3.5 shrink-0 fill-none stroke-current stroke-2 group-open:rotate-180" viewBox="0 0 14 8" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg></summary>
+        <ul class="list-none pb-2" role="list">
+          {{#each sectionLinks}}
+            <li><a class="block px-4 py-2.5 text-section no-underline hover:underline" href="{{url}}">{{label}}</a></li>
+          {{/each}}
+        </ul>
+      </details>
+    </nav>
+  {{/if}}
+</div>

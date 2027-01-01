@@ -166,6 +166,9 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   It has the same search as links in text (`useLinkOptions`, `LinkOptions`).
   Use `text` for an address that is never a page here, such as a video or a social profile.
   What counts as an address is in `toHref` (`utils/links.js`) and `URL_VALUE` (`server/src/validation.js`); if you change one, change both.
+- **A `url` field with `"headings": true` can also lead to a heading of its own page**, stored as `{ block, index, count, text }`.
+  `server/src/headings.js` has every rule about that, and the editor imports it; see "Links to headings".
+- **`"nameFrom": "url"` on a text field** lets it stay empty when that link leads to a heading or a page here, whose name shows instead.
 - **`findLinkedPage` (`models/links.js`) decides which page a URL leads to**, for the previews and for the card's "No page at this address".
   Don't look it up in the page tree, which has no stories or people.
   Links in text still store a path, not an ID, so they break when a page moves.
@@ -336,6 +339,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   A partial that needs a type's `component.js` asks for it with `{{useScript "accordion"}}`.
 - **Every link that looks like a button comes from `shared/button` or `shared/button-list`**, which leave out half-filled ones.
   Pass the style as `style`, and what it is without a choice as `fallback`.
+- **Icons that link to social profiles come from `shared/social-links`**, in the footer and the section banner; `pipeline/social.js` has the icons.
 - **Cards, stories and people share their look**: `shared/item-grid` draws all styles of `cards`, `story-list` and `people-list`.
   Each driver turns its content into the items that the partial takes, so change the look there and never in one of the three.
   The options in their schemas are the same too, but a block only offers a style that its content always suits: `tile` is for cards only, `round` not for stories, and `links` not for cards.
@@ -560,6 +564,7 @@ A type's `placement` in its `schema.json` says where the live page puts its bloc
 
 - **`"banner"` (hero, split-hero): full width at the top**, but only as the first blocks of the body.
 - **Everything else goes below it**, in the order of the body.
+- **The section banner isn't one of those**: it goes above all of them, wherever it is in the body; see "Section banner".
 
 A page's title is the `h1` at its top, above any banner, so no block needs to repeat it:
 
@@ -588,6 +593,23 @@ A page's sidebar is a second list of blocks, `sidebar`, apart from `body`:
 - **A page with something in its side column, or in a section with a menu, also gets breadcrumbs**, built from the pages above it.
   The page field `breadcrumbs` overrides that for one page, and is unset until someone uses the switch in "Page settings".
   `hasBreadcrumbs` (`pipeline/sidebar.js`) decides, for the site and the editor; the home page never has them.
+
+## Section banner
+
+The block `section-banner` names a section at the top of its pages, and links to the parts of the page.
+
+- **`"sectionBanner": true` in a schema makes a type one**, and `pipeline/sectionBanner.js` places and fills it.
+- **With `showBelow` the pages below show it too**, each with its own links.
+  Such a page adds a section banner without a title; the nearest page above with `showBelow` gives the rest.
+- **Its title is a `<p>`**, or the `h1` if it is the same as the title of the page, which then doesn't show again (`hasTitle`).
+- **The editor says where a banner comes from** ("Banner from ..." in `PageDetails`), from the same request as the sidebar.
+
+## Links to headings
+
+- **A link goes by the block and the text of the heading, and finds it again after it was moved or renamed** (`findHeading`).
+  The ID in the HTML is only worked out while rendering (`pipeline/headingIds.js`), so never store one.
+- **A heading that is gone is an error**, also in a block that is live already (`brokenHeadingLinks`), because deleting a heading breaks a link that nobody touched.
+- **`usePageDocument` saves blocks with such links last**, because the block with the heading may not have an ID before that.
 
 ## Departments
 

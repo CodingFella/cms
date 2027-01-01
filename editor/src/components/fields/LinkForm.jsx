@@ -59,7 +59,7 @@ export default function LinkForm({ url, pageId, onApply, onRemove, onCancel }) {
         />
         {url && <LinkActions openUrl={target.openUrl} onRemove={onRemove} />}
       </div>
-      <LinkOptions id={listId} search={search} onChoose={onApply} />
+      <LinkOptions id={listId} search={search} onChoose={(option) => onApply(option.url)} />
     </div>
   );
 }

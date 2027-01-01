@@ -12,6 +12,15 @@ import {
 } from '@/components/document/documentModel';
 import { ALIGN_FIELD } from '@/components/document/sectionAlign';
 import { BACKGROUND, NO_BACKGROUND } from '@/components/document/blockBackground';
+import {
+  findHeading,
+  headingErrors,
+  headingsOf,
+  mapHeadingLinks,
+  refreshHeadingLinks,
+  takesHeadings,
+  toHeadingLink,
+} from '../../../server/src/headings.js';
 
 /** What is stored of a text section, to compare it with what was saved. */
 const textState = ({ html, align }) => JSON.stringify([html, align]);
@@ -76,8 +85,35 @@ export function usePageDocument({
   // entries, so Tiptap's normalizing alone never counts as an edit.
   const savedTextRef = useRef(null);
 
+  /** The schema of a block, also of one that was added here. */
+  const schemaOfSection = ({ key, type }) => {
+    const entry = entries[ids[key] ?? key];
+    return (entry ? byId[entry.content_type_id] : byName[type])?.schema;
+  };
+
+  /** The fields with links to headings in blocks that have got an entry since. */
+  const withIds = (schema, fields) =>
+    mapHeadingLinks(schema?.fields, fields, (link) =>
+      ids[link.block] ? { ...link, block: ids[link.block] } : link,
+    );
+
+  /** The headings of the document, with the id of their block, or its key before it has one. */
+  function readHeadings(sections, drafts) {
+    return headingsOf(
+      sections.map(({ kind, key, type, html }) => {
+        const entry = entries[ids[key] ?? key];
+        return {
+          id: ids[key] ?? key,
+          schema: kind === 'text' ? textType.schema : schemaOfSection({ key, type }),
+          fields: kind === 'text' ? { [textField]: html } : drafts[key] || entry?.fields || {},
+        };
+      }),
+      (name) => byName[name]?.schema,
+    );
+  }
+
   /** A block's entry and fields, and what is wrong with them. */
-  function describe(key, type, draft) {
+  function describe(key, type, draft, doc, drafts) {
     const entry = entries[ids[key] ?? key];
     const { schema } = (entry ? byId[entry.content_type_id] : byName[type]) || {};
     const fields = draft || entry?.fields || {};
@@ -88,7 +124,12 @@ export function usePageDocument({
       entry: entry || (type ? { id: key, fields: {} } : null),
       schema,
       fields,
-      errors: matters ? findErrors(schema, fields, byName, !entry) : {},
+      errors: {
+        ...(matters && findErrors(schema, fields, byName, !entry)),
+        // Also if it is live: the heading can have gone since.
+        ...(takesHeadings(schema?.fields) &&
+          headingErrors(schema, withIds(schema, fields), readHeadings(readSections(doc), drafts))),
+      },
     };
   }
 
@@ -122,8 +163,22 @@ export function usePageDocument({
       );
     },
     onEdit,
-    context: { pageId: page.id },
+    context: { pageId: page.id, headings: { list: listHeadings, find: findLinked, toLink } },
   });
+
+  // For the fields of its blocks that link to a heading (UrlField).
+  function listHeadings() {
+    return readHeadings(readSections(editor.state.doc), drafts);
+  }
+  function findLinked(link) {
+    return findHeading({ ...link, block: ids[link.block] ?? link.block }, listHeadings());
+  }
+  /** The value to store for the heading at a position in that list. */
+  function toLink(position) {
+    assignSectionKeys(editor); // text that was just typed has none yet
+    return toHeadingLink(listHeadings()[position]);
+  }
+
   // Dirty when the document has moved on from the last saved version.
   const [savedVersion, setSavedVersion] = useState(0);
 
@@ -178,7 +233,7 @@ export function usePageDocument({
     readSections(editor.state.doc).forEach((section, i) => {
       const { id, type, fields } = pendingChange(section);
       const blockId = id ?? section.key ?? `new-text-${i}`;
-      if (fields) unsaved[blockId] = { type, fields };
+      if (fields) unsaved[blockId] = { type, fields: withIds(schemaOfSection(section), fields) };
       rows.push(rowFor(blockId, currentRows, section));
     });
     return { [field]: rows, drafts: unsaved };
@@ -189,14 +244,34 @@ export function usePageDocument({
     assignSectionKeys(editor);
 
     const failures = {};
-    const rows = [];
     const currentRows = pageRef.current.fields?.[field] || [];
+    const sections = readSections(editor.state.doc);
+    const headings = readHeadings(sections, drafts);
+    const newIds = {}; // by key, of the blocks created in this save
+    const savedIds = new Map(); // by section
 
-    for (const section of readSections(editor.state.doc)) {
+    // Blocks that link to headings go last, when the blocks with those have their ids.
+    const links = (section) => section.kind === 'embed' && takesHeadings(schemaOfSection(section)?.fields);
+    const order = [...sections.filter((s) => !links(s)), ...sections.filter(links)];
+    for (const section of order) {
       const { key } = section;
-      const { id, type, fields } = pendingChange(section);
+      const { id, type, fields: changed } = pendingChange(section);
       const isText = section.kind === 'text';
       const draft = drafts[key];
+      let fields = changed;
+      if (links(section)) {
+        const before = changed ?? entries[id]?.fields ?? {};
+        const toNew = (item) => ({ ...item, block: newIds[item.block] ?? item.block });
+        const schema = schemaOfSection(section);
+        const after = refreshHeadingLinks(
+          schema,
+          mapHeadingLinks(schema.fields, withIds(schema, before), (link) =>
+            newIds[link.block] ? toNew(link) : link,
+          ),
+          headings.map(toNew),
+        );
+        if (after !== before) fields = after;
+      }
 
       let savedId = id;
       if (fields) {
@@ -208,7 +283,10 @@ export function usePageDocument({
                 body: { fields, parentId: page.id },
               });
           savedId = data.id;
-          if (!id) setIds((prev) => ({ ...prev, [key]: data.id }));
+          if (!id) {
+            newIds[key] = data.id;
+            setIds((prev) => ({ ...prev, [key]: data.id }));
+          }
           setEntries((prev) => ({ ...prev, [data.id]: data }));
           onBlockSaved(data.id, data);
           if (isText) savedTextRef.current.set(key, textState(section));
@@ -218,9 +296,11 @@ export function usePageDocument({
           failures[key] = err;
         }
       }
-      if (!savedId) continue;
-      rows.push(rowFor(savedId, currentRows, section));
+      if (savedId) savedIds.set(section, savedId);
     }
+    const rows = sections
+      .filter((section) => savedIds.has(section))
+      .map((section) => rowFor(savedIds.get(section), currentRows, section));
 
     const failed = Object.values(failures);
     // Don't save a list that is missing a block whose creation failed.

@@ -17,6 +17,7 @@ import { useApi } from '@/hooks/useApi';
  *   - menu: { label, items: [{ id, label, current, items? }] }, or null
  *   - breadcrumbs: whether the page has them; null for the home page, which can't
  *   - showTitle: whether its title is at the top; null for a story or person
+ *   - banner: the page { id, title } above whose section banner it shows, or null
  *   - parts: [{ page: { id, title }, blocks }], the page itself last
  */
 export function usePageSidebar(page, orderCount) {

@@ -1,6 +1,7 @@
 // src/validation.js
 // Validate that entry fields match their content type schema
 
+import { isHeadingLink } from './headings.js';
 import { hasLargeHeading, isContent, levelAbove } from './content.js';
 import { isBackground } from './pipeline/backgrounds.js';
 import { isEmptyTable, isTable, tableError } from './tables.js';
@@ -64,6 +65,19 @@ function checkHeadings(prefix, defs, values, errors) {
 }
 
 /**
+ * A text with `"nameFrom": "url"` can be left out if that link leads to a heading or page,
+ * whose own name then shows. Nothing knows the name of another site.
+ */
+function checkNames(prefix, defs, values, errors) {
+  for (const [name, { nameFrom }] of Object.entries(defs)) {
+    const link = values[nameFrom];
+    if (nameFrom && !values[name] && typeof link === 'string' && link && !/^\/(?!\/)/.test(link)) {
+      errors[prefix + name] ??= 'Give this link a text, because it leads to another site';
+    }
+  }
+}
+
+/**
  * Validate one value against one field definition, recursing into `list` items
  * and `object` sub-fields. Nested errors are keyed by dotted path
  * ("items.0.heading") — the same path syntax `display.title` uses.
@@ -117,7 +131,8 @@ function validateField(fieldName, fieldDef, value, errors, malformed, schemaOf) 
     }
 
     case 'url': {
-      const message = 'Choose a page, or enter a full address that starts with https://';
+      if (fieldDef.headings && isHeadingLink(value)) break;
+      const message = `Choose a ${fieldDef.headings ? 'heading or page' : 'page'}, or enter a full address that starts with https://`;
       if (typeof value !== 'string') {
         refuse(message);
       } else if (!URL_VALUE.test(value)) {
@@ -324,6 +339,7 @@ function validateField(fieldName, fieldDef, value, errors, malformed, schemaOf) 
         );
       }
       checkHeadings(`${fieldName}.`, fieldDef.fields || {}, value, errors);
+      checkNames(`${fieldName}.`, fieldDef.fields || {}, value, errors);
       break;
     }
   }

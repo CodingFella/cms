@@ -1,0 +1,81 @@
+{
+  "name": "section-banner",
+  "label": "Section Banner",
+  "entryType": "block",
+  "description": "The name of a part of the site at the top of its pages, with links to the headings of each.",
+  "placement": "banner",
+  "ownBackground": true,
+  "sectionBanner": true,
+  "display": {
+    "title": ["title", "links.0.label", "links.0.url"]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "description": "Leave empty to use the banner of a page above. If there is none, this page's own title shows.",
+      "maxLength": 80
+    },
+    "text": {
+      "type": "longText",
+      "label": "Text",
+      "description": "One short line below the title.",
+      "maxLength": 200
+    },
+    "image": {
+      "type": "image",
+      "label": "Photo",
+      "description": "Behind the title, darkened so that the text stays readable. Without one the banner has a plain color."
+    },
+    "socialLinks": {
+      "type": "list",
+      "label": "Social links",
+      "maxItems": 6,
+      "of": {
+        "type": "object",
+        "fields": {
+          "platform": {
+            "type": "enum",
+            "label": "Platform",
+            "required": true,
+            "values": ["facebook", "x", "linkedin", "youtube", "instagram", "tiktok"]
+          },
+          "url": {
+            "type": "text",
+            "label": "URL",
+            "required": true
+          }
+        }
+      }
+    },
+    "showBelow": {
+      "type": "boolean",
+      "label": "Show on the pages below",
+      "description": "They get the same banner, without the links: each page can have its own."
+    },
+    "links": {
+      "type": "list",
+      "label": "Links on this page",
+      "description": "To its headings, or to other pages. On phones they are in a menu, \"On this page\".",
+      "maxItems": 8,
+      "of": {
+        "type": "object",
+        "fields": {
+          "label": {
+            "type": "text",
+            "label": "Text",
+            "description": "Leave empty to use the name of the heading or page.",
+            "maxLength": 40,
+            "nameFrom": "url"
+          },
+          "url": {
+            "type": "url",
+            "label": "Leads to",
+            "required": true,
+            "headings": true
+          }
+        }
+      }
+    }
+  }
+}

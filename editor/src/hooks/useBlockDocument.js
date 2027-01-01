@@ -49,8 +49,9 @@ const PASTED = {
  * @param {Function} opts.build        - (extensions) => the document's initial JSON
  * @param {string[]} opts.keys         - Keys of the blocks in it
  * @param {Object}   [opts.startDrafts] - Fields by key, of blocks that start as unsaved
- * @param {Function} opts.describe     - (key, type, draft, doc) => { entry, schema, fields,
- *   errors } of a block. `draft`: its unsaved fields, if any; `doc`: the current document
+ * @param {Function} opts.describe     - (key, type, draft, doc, drafts) => { entry, schema, fields,
+ *   errors } of a block. `draft`: its unsaved fields, if any; `doc`: the current document;
+ *   `drafts`: the unsaved fields of all blocks, by key
  * @param {Function} [opts.newFields]  - (type, fields) => the fields that a new block starts with
  * @param {string[]} [opts.allowedTags] - Of the text
  * @param {string[]} [opts.textStyles]
@@ -231,7 +232,7 @@ export function useBlockDocument({
   });
 
   function getEmbed(key, type) {
-    const { errors, ...block } = describe(key, type, drafts[key], editor.state.doc);
+    const { errors, ...block } = describe(key, type, drafts[key], editor.state.doc, drafts);
     return { ...block, errors: shown(key, errors) };
   }
 

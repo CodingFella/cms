@@ -7,6 +7,7 @@ import DropLine from '@/components/DropLine';
 import RowHandle from '@/components/RowHandle';
 import SortableList from '@/components/SortableList';
 import { ChevronDown, ChevronRight } from '@/components/icons';
+import { usePageDocumentContext } from '@/contexts/PageDocumentContext';
 import { useEntryLabels } from '@/hooks/useEntryOptions';
 import { useSortableRow } from '@/hooks/useSortableList';
 import { itemError, nestedErrors } from '@/utils/fieldErrors';
@@ -17,7 +18,7 @@ import { SetAllField } from './SetAllField';
 
 // Derive a row title from the item's first text-like sub-field, else from the entry
 // it refers to, else "Item N".
-function itemTitle(item, itemFields, index, entryLabels) {
+function itemTitle(item, itemFields, index, entryLabels, headings) {
   for (const [fieldName, fs] of Object.entries(itemFields)) {
     const val = item[fieldName];
     const text =
@@ -25,8 +26,10 @@ function itemTitle(item, itemFields, index, entryLabels) {
         ? typeof val === 'string'
           ? val
           : val?.text
-        : ['text', 'longText', 'url'].includes(fs.type) && typeof val === 'string'
-          ? val
+        : ['text', 'longText', 'url'].includes(fs.type)
+          ? typeof val === 'string'
+            ? val
+            : (val && headings?.find(val)?.text) || val?.text // a link to a heading
           : null;
     if (text && text.trim()) return text;
   }
@@ -186,6 +189,7 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
   const { minItems, maxItems } = schema;
   const itemFields = schema.of?.fields || {};
   const items = Array.isArray(value) ? value : [];
+  const headings = usePageDocumentContext()?.headings; // by their current text
 
   // Items have no id of their own, so these follow them while the list is shown.
   const [ids, setIds] = useState(() => items.map(newId));
@@ -193,7 +197,8 @@ function List({ name, schema, value = [], onChange, error, itemErrors = {}, entr
   const [openId, setOpenId] = useState(null);
   const [lastAddedId, setLastAddedId] = useState(null); // the item that filled the list
   const rows = items.map((item, i) => ({ id: ids[i], item, index: i }));
-  const titleOf = ({ item, index }) => itemTitle(item, itemFields, index, entryLabels);
+  const titleOf = ({ item, index }) =>
+    itemTitle(item, itemFields, index, entryLabels, headings);
 
   const setAllFields = Object.entries(itemFields).filter(([, fs]) => fs.setAll);
   const optionsOf = (fieldName) =>

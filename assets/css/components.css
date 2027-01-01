@@ -841,6 +841,11 @@ main > .row:last-child:not(:has(> * > .split-hero, > * > .cta-band, > * > .hero 
   margin-top: 2rem;
 }
 
+/* The banner of a section, and the links that hang over its edge. */
+.section-banner:has(> nav) {
+  margin-bottom: 1.5rem;
+}
+
 /* Hero: a banner with a photo reaches the edges of the page. */
 .hero {
   padding: 2rem;

@@ -34,6 +34,7 @@ export default defineConfig({
           'docs',
           'server/src/validation.js',
           'server/src/content.js',
+          'server/src/headings.js',
           'server/src/tables.js',
           'server/src/pipeline/backgrounds.js',
         ].map((file) => path.resolve(__dirname, '..', file)),

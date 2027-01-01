@@ -1,0 +1,16 @@
+{{!-- Links to social media, as icons.
+
+      {{> shared/social-links links=socialLinks of=heading class="mt-4 gap-3" linkClass="text-heading" iconClass="h-6"}}
+
+    links: a list of { platform, url }; half-filled ones are left out
+    of: whose they are, for their names: "Admission on Facebook"
+    class, linkClass, iconClass: more classes for the list, its links and their icons --}}
+{{#with (socialLinks links)}}
+  {{#if length}}
+    <ul class="flex list-none flex-wrap {{../class}}" role="list">
+      {{#each this}}
+        <li class="leading-[1.6875rem]"><a class="block no-underline {{../../linkClass}}" href="{{url}}" aria-label="{{#if ../../of}}{{../../of}} on {{/if}}{{name}}"><svg class="block fill-current {{../../iconClass}}" viewBox="{{viewBox}}" aria-hidden="true"><path d="{{path}}"/></svg></a></li>
+      {{/each}}
+    </ul>
+  {{/if}}
+{{/with}}

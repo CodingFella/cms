@@ -215,6 +215,14 @@ export function BlockquoteIcon({ className = '' }) {
   );
 }
 
+export function HeadingIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" className={className} aria-hidden="true">
+      <path d="M3.5 2.5v11M12.5 2.5v11M3.5 8h9" />
+    </svg>
+  );
+}
+
 export function LinkIcon({ className = '' }) {
   return (
     <svg

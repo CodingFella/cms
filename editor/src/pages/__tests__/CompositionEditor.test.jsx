@@ -26,7 +26,7 @@ function schemaFor(name) {
 }
 
 // Content types as /editor/types returns them.
-const TYPES = ['page', 'layout', 'hero', 'rich-text-section', 'cta-band', 'accordion', 'related-links', 'side-card', 'data-table'].map(
+const TYPES = ['page', 'layout', 'hero', 'rich-text-section', 'cta-band', 'accordion', 'related-links', 'side-card', 'data-table', 'section-banner'].map(
   (name) => ({ id: `ct_${name}`, name, schema: schemaFor(name) }),
 );
 
@@ -392,6 +392,86 @@ describe('editing the page document', () => {
     ]);
     expect(page[2].body.map((r) => r.row[0].blockId)).toEqual(['blk_intro', 'blk_cta', 'blk_new']);
     expect(rest).toEqual([]);
+  });
+
+  describe('links to headings of the page', () => {
+    const { body } = HOME_PAGE.fields;
+    const { fields: intro } = BLOCKS.blk_intro;
+    const target = { block: 'blk_intro', index: 0, count: 1, text: 'About us' };
+    const leadsTo = () => screen.getByRole('textbox', { name: /Leads to/ });
+    const gone = /The heading "About us" is no longer on this page/;
+
+    beforeEach(() => {
+      BLOCKS.blk_intro.fields = { body: '<h2>About us</h2><p>Text</p>' };
+      BLOCKS.blk_banner = {
+        id: 'blk_banner',
+        content_type_id: 'ct_section-banner',
+        status: 'approved',
+        ...revs,
+        fields: { title: 'Advising', links: [{ url: target }] },
+      };
+      HOME_PAGE.fields.body = [{ row: [{ blockId: 'blk_banner', span: 12 }] }, ...body];
+    });
+    afterEach(() => {
+      HOME_PAGE.fields.body = body;
+      BLOCKS.blk_intro.fields = intro;
+      delete BLOCKS.blk_banner;
+    });
+
+    /** Open the link, whose row is named by the heading, because it has no text of its own. */
+    async function openLink(heading) {
+      fireEvent.click(await screen.findByRole('button', { name: heading, expanded: false }));
+      await waitFor(() => expect(leadsTo().value).toBe(heading));
+    }
+    /** Replace the text of the heading, or with null take the heading away. */
+    function setHeading(editor, text) {
+      let from;
+      let size;
+      editor.state.doc.descendants((node, pos) => {
+        if (node.type.name === 'heading') [from, size] = [pos, node.nodeSize];
+      });
+      act(() => {
+        if (text === null) editor.commands.deleteRange({ from, to: from + size });
+        else editor.commands.insertContentAt({ from: from + 1, to: from + size - 1 }, text);
+      });
+    }
+
+    it('follow a heading that is renamed', async () => {
+      const editor = await openHome();
+      setHeading(editor, 'Who we are');
+      await openLink('Who we are');
+      save();
+      await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull());
+      const banner = writes().find(([, url]) => url.endsWith('/blk_banner'));
+      expect(banner[2].links).toEqual([{ url: { ...target, text: 'Who we are' } }]);
+    });
+
+    it('are an error once the heading is gone', async () => {
+      const editor = await openHome();
+      expect(screen.queryAllByText(gone)).toEqual([]);
+      setHeading(editor, null);
+      fireEvent.pointerDown(document.body);
+      await waitFor(() => expect(screen.getAllByText(gone).length).toBeGreaterThan(0));
+    });
+
+    it('can lead to text that was never saved, which is saved first', async () => {
+      const editor = await openHome();
+      act(() => {
+        editor.commands.insertContentAt(editor.state.doc.content.size - 1, '<h2>New part</h2>');
+      });
+      await openLink('About us');
+      fireEvent.click(leadsTo());
+      const option = await screen.findByRole('option', { name: /New part/ });
+      expect(screen.getByText('Headings on this page')).toBeDefined();
+      fireEvent.click(option);
+      expect(leadsTo().value).toBe('New part');
+      save();
+      await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull());
+      const urls = writes().map(([, url]) => url.split('/').at(-1));
+      expect(urls.indexOf('rich-text-section')).toBeLessThan(urls.indexOf('blk_banner'));
+      const banner = writes().find(([, url]) => url.endsWith('/blk_banner'));
+      expect(banner[2].links[0].url).toEqual({ block: 'blk_new', index: 0, count: 1, text: 'New part' });
+    });
   });
 
   describe('errors', () => {

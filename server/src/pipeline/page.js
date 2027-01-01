@@ -6,7 +6,13 @@ import { pagesAbove, resolveLayout } from '../models/pages.js';
 import { renderCompositionGrid } from './composition.js';
 import { renderSectionMenu } from './sectionMenu.js';
 import { buildDepartment } from './department.js';
-import { addHeadingIds } from './headingIds.js';
+import { placeHeadingIds } from './headingIds.js';
+import {
+  findSectionBanner,
+  readSectionLinks,
+  renderSectionBanner,
+  withoutSectionBanners,
+} from './sectionBanner.js';
 import { hasBreadcrumbs, resolveSidebar } from './sidebar.js';
 import { bannerRows, hasTitle } from './title.js';
 import { buildContext } from './context.js';
@@ -15,6 +21,9 @@ import { runDriver } from './driver.js';
 import { stylesheetUrl } from '../styles.js';
 
 const esc = Handlebars.escapeExpression;
+
+/** Where the section banner goes. It is made last, because it links to what is below it. */
+const BANNER_PLACE = '<!--section-banner-->';
 
 /** One script tag per type, however many of its blocks the page has. */
 const renderScripts = (components) =>
@@ -37,14 +46,15 @@ function renderBreadcrumbs(page, above) {
  * The page's title as its headline. A page that hides it still has it for screen
  * readers, unless its content has a headline of its own.
  * @param {string} content - The HTML of the page's body
+ * @param {boolean} inBanner - Whether its section banner has it
  */
-function renderTitle(page, content, context) {
+function renderTitle(page, content, inBanner, context) {
   const isRecord = !!page.collection;
   // "titleAbove" puts a record's title over both columns, so its template leaves it out.
   const isShown = isRecord
     ? getTypeById(page.content_type_id)?.schema.titleAbove
     : hasTitle(page, context.mode, context.drafts);
-  if (!isShown && (isRecord || /<h1[\s>]/.test(content))) return '';
+  if (!isShown && (isRecord || inBanner || /<h1[\s>]/.test(content))) return '';
   return `<h1 class="${isShown ? 'page-title' : 'sr-only'}">${esc(page.fields.title)}</h1>`;
 }
 
@@ -94,9 +104,11 @@ function renderColumns(rows, context) {
  * A story or person has a template, which puts its fields around the body. With
  * `"ownColumns": true` in its schema, as for a policy, that also has the title, the
  * breadcrumbs and the side column, for details of its own beside the text.
+ *
+ * @param {boolean} inBanner - See renderTitle
  */
-function renderBody(page, context) {
-  const content = page.fields.body || [];
+function renderBody(page, inBanner, context) {
+  const content = withoutSectionBanners(page.fields.body, context.drafts);
   const above = pagesAbove(page, context.mode);
   const { type, owners, chosen } = resolveSidebar(page, above, context.mode);
   const menu = renderSectionMenu(page, above, context.mode);
@@ -120,7 +132,7 @@ function renderBody(page, context) {
     : hasColumns
       ? renderColumns(rows, context)
       : [renderCompositionGrid(rows, context), ''];
-  const top = renderTitle(page, bannerHtml + main + below, context) + bannerHtml + breadcrumbs;
+  const top = renderTitle(page, bannerHtml + main + below, inBanner, context) + bannerHtml + breadcrumbs;
   if (!hasColumns) return top + main;
   return [
     top,
@@ -212,7 +224,14 @@ export function renderPage(pageEntry, siteConfig, mode, drafts, query = {}) {
   };
   const layout = resolveLayout(pageEntry, mode);
   // The id is the target for a layout's "skip to content" link.
-  const bodyHtml = addHeadingIds(`<main id="content">${renderBody(pageEntry, context)}</main>`);
+  const banner = findSectionBanner(pageEntry, mode, drafts);
+  const links = banner ? readSectionLinks(pageEntry, banner, mode, drafts) : [];
+  const body = renderBody(pageEntry, !!banner?.isHeadline, { ...context, tagHeadings: true });
+  const { html, ids } = placeHeadingIds(
+    `<main id="content">${banner ? BANNER_PLACE : ''}${body}</main>`,
+    links.flatMap(({ heading }) => heading ?? []),
+  );
+  const bodyHtml = html.replace(BANNER_PLACE, () => renderSectionBanner(banner, links, ids, context));
 
   if (!layout) return renderDocument(bodyHtml, { page: pageEntry, context });
 

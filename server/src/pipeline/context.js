@@ -38,6 +38,9 @@ import { runDriver } from './driver.js';
  *   not run through a driver: two stories can be related to each other
  * @property {() => Object} [loadDepartment] - The name, menu, links and footer of the
  *   department that the page is in; see buildDepartment. Set by renderPage
+ * @property {{ links: { label?: string, url: string }[], url: string|null, isHeadline: boolean }} [section] -
+ *   For a section banner (pipeline/sectionBanner.js): its links, the address of the page
+ *   that its title is about, unless that is this one, and whether that title is the headline
  * @property {{ list?: string, page?: number }} [request] - Which page of which
  *   list was asked for; set by renderPage
  * @property {(entry: Object, options: Object) => Object} queryList -

@@ -185,6 +185,17 @@ export default function PageDetails({
         )}
       </Popover>
       {section && !listed && <span className="text-ink-muted">Not in navigation</span>}
+      {sidebar?.banner && (
+        <span className="text-ink-muted">
+          Banner from{' '}
+          <Link
+            to={`/pages/${sidebar.banner.id}`}
+            className="underline underline-offset-2 hover:text-ink"
+          >
+            {sidebar.banner.title}
+          </Link>
+        </span>
+      )}
     </div>
   );
 }
