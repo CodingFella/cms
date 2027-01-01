@@ -15,6 +15,28 @@ You find them under "Collections" in the sidebar, and visitors find them in list
 
 The story now shows by itself in each list that fits its topics, departments, tags or section.
 
+## Adding a story from the news site
+
+University news stays on news.scu.edu, but lists here can lead to it.
+
+1. Press the plus button next to "Stories", and choose "From news.scu.edu".
+2. Paste the link to the story.
+   Or type a few words to search for it, and pick it from the results.
+3. Choose the section it is below, such as the "Stories" page of a department, and press "Add story".
+4. Press Publish.
+
+- In the list of stories, "Source" says which site each one is on, and the filter with that name shows only those of one.
+- Lists lead straight to the story there, so it has no text and no page here.
+- Its department is the one that the section is in.
+  If it concerns others too, add them under "Departments" instead of adding the story again.
+  It then shows in every list that goes by one of them.
+- A story that says "Already here" was added before; follow that link to change it.
+- The title, summary, photo and date can't be changed here, because they come from the news site.
+  When they change there, they change here within an hour, also in live lists.
+- This goes for every story whose "Full story on another site" is on news.scu.edu.
+  Only one with a text of its own here stays an ordinary story.
+- To lead to another story instead, delete this one and add the other.
+
 ## Dates
 
 - **Publish date:** visitors can't see the story before this day.
@@ -120,4 +142,5 @@ How a list looks is explained in the note "Display styles for cards, stories and
   The warning says how many, and you can restore them under "Deleted pages".
 - A story that is on another site needs only its address, under "Full story on another site".
   Lists then link straight to it.
+  For one on news.scu.edu, "Adding a story from the news site" fills it in.
 - The phonebook ID of a person is only shown to editors.

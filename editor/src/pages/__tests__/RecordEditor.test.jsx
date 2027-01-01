@@ -82,7 +82,7 @@ async function open(at) {
   const context = {
     pageMap: { pg_news: { id: 'pg_news', path: '/news', fields: { title: 'News' }, children: [] } },
     refreshPages: vi.fn(),
-    typeList: { types: TYPES, loading: false },
+    typeList: { types: TYPES, newsSite: 'news.example', loading: false },
   };
   router = createMemoryRouter(
     [
@@ -184,6 +184,21 @@ describe('a program', () => {
 });
 
 describe('the list of stories', () => {
+  it('says where each one is, and filters by it', async () => {
+    const elsewhere = { ...STORY, id: 'st_2', fields: { ...STORY.fields, title: 'Away', externalUrl: 'https://www.news.example/a/' } };
+    const before = api.getMockImplementation();
+    api.mockImplementation((url, options) =>
+      url.startsWith('/editor/records/story') ? Promise.resolve({ data: [STORY, elsewhere], total: 2 }) : before(url, options),
+    );
+    await open('/records/story');
+    const rowOf = (name) => screen.getByRole('link', { name }).closest('tr').textContent;
+    await screen.findByRole('link', { name: 'Away' });
+    expect(rowOf('Hello')).toContain('This site');
+    expect(rowOf('Away')).toContain('news.example');
+    await act(async () => fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'news' } }));
+    expect(api.mock.calls.at(-1)[0]).toContain('source=news');
+  });
+
   it('leads to each one, and filters by what is in the URL', async () => {
     await open('/records/story');
     const link = await screen.findByRole('link', { name: 'Hello' });
@@ -214,5 +229,66 @@ describe('a new story', () => {
       { title: 'Big news', body: [], parent: 'pg_news' },
     ]);
     await waitFor(() => expect(router.state.location.pathname).toBe('/records/story/st_1'));
+  });
+});
+
+describe('a story of the news site', () => {
+  const found = [
+    { url: 'https://news.example/a/', title: 'Robots', date: '2026-09-04', thumbnail: null, entryId: null },
+    { url: 'https://news.example/b/', title: 'Bees', date: '2026-09-01', thumbnail: null, entryId: 'st_1' },
+  ];
+
+  it('is added with its link and a section, and words search for it', async () => {
+    const before = api.getMockImplementation();
+    api.mockImplementation((url, options) => {
+      if (url === '/editor/news') return Promise.resolve({ data: STORY });
+      if (!url.startsWith('/editor/news')) return before(url, options);
+      const search = new URLSearchParams(url.split('?')[1]).get('search');
+      return Promise.resolve({ data: search.startsWith('http') ? found.filter((s) => s.url === search) : found });
+    });
+    await open('/records/story/new?parent=pg_news');
+    await act(async () => fireEvent.click(screen.getByRole('radio', { name: 'From news.example' })));
+    const add = screen.getByRole('button', { name: 'Add story' });
+    const link = screen.getByLabelText(/^Link to the story/);
+    const type = (value) => act(async () => fireEvent.change(link, { target: { value } }));
+    expect(add.disabled).toBe(true);
+
+    await type(found[1].url);
+    expect((await screen.findByRole('link', { name: 'Already here' })).getAttribute('href')).toBe('/records/story/st_1');
+    expect(add.disabled).toBe(true);
+    await type('https://news.example/nope/');
+    expect(await screen.findByText('There is no story at this link on news.example')).toBeDefined();
+
+    await type('ro');
+    const robots = await screen.findByRole('button', { name: /Robots/ });
+    await act(async () => fireEvent.click(robots));
+    expect(link.value).toBe(found[0].url);
+    expect(screen.getByLabelText('Title').value).toBe('Robots');
+    await act(async () => fireEvent.click(add));
+    expect(api).toHaveBeenCalledWith('/editor/news', { method: 'POST', body: { url: found[0].url, parent: 'pg_news' } });
+  });
+
+  it('has a form with only its section and departments', async () => {
+    const fields = { ...STORY.fields, summary: 'From there', externalUrl: found[0].url };
+    const before = api.getMockImplementation();
+    api.mockImplementation((url, options) =>
+      url === '/editor/entries/story/st_1'
+        ? Promise.resolve({ data: { ...STORY, fields, from_news: true } })
+        : before(url, options),
+    );
+    await open('/records/story/st_1');
+    expect(await screen.findByText('From there')).toBeDefined();
+    expect(screen.getByLabelText('Title').readOnly).toBe(true);
+    expect(screen.getByText('Section')).toBeDefined();
+    expect(screen.getByText('Departments')).toBeDefined();
+    expect(screen.getByText('Only in lists of stories')).toBeDefined();
+    for (const name of ['Summary', 'Photo', 'Topics', 'Full story on another site', 'Edit URL', 'Preview']) {
+      expect(screen.queryByText(name)).toBeNull();
+    }
+  });
+
+  it('is only offered for stories', async () => {
+    await open('/records/person/new');
+    expect(screen.queryByRole('radio', { name: 'From news.example' })).toBeNull();
   });
 });

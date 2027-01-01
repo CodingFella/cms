@@ -6,6 +6,7 @@ import { all, get, run } from '../db/index.js';
 import { getType, getTypeById } from '../types/registry.js';
 import { today } from '../today.js';
 import { asLive, getEntry } from './entries.js';
+import { newsCopyOf } from './newsCopies.js';
 import { indexTerms, termsFrom } from './terms.js';
 
 const day = (value) => (typeof value === 'string' ? value.slice(0, 10) : '');
@@ -65,11 +66,12 @@ export const isScheduled = ({ collection, fields }) =>
 
 /**
  * Whether an entry has a page of its own. What is in lists only has a path too, but nothing
- * may link to it. That goes for a person without `hasPage`, and for all entries of a type with
- * `"listOnly": true`, such as programs.
+ * may link to it. That goes for a person without `hasPage`, a story of the news site, and for
+ * all entries of a type with `"listOnly": true`, such as programs.
  */
-export const hasOwnPage = ({ collection, fields }) =>
-  !collection || (fields.hasPage !== false && !getType(collection)?.schema.listOnly);
+export const hasOwnPage = (entry) =>
+  !entry.collection ||
+  (entry.fields.hasPage !== false && !getType(entry.collection)?.schema.listOnly && !newsCopyOf(entry));
 
 /** The publish date of a record's published version, if that is still to come. */
 export const scheduledFor = (id) =>
@@ -95,6 +97,8 @@ const STATUS = {
   unpublished: 'e.approved_revision_id IS NULL',
 };
 
+const FULL_STORY = "coalesce(json_extract(e.fields, '$.externalUrl'), '')";
+
 /**
  * Find stories, people, policies or programs. The only query for them, on the site and in the editor.
  *
@@ -110,6 +114,9 @@ const STATUS = {
  * @param {number} [options.classYear] - Only people of this class
  * @param {string} [options.search] - Part of the title
  * @param {'published'|'modified'|'unpublished'} [options.status]
+ * @param {'here'|'news'|'other'} [options.source] - Where the full story is: on this site,
+ *   the news site or another one. Only for drafts
+ * @param {string} [options.newsSite] - The address of the news site, for `source`
  * @param {'newest'|'name'|'edited'} [options.sort='newest']
  * @param {number} [options.limit=20]
  * @param {number} [options.offset=0]
@@ -125,6 +132,8 @@ export function queryRecords({
   classYear,
   search,
   status,
+  source,
+  newsSite,
   sort,
   limit = 20,
   offset = 0,
@@ -163,6 +172,10 @@ export function queryRecords({
   if (classYear) add('r.class_year = ?', classYear);
   if (search?.trim()) add('instr(lower(r.title), lower(?))', search.trim());
   if (Object.hasOwn(STATUS, status || '')) add(STATUS[status]);
+  const news = newsSite ? `${new URL(newsSite).origin}/` : null;
+  if (source === 'here') add(`${FULL_STORY} = ''`);
+  if (source === 'news') add(`instr(${FULL_STORY}, ?) = 1`, news);
+  if (source === 'other') add(`${FULL_STORY} <> '' AND instr(${FULL_STORY}, ?) IS NOT 1`, news);
 
   const from = `FROM record_index r JOIN entries e ON e.id = r.entry_id WHERE ${where.join(' AND ')}`;
   const { total } = get(`SELECT count(*) AS total ${from}`, params);

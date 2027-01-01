@@ -22,6 +22,7 @@ server/          Express backend, rendering pipeline, SQLite (better-sqlite3)
     db/          connection, migrations
     media/       image processing and file storage for the media library
     models/      entries, users, sessions, pages, media (data access)
+    wordpress.js reads the stories of the news site
     import/      saving stories and people from another system, and reading T4
     pipeline/    composition, page, driver, renderer, context, helpers
     types/       content type registry, loader, and writer (saves from the type editor)
@@ -723,6 +724,15 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **A person's `title` is only their name**; `prefix`, `suffix` and `classYear` are fields.
   `content-types/person/name.js` puts them together, for the page and for lists.
   Importers take a name apart with `splitName` (`import/names.js`), which leaves couples alone.
+- **Stories of the news site (`newsSite` in `site.config.json`) are added as stories with an `externalUrl`** (`models/news.js`, `/editor/news`), at `/records/story/new`.
+  `wordpress.js` only reads, and only from that site.
+- **The news site decides their title, date, summary and photo** (`NEWS_FIELDS` in `models/newsCopies.js`).
+  The summary is the line below the headline of its page (`readSummary`), because its API only has an automatic excerpt.
+  `syncNews` writes those of stories that changed at each start and every hour, also into live and older revisions, so that nothing turns "Modified".
+  The save route ignores changes to them (`keepNewsFields`).
+  Such a story (`from_news`) has a form of its own, with only a section and departments (`NEWS_FORM` in `RecordFields`), and no page (`hasOwnPage`).
+  Any story whose `externalUrl` is on the news site becomes one, unless it has a text of its own, which would be out of reach.
+  One such story has all its departments, so give a list of news the field `departments`, not `section`.
 - **`"listOnly": true` in a record type's schema means that none of them has a page**, as for programs (`hasOwnPage`).
   Lists and menus lead to a program's `link`, an ordinary page, because faculty, courses and news must be below it, and nothing can be below a record.
   So don't give programs a body, sidebar or `hasPage` again; `docs/stories-and-people.md` explains it to editors.

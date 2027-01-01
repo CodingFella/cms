@@ -9,6 +9,7 @@ import Handlebars from 'handlebars';
 
 import { initDatabase } from './db/index.js';
 import { loadAllTypes } from './types/loader.js';
+import { startNewsSync } from './models/news.js';
 import { createApp } from './server.js';
 import { registerHelpers } from './pipeline/helpers.js';
 import { startStyles, watchStyles } from './styles.js';
@@ -56,6 +57,7 @@ async function boot() {
 
   app.listen(port, () => {
     console.log(`Server running at http://localhost:${port}`);
+    if (siteConfig.newsSite) startNewsSync(siteConfig.newsSite);
   });
 }
 

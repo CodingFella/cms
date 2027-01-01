@@ -9,7 +9,7 @@ export const PAGE_SIZE = 50;
  * One page of the stories, people or policies that match some filters.
  *
  * @param {string}          type
- * @param {URLSearchParams} filters - search, below, status, page, and `term-` with
+ * @param {URLSearchParams} filters - search, below, status, source, page, and `term-` with
  *   the name of a field, such as term-topics
  * @param {boolean}         byName - By name instead of the newest first
  * @returns {{ items: Object[], total: number, loading: boolean, error: string|null }}

@@ -346,10 +346,11 @@ export default function CompositionEditor({
   const canEdit = user?.role !== 'viewer';
   const sidebarHidden = isSidebar && sidebar?.type === 'none';
   // Someone in lists only has no page to preview, and nowhere to show a text.
-  const listsOnly = !!collection && inListsOnly(schema, record.fields);
+  const isNews = !!entry.from_news;
+  const listsOnly = !!collection && (isNews || inListsOnly(schema, record.fields));
   const previewOpen = !!preview?.open && !listsOnly;
-  // Such as a program, which is never a page
-  const hasNoText = !!collection && !!schema && !schema.fields[compositionField];
+  // Such as a program, which is never a page, or a story of the news site
+  const hasNoText = !!collection && !!schema && (isNews || !schema.fields[compositionField]);
 
   return (
     // --gutter is the side padding shared by everything in the editor column
@@ -374,6 +375,7 @@ export default function CompositionEditor({
           titleField={cfg.titleField}
           placeholder={cfg.placeholder}
           onSaveFields={handleSaveFields}
+          readOnly={isNews}
         >
           {listsOnly && (
             <p className="mt-1.5 text-ink-muted">Only in lists of {collection.label.toLowerCase()}</p>
@@ -437,6 +439,7 @@ export default function CompositionEditor({
                 events={shownErrors.eventsFor(DETAILS, detailErrors)}
                 disabled={!canEdit}
                 pageMap={pageMap}
+                isNews={isNews}
               />
             )}
           </div>

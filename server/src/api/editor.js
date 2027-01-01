@@ -16,6 +16,7 @@ import {
 import { listDeleted, restoreEntry } from '../models/deleted.js';
 import { findErrors } from '../models/entryErrors.js';
 import { findLinkedPage, searchLinks, suggestLinks } from '../models/links.js';
+import { keepNewsFields, withNews } from '../models/news.js';
 import { queryRecords } from '../models/records.js';
 import { listTree, pagesFrom, reorderTree } from '../models/tree.js';
 import { describeSidebar } from '../pipeline/sidebar.js';
@@ -91,19 +92,21 @@ const wholeNumber = (value, fallback, max) => {
 const listOf = (value) => (value === undefined ? [] : [value].flat().map(String));
 
 // GET /editor/records/:type - the stories, people or policies, with their drafts, for a
-// table: ?search=&term=&below=&status=&sort=&limit=&offset=. Several `term`s: with
+// table: ?search=&term=&below=&status=&source=&sort=&limit=&offset=. Several `term`s: with
 // all of them
 router.get('/records/:type', (req, res) => {
   if (!getType(req.params.type)?.schema.collection) {
     return res.status(404).json({ error: `Unknown collection: ${req.params.type}` });
   }
-  const { search, term, below, status, sort, limit, offset } = req.query;
+  const { search, term, below, status, source, sort, limit, offset } = req.query;
   const { items, total } = queryRecords({
     collection: req.params.type,
     search: listOf(search)[0],
     terms: listOf(term).map((id) => [id]),
     below: listOf(below)[0],
     status: listOf(status)[0],
+    source: listOf(source)[0],
+    newsSite: req.app.locals.siteConfig?.newsSite,
     sort: listOf(sort)[0],
     limit: wholeNumber(limit, 50, 100),
     offset: wholeNumber(offset, 0, Infinity),
@@ -116,6 +119,7 @@ router.get('/records/:type', (req, res) => {
       publishDate: fields.publishDate,
       revisedDate: fields.revisedDate,
       jobTitle: fields.jobTitle,
+      externalUrl: fields.externalUrl,
     },
   }));
   res.json({ data, total });
@@ -226,7 +230,7 @@ router.post('/entries/:contentType', canEdit, (req, res) => {
 // changes just the URL and keeps the fields.
 // Errors only stand in the way of publishing, except for a link: its form has nothing
 // else to save.
-router.put('/entries/:contentType/:id', canEdit, (req, res) => {
+router.put('/entries/:contentType/:id', canEdit, async (req, res) => {
   const { fields, slug } = req.body;
 
   if (!fields && !slug) {
@@ -236,11 +240,11 @@ router.put('/entries/:contentType/:id', canEdit, (req, res) => {
   try {
     const entry = getEntry(req.params.id);
     const updated = updateEntry(req.params.id, {
-      fields: fields ?? entry?.fields,
+      fields: keepNewsFields(entry, fields) ?? entry?.fields,
       slug,
       validate: entry?.entry_type === 'link',
     });
-    res.json({ data: updated });
+    res.json({ data: await withNews(req.app.locals.siteConfig?.newsSite, updated) });
   } catch (err) {
     return sendModelError(res, err);
   }

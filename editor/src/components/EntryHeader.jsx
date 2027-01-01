@@ -7,9 +7,9 @@ import { titleInputClass } from '@/components/fields/styles';
  * EntryHeader - the editable title. Generic over pages and layouts.
  *
  * Props: entry, titleField ('title'|'name'), placeholder, onSaveFields(partial),
- * children (optional, shown under the title).
+ * readOnly (optional, for a title that comes from elsewhere), children (optional, shown under the title).
  */
-export default function EntryHeader({ entry, titleField, placeholder, onSaveFields, children }) {
+export default function EntryHeader({ entry, titleField, placeholder, onSaveFields, readOnly, children }) {
   const [title, setTitle] = useState(entry.fields?.[titleField] || '');
 
   // Re-sync if the entry changes (e.g. after save or navigation). React's
@@ -49,6 +49,7 @@ export default function EntryHeader({ entry, titleField, placeholder, onSaveFiel
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onBlur={commitTitle}
+        readOnly={readOnly}
         onKeyDown={handleTitleKeyDown}
         placeholder={placeholder}
         aria-label="Title"

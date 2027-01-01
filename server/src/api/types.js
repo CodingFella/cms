@@ -50,7 +50,7 @@ const forUser = (type, user) => ({
 });
 
 // GET /editor/types - every content type with its schema, and the colors that
-// can go behind the blocks of a page
+// can go behind the blocks of a page, and the name of the news site to add stories from
 router.get('/', (req, res) => {
   const types = getAllTypes().map((t) => ({
     id: t.id,
@@ -58,10 +58,12 @@ router.get('/', (req, res) => {
     entryType: t.entryType,
     schema: t.schema,
   }));
+  const { newsSite } = req.app.locals.siteConfig || {};
   res.json({
     data: types,
     editable: forUser({}, req.user).editable,
     backgrounds: listBackgrounds(req.app.locals.siteConfig),
+    newsSite: newsSite ? new URL(newsSite).hostname : null,
   });
 });
 

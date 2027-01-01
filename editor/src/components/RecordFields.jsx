@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import BlockCard from '@/components/blocks/BlockCard';
+import { NewsSummary } from '@/components/NewsSummary';
 import { FieldRenderer } from '@/components/fields/FieldRenderer';
 import { SectionField } from '@/components/fields/SectionField';
 import { fieldError, nestedErrors } from '@/utils/fieldErrors';
@@ -10,6 +11,9 @@ import { inListsOnly } from '@/utils/records';
 // Edited elsewhere on the screen: the title above, the text below, and the layout
 // and sidebar in the page settings.
 const ELSEWHERE = ['title', 'layout', 'sidebarType', 'breadcrumbs'];
+
+// What there is to choose about a story of the news site.
+const NEWS_FORM = ['parent', 'departments'];
 
 /**
  * RecordFields - what a story or person has besides its text, such as dates and
@@ -26,6 +30,8 @@ const ELSEWHERE = ['title', 'layout', 'sidebarType', 'breadcrumbs'];
  * @param {string[]} [only]   - The fields to show; all of them if left out
  * @param {Object}   [pageMap] - The page tree, to choose the section from
  * @param {string}   [slug]   - The last part of its URL
+ * @param {boolean}  [isNews] - Whether it is a story of the news site, whose details
+ *   come from there
  */
 export default function RecordFields({
   schema,
@@ -38,13 +44,15 @@ export default function RecordFields({
   only,
   pageMap,
   slug,
+  isNews,
 }) {
   const [expanded, setExpanded] = useState(true);
   const hasErrors = (name) =>
     Object.keys(errors).some((path) => path === name || path.startsWith(`${name}.`));
-  const listsOnly = inListsOnly(schema, fields);
+  const listsOnly = isNews || inListsOnly(schema, fields);
   const shown = Object.entries(schema.fields).filter(([name, { type, pageOnly }]) => {
     if (only) return only.includes(name);
+    if (isNews) return NEWS_FORM.includes(name);
     // What keeps it from being published must not be hidden.
     if (pageOnly && listsOnly && !hasErrors(name)) return false;
     return type !== 'composition' && !ELSEWHERE.includes(name);
@@ -64,6 +72,11 @@ export default function RecordFields({
     >
       <fieldset disabled={disabled} inert={disabled} className="@container min-w-0">
         <div className="grid gap-5 @lg:grid-cols-2">
+          {isNews && (
+            <div className="min-w-0 @lg:col-span-2">
+              <NewsSummary fields={fields} />
+            </div>
+          )}
           {shown.map(([name, def]) => {
             const props = {
               name,

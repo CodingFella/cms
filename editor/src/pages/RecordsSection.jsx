@@ -8,6 +8,7 @@ import { SectionField } from '@/components/fields/SectionField';
 import SectionPath from '@/components/fields/SectionPath';
 import { SelectInput } from '@/components/fields/SelectInput';
 import { inputClass } from '@/components/fields/styles';
+import { ExternalLinkIcon } from '@/components/icons';
 import Breadcrumb from '@/components/nav/Breadcrumb';
 import StatusBadge from '@/components/StatusBadge';
 import { useAuth } from '@/contexts/AuthContext';
@@ -80,8 +81,9 @@ function TermFilter({ name, def, value, onChange }) {
 
 function Records({ type }) {
   const { user } = useAuth();
-  const { pageMap } = useOutletContext();
+  const { pageMap, typeList } = useOutletContext();
   const { name, schema } = type;
+  const hasSource = !!schema.fields.externalUrl;
   // In the URL, so that Back from a story leads to the same list.
   const [params, setParams] = useSearchParams();
   // Without a publish date there is no newest one.
@@ -143,7 +145,10 @@ function Records({ type }) {
       </div>
 
       <div className="flex flex-col gap-5 px-(--gutter) py-7.5">
-        <div className="flex flex-wrap items-start gap-3.75">
+        {/* With one more filter they share the row evenly, so that they stay on one line. */}
+        <div
+          className={`flex flex-wrap items-start gap-3.75 ${hasSource ? '*:w-auto *:min-w-35 *:flex-1' : ''}`}
+        >
           <div className="min-w-50 flex-1">
             <Field schema={{ label: 'Search' }} htmlFor="filter-search">
               <input
@@ -174,6 +179,22 @@ function Records({ type }) {
               onChange={(id) => set(`term-${field}`, id)}
             />
           ))}
+          {hasSource && (
+            <div>
+              <Field schema={{ label: 'Source' }} htmlFor="filter-source">
+                <SelectInput
+                  id="filter-source"
+                  value={params.get('source') || ''}
+                  onChange={(e) => set('source', e.target.value)}
+                >
+                  <option value="">All</option>
+                  <option value="here">This site</option>
+                  {typeList.newsSite && <option value="news">{typeList.newsSite}</option>}
+                  <option value="other">Other sites</option>
+                </SelectInput>
+              </Field>
+            </div>
+          )}
           <div className="w-40">
             <Field schema={{ label: 'Status' }} htmlFor="filter-status">
               <SelectInput
@@ -235,9 +256,23 @@ function Records({ type }) {
   );
 }
 
+/** Where the full story is: on this site, or the name of the one that lists lead to. */
+function Source({ url }) {
+  if (!url || !URL.canParse(url)) return <span className="text-ink-muted">This site</span>;
+  const site = new URL(url).hostname.replace(/^www\./, '');
+  return (
+    <span className="flex items-center gap-1.25">
+      <span className="truncate" title={site}>
+        {site}
+      </span>
+      <ExternalLinkIcon className="size-2.75 shrink-0 text-ink-muted" />
+    </span>
+  );
+}
+
 function RecordTable({ type, items, pageMap, dimmed }) {
   const { schema } = type;
-  const { publishDate, revisedDate, jobTitle } = schema.fields;
+  const { publishDate, revisedDate, jobTitle, externalUrl } = schema.fields;
   const dateField = publishDate ? 'publishDate' : revisedDate && 'revisedDate';
   const cell = 'max-w-60 truncate py-2.75 pr-5';
 
@@ -248,6 +283,7 @@ function RecordTable({ type, items, pageMap, dimmed }) {
           <tr>
             {[
               schema.fields.title.label,
+              ...(externalUrl ? ['Source'] : []),
               'Section',
               dateField ? schema.fields[dateField].label : jobTitle?.label,
               'Status',
@@ -267,7 +303,12 @@ function RecordTable({ type, items, pageMap, dimmed }) {
                   {item.fields.title || 'Untitled'}
                 </Link>
               </td>
-              <td className="max-w-90 py-2.75 pr-5">
+              {externalUrl && (
+                <td className="max-w-50 py-2.75 pr-5">
+                  <Source url={item.fields.externalUrl} />
+                </td>
+              )}
+              <td className={`${externalUrl ? 'max-w-60' : 'max-w-90'} py-2.75 pr-5`}>
                 <SectionPath id={item.parent_id} pageMap={pageMap} oneLine />
               </td>
               <td className={cell}>{dateField ? formatDay(item.fields[dateField]) : item.fields.jobTitle}</td>

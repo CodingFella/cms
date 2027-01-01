@@ -6,6 +6,7 @@ import { get, all, run, generateId, transaction } from '../db/index.js';
 import { getType, getTypeById, schemaOf } from '../types/registry.js';
 import { findErrors } from './entryErrors.js';
 import { computePath, LiveUrlError, publishUrl } from './pages.js';
+import { newsCopyOf } from './newsCopies.js';
 import { hasOwnPage, indexRecord, isScheduled, scheduledFor } from './records.js';
 import { keepKnownTerms } from './terms.js';
 import { assertParent, pagesFrom } from './tree.js';
@@ -166,6 +167,7 @@ function parseEntry(row) {
   }
   const day = row.collection && scheduledFor(row.id);
   if (day) entry.scheduled_for = day;
+  if (newsCopyOf(entry)) entry.from_news = true;
   return entry;
 }
 
