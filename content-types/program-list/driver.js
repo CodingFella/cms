@@ -41,7 +41,7 @@ export default function driver(entry, context) {
     return {
       title: program.title,
       level: list.level,
-      url: program.url || program.link,
+      url: program.link,
       image: entry.showPhotos !== false && program.image,
       lines: line ? [line] : [],
       tags: kinds.map(({ name, isStrong }) => ({ name, isStrong })),

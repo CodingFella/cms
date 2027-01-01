@@ -59,10 +59,12 @@ export const isScheduled = ({ collection, fields }) =>
   !!collection && day(fields.publishDate) > today();
 
 /**
- * Whether an entry has a page of its own. Someone in lists only has a path too, for when
- * that changes, but nothing may link to it.
+ * Whether an entry has a page of its own. What is in lists only has a path too, but nothing
+ * may link to it. That goes for a person without `hasPage`, and for all entries of a type with
+ * `"listOnly": true`, such as programs.
  */
-export const hasOwnPage = ({ collection, fields }) => !collection || fields.hasPage !== false;
+export const hasOwnPage = ({ collection, fields }) =>
+  !collection || (fields.hasPage !== false && !getType(collection)?.schema.listOnly);
 
 /** The publish date of a record's published version, if that is still to come. */
 export const scheduledFor = (id) =>

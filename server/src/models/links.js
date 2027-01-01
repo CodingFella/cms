@@ -3,6 +3,7 @@
 
 import { all, get } from '../db/index.js';
 import { getDraftByPath } from './entries.js';
+import { getAllTypes } from '../types/registry.js';
 import { hasOwnPage } from './records.js';
 
 const LIMIT = 20;
@@ -34,15 +35,17 @@ const toOption = ({ path, ...option }) => ({ ...option, url: urlOf(path) });
  */
 export function searchLinks(search) {
   const text = search.trim();
+  const listOnly = getAllTypes().filter(({ schema }) => schema.listOnly).map(({ name }) => name);
   return all(
     `SELECT id, label, path FROM (
        SELECT id, path, collection, coalesce(json_extract(fields, '$.title'), slug) AS label
        FROM entries WHERE entry_type = 'page' AND deleted_at IS NULL
-         AND (collection IS NULL OR json_extract(fields, '$.hasPage') IS NOT 0))
+         AND (collection IS NULL OR (json_extract(fields, '$.hasPage') IS NOT 0
+           AND collection NOT IN (SELECT value FROM json_each(?)))))
      WHERE instr(lower(label), lower(?)) OR instr(path, lower(?))
      ORDER BY instr(lower(label), lower(?)) = 0, collection IS NOT NULL,
        length(label), label COLLATE NOCASE LIMIT ?`,
-    [text, text, text, LIMIT],
+    [JSON.stringify(listOnly), text, text, text, LIMIT],
   ).map(toOption);
 }
 

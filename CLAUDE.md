@@ -687,8 +687,10 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **A policy has one area and any number of categories**, in two taxonomies, because a category such as "Health and Safety" goes across areas.
   Its dates are only shown: unlike a story's publish date, they don't hide it.
 - **A program is one subject, whether it is a major, a minor or both** (`offeredAs`).
-  Most have `hasPage: false`, and lists then use their `link`; with a page of its own, that one wins.
   One without departments counts as interdisciplinary.
+- **`"listOnly": true` in a record type's schema means that none of them has a page**, as for programs (`hasOwnPage`).
+  Lists and menus lead to a program's `link`, an ordinary page, because faculty, courses and news must be below it, and nothing can be below a record.
+  So don't give programs a body, sidebar or `hasPage` again; `docs/stories-and-people.md` explains it to editors.
 - **The filters of `program-list` only hide what is on the page already** (its `component.js`), so the list has no pages, and shows all without the script.
 - **`"ownColumns": true` in a record type's schema lets its template place everything**: it gets `breadcrumbs` and `side` as HTML, and prints the title itself.
   Policies use it, for the box beside their title.

@@ -1,19 +1,2 @@
-<article class="program">
-  <header class="mb-6">
-    <h1 class="page-title">{{title}}</h1>
-    {{#if offered}}
-      <p class="font-semibold">{{offered}}</p>
-    {{/if}}
-    {{#if departments}}
-      <ul class="list-none">
-        {{#each departments}}
-          <li>{{#if url}}<a href="{{url}}">{{name}}</a>{{else}}{{name}}{{/if}}</li>
-        {{/each}}
-      </ul>
-    {{/if}}
-    {{#if image}}
-      <div class="mt-6">{{{renderImage image class="block h-auto w-full" loading="eager" sizes="(min-width: 62rem) 66vw, 100vw"}}}</div>
-    {{/if}}
-  </header>
-  {{{renderComposition "body"}}}
-</article>
+{{! Programs have no pages ("listOnly"); program-list draws them. }}
+<a href="{{link}}">{{title}}</a>

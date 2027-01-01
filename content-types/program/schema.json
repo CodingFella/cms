@@ -4,7 +4,8 @@
   "labelPlural": "Programs",
   "entryType": "page",
   "collection": true,
-  "description": "A major or minor. They show in lists of programs, not in the page tree.",
+  "listOnly": true,
+  "description": "A major or minor, for lists and menus. Its name leads to the page about it.",
   "slug": {
     "source": "title",
     "editable": true
@@ -23,17 +24,11 @@
       "label": "Name",
       "required": true
     },
-    "hasPage": {
-      "type": "boolean",
-      "label": "Has a page of its own",
-      "description": "Without one, it shows in lists of programs only, and its name leads to the link below.",
-      "default": false
-    },
     "parent": {
       "type": "reference",
       "to": "page",
       "label": "Section",
-      "description": "The page it is below. Its URL starts with the one of that page.",
+      "description": "Where it belongs, such as the page of its school that lists the programs. Lists can show only those of one section.",
       "required": true
     },
     "offeredAs": {
@@ -64,7 +59,7 @@
     "link": {
       "type": "url",
       "label": "Link",
-      "description": "Where its name leads without a page of its own, such as the department's page about it."
+      "description": "The page about this program, or that of its department. Without one, its name isn't a link."
     },
     "image": {
       "type": "image",
@@ -73,68 +68,8 @@
     "summary": {
       "type": "longText",
       "label": "Description",
-      "description": "A few sentences, for lists and search engines. Lists can show only the first one.",
+      "description": "A few sentences, for lists. They can show only the first one.",
       "maxLength": 600
-    },
-    "hideFromSearch": {
-      "type": "boolean",
-      "pageOnly": true,
-      "label": "Hide from search engines"
-    },
-    "layout": {
-      "type": "reference",
-      "to": "layout",
-      "label": "Layout"
-    },
-    "body": {
-      "type": "composition",
-      "label": "Program text",
-      "textType": "rich-text-section",
-      "allowedTypes": [
-        "rich-text-section",
-        "image",
-        "video",
-        "cards",
-        "buttons",
-        "accordion",
-        "data-table"
-      ]
-    },
-    "breadcrumbs": {
-      "type": "boolean",
-      "label": "Show breadcrumbs",
-      "description": "Links to the pages above this one. On without a choice."
-    },
-    "sidebarType": {
-      "type": "enum",
-      "label": "Sidebar",
-      "description": "Empty follows the program's layout.",
-      "values": [
-        "inherit",
-        "menu",
-        "content",
-        "none"
-      ],
-      "labels": {
-        "inherit": "Same as the page above",
-        "menu": "Section navigation",
-        "content": "Own content only",
-        "none": "No sidebar"
-      }
-    },
-    "sidebar": {
-      "type": "composition",
-      "label": "Program sidebar",
-      "textType": "rich-text-section",
-      "allowedTypes": [
-        "related-links",
-        "side-card",
-        "video",
-        "rich-text-section",
-        "image",
-        "buttons",
-        "accordion"
-      ]
     }
   }
 }

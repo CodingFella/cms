@@ -91,7 +91,7 @@ async function importPrograms({ replace }) {
       source: `${PROGRAMS}#${slug}`,
       collection: 'program',
       path: `${at}/${slug}`,
-      fields: { title: name, hasPage: false, offeredAs, link: url, ...(image && { image }), summary },
+      fields: { title: name, offeredAs, link: url, ...(image && { image }), summary },
       terms: { departments: department ? [department] : [] },
     });
   }

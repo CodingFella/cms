@@ -42,12 +42,16 @@ export default function NewRecord() {
   async function handleSubmit(event) {
     event.preventDefault();
     if (!complete || creating) return;
-    const entry = await create(name, { title: title.trim(), body: [] }, parentId);
+    const entry = await create(name, { title: title.trim(), ...(schema.fields.body && { body: [] }) }, parentId);
     if (entry) navigate(treeUrl(entry), { replace: true });
   }
 
   let hint = 'Then choose the section it belongs to';
-  if (title.trim() && pageMap[parentId]) hint = newPagePath(title, pageMap[parentId]);
+  if (title.trim() && pageMap[parentId]) {
+    hint = schema.listOnly
+      ? `Only in lists of ${schema.labelPlural.toLowerCase()}`
+      : newPagePath(title, pageMap[parentId]);
+  }
 
   return (
     <form

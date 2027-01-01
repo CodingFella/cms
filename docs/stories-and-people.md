@@ -1,6 +1,7 @@
 # Stories, people, policies and programs
 
-Stories, people, policies and programs are pages of their own, but they aren't in the page tree, because there can be thousands.
+Stories, people and policies are pages of their own, but they aren't in the page tree, because there can be thousands.
+Programs are for lists and menus only, and lead to a page that you make in the page tree.
 You find them under "Collections" in the sidebar, and visitors find them in lists.
 
 ## Writing a story
@@ -59,9 +60,31 @@ It works like a story, without a publish date.
 
 - **Offered as:** major, minor or both. A subject that is both is one program.
 - **Departments:** those that offer it, the main one first. Leave it empty for an interdisciplinary program.
-- **Has a page of its own** is off at first, because most programs are explained on a page of their department.
-  Put the address of that page in **Link**, and the program's name leads there.
+- **Link:** the page about the program, or that of its department.
+  Its name leads there, in lists and in the menu of all departments and programs.
 - **Description:** lists can show all of it or only the first sentence, so let that one say the most.
+
+### Why a program has no page of its own
+
+A story, a person or a policy is a single page, so you write it right in its entry.
+A program is more like a small site: its faculty, courses and news are pages below it, with a section navigation and a banner that they share.
+Nothing can be below an entry of a collection, so a program needs an ordinary page for that.
+
+So each has its own job:
+
+- **The page**, such as `/cas/sustainability`, is what visitors read, with the faculty and other pages below it.
+- **The program** is what lists and menus need to know: its name, whether it is a major or minor, its departments, a photo and a description.
+
+If a program were a page too, there would be two pages about Sustainability at two addresses, and lists would lead to the one without the faculty.
+
+To add a program with a site of its own:
+
+1. Make its page in the page tree, and the pages below it.
+2. Add a "Section Banner" to that page, as the note "Section banners" explains.
+3. Add the program here, and choose the page under **Link**.
+
+Even if there is only one page to write, make it in the page tree.
+Then it can get pages below it later, and keep its address.
 
 ## Showing them on a page
 

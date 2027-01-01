@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import request from 'supertest';
 import { initDatabase } from '../../db/index.js';
 import { approveEntry, createEntry, getEntry, updateEntry } from '../../models/entries.js';
+import { findLinkedPage, searchLinks } from '../../models/links.js';
 import { createTerm } from '../../models/terms.js';
 import { createApp } from '../../server.js';
 import { loadAllTypes } from '../../types/loader.js';
@@ -22,7 +23,7 @@ beforeAll(async () => {
   section = approveEntry(createEntry({ contentType: 'page', fields: { title: 'Programs' } }));
   art = createTerm('departments', { name: 'Art' });
   program('Studio Art', 'both', { departments: [art.id], link: '/studio', summary: 'Leads to a B.A. degree. And more.' });
-  program('Design', 'minor', { departments: [art.id], hasPage: true, link: '/other' });
+  program('Design', 'minor', { departments: [art.id], link: '/other' });
   program('Gerontology', 'minor');
   createEntry({ contentType: 'program', fields: { title: 'Draft', offeredAs: 'both', parent: section.id } });
 });
@@ -39,10 +40,10 @@ async function show(fields) {
 }
 const names = (html) => [...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/gs)].map(([, name]) => name.replace(/<[^>]*>/g, '').trim());
 
-it.each(['list', 'cards'])('shows what is published by name, each with its own page or link (%s)', async (style) => {
+it.each(['list', 'cards'])('shows what is published by name, each with its link (%s)', async (style) => {
   const html = await show({ style });
   expect(names(html)).toEqual(['Design', 'Gerontology', 'Studio Art']);
-  expect(html).toMatch(/href="\/programs\/design">Design/);
+  expect(html).toMatch(/href="\/other">Design/);
   expect(html).toMatch(/href="\/studio">Studio Art/);
   expect(html).not.toMatch(/<a[^>]*>Gerontology/);
   expect(html).not.toContain('program-filters');
@@ -76,9 +77,10 @@ it('has filters only for what differs between the programs', async () => {
   expect(some).not.toContain('<select');
 });
 
-it('gives a program a page only if it has one', async () => {
-  expect((await request(server).get('/programs/studio-art')).status).toBe(404);
-  const { status, text } = await request(server).get('/programs/design');
-  expect(status).toBe(200);
-  expect(text.match(/<h1/g)).toHaveLength(1);
+it('leaves programs without a page: only pages can have others below them', async () => {
+  const { text, status } = await request(server).get('/programs/design');
+  expect([status, text]).toEqual([404, 'Page not found']);
+  expect(searchLinks('Design')).toEqual([]);
+  expect(findLinkedPage('/programs/design')).toBeNull();
+  expect(searchLinks('Programs')).toHaveLength(1);
 });

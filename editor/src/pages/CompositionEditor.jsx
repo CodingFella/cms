@@ -348,6 +348,8 @@ export default function CompositionEditor({
   // Someone in lists only has no page to preview, and nowhere to show a text.
   const listsOnly = !!collection && inListsOnly(schema, record.fields);
   const previewOpen = !!preview?.open && !listsOnly;
+  // Such as a program, which is never a page
+  const hasNoText = !!collection && !!schema && !schema.fields[compositionField];
 
   return (
     // --gutter is the side padding shared by everything in the editor column
@@ -420,18 +422,21 @@ export default function CompositionEditor({
 
       {/* Must not shrink, or the sticky preview runs out of room to stick in. */}
       <div className="flex flex-[1_0_auto] items-start">
-        {isDepartment ? (
+        {isDepartment || hasNoText ? (
           <div className="min-w-0 flex-1 self-stretch px-(--gutter) py-7.5">
             {schema && (
               <RecordFields
                 schema={schema}
-                title="Name, menu and footer"
-                only={departmentFields(schema)}
+                {...(isDepartment && {
+                  title: 'Name, menu and footer',
+                  only: departmentFields(schema),
+                })}
                 fields={record.fields}
                 onChange={record.change}
                 errors={detailErrors}
                 events={shownErrors.eventsFor(DETAILS, detailErrors)}
                 disabled={!canEdit}
+                pageMap={pageMap}
               />
             )}
           </div>

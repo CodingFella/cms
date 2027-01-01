@@ -6,12 +6,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom';
 import storySchema from '../../../../content-types/story/schema.json';
 import personSchema from '../../../../content-types/person/schema.json';
+import programSchema from '../../../../content-types/program/schema.json';
 import textSchema from '../../../../content-types/rich-text-section/schema.json';
 import { AuthContext } from '@/contexts/AuthContext';
 import NewRecord from '@/pages/NewRecord';
 import RecordsSection, { RecordEditor } from '@/pages/RecordsSection';
 
-const TYPES = [storySchema, personSchema, textSchema].map((schema) => ({
+const TYPES = [storySchema, personSchema, programSchema, textSchema].map((schema) => ({
   id: `ct_${schema.name}`,
   name: schema.name,
   entryType: schema.entryType,
@@ -40,6 +41,14 @@ const PERSON = {
   fields: { title: 'Ann', parent: 'pg_news', body: [] },
 };
 
+const PROGRAM = {
+  ...STORY,
+  id: 'pr_1',
+  content_type_id: 'ct_program',
+  collection: 'program',
+  fields: { title: 'Art', parent: 'pg_news', offeredAs: 'both' },
+};
+
 const api = vi.fn();
 vi.mock('@/hooks/useApi', () => ({ useApi: () => api }));
 
@@ -53,6 +62,7 @@ beforeEach(() => {
     if (method === 'POST') return { data: STORY };
     if (url === '/editor/types') return { data: TYPES };
     if (url === '/editor/entries/person/pe_1') return { data: PERSON };
+    if (url === '/editor/entries/program/pr_1') return { data: PROGRAM };
     if (url === '/editor/entries/story/st_1') return { data: STORY };
     if (url === '/editor/entries/layout') return { data: [] };
     if (url.startsWith('/editor/records/story')) {
@@ -155,6 +165,21 @@ describe('a person', () => {
     expect(screen.getByLabelText('Email')).toBeDefined();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
     expect(puts()[0][1].body.fields).toEqual({ ...PERSON.fields, hasPage: false });
+  });
+});
+
+describe('a program', () => {
+  it('has details and no page, so nothing on the screen offers one', async () => {
+    await open('/records/program/pr_1');
+    const link = await screen.findByLabelText('Link');
+    expect(screen.getByText('Only in lists of programs')).toBeDefined();
+    for (const text of ['Edit URL', 'Page settings', 'Preview', 'Add Block']) {
+      expect(screen.queryByText(text)).toBeNull();
+    }
+    expect(screen.queryByRole('switch')).toBeNull();
+    fireEvent.change(link, { target: { value: '/art' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+    expect(puts()[0][1].body.fields).toEqual({ ...PROGRAM.fields, link: '/art' });
   });
 });
 

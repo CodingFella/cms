@@ -78,8 +78,8 @@ export default function RecordFields({
                 {name === 'parent' ? (
                   <SectionField
                     {...props}
-                    // What it says there is about the URL.
-                    schema={listsOnly ? { ...def, description: undefined } : def}
+                    // For a type that can have pages, what it says there is about the URL.
+                    schema={listsOnly && !schema.listOnly ? { ...def, description: undefined } : def}
                     pageMap={pageMap}
                     slug={listsOnly ? undefined : slug}
                   />
