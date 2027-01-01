@@ -1,25 +1,94 @@
+{{#*inline "title"}}
+  {{#if isHeadline}}
+    <h1 class="{{size}} font-bold wrap-anywhere text-white">{{title}}</h1>
+  {{else if titleUrl}}
+    {{! Not a heading: that is the title of the page, below. }}
+    <p class="font-heading {{size}} font-bold wrap-anywhere"><a class="text-white no-underline hover:underline focus-visible:outline-white" href="{{titleUrl}}">{{title}}</a></p>
+  {{else}}
+    <p class="font-heading {{size}} font-bold wrap-anywhere">{{title}}</p>
+  {{/if}}
+{{/inline}}
+{{#*inline "arrow"}}<svg class="h-2 w-3.5 shrink-0 fill-none stroke-current stroke-2 {{turn}}" viewBox="0 0 14 8" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg>{{/inline}}
+{{#*inline "departments"}}
+  {{! The links of one school. Side by side, a large one has columns. }}
+  <ul class="list-none {{#if isLarge}}md:columns-2 md:gap-x-7 lg:columns-3 group-only/school:lg:columns-5{{/if}}" role="list">
+    {{#each links}}
+      <li class="break-inside-avoid"><a class="block py-1 leading-snug no-underline hover:underline {{#if current}}font-semibold text-heading{{else}}text-link{{/if}}" href="{{url}}"{{#if current}} aria-current="{{current}}"{{/if}}>{{name}}</a></li>
+    {{/each}}
+  </ul>
+{{/inline}}
+{{#*inline "school"}}
+  {{> departments links=departments}}
+  {{#if programs}}
+    <p class="mt-4 mb-1 text-sm text-muted">Interdisciplinary programs</p>
+    {{> departments links=programs}}
+  {{/if}}
+{{/inline}}
 <div class="section-banner">
-  <div class="relative isolate bg-section px-[15px] pt-9 text-center text-white lg:pt-14 {{#if sectionLinks}}pb-17 lg:pb-22{{else}}pb-9 lg:pb-14{{/if}}">
-    {{#if image}}
-      {{! The layer keeps white text readable on any photo, also a white one (7:1). }}
-      {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover" loading="eager" decorative=true}}}
-      <div class="absolute inset-0 -z-1 bg-section-tint/85"></div>
-    {{/if}}
-    <div class="mx-auto max-w-285">
-      {{#if isHeadline}}
-        <h1 class="text-section-banner font-bold wrap-anywhere text-white">{{title}}</h1>
-      {{else if titleUrl}}
-        {{! Not a heading: that is the title of the page, below. }}
-        <p class="font-heading text-section-banner font-bold wrap-anywhere"><a class="text-white no-underline hover:underline focus-visible:outline-white" href="{{titleUrl}}">{{title}}</a></p>
-      {{else}}
-        <p class="font-heading text-section-banner font-bold wrap-anywhere">{{title}}</p>
+  {{#if isSlim}}
+    {{! z-2: its menu lies over the page and the links below, but under the menus of the header. }}
+    <div class="relative isolate z-2 bg-section-slim text-white">
+      {{#if image}}
+        {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover" loading="eager" decorative=true}}}
+        {{! Darker behind the title. A line of text is longer, so then it is even. }}
+        <div class="absolute inset-0 -z-1 {{#if text}}bg-section-slim-tint/70{{else}}bg-section-slim-tint/65 md:bg-transparent md:bg-linear-to-r md:from-section-slim-tint/65 md:from-50% md:to-section-slim-tint/25 md:to-95%{{/if}}"></div>
       {{/if}}
-      {{#if text}}
-        <p class="mt-3 text-lg whitespace-pre-line">{{text}}</p>
-      {{/if}}
-      {{> shared/social-links links=socialLinks of=title class="mt-4 justify-center gap-3" linkClass="grid size-8 place-items-center text-white hover:opacity-85 focus-visible:outline-white" iconClass="h-5"}}
+      <div class="mx-auto flex max-w-285 flex-col gap-x-8 gap-y-4 px-[15px] pt-5 md:flex-row md:items-center md:justify-between md:pt-6 {{#if sectionLinks}}pb-13 md:pb-14{{else}}pb-5 md:pb-6{{/if}}">
+        <div>
+          {{#if kicker}}
+            <p class="mb-0.5 text-lg leading-snug">{{kicker}}</p>
+          {{/if}}
+          {{> title size="text-section-banner-slim"}}
+          {{#if text}}
+            <p class="mt-1 whitespace-pre-line">{{text}}</p>
+          {{/if}}
+          {{> shared/social-links links=socialLinks of=title class="mt-2 -ml-1.5 gap-2" linkClass="grid size-8 place-items-center text-white hover:opacity-85 focus-visible:outline-white" iconClass="h-5"}}
+        </div>
+        {{#if schools}}
+          <details class="group/menu shrink-0 text-base md:w-87.5 md:max-w-[45%]" data-menu>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded bg-white px-3.5 py-2 text-section focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [&::-webkit-details-marker]:hidden">All Departments and Programs {{> arrow turn="group-open/menu:rotate-180"}}</summary>
+            <nav class="absolute inset-x-0 top-full border-b border-line bg-white text-body shadow-[0_8px_16px_rgb(0_0_0/0.15)]" aria-label="Departments and programs">
+              {{! Only one of the two shows, and only that one is read out. }}
+              <div class="mx-auto hidden max-w-285 flex-wrap gap-x-7 gap-y-6 px-[15px] pt-7 pb-8 md:flex">
+                {{#each schools}}
+                  <div class="group/school min-w-40 {{#if isLarge}}flex-[2.6]{{else}}flex-1{{/if}}">
+                    <p class="mb-2 border-b border-line pb-2 font-semibold tracking-[-0.01em] text-heading">{{name}}</p>
+                    {{> school}}
+                  </div>
+                {{/each}}
+              </div>
+              <div class="px-[15px] py-2 md:hidden">
+                {{#each schools}}
+                  <details class="group/one border-b border-line last:border-0" name="{{../menuId}}">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold text-heading [&::-webkit-details-marker]:hidden">{{name}} {{> arrow turn="group-open/one:rotate-180"}}</summary>
+                    <div class="pb-4">{{> school}}</div>
+                  </details>
+                {{/each}}
+              </div>
+            </nav>
+          </details>
+        {{/if}}
+      </div>
     </div>
-  </div>
+  {{else}}
+    <div class="relative isolate bg-section px-[15px] pt-9 text-center text-white lg:pt-14 {{#if sectionLinks}}pb-17 lg:pb-22{{else}}pb-9 lg:pb-14{{/if}}">
+      {{#if image}}
+        {{! The layer keeps white text readable on any photo, also a white one (7:1). }}
+        {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover" loading="eager" decorative=true}}}
+        <div class="absolute inset-0 -z-1 bg-section-tint/85"></div>
+      {{/if}}
+      <div class="mx-auto max-w-285">
+        {{#if kicker}}
+          <p class="mb-1 text-lg">{{kicker}}</p>
+        {{/if}}
+        {{> title size="text-section-banner"}}
+        {{#if text}}
+          <p class="mt-3 text-lg whitespace-pre-line">{{text}}</p>
+        {{/if}}
+        {{> shared/social-links links=socialLinks of=title class="mt-4 justify-center gap-3" linkClass="grid size-8 place-items-center text-white hover:opacity-85 focus-visible:outline-white" iconClass="h-5"}}
+      </div>
+    </div>
+  {{/if}}
   {{#if sectionLinks}}
     {{! Over the lower edge of the banner. Only one of the two lists shows, and only that one is read out. }}
     <nav class="relative z-1 mx-auto -mt-7.75 w-[calc(100%-30px)] max-w-277.5 border border-section bg-white text-base" aria-label="On this page">
@@ -29,7 +98,7 @@
         {{/each}}
       </ul>
       <details class="group lg:hidden">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 p-4 font-medium text-section [&::-webkit-details-marker]:hidden">On this page <svg class="h-2 w-3.5 shrink-0 fill-none stroke-current stroke-2 group-open:rotate-180" viewBox="0 0 14 8" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg></summary>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 p-4 font-medium text-section [&::-webkit-details-marker]:hidden">On this page {{> arrow turn="group-open:rotate-180"}}</summary>
         <ul class="list-none pb-2" role="list">
           {{#each sectionLinks}}
             <li><a class="block px-4 py-2.5 text-section no-underline hover:underline" href="{{url}}">{{label}}</a></li>

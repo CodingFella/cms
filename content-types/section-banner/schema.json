@@ -10,6 +10,23 @@
     "title": ["title", "links.0.label", "links.0.url"]
   },
   "fields": {
+    "style": {
+      "type": "enum",
+      "label": "Style",
+      "description": "\"Slim\" is for departments and programs: low, with the title at the left.",
+      "values": ["centered", "slim"],
+      "labels": {
+        "centered": "Centered",
+        "slim": "Slim"
+      },
+      "default": "centered"
+    },
+    "kicker": {
+      "type": "text",
+      "label": "Small line above the title",
+      "description": "Leave empty: in the style \"Slim\", a department gets \"Department of\" by itself. Only for other words.",
+      "maxLength": 40
+    },
     "title": {
       "type": "text",
       "label": "Title",
@@ -47,6 +64,11 @@
           }
         }
       }
+    },
+    "departmentMenu": {
+      "type": "boolean",
+      "label": "Menu of all departments and programs",
+      "description": "Only in the style \"Slim\". It is made from the terms for departments and the list of programs."
     },
     "showBelow": {
       "type": "boolean",

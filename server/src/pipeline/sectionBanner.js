@@ -34,6 +34,9 @@ export const withoutSectionBanners = (body = [], drafts) =>
 
 const ownBanner = (page, mode, drafts) => blocksOf(page, mode, drafts).find(isBanner);
 
+/** How the banner looks. Only one with a title decides that. */
+const LOOK = ['style', 'departmentMenu'];
+
 const isFilled = (value) => value !== undefined && value !== null && value !== '' && value.length !== 0;
 
 /** The banner that pages below the first of these pages get: { block, owner }, or null. */
@@ -62,7 +65,9 @@ export function findSectionBanner(page, mode, drafts, above = pagesAbove(page, m
   if (!own && !shared) return null;
 
   const owner = shared?.owner ?? page;
-  const filled = Object.entries(own?.fields || {}).filter(([, value]) => isFilled(value));
+  const filled = Object.entries(own?.fields || {}).filter(
+    ([name, value]) => isFilled(value) && !(shared && LOOK.includes(name)),
+  );
   const fields = { ...shared?.block.fields, ...Object.fromEntries(filled) };
   fields.title ||= owner.fields.title;
   fields.links = own?.fields.links || []; // those of another page lead to its own headings
@@ -113,10 +118,11 @@ export function renderSectionBanner({ block, owner, isCurrent, isHeadline }, lin
     const id = rest.shift();
     return { label: label || heading.text, url: id && `#${id}` };
   });
-  const { path } = owner;
+  const path = owner.path === '/home' ? '/' : owner.path;
   const section = {
     links: sectionLinks.filter(({ url }) => url),
-    url: isCurrent ? null : path === '/home' ? '/' : path,
+    url: isCurrent ? null : path,
+    path,
     isHeadline,
   };
   return renderEntry(block, getTypeById(block.content_type_id), { ...context, section });

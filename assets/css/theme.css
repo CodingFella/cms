@@ -70,6 +70,10 @@
   --text-section-banner--line-height: 1.2;
   --color-section: #2b2b2b;
   --color-section-tint: #1a1a1a;
+  --text-section-banner-slim: clamp(2rem, 1.25rem + 1.6vw, 2.5rem); /* in its slim style */
+  --text-section-banner-slim--line-height: 1.2;
+  --color-section-slim: #2b2b2b;
+  --color-section-slim-tint: #1a1a1a;
 }
 
 /* These have the value of a variable that changes with the place on the page:

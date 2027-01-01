@@ -8,6 +8,7 @@ import { initDatabase } from '../../db/index.js';
 import { approveEntry, createEntry, getEntry, getEntryByPath, updateEntry } from '../../models/entries.js';
 import { findErrors } from '../../models/entryErrors.js';
 import { headingsOf, toHeadingLink } from '../../headings.js';
+import { createTerm } from '../../models/terms.js';
 import { loadAllTypes } from '../../types/loader.js';
 import { getTypeById, schemaOf } from '../../types/registry.js';
 import { renderPage } from '../page.js';
@@ -187,4 +188,90 @@ it('goes at the top wherever it is in the page, and not twice', () => {
   const html = live('/order');
   expect(html.match(/Top one/g)).toHaveLength(1);
   expect(html.indexOf('Top one')).toBeLessThan(html.indexOf('How to apply'));
+});
+
+describe('the menu of departments and programs', () => {
+  const school = {};
+  const menuOf = (html) => html.match(/<nav[^>]*Departments and programs[\s\S]*?md:hidden/)?.[0] ?? '';
+  const rowsOf = (html) =>
+    [...menuOf(html).matchAll(/<p [^>]*>([^<]*)<\/p>|<a [^>]*href="([^"]*)"([^>]*)>([^<]*)</g)].map(
+      ([, heading, url, rest, label]) => heading ?? [label, url, rest.match(/current="(\w+)"/)?.[1]].filter(Boolean),
+    );
+  const makeProgram = (title, { parent = school.catalog, ...fields } = {}) => {
+    const program = createEntry({ contentType: 'program', fields: { title, parent: parent.id, offeredAs: 'minor', ...fields } });
+    approveEntry(program.id);
+    return program;
+  };
+
+  beforeAll(() => {
+    school.page = makePage('Arts');
+    school.catalog = makePage('Catalog', { parent: school.page });
+    school.minor = makePage('Ecology', {
+      parent: school.page,
+      banner: { title: 'Ecology', kicker: 'Minor in', style: 'slim', departmentMenu: true, showBelow: true },
+    });
+    makePage('Goals', { parent: school.minor, banner: {}, links: ['How to apply'] });
+    const arts = createTerm('departments', { name: 'School of Arts', pageId: school.page.id });
+    const biology = createTerm('departments', { name: 'Biology', parentId: arts.id, url: 'https://a.example/bio/' });
+    createTerm('departments', { name: 'Art', parentId: arts.id, url: '/art' });
+    createTerm('departments', { name: 'No address', parentId: arts.id });
+    createTerm('departments', { name: 'Human Resources', url: '/hr' });
+    makeProgram('Ecology', { link: '/arts/ecology' });
+    makeProgram('Zoology', { link: '/zoo', departments: [biology.id] });
+    makeProgram('No link');
+  });
+
+  it('has the departments of each school, then the programs without one, but no offices', () => {
+    expect(rowsOf(live('/arts/ecology'))).toEqual([
+      'School of Arts',
+      ['Art', '/art'],
+      ['Biology', 'https://a.example/bio/'],
+      'Interdisciplinary programs',
+      ['Ecology', '/arts/ecology', 'page'],
+    ]);
+  });
+
+  it('shows on the pages below in the same style, also with links of their own', () => {
+    const html = live('/arts/ecology/goals');
+    expect(rowsOf(html)).toContainEqual(['Ecology', '/arts/ecology', 'true']);
+    expect(bannerOf(html)).toContain('Minor in');
+    expect(linksOf(html)).toEqual([['How to apply', '#how-to-apply']]);
+  });
+
+  it('puts programs that are below no school in a group of their own', () => {
+    const program = makeProgram('Elsewhere', { parent: makePage('Other place'), link: '/else' });
+    expect(rowsOf(live('/arts/ecology')).slice(-2)).toEqual(['Interdisciplinary programs', ['Elsewhere', '/else']]);
+    updateEntry(program.id, { fields: { ...program.fields, title: 'Renamed' } });
+    expect(menuOf(live('/arts/ecology'))).toContain('Elsewhere');
+    expect(menuOf(renderPage(getEntry(school.minor.id), siteConfig, 'preview'))).toContain('Renamed');
+  });
+
+  it('goes with "Department of" above the name of a department, but not of a program', () => {
+    const arts = createTerm('departments', { name: 'School of Words' });
+    const slim = { style: 'slim', showBelow: true };
+    for (const [title, name, banner] of [
+      ['English', 'English', slim],
+      ['Neuroscience', 'Neuroscience', { ...slim, title: 'Neuroscience Program' }],
+      ['History', 'History', { ...slim, kicker: 'Institute of' }],
+    ]) {
+      const page = makePage(title, { banner });
+      makePage('Below', { parent: page });
+      createTerm('departments', { name, parentId: arts.id, pageId: page.id });
+    }
+    const wordsOf = (at) => bannerOf(live(at)).match(/(Department|Institute) of/)?.[0];
+    expect(['/english', '/english/below', '/neuroscience', '/history'].map(wordsOf)).toEqual([
+      'Department of',
+      'Department of',
+      undefined,
+      'Institute of',
+    ]);
+    expect(live('/arts/ecology')).not.toContain('Department of');
+  });
+
+  it('is left out without the switch, and in the centered style', () => {
+    for (const [title, banner] of [['Plain slim', { style: 'slim' }], ['In the middle', { departmentMenu: true }]]) {
+      makePage(title, { banner });
+      expect(menuOf(live(`/${title.toLowerCase().replaceAll(' ', '-')}`))).toBe('');
+    }
+  });
 });

@@ -7,6 +7,7 @@ import { getType } from '../types/registry.js';
 import { asLive, getDraftByPath, getEntry, getEntryByPath, listEntries } from '../models/entries.js';
 import { hasOwnPage, isScheduled, queryRecords, withoutPrivate } from '../models/records.js';
 import { getTerm } from '../models/terms.js';
+import { buildDepartmentMenu } from './departmentMenu.js';
 import { runDriver } from './driver.js';
 
 /**
@@ -38,9 +39,12 @@ import { runDriver } from './driver.js';
  *   not run through a driver: two stories can be related to each other
  * @property {() => Object} [loadDepartment] - The name, menu, links and footer of the
  *   department that the page is in; see buildDepartment. Set by renderPage
- * @property {{ links: { label?: string, url: string }[], url: string|null, isHeadline: boolean }} [section] -
+ * @property {() => Object[]} loadDepartmentMenu - All departments and programs by school; see
+ *   buildDepartmentMenu
+ * @property {{ links: { label?: string, url: string }[], url: string|null, path: string, isHeadline: boolean }} [section] -
  *   For a section banner (pipeline/sectionBanner.js): its links, the address of the page
- *   that its title is about, unless that is this one, and whether that title is the headline
+ *   that its title is about, unless that is this one; `path`, the same also on that page;
+ *   and whether that title is the headline
  * @property {{ list?: string, page?: number }} [request] - Which page of which
  *   list was asked for; set by renderPage
  * @property {(entry: Object, options: Object) => Object} queryList -
@@ -121,6 +125,10 @@ export function buildContext(entry, siteConfig, mode) {
         })),
         total,
       };
+    },
+
+    loadDepartmentMenu() {
+      return buildDepartmentMenu(this);
     },
 
     queryList(entry, { collection, fields, chosen, count: limit, sort, name }) {

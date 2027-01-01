@@ -12,6 +12,20 @@ It tells visitors where they are, so it doesn't sell anything.
 
 ## Field guidance
 
+### style
+"slim" for the banner of a department or program; "centered" for any other section.
+
+### kicker
+Leave it empty.
+A department gets "Department of" by itself if the title is its exact name, such as "Biology", and its term leads to this page.
+Programs get nothing, because "Department of Sustainability" would be wrong.
+Fill it in only for other words that belong to the name.
+Never a slogan, and never a repetition of the title.
+
+### departmentMenu
+On for a department or program, and only with the style "slim".
+The menu is made from the departments and the list of programs, so never list them in `links`.
+
 ### title
 The name of the section, 1-5 words, without a period.
 - Good: "Academic Advising"
