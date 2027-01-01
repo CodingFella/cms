@@ -89,10 +89,17 @@
       "type": "image",
       "label": "Photo"
     },
+    "listText": {
+      "type": "richText",
+      "label": "Text in lists",
+      "description": "A few short lines for lists that show summaries, such as a major or a mentor. People with a page can leave it empty, to show their summary.",
+      "allowedTags": ["p", "br", "strong", "em", "a"]
+    },
     "summary": {
       "type": "longText",
+      "pageOnly": true,
       "label": "Summary",
-      "description": "One or two sentences for search engines, shared links, and lists that show them. Longer only for someone without a page.",
+      "description": "One or two sentences for search engines, shared links, and lists that show them.",
       "maxLength": 600
     },
     "email": {

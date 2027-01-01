@@ -88,6 +88,7 @@ const RECORD_FIELDS = [
   'publishDate',
   'endDate',
   'summary',
+  'listText',
   'image',
   'hideFromSearch',
   'externalUrl',

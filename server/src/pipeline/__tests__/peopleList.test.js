@@ -17,3 +17,14 @@ it('shows contact details where the photo is beside them', () => {
   }
   expect(show('boxed').items[0]).not.toHaveProperty('email');
 });
+
+it('shows the text for lists of someone who has one, and else their summary', () => {
+  const ann = { title: 'Ann', listText: '<p>Art</p>', summary: 'Ann paints.' };
+  const bo = { title: 'Bo', listText: '', summary: 'Bo sings.' };
+  const context = { loadTerms: () => [], queryList: () => ({ items: [ann, bo] }) };
+  const [first, second] = driver({ showSummary: true }, context).items;
+  expect(first.html).toBe('<p>Art</p>');
+  expect(first).not.toHaveProperty('text');
+  expect(second.text).toBe('Bo sings.');
+  expect(driver({}, context).items[0]).not.toHaveProperty('html');
+});

@@ -59,6 +59,16 @@ const lastSaved = (id) =>
     [id, id],
   ).at;
 
+/** Changes an entry without making it look edited by hand, which would end its updates. */
+export function keepImported(id, change) {
+  const { entry_type: type, parent_id: parentId } = getEntry(id);
+  const owner = type === 'page' ? id : parentId;
+  const { at } = get('SELECT max(saved_at) AS at FROM imports WHERE target_id = ?', [owner]);
+  const isUnedited = at && lastSaved(owner) <= at;
+  change();
+  if (isUnedited) run('UPDATE imports SET saved_at = ? WHERE target_id = ?', [lastSaved(owner), owner]);
+}
+
 /** Someone who was imported from another place already, by phonebook ID. */
 function samePerson({ collection, fields }) {
   if (collection !== 'person' || !fields.phonebookId) return null;

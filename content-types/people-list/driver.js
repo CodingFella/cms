@@ -21,14 +21,14 @@ export default function driver(entry, context) {
     photoSize: entry.photoSize || 'small',
     // Everyone without a photo gets the same picture, if the site has one.
     noPhoto: context.siteConfig?.personPhoto,
-    items: list.items.map(({ title, url, image, jobTitle, departments, email, phone, summary }) => ({
+    items: list.items.map(({ title, url, image, jobTitle, departments, email, phone, listText, summary }) => ({
       title,
       level: list.level,
       url,
       image,
       lines: [jobTitle, context.loadTerms(departments?.slice(0, 1))[0]?.name].filter(Boolean),
       ...(showContact && { email, phone }),
-      text: entry.showSummary && summary,
+      ...(entry.showSummary && (listText ? { html: listText } : { text: summary })),
     })),
   };
 }

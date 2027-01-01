@@ -3,7 +3,7 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { get, initDatabase } from '../../db/index.js';
+import { get, initDatabase, run } from '../../db/index.js';
 import {
   approveEntry,
   createEntry,
@@ -15,7 +15,7 @@ import {
 } from '../../models/entries.js';
 import { getTerm } from '../../models/terms.js';
 import { loadAllTypes } from '../../types/loader.js';
-import { dryRun, saveRecord } from '../records.js';
+import { dryRun, keepImported, saveRecord } from '../records.js';
 
 beforeAll(async () => {
   initDatabase(':memory:');
@@ -125,4 +125,18 @@ it('saves what goes beside the text', () => {
   const { fields } = getEntryByPath('/news/story-aside');
   expect(fields.sidebar.map(({ row }) => getEntry(row[0].blockId).fields.body)).toEqual(['<p>Beside</p>']);
   expect(getEntry(fields.sidebar[0].row[0].blockId).parent_id).toBe(entryId);
+});
+
+it('still updates what only the import itself has changed', () => {
+  const link = (id, title) => keepImported(id, () => {
+    updateEntry(id, { fields: { ...getEntry(id).fields, title } });
+    approveEntry(id);
+  });
+  const { entryId } = saveRecord(story(80));
+  link(entryId, 'Linked');
+  expect(saveRecord(story(80, { title: 'New' })).action).toBe('updated');
+  // An edit by hand stays one.
+  run("UPDATE imports SET saved_at = '2020-01-01T00:00:00.000Z' WHERE target_id = ?", [entryId]);
+  link(entryId, 'Linked');
+  expect(saveRecord(story(80, { title: 'Newer' })).action).toBe('edited');
 });

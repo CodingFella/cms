@@ -17,7 +17,7 @@ It is the `h1`, so headings in the text start at `h2` and don't skip a level.
 
 ### hasPage
 Off for someone about whom there are only a few lines, such as a student ambassador: they show in lists only.
-Put those lines in `summary`, and leave `body` empty.
+Put those lines in `listText`, and leave `body` empty.
 On for everyone with a biography, or with links that visitors need.
 
 ### sortName
@@ -45,9 +45,15 @@ Lists of people depend on it.
 The ID of a portrait in the media library.
 Never make one up.
 
+### listText
+Short lines that lists show instead of the summary, such as a major, a project in italics, or a mentor with a link.
+One paragraph, with a line break between the lines; a second one only for something of another kind.
+For someone without a page, it is all there is.
+Leave it empty for everyone whose summary says enough.
+
 ### summary
 One or two sentences on who they are, for search engines and for lists that show summaries.
-For someone without a page, it is all there is, so it can be longer, with a line for each fact.
+Plain text, and only for someone with a page.
 
 ### email, phone, office
 Only what the public may know.

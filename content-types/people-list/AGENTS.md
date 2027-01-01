@@ -51,7 +51,7 @@ Use it with `1` column, and turn on `showSummary`.
 
 ### showSummary
 On for people whom visitors don't know yet, such as students with a scholarship.
-Line breaks in a summary show, such as a line for the major and one for the minor.
+It shows each person's `listText`, such as a line for the major and one for the mentor, or else their summary.
 Off for a directory, where it gets in the way.
 
 ### count

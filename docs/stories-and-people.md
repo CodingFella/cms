@@ -33,7 +33,9 @@ Turn off "Has a page of their own" for them, the first setting in their details.
 They then show in lists of people only, and their name is not a link.
 
 - Their old address shows "Page not found" once you publish.
-- Lists can show their summary, so put the few lines there.
+- Put the few lines in "Text in lists".
+  It can have bold, italics, links and line breaks, such as a link to the page of their mentor.
+- People with a page can have such a text too; lists then show it instead of their summary.
 - Their text and the fields that only a page shows are hidden, but kept in case you turn it on again.
 
 ## Adding a policy
