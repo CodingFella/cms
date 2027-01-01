@@ -169,9 +169,11 @@ const visibleText = (node) => {
   return node.type === 'text' ? node.data : getChildren(node).map(visibleText).join('');
 };
 
+/** Whether something is the caption of the photo in the same box: some have a gray line instead of a figcaption. */
+const isCaption = (node) => isTag(node, 'figcaption') || (isTag(node, 'div') && hasClass(node, 'text-muted'));
+
 /** The side of a photo that text runs around, by its own box or one that holds nothing else, or null. */
 function floatOf(img) {
-  const isCaption = (n) => isTag(n, 'figcaption');
   const holdsMore = (n) =>
     every(n, (child) => isTag(child, 'img')).length > 1 ||
     visibleText({ ...n, children: getChildren(n).filter((child) => !isCaption(child)) }).trim();
@@ -182,6 +184,14 @@ function floatOf(img) {
     if (isBesideText(n)) return 'left';
   }
   return null;
+}
+
+/** The caption in a box that has nothing else than that and one photo, or null. */
+function captionIn(box) {
+  if (!isTag(box, 'div') || every(box, (n) => isTag(n, 'img')).length !== 1) return null;
+  const captions = every(box, isCaption).filter((n) => visibleText(n).trim());
+  const isOnly = captions.length === 1 && visibleText(box).trim() === visibleText(captions[0]).trim();
+  return isOnly && !first(box, (n) => isTag(n, 'figure') || (isTag(n, 'a') && !!first(n, (x) => isTag(x, 'img')))) ? captions[0] : null;
 }
 
 /** Whether something is in a narrow column of its own, with text in the only other one after it. */
@@ -336,7 +346,7 @@ export const isRecord = (html) =>
  *   behind it as { photo, caption?, focus?, isFrame? }, the blocks as [type, fields] with
  *   each image as `photo: { url, alt }` and the row's background third if it has one, and what is in the column beside them.
  *   `split`: the text, links and videoUrl of a headline that has them beside its photo.
- *   `department`: see readDepartment. `story`: { photo?, caption?, author, date, summary, subhead }.
+ *   `department`: see readDepartment. `story`: { photo?, photoPosition?, caption?, author, date, summary, subhead }.
  *   `profile`: { photo?, jobTitle?, email?, phonebookId?, links? } for the page of one person. `section`: the fields of the
  *   section banner above the page, with its photo as `photo` and links to places on the page
  *   as { toHeading: text }, or null
@@ -1469,6 +1479,8 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       else addCredit(textOf(node));
       return;
     }
+    const caption = captionIn(node);
+    if (caption) return addImage(first(node, (n) => isTag(n, 'img')), textOf(caption));
     if (isTag(node, 'img')) return addImage(node);
     const columns = linkColumns(node) || linkGrid(node);
     if (columns) return addColumnList(columns);
@@ -1802,6 +1814,11 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       addCredit(textOf(credit));
       DomUtils.removeElement(credit);
     }
+    // Where the live site's script puts the photo: "thumb" is for lists only, and it takes
+    // out a photo that the text has too.
+    const place = html.match(/\bvar pos = '(\w*)'/)?.[1];
+    const inText = (src) => every(storyBody, (n) => isTag(n, 'img')).some((n) => photo(n)?.url === src);
+    const positionOf = (src) => (place === 'thumb' || inText(src) ? 'none' : place === 'inset' ? 'right' : 'top');
     const line = (name) => first(main, (n) => hasClass(n, name) && !!textOf(n));
     const author = line('story-author');
     const date = line('story-date');
@@ -1813,6 +1830,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       };
       story = {
         ...image,
+        ...(image.photo && { photoPosition: positionOf(image.photo.url) }),
         author: author ? textOf(author) : '',
         date: date ? textOf(date) : '',
         summary: text('story-summary'),

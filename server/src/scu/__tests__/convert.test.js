@@ -477,6 +477,15 @@ describe('convertPage', () => {
     expect(position(`<div class="float-left"><div>${img}</div><p>More</p></div>`)).toBeUndefined();
   });
 
+  it('reads the gray line below a photo as its caption', () => {
+    const box = (more) => `<div class="pull-right float-md-right"><img src="/a.jpg" alt="A">${more}</div><p>Text</p>`;
+    const [image, text] = blocks(box(`<div class="text-muted">Ann and <em>Bo</em></div>`));
+    expect(image[1]).toMatchObject({ caption: 'Ann and Bo', position: 'right' });
+    expect(text[1].body).toBe('<p>Text</p>');
+    // With more text in the box, it isn't only a photo with its caption.
+    expect(blocks(box('<p>More</p><div class="text-muted">Ann</div>'))[0][1].caption).toBeUndefined();
+  });
+
   it('makes tiles of photos with a link on a bar', () => {
     const tile = (name, url) => `<div class="grid-item"><a class="site-pointer" href="${url}"><img src="/${name}.jpg" alt="">
       <span class="btn">${name}</span></a></div>`;
@@ -641,6 +650,11 @@ describe('convertPage', () => {
     const { fields, blocks: content, collection } = await toStory(read('<p>Text</p>'), '/news/new-book', []);
     expect([collection, fields]).toEqual(['story', { title: 'New Book', publishDate: '2015-09-07', summary: 'In short.', externalUrl: '', byline: '' }]);
     expect(content.map(([, { body }]) => body)).toEqual(['<p class="lead">Writer</p>', '<p>Text</p>']);
+    const positionOf = (place, text = '') =>
+      convertPage(html(text).replace('<div class="lead">', '<figure><img src="/a.jpg" alt="A"></figure><div class="lead">') +
+        `<script>var pos = '${place}';</script>`, URL_, (to) => to, { asRecord: true }).story.photoPosition;
+    expect(['inset', 'top', '', 'thumb'].map((place) => positionOf(place))).toEqual(['right', 'top', 'top', 'none']);
+    expect(positionOf('inset', '<p><img src="/a.jpg" alt="A"></p>')).toBe('none'); // it would show twice
     const link = (href) => `<a class="x" href="${href}">New Book</a>`;
     const pages = [{ url: URL_, html: link('/news/new-book.html') + link('https://a.example/book') }];
     expect((await toStory(read(''), '/news/new-book', pages)).fields.externalUrl).toBe('https://a.example/book');

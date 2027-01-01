@@ -178,22 +178,6 @@ function check(item, page) {
   );
 }
 
-const wordsOf = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
-
-/** Leaves out a first heading that says what the summary above it does. */
-function withoutSummary(blocks, summary) {
-  const [first, ...rest] = blocks;
-  const heading = first?.[0] === 'rich-text-section' && /^<h[2-6]>(.*?)<\/h[2-6]>/s.exec(first[1].body);
-  if (!heading) return blocks;
-  const known = new Set(wordsOf(summary));
-  const words = wordsOf(plainText(stripTags(heading[1])));
-  const same = words.filter((word) => known.has(word)).length;
-  // Often a word differs, but a short heading can be a real one.
-  if (words.length < 6 || same < 0.8 * Math.max(words.length, known.size)) return blocks;
-  const body = first[1].body.slice(heading[0].length);
-  return body ? [[first[0], { ...first[1], body }], ...rest] : rest;
-}
-
 /** A photo for shared links, which is that of the story or person. */
 function sharedPhoto(html, url) {
   const tag = html.match(/<meta[^>]*property=["']og:image["'][^>]*>/i)?.[0];
@@ -251,7 +235,7 @@ export async function toStory(item, { t4, page, linkTo }) {
 
   const live = page && convertPage(page.html, page.url, linkTo, { asRecord: true });
   const summary = plainText(stripTags(elements.Summary));
-  const blocks = live?.story ? withoutSummary(live.blocks, summary) : [];
+  const blocks = live?.story ? live.blocks : [];
   if (page && !live.story) notes.push('its page is not laid out like a story, so it has no text');
 
   const title = plainText(elements.Title || item.name);
@@ -279,6 +263,8 @@ export async function toStory(item, { t4, page, linkTo }) {
       endDate: endDate || '',
       summary: fit(summary, 300),
       caption: photo ? fit(live?.story?.caption || plainText(elements['Image Caption']), 300) : '',
+      // A photo that isn't on its page there is only for lists.
+      ...(photo && { photoPosition: live?.story?.photoPosition || 'none' }),
       byline: fit(author.replace(/^by:?\s+/i, ''), 200),
       externalUrl: !blocks.length && isUrl(more) ? more : '',
       hideFromSearch: await isHidden(elements, t4),

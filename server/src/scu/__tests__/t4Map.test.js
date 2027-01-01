@@ -49,6 +49,7 @@ describe('a story', () => {
       endDate: '',
       summary: 'Short',
       caption: 'At work',
+      photoPosition: 'top',
       byline: 'Ana Silva',
       externalUrl: '',
       hideFromSearch: true,
@@ -63,16 +64,6 @@ describe('a story', () => {
       ['rich-text-section', { body: '<p>Text with a <a href="/here/x/">link</a>.</p>' }],
     ]);
     expect(notes).toEqual([]);
-  });
-
-  it('leaves out a first heading that repeats the summary', async () => {
-    const elements = { Title: 'x', 'Publish Date': '20260102', Summary: 'Students help owners make their own shops better.' };
-    const read = async (heading) => {
-      const at = page(STORY.replace('<p>Text', `<h4><em>${heading}</em></h4><p>Text`));
-      return (await toStory(item(elements), { t4, page: at, linkTo })).blocks[0][1].body;
-    };
-    expect(await read('Students help owners to make their own shops better')).toMatch(/^<p>Text/);
-    expect(await read('How students help')).toMatch(/^<h2>/);
   });
 
   it('can be only a link to another site, and is left out without a page or approval', async () => {

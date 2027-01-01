@@ -504,6 +504,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   `convertPage` marks it with a part of its own between the blocks, which `savePage` turns into the row's `fullWidth`.
 - **A photo that floats there keeps its side** (`floatOf`), as on `/giving/how-to-give/catala/`.
   One in a narrow column beside text (`isBesideText`) goes to the left, such as the cover of a book; the text after that row is a section of its own, so that it starts below the photo.
+  A gray line (`text-muted`) alone with a photo in its box is its caption (`captionIn`).
 - **A paragraph that only looks like a heading there (`<p class="h4">`) becomes one** if it introduces what follows (`introduces`), and keeps its link.
 - **Stories with photos in a sidebar there become `cards` in the style `framed`** ("More About Cruz").
 - **A photo with only a "Make a Gift" button gets the headline "Support Santa Clara Students"** (`GIFT_HEADLINE`), because a `cta-band` needs one.
@@ -727,6 +728,7 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **A story's own page never shows its summary**, which is for lists, search engines and shared links.
 - **`photoPosition` says where a story's page shows its photo** (`right`, `top` or `none`), and the file never decides.
   It is never larger than its file: at the right it is a `float-photo`, whose `--float-share` is the most it takes of the width.
+  The import reads it from the live site's `var pos` (`positionOf` in `scu/convert.js`).
 - **A program is one subject, whether it is a major, a minor or both** (`offeredAs`).
   One without departments counts as interdisciplinary.
 - **A person's `title` is only their name**; `prefix`, `suffix` and `classYear` are fields.

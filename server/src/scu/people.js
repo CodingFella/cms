@@ -171,7 +171,7 @@ export async function addressNow(url) {
  * @param {Object[]} pages - See addressElsewhere
  */
 export async function toStory({ title, story, blocks }, at, pages) {
-  const { photo, caption, author, date, summary, subhead } = story;
+  const { photo, photoPosition, caption, author, date, summary, subhead } = story;
   const image = photo && (await importPhoto(photo, { byName: false }));
   const publishDate = toDay(date);
   if (!publishDate) throw new Error(`${at} has no date`);
@@ -187,7 +187,7 @@ export async function toStory({ title, story, blocks }, at, pages) {
       summary: fit(summary, MAX_SUMMARY),
       externalUrl: blocks.length ? '' : await addressNow(addressElsewhere(title, at, pages)),
       byline: author.replace(/^by:?\s+/i, ''),
-      ...(image && { image, caption: caption || '' }),
+      ...(image && { image, caption: caption || '', photoPosition }),
     },
     blocks: [
       ...(subhead ? [['rich-text-section', { body: `<p class="lead">${escape(subhead)}</p>` }]] : []),
