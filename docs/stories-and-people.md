@@ -64,6 +64,8 @@ A policy list can group all policies by area or first letter, with filters for v
 
 A list of topics or departments includes those below them.
 
+How a list looks is explained in the note "Display styles for cards, stories and people".
+
 ## Things to know
 
 - Deleting a section also deletes its stories and people.

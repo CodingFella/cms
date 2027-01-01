@@ -338,7 +338,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **Cards, stories and people share their look**: `shared/item-grid` draws all styles of `cards`, `story-list` and `people-list`.
   Each driver turns its content into the items that the partial takes, so change the look there and never in one of the three.
   The options in their schemas are the same too, but a block only offers a style that its content always suits: `tile` is for cards only, `round` not for stories, and `links` not for cards.
-  `sharedLooks.test.js` checks that.
+  `sharedLooks.test.js` checks that, and `docs/display-styles.md` explains it to editors, so update both.
   Faces need `photo="square"`: people always have it, and cards have the field `photoShape` for it.
   `policy-list` stays apart on purpose, because it has another use.
 - **`item-grid` goes by the width of its place, not of the screen**: `columns` is the most it shows in a row, and `--least` how narrow an item can get.
