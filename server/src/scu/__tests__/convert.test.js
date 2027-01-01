@@ -1107,7 +1107,7 @@ describe('the banner of a section', () => {
     const main = '<h1 class="sr-only">Music</h1><main><h1 class="block-title">Our Program</h1><p>x</p></main>';
     const page = read(box('<div class="body-medium mb-2">Department of </div>', 'background-image:url(/media/music.jpg);') + main);
     expect(page.section).toEqual({
-      style: 'slim',
+      style: 'department',
       kicker: 'Department of',
       title: 'Music',
       photo: { url: 'https://www.scu.edu/media/music.jpg', alt: '' },

@@ -470,7 +470,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **The band with a title, social links and a box of links at the top there becomes a `section-banner`** (`findSectionBanner` in `scu/convert.js`).
   `scu/sectionBanners.js` keeps one for a whole section, on its top page, and points the links at our headings.
   A link goes to the heading with its own text, because some lead to the wrong place there.
-- **The banner of a department there (`subheader`) becomes a `section-banner` in the style `slim`** on its main page, and shows on those below.
+- **The banner of a department there (`subheader`) becomes a `section-banner` in the style `department`** on its main page, and shows on those below.
   Its photo is found by its full address, because names such as `music.jpg` are common.
 - **`scu/departments.js` has the departments of Engineering and Business**, named as in their banners and not as in the live menu, because "Department of" needs the exact name.
   After each import, `linkDepartments` points the terms at the pages that are here now.

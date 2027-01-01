@@ -74,8 +74,8 @@
 
   --color-section: var(--slate-dark);
   --color-section-tint: rgb(3 59 76);
-  --color-section-slim: var(--bronco-red);
-  --color-section-slim-tint: #4a0d18;
+  --color-section-department: var(--bronco-red);
+  --color-section-department-tint: #4a0d18;
 }
 
 /* Lines a block up with the header and footer, directly on a page */

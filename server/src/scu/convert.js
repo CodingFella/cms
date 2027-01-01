@@ -235,7 +235,7 @@ function findSectionBanner(doc, main) {
   return length <= MAX_BANNER_TEXT && !first(box, (n) => hasClass(n, 'btn')) ? box : null;
 }
 
-/** The slim banner of a department or program, with the menu of all others. */
+/** The banner of a department or program, with the menu of all others. */
 const findDepartmentBanner = (doc) =>
   first(doc, (n) => hasClass(n, 'subheader') && !!first(n, (s) => attr(s, 'id') === 'departments'));
 
@@ -1567,7 +1567,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       const photo = backgroundOf(departmentBox);
       return name
         ? {
-            style: 'slim',
+            style: 'department',
             ...(kicker && { kicker: textOf(kicker) }),
             title: textOf(name),
             ...(photo && { photo: { url: photo, alt: '' } }),
