@@ -65,15 +65,16 @@ it('shows a large group on one page, in the columns it has there', () => {
   expect(withPeopleLists([['people', { items }]], '/p', new Set())[0][1]).toMatchObject({ count: 58, columns: '2' });
 });
 
-it('keeps all that is said about a student without a page, line by line', async () => {
+it('keeps all that is said about a student without a page, with its links', async () => {
   const clubs = 'Club, '.repeat(80).trim();
-  const { fields } = await toPerson({ name: 'Ann Lee', text: `<p><strong>Major</strong>: Art<br>Involvements: ${clubs}</p>` }, '/p/ann-lee');
-  expect(fields.summary).toBe(`Major: Art\nInvolvements: ${clubs}`);
+  const text = `<p><strong>Major</strong>: Art<br>Clubs: ${clubs}</p><p>Mentor: <a href="/bo">Bo</a></p>`;
+  const { fields } = await toPerson({ name: 'Ann Lee', text }, '/p/ann-lee');
+  expect(fields).toMatchObject({ listText: text, summary: '' });
 });
 
-it('keeps the lines about a student, in their summary and on their page', async () => {
+it('keeps the lines about a student, in lists and on their page', async () => {
   const body = '<p>Major: Art</p><p>Clubs: <em>Review</em></p>';
   const student = await toPerson({ name: 'Ann Lee ’27', text: body }, '/p/ann-lee-27');
-  expect(student.fields).toMatchObject({ hasPage: false, summary: 'Major: Art\nClubs: Review', sortName: 'Lee, Ann' });
+  expect(student.fields).toMatchObject({ hasPage: false, listText: body, sortName: 'Lee, Ann' });
   expect(student.blocks).toEqual([['rich-text-section', { body }]]);
 });

@@ -7,7 +7,6 @@ import slugify from 'slugify';
 import { importPhoto, LIVE, withImages } from './site.js';
 
 const MAX_SUMMARY = 300;
-const MAX_LINES = 600; // for someone without a page, whose summary is all there is
 const MAX_PER_PAGE = 100; // of a people list
 const MAX_HEADING = 80; // of a people list
 const SUFFIX = /^(.*?),?\s+((?:Ph\.?D\.?|J\.?D\.?|M\.?B\.?A\.?|M\.?S\.?)(?:\s*['‘’]\d\d)?|['‘’]\d\d)$/;
@@ -24,14 +23,14 @@ const plain = (html) =>
     .trim();
 
 /** As many whole sentences as fit. */
-function shorten(text, max = MAX_SUMMARY) {
-  if (text.length <= max) return text;
+function shorten(text) {
+  if (text.length <= MAX_SUMMARY) return text;
   // A sentence ends with a sign after a word, not after an initial such as "S.J."
   const ends = [...text.matchAll(/(?<=[a-z\d]{2})[.!?]["”’]?(?=\s+["“‘]?[A-Z])/g)]
     .map((match) => match.index + match[0].length)
-    .filter((end) => end <= max);
+    .filter((end) => end <= MAX_SUMMARY);
   if (ends.length) return text.slice(0, ends.at(-1));
-  return `${text.slice(0, max - 3).replace(/\s+\S*$/, '')}...`;
+  return `${text.slice(0, MAX_SUMMARY - 3).replace(/\s+\S*$/, '')}...`;
 }
 
 /** The start of a profile's text, without lines in bold, which are its headline. */
@@ -41,14 +40,6 @@ export function summaryOf(blocks) {
   const first = lines.find((line) => plain(line.replace(/<strong>[\s\S]*?<\/strong>/g, '')).length > 40);
   return first ? shorten(plain(first.replace(/^<strong>[\s\S]*?<\/strong>\s*<br\s*\/?>/, ''))) : '';
 }
-
-/** The lines of a text, whether paragraphs or line breaks, such as "Major: Biology" and "Minor: French". */
-const linesOf = (html) =>
-  html
-    .split(/<\/p>|<br\s*\/?>/)
-    .map(plain)
-    .filter(Boolean)
-    .join('\n');
 
 const slugOf = (name) => slugify(name, { lower: true, strict: true });
 
@@ -125,10 +116,10 @@ export async function toPerson(person, at) {
     fields: {
       title: name,
       // A student with a few lines has no more to say on a page.
-      ...(text && { hasPage: false }),
+      ...(text && { hasPage: false, listText: text }),
       ...(words && { sortName: `${words.at(-1)}, ${words.slice(0, -1).join(' ')}` }),
       ...(image && { image }),
-      summary: text ? shorten(linesOf(text), MAX_LINES) : summaryOf(blocks),
+      summary: text ? '' : summaryOf(blocks),
       jobTitle: (profile || person).jobTitle || '',
       email: person.email || '',
       phone: person.phone || '',

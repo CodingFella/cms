@@ -4,6 +4,7 @@
 
 import path from 'path';
 import { all } from '../db/index.js';
+import { keepImported } from '../import/records.js';
 import {
   approveEntry,
   createEntry,
@@ -103,13 +104,13 @@ export function saveDepartment(at, { name, url, logo, menu, links, footer }) {
 }
 
 /**
- * Points links to the live site at the pages that are now here, in blocks and programs.
+ * Points links to the live site at the pages that are now here, in blocks, people and programs.
  * Only touches those without changes waiting for approval, which it would publish.
  */
 export function relink(linkTo) {
   let count = 0;
   const rows = all(
-    `SELECT id FROM entries WHERE (entry_type NOT IN ('page', 'layout') OR collection = 'program')
+    `SELECT id FROM entries WHERE (entry_type NOT IN ('page', 'layout') OR collection IN ('program', 'person'))
        AND status = 'approved' AND deleted_at IS NULL AND fields LIKE '%scu.edu/%'`,
   );
   for (const { id } of rows) {
@@ -120,8 +121,10 @@ export function relink(linkTo) {
       return link.startsWith('/') ? link : url;
     });
     if (after === before) continue;
-    updateEntry(id, { fields: JSON.parse(after) });
-    approveEntry(id);
+    keepImported(id, () => {
+      updateEntry(id, { fields: JSON.parse(after) });
+      approveEntry(id);
+    });
     count++;
   }
   return count;

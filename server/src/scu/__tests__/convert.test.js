@@ -938,6 +938,7 @@ describe('convertPage on the giving site', () => {
     ]);
     expect(read(row.replace('Major', 'Works on'))[0][0]).toBe('split-display');
     const fellow = row.replace(about, '<h3>Ann Lee \'27</h3>Art<br /><em><i>Her project</i></em><br /><br />Faculty Mentor: <a href="/bo/">Bo Ray</a>');
-    expect(read(fellow)).toMatchObject([['people', { items: [{ name: "Ann Lee '27", style: 'beside' }] }]]);
+    const fellowText = '<p>Art<br><em>Her project</em></p><p>Faculty Mentor: <a href="https://www.scu.edu/bo/">Bo Ray</a></p>';
+    expect(read(fellow)).toMatchObject([['people', { items: [{ name: "Ann Lee '27", style: 'beside', text: fellowText }] }]]);
   });
 });

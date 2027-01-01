@@ -309,7 +309,9 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     if (tag === 'a' && !link) return line;
     // Spaces go outside, or the underline of a link includes them.
     const [, before, text, after] = line.match(/^(\s*)(.*?)(\s*)$/s);
-    return `${before}<${tag}${link ? ` href="${escape(link)}"` : ''}>${text}</${tag}>${after}`;
+    // "<em><i>" there is the same tag twice.
+    const inner = text.replaceAll(`<${tag}>`, '').replaceAll(`</${tag}>`, '');
+    return `${before}<${tag}${link ? ` href="${escape(link)}"` : ''}>${link ? text : inner}</${tag}>${after}`;
   }
 
   /** Paragraphs that keep their line breaks; a blank line starts a new one. */
