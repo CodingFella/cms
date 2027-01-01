@@ -306,8 +306,11 @@ router.delete('/entries/:contentType/:id', canEdit, (req, res) => {
         .json({ error: `Entry not found: ${req.params.id}` });
     }
 
+    // Who added the wrong story of the news site can take it away again, until it is published.
+    const isNewsDraft = entry.from_news && !entry.approved_revision_id;
     if (
       entry.entry_type !== 'block' &&
+      !isNewsDraft &&
       !APPROVER_ROLES.includes(req.user.role)
     ) {
       return res.status(403).json({ error: 'Insufficient permissions' });

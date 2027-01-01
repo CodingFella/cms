@@ -145,6 +145,20 @@ it('follows the story there, live and in the draft, and lets nobody change that 
   expect((await save(own.id, own.fields)).body.data.fields.title).toBe('Own');
 });
 
+it('lets a contributor delete one that was never published, and nothing else', async () => {
+  const remove = (id) => request(servers[0]).delete(`/editor/entries/story/${id}`).set('Cookie', cookies.contributor);
+  const add = async (slug) => {
+    answer(slug);
+    return (await send('contributor', 'post', '', { url: `${SITE}/${slug}/`, parent: news.id })).body.data.id;
+  };
+  expect((await remove(await add('wrong'))).status).toBe(204);
+  const again = await add('wrong'); // a deleted one doesn't keep it from being added
+  approveEntry(again);
+  expect((await remove(again)).status).toBe(403);
+  const own = createEntry({ contentType: 'story', fields: { title: 'My draft', parent: news.id }, validate: false });
+  expect((await remove(own.id)).status).toBe(403);
+});
+
 it('tells stories apart by where they are', async () => {
   const create = (title, externalUrl) =>
     createEntry({ contentType: 'story', fields: { title, parent: news.id, externalUrl }, validate: false });

@@ -129,6 +129,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
 - **Role gates live in `api/editor.js`**: create/update need contributor+,
   approve/delete need editor+. `APPROVER_ROLES` in `editor/src/utils/roles.js`
   mirrors the server gate — if you change one, change both.
+  The one exception is a story of the news site that was never published: contributors can delete it too (`canDelete`).
 - **richText is sanitized on save** (`server/src/sanitize.js`, allowlist from the
   schema's `allowedTags`), unconditionally in `createEntry`/`updateEntry` —
   unlike validation, drafts can NOT skip it. Templates may `{{{...}}}` richText

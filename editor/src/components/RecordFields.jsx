@@ -32,6 +32,7 @@ const NEWS_FORM = ['parent', 'departments'];
  * @param {string}   [slug]   - The last part of its URL
  * @param {boolean}  [isNews] - Whether it is a story of the news site, whose details
  *   come from there
+ * @param {boolean}  [canDelete] - Whether the user can delete it
  */
 export default function RecordFields({
   schema,
@@ -45,6 +46,7 @@ export default function RecordFields({
   pageMap,
   slug,
   isNews,
+  canDelete,
 }) {
   const [expanded, setExpanded] = useState(true);
   const hasErrors = (name) =>
@@ -74,7 +76,7 @@ export default function RecordFields({
         <div className="grid gap-5 @lg:grid-cols-2">
           {isNews && (
             <div className="min-w-0 @lg:col-span-2">
-              <NewsSummary fields={fields} />
+              <NewsSummary fields={fields} canDelete={canDelete} />
             </div>
           )}
           {shown.map(([name, def]) => {

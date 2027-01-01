@@ -61,7 +61,8 @@ University news stays on news.scu.edu, but lists here can lead to it.
   When they change there, they change here within an hour, also in live lists.
 - This goes for every story whose "Full story on another site" is on news.scu.edu.
   Only one with a text of its own here stays an ordinary story.
-- To lead to another story instead, delete this one and add the other.
+- If you picked the wrong story, delete it and add the right one: its link can't be changed.
+  Contributors can do that until it is published, and editors always can.
 
 ## Dates
 

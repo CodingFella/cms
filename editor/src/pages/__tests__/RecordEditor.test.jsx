@@ -78,7 +78,7 @@ beforeEach(() => {
 });
 
 let router;
-async function open(at) {
+async function open(at, role = 'editor') {
   const context = {
     pageMap: { pg_news: { id: 'pg_news', path: '/news', fields: { title: 'News' }, children: [] } },
     refreshPages: vi.fn(),
@@ -99,7 +99,7 @@ async function open(at) {
   );
   await act(async () => {
     render(
-      <AuthContext.Provider value={{ user: { id: 'u', role: 'editor' }, logout: vi.fn() }}>
+      <AuthContext.Provider value={{ user: { id: 'u', role }, logout: vi.fn() }}>
         <RouterProvider router={router} />
       </AuthContext.Provider>,
     );
@@ -285,6 +285,22 @@ describe('a story of the news site', () => {
     for (const name of ['Summary', 'Photo', 'Topics', 'Full story on another site', 'Edit URL', 'Preview']) {
       expect(screen.queryByText(name)).toBeNull();
     }
+  });
+
+  it.each([
+    ['contributor', null, true],
+    ['contributor', 'rev_1', false],
+    ['editor', 'rev_1', true],
+    ['viewer', null, false],
+  ])('says to delete a wrong one only to who can (%s, %s)', async (role, approved, can) => {
+    const entry = { ...STORY, fields: { ...STORY.fields, externalUrl: found[0].url }, from_news: true, approved_revision_id: approved };
+    const before = api.getMockImplementation();
+    api.mockImplementation((url, options) =>
+      url === '/editor/entries/story/st_1' ? Promise.resolve({ data: entry }) : before(url, options),
+    );
+    await open('/records/story/st_1', role);
+    await screen.findByText(/follow changes there/);
+    expect(!!screen.queryByText(/Wrong story\?/)).toBe(can);
   });
 
   it('is only offered for stories', async () => {

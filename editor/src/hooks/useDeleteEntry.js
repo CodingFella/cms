@@ -1,7 +1,9 @@
 // editor/src/hooks/useDeleteEntry.js
 
 import { useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { useApi } from '@/hooks/useApi';
+import { APPROVER_ROLES } from '@/utils/roles';
 
 /**
  * Delete an entry after a confirmation prompt.
@@ -14,6 +16,7 @@ import { useApi } from '@/hooks/useApi';
  */
 export function useDeleteEntry(type, id, onDeleted) {
   const api = useApi();
+  const { user } = useAuth();
   const [deleting, setDeleting] = useState(false);
 
   /** @param {number} [pagesBelow] - The server refuses if there are others */
@@ -25,7 +28,9 @@ export function useDeleteEntry(type, id, onDeleted) {
     const undo =
       type === 'layout'
         ? "This can't be undone here."
-        : 'You can bring it back from "Deleted pages".';
+        : APPROVER_ROLES.includes(user?.role)
+          ? 'You can bring it back from "Deleted pages".'
+          : 'An editor can bring it back.';
     if (!window.confirm(`Delete "${label}"${below}? ${undo}`)) return;
 
     setDeleting(true);

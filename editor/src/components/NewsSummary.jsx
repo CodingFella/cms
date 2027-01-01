@@ -7,9 +7,10 @@ import { formatDay } from '@/utils/time';
 /**
  * NewsSummary - what a story gets from the news site, which nobody can change here.
  *
- * @param {Object} fields - The fields of the entry
+ * @param {Object}  fields - The fields of the entry
+ * @param {boolean} [canDelete] - Whether the user can delete it
  */
-export function NewsSummary({ fields }) {
+export function NewsSummary({ fields, canDelete }) {
   const { image, publishDate, summary, externalUrl } = fields;
   const { media } = useMedia(image);
   const site = new URL(externalUrl).hostname;
@@ -32,19 +33,22 @@ export function NewsSummary({ fields }) {
           <p className="mt-1">{summary || <span className="text-ink-muted">No summary</span>}</p>
         </div>
       </div>
-      <p className="mt-3.5 border-t border-line pt-3 text-xs text-ink-muted">
-        The title, photo, date and summary come from {site} and follow changes there.{' '}
-        <a
-          href={externalUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 underline hover:text-ink"
-        >
-          Open the story
-          <ExternalLinkIcon className="size-3" />
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-      </p>
+      <div className="mt-3.5 space-y-1 border-t border-line pt-3 text-xs text-ink-muted">
+        <p>
+          The title, photo, date and summary come from {site} and follow changes there.{' '}
+          <a
+            href={externalUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 underline hover:text-ink"
+          >
+            Open the story
+            <ExternalLinkIcon className="size-3" />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </p>
+        {canDelete && <p>Wrong story? Delete this one and add the right one.</p>}
+      </div>
     </section>
   );
 }

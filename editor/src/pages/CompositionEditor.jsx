@@ -17,7 +17,7 @@ import { newEntryUrl } from '@/hooks/useCreateTreeEntry';
 import { useRecordFields } from '@/hooks/useRecordFields';
 import { inListsOnly } from '@/utils/records';
 import { canPublish } from '@/utils/status';
-import { APPROVER_ROLES } from '@/utils/roles';
+import { APPROVER_ROLES, canDelete } from '@/utils/roles';
 import { findErrors, isDraft } from '@/utils/validate';
 import EntryHeader from '@/components/EntryHeader';
 import RecordFields from '@/components/RecordFields';
@@ -235,7 +235,7 @@ export default function CompositionEditor({
     navigate(cfg.rootCrumb.to); // back to the list it was in
   });
   // EntryActions hides the menu when onDelete is undefined
-  const onDelete = isApprover
+  const onDelete = canDelete(user, entry)
     ? () => deleteEntry(entry?.fields?.[cfg.titleField] || cfg.placeholder, countBelow(pageMap[id]))
     : undefined;
 
@@ -440,6 +440,7 @@ export default function CompositionEditor({
                 disabled={!canEdit}
                 pageMap={pageMap}
                 isNews={isNews}
+                canDelete={!!onDelete}
               />
             )}
           </div>
