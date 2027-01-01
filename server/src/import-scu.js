@@ -119,15 +119,18 @@ async function crawl(root, depth, { only, skip }) {
   return new Map([...pages].sort(([a], [b]) => localPath(a).localeCompare(localPath(b))));
 }
 
-/** The name of a video; the live site often only says "Video Feature". */
-async function videoTitle({ url, title }) {
+/** The name of a video; the live site often only says "Video Feature", and some names are those of files. */
+async function videoTitle({ url, title }, pageTitle) {
+  const isName = (text) => /\S\s+\S/.test(text || '');
   try {
-    const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`);
-    if (res.ok) return (await res.json()).title;
+    const host = url.includes('vimeo.com') ? 'https://vimeo.com/api/oembed.json?' : 'https://www.youtube.com/oembed?format=json&';
+    const res = await fetch(`${host}url=${encodeURIComponent(url)}`);
+    const found = res.ok && (await res.json()).title;
+    if (isName(found) || (found && !url.includes('vimeo.com'))) return found;
   } catch {
     // Offline or taken down
   }
-  return title || 'Video';
+  return isName(title) ? title : `Video about ${pageTitle}`;
 }
 
 /** Blocks with their photos in the library, without images that can't be fetched. */
@@ -138,15 +141,15 @@ async function withPhotos(list, options) {
 }
 
 /** Blocks with the real names of their videos, also of those inside accordions, and no more links than fit. */
-async function withTitles(list) {
+async function withTitles(list, pageTitle) {
   const blocks = [];
   for (const block of list) {
     const [type, fields] = block;
-    if (type === 'video') blocks.push([type, { ...fields, title: await videoTitle(fields) }]);
+    if (type === 'video') blocks.push([type, { ...fields, title: await videoTitle(fields, pageTitle) }]);
     else if (type === 'accordion') {
       const items = [];
       for (const item of fields.items) {
-        const parts = await withTitles(item.body.map((part) => (part.type ? [part.type, part.fields] : ['text', part])));
+        const parts = await withTitles(item.body.map((part) => (part.type ? [part.type, part.fields] : ['text', part])), pageTitle);
         const body = parts.map(([name, part]) => (name === 'text' ? part : { type: name, fields: part }));
         items.push({ ...item, body });
       }
@@ -282,11 +285,6 @@ async function importSection(section, { depth, replace, ...parts }) {
     const above = sides.get(path.dirname(at));
     return above ? above.shown && JSON.stringify(nav.side) === JSON.stringify(above.side) : !nav.side.length;
   };
-  /** A page's name in menus, if it isn't its title. That of a department is in its banner. */
-  const labelOf = (at, title, item) => {
-    const label = item?.label || (at === top.at && isInside && sections.get(at)?.[1].title);
-    return label && label !== title ? label : '';
-  };
   const pages = [];
   const people = converted.filter(({ profile, story }) => profile || story).map((page) => ({ page, at: page.at }));
   const profiles = new Set(people.filter(({ page }) => page.profile).map(({ at }) => at));
@@ -319,8 +317,9 @@ async function importSection(section, { depth, replace, ...parts }) {
       continue;
     }
     const pageTitle = isStart ? departments.get(at).name : title;
+    const isMain = isRoot || isStart || converted.some((other) => other.nav.root === at); // of a section
     const sectionBanner = sections.has(at) ? [sections.get(at)] : [];
-    const content = await withPhotos(await withTitles(blocks));
+    const content = await withPhotos(await withTitles(blocks, pageTitle));
     const item = menus.get(path.dirname(at))?.find((link) => link.url === at);
     pages.push({
       url,
@@ -332,14 +331,14 @@ async function importSection(section, { depth, replace, ...parts }) {
         ...content,
       ],
       sidebarType: nav.shown ? (inherits ? 'inherit' : 'menu') : 'none',
-      sidebar: nav.shown && !inherits ? await withPhotos(await withTitles(nav.side)) : null,
-      sectionMenu: isRoot || isStart || converted.some((other) => other.nav.root === at),
+      sidebar: nav.shown && !inherits ? await withPhotos(await withTitles(nav.side, pageTitle)) : null,
+      sectionMenu: isMain,
       // Pages with a sidebar have them by themselves.
-      // The main page of a department would too, as the start of a section.
-      ...((breadcrumbs || isStart) && !nav.shown && { breadcrumbs }),
+      // The main page of a section would too, because of its menu.
+      ...((breadcrumbs || isStart || isMain) && !nav.shown && { breadcrumbs }),
       // The menu of what is above isn't read here, so one inside of a department stays as it is.
       hideFromMenu: isRoot ? isInside && (getDraftByPath(at)?.fields.hideFromMenu ?? true) : !item,
-      menuLabel: labelOf(at, title, item),
+      menuLabel: item && item.label !== title ? item.label : '',
     });
   }
 
@@ -406,7 +405,7 @@ async function importBlocks(section, { replace }) {
   const { title, banner, split, blocks, section: ownSection } = convertPage(html, url, linkerTo(new Set()), { withPeople: true });
   const staff = groupsOf(blocks, at);
   const contacts = staff.flat().filter(({ contact }) => !contact.path);
-  const content = await withPhotos(await withTitles(withPeopleLists(blocks, at, new Set())));
+  const content = await withPhotos(await withTitles(withPeopleLists(blocks, at, new Set()), title));
   const top = [...sectionBanners([{ at, section: ownSection }]).values()];
   const all = [...(await withPhotos(top, BANNER_PHOTOS)), ...(await heroBlocks(title, banner, split, page.fields.title)), ...content];
   const records = [];

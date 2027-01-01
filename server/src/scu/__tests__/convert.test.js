@@ -121,18 +121,21 @@ describe('convertPage', () => {
           style="background-image: url('/media/a.jpg')"></div>
         <div><h3>A story</h3><p>About it</p><a class="btn btn-secondary" href="/here/">Read More</a></div></div>`)[0],
     ).toEqual([
-      'split-display',
+      'spotlight',
       {
-        style: 'panels',
-        items: [
-          expect.objectContaining({
-            photo: { url: 'https://www.scu.edu/media/a.jpg', alt: '' },
-            linkLabel: 'Read the story',
-            linkUrl: '/here/',
-          }),
-        ],
+        heading: { text: 'A story', level: 'h2' },
+        photo: { url: 'https://www.scu.edu/media/a.jpg', alt: '' },
+        text: '<p>About it</p>',
+        buttonLabel: 'Read the story',
+        url: '/here/',
+        photoPosition: 'left',
+        color: 'white',
       },
     ]);
+    expect(
+      blocks(`<div class="row person-spotlight"><div class="bg-primary"><h2><a href="/here/">Ann</a></h2></div>
+        <div class="person-spotlight-img" style="background-image: url('/media/a.jpg')"></div></div>`)[0][1],
+    ).toMatchObject({ url: '/here/', photoPosition: 'right', color: 'brand' });
   });
 
   it('reads the logo of a school, and a footer without headings', () => {
@@ -1202,6 +1205,21 @@ describe('the banner of a section', () => {
     const [people] = cards('grid-03', [person('Chair', 'Ann'), person('Professor', 'Bo')]);
     expect(people).toMatchObject({ style: 'round', columns: '2' });
     expect(people.items.map(({ text }) => text)).toEqual(['<p><strong>Chair</strong></p><p>Professor</p>', '<p>Professor</p>']);
+  });
+
+  it('takes the name of a department from its banner, and keeps the headline in a band as a heading', () => {
+    const page = (nav) => `<div class="subheader"><div class="h2"><div class="body-medium">Department of</div><div class="h2">English</div></div><select id="departments"><option value="${new URL(URL_).pathname}">English</option></select></div>${nav}
+      <main><div class="block"><h1>English: From Page to Digital Age</h1><p>Text</p></div></main>`;
+    const main = convertPage(page(''), URL_, (to) => to);
+    expect(main.title).toBe('English');
+    expect(main.blocks[0][1].body).toBe('<h2>English: From Page to Digital Age</h2><p>Text</p>');
+    expect(convertPage(page('<nav aria-label="Breadcrumb"></nav>'), URL_, (to) => to).title).toBe('English: From Page to Digital Age');
+  });
+
+  it('reads videos on Vimeo, also unlisted ones', () => {
+    const frame = (rest) => `<div><iframe title="V" data-src="https://player.vimeo.com/video/123456?${rest}"></iframe></div>`;
+    expect(blocks(frame('autoplay=1'))[0]).toEqual(['video', { url: 'https://vimeo.com/123456', title: 'V' }]);
+    expect(blocks(frame('h=0a1b&badge=0'))[0][1].url).toBe('https://vimeo.com/123456/0a1b');
   });
 
   it('leaves out bold that a style takes back', () => {

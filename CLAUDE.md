@@ -449,6 +449,8 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **Slides become a `carousel`, unless their captions start with a name** ("Study: ..."); those become cards.
 - **Events become a list of all that the widget has**, except for the widgets in `CARD_WIDGETS`, which are cards there.
   The link below them goes to the calendar of the section (`CALENDARS`), which a page there doesn't say.
+- **One story or person beside its photo (`person-spotlight` there) becomes a `spotlight`**, with its color and side.
+  The heading and button lead to the same place there, so ours has one link (`driver.js`).
 - **A photo beside a heading, text and at most one link becomes a `split-display`**; with more than that it stays an image and text.
 - **A photo at the left of a text that starts with a name in bold becomes a card** with the style `beside` (`readNamed`), as on `/cas/initiatives/sinatra-chair-in-the-performing-arts/`.
   If the name starts a sentence, it is the heading and also stays in the text, as on the pages of the Vari Fellows.
@@ -472,7 +474,9 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   A story without text there gets the address that other pages have for its title as `externalUrl`.
 - **Profiles get their phone and office from the public phonebook** (`contactOf` in `scu/phonebook.js`), as a script does there.
   Emails that it only shows to those who log in are left out.
-- **Silent videos from Vimeo that play by themselves are left out**, because visitors couldn't pause them.
+- **Videos from Vimeo that play by themselves there wait for a click here**, like all others.
+- **The main page of a department has the department's name as its title**, which the banner shows as the `h1`.
+  A headline in a band of it, such as "English: From Page to Digital Age", is an `h2` there.
 - **A box beside a page there becomes a `side-card`**, with its buttons as links and its photo as an `image` above it (`sideCard`).
 - **The band with a title, social links and a box of links at the top there becomes a `section-banner`** (`findSectionBanner` in `scu/convert.js`).
   `scu/sectionBanners.js` keeps one for a whole section, on its top page, and points the links at our headings.

@@ -179,6 +179,12 @@ function floatOf(img) {
   return null;
 }
 
+/** Whether something is in one of the bands that a page is made of. */
+const inBand = (node) => {
+  for (let n = node.parent; n; n = n.parent) if (hasClass(n, 'block') && !hasClass(n, 'jumbotron')) return true;
+  return false;
+};
+
 /** The title of a band further down, which some pages have as an h1 without having another. */
 const isBandTitle = (h1) => {
   if (!hasClass(h1, 'block-title')) return false;
@@ -244,7 +250,10 @@ function findSectionBanner(doc, main) {
 const findDepartmentBanner = (doc) =>
   first(doc, (n) => hasClass(n, 'subheader') && !!first(n, (s) => attr(s, 'id') === 'departments'));
 
-/** Its title, which isn't always the heading that is meant for it. */
+/** Its name, below "Department of" */
+const departmentTitle = (box) => every(box, (n) => hasClass(n, 'h2') && !!textOf(n)).at(-1);
+
+/** The title of a section banner, which isn't always the heading that is meant for it. */
 const sectionTitle = (box) =>
   first(box, (n) => (isTag(n, 'h1') || hasClass(n, 'h1') || hasClass(n, 'block-title')) && !!textOf(n));
 
@@ -329,8 +338,14 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   const departmentBox = findDepartmentBanner(doc);
   const sectionBox = departmentBox ? null : findSectionBanner(doc, main);
   const isHeadlineTag = (n) => isTag(n, 'h1') && !isBandTitle(n);
-  const headline =
-    first(doc, (n) => isHeadlineTag(n) && !(sectionBox && isIn(n, sectionBox))) || first(doc, isHeadlineTag);
+  const hasBreadcrumbs = !!first(doc, (n) => isTag(n, 'nav') && /^breadcrumb$/i.test(attr(n, 'aria-label') || ''));
+  const h1 = first(doc, (n) => isHeadlineTag(n) && !(sectionBox && isIn(n, sectionBox))) || first(doc, isHeadlineTag);
+  // The main page of a department has the name in its banner. A headline in one of its
+  // bands, such as "English: From Page to Digital Age", is a heading of its content.
+  const isListed = (box) => !!first(box, (n) => isTag(n, 'option') && attr(n, 'value') === new URL(url).pathname);
+  const isMain = departmentBox && !hasBreadcrumbs && isListed(departmentBox);
+  const name = isMain && h1 && inBand(h1) && departmentTitle(departmentBox);
+  const headline = name ? null : h1;
   // Below a photo with the headline, some pages have it again for screen readers.
   const isHeadline = (n) => n === headline || (isTag(n, 'h1') && !!headline && textOf(n) === textOf(headline));
   const column = sideColumn(doc);
@@ -1284,7 +1299,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       if (node.data.trim()) addText(`<p>${escape(tidy(node.data))}</p>`);
       return;
     }
-    const video = (isTag(node, 'iframe') || hasClass(node, 'video')) && youtubeVideo(node);
+    const video = (isTag(node, 'iframe') || hasClass(node, 'video')) && readVideo(node);
     if (video) return void addBlock('video', video);
     const form = isTag(node, 'iframe') && readForm(node);
     if (form) return void addBlock('form-embed', form);
@@ -1298,7 +1313,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     if (widget) return addEvents(widget);
     if (hasClass(node, 'social-grid')) return addSocialLinks(node);
     const spotlight = ['person-spotlight', 'person-spotlight-inv'].some((name) => hasClass(node, name)) && readSpotlight(node);
-    if (spotlight) return addItem('split-display', spotlight, { style: 'panels' });
+    if (spotlight) return addBlock('spotlight', spotlight);
 
     // Text on a photo, with buttons below it
     if (hasClass(node, 'jumbotron') && backgroundOf(node)) return addBand(node);
@@ -1500,7 +1515,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     return bold && first(line, (n) => isTag(n, 'br')) ? line : null;
   }
 
-  /** A story with its photo beside it, which is a background there. */
+  /** A story with its photo beside it, which is a background there. Its heading and button lead to the same place. */
   function readSpotlight(node) {
     const heading = first(node, (n) => isHeading(n) && !!textOf(n));
     const picture = first(node, (n) => !!backgroundOf(n));
@@ -1508,12 +1523,18 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     if (!heading || !picture) return null;
     const link = button && readButton(button);
     const text = cardText(getChildren(heading.parent).filter((n) => n !== heading && n !== button));
+    const headingLink = first(heading, (n) => isTag(n, 'a'));
+    const to = link?.url || (headingLink && href(attr(headingLink, 'href') || ''));
+    const isColored = !!first(node, (n) => hasClass(n, 'bg-primary'));
     return {
       heading: { text: textOf(heading), level: 'h2' },
       photo: { url: backgroundOf(picture), alt: '' },
       ...(text && { text }),
       // "Read More" says nothing by itself.
-      ...(link && { linkLabel: GENERIC_LINK.test(link.label) ? 'Read the story' : link.label, linkUrl: link.url, linkStyle: link.style }),
+      ...(link && { buttonLabel: GENERIC_LINK.test(link.label) ? 'Read the story' : link.label }),
+      ...(to && { url: to }),
+      photoPosition: isBefore(picture, heading) ? 'left' : 'right',
+      color: isColored ? 'brand' : 'white',
     };
   }
 
@@ -1615,7 +1636,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
 
   function readSectionBanner() {
     if (departmentBox) {
-      const name = every(departmentBox, (n) => hasClass(n, 'h2') && !!textOf(n)).at(-1);
+      const name = departmentTitle(departmentBox);
       const kicker = first(departmentBox, (n) => hasClass(n, 'body-medium') && !!textOf(n));
       const photo = backgroundOf(departmentBox);
       return name
@@ -1691,7 +1712,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   // pages have a picture for a headline.
   const named = (main && first(main, (n) => hasClass(n, 'profile-name'))) || headline;
   const tab = first(doc, (n) => isTag(n, 'title'));
-  let title = (named && textOf(named)) || (tab ? textOf(tab).split(' - ')[0] : '');
+  let title = (named && textOf(named)) || (name && textOf(name)) || (tab ? textOf(tab).split(' - ')[0] : '');
   // Some pages change their headline by script.
   if (named && named === headline && attr(named, 'id') === 'page-title') {
     title = html.match(/\$\("#page-title"\)\.html\("([^"<]+)"\)/)?.[1] || title;
@@ -1778,8 +1799,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
 
   styleCards();
   const department = readDepartment(doc, href, { list, paragraphs });
-  const breadcrumbs = !!first(doc, (n) => isTag(n, 'nav') && /^breadcrumb$/i.test(attr(n, 'aria-label') || ''));
-  return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, { href, readButton, cardText, photo }), breadcrumbs, department, story, profile, section: readSectionBanner() };
+  return { title, banner: readBanner(), split: readSplit(), blocks, nav: readNav(column, url, { href, readButton, cardText, photo }), breadcrumbs: hasBreadcrumbs, department, story, profile, section: readSectionBanner() };
 }
 
 /** The column beside the content. Some pages of departments have it inside of it. */
@@ -1867,7 +1887,7 @@ function readNav(column, url, { href, readButton, cardText, photo }) {
       return [`<p><a href="${escape(to)}">${escape(textOf(link))}</a>${text && `<br>${escape(text)}`}</p>`];
     });
     if (stories.length) return [['rich-text-section', { body: stories.join('') }]];
-    const video = youtubeVideo(node);
+    const video = readVideo(node);
     return video ? [['video', video]] : [];
   }
 
@@ -1893,15 +1913,17 @@ function readNav(column, url, { href, readButton, cardText, photo }) {
   }
 }
 
-/** The fields of a video on YouTube, from its iframe or what is around that; null for none. */
-function youtubeVideo(node) {
+/** The fields of a video on YouTube or Vimeo, from its iframe or what is around that; null for none. */
+function readVideo(node) {
   const frame = isTag(node, 'iframe') ? node : first(node, (n) => isTag(n, 'iframe'));
   const src = frame && (attr(frame, 'data-src') || attr(frame, 'src') || '');
   const id = src && src.match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]+)/)?.[1];
-  if (!id) return null;
+  const [, vimeo] = (src && src.match(/player\.vimeo\.com\/video\/(\d+)/)) || [];
+  const hash = vimeo && src.match(/[?&;]h=([\da-f]+)/)?.[1]; // an unlisted one needs it
+  if (!id && !vimeo) return null;
   const caption = first(node, (n) => hasClass(n, 'video-caption'));
   return {
-    url: `https://www.youtube.com/watch?v=${id}`,
+    url: id ? `https://www.youtube.com/watch?v=${id}` : `https://vimeo.com/${vimeo}${hash ? `/${hash}` : ''}`,
     title: tidy(attr(frame, 'title') || ''),
     ...(caption && { caption: textOf(caption) }),
   };
