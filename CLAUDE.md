@@ -441,7 +441,11 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   It is as wide as the content and its element is `cta-beside`, because the CSS for `cta-band` is for bands that go from edge to edge.
 - **A block from `convertPage` can have a third part, the background of its row**, by what the live site's color is called here (`BACKGROUNDS`).
 - **Slides become a `carousel`, unless their captions start with a name** ("Study: ..."); those become cards.
+- **Events become a list of all that the widget has**, except for the widgets in `CARD_WIDGETS`, which are cards there.
+  The link below them goes to the calendar of the section (`CALENDARS`), which a page there doesn't say.
 - **A photo beside a heading, text and at most one link becomes a `split-display`**; with more than that it stays an image and text.
+- **A photo at the left of a text that starts with a name in bold becomes a card** with the style `beside` (`readNamed`), as on `/cas/initiatives/sinatra-chair-in-the-performing-arts/`.
+  Teasers of stories (`media` there) get that style too.
 - **Links that open the "Leave Santa Clara University's Website?" dialog lead straight to the other site** (`leavingTo`).
 - **The Translate box of department pages is left out**, because its links translate the live page.
 - **A table that only puts links in columns becomes a list with columns and no bullets** (`linkColumns` in `scu/convert.js`), as on `/services/`.

@@ -109,7 +109,7 @@ describe('convertPage', () => {
 
     expect(blocks('<div class="lwcw" data-options="id=616&amp;format=html"></div>')[0]).toEqual([
       'events',
-      expect.objectContaining({ eventsUrl: 'https://events.scu.edu/live/widget/616' }),
+      expect.objectContaining({ eventsUrl: 'https://events.scu.edu/live/widget/616', style: 'cards', count: 3 }),
     ]);
     expect(
       blocks(`<div class="d-none" style="display:block !important"><div class="social-grid">
@@ -197,13 +197,44 @@ describe('convertPage', () => {
       `<li class="media">${img}<div class="media-body"><div class="h4">${name}</div><p>Text</p></div></li>`;
     const settings = (html) => blocks(html).map(([, { columns, style }]) => [columns, style]);
     expect(settings(teaser('A') + teaser('B'))).toEqual([['1', 'framed']]);
-    expect(settings(teaser('A') + teaser('B', '<img src="/b.jpg" alt="B">'))).toEqual([['2', undefined]]);
+    expect(settings(teaser('A') + teaser('B', '<img src="/b.jpg" alt="B">'))).toEqual([['1', 'beside']]);
     expect(settings('<div class="card"><h3>A</h3><p>Text</p></div>')).toEqual([['1', undefined]]);
 
     const item = '<div class="grid-item grid-01"><div class="h4">A</div><p>Text</p></div>';
     const script = (size) => `<script>$( '.grid-item.grid-01' ).addClass( '${size}' ).addClass( 'mb-3' );</script>`;
     expect(settings(script('col-lg-4') + item.repeat(3))).toEqual([['3', 'framed']]);
     expect(settings(script('col-md-6') + item.repeat(2))).toEqual([['2', 'framed']]);
+  });
+
+  it('makes cards of photos beside a text that starts with a name in bold', () => {
+    const bio = (name, more, side = 'col-md-4') =>
+      `<div class="row"><div class="${side}"><img src="/a.jpg" alt="Ann"></div><div class="col-md-8"><strong>${name}<br>Director</strong><br>${more}</div></div><hr>`;
+    const found = blocks(`<h2>Artists</h2>${bio('Ann Lee', 'She dances.')}${bio('<a href="https://bo.test/">Bo</a>', 'They sing.')}`);
+    expect(found[1]).toEqual([
+      'cards',
+      {
+        columns: '1',
+        style: 'beside',
+        photoShape: 'square',
+        photoSize: 'large',
+        items: [
+          {
+            heading: { text: 'Ann Lee', level: 'h3' },
+            photo: { url: 'https://www.scu.edu/a.jpg', alt: 'Ann' },
+            text: '<p><strong>Director</strong><br>She dances.</p>',
+          },
+          {
+            heading: { text: 'Bo', level: 'h3' },
+            url: 'https://bo.test/',
+            photo: { url: 'https://www.scu.edu/a.jpg', alt: 'Ann' },
+            text: '<p><strong>Director</strong><br>They sing.</p>',
+          },
+        ],
+      },
+    ]);
+    expect(blocks(bio('Ann', 'Hi.', 'col-md-3'))[0][1].photoSize).toBe('small');
+    const sentence = '<div class="row"><div class="col-md-4"><img src="/a.jpg" alt="Ann"></div><div class="col-md-8"><strong>Ann</strong> dances.</div></div>';
+    expect(blocks(sentence)[0][0]).toBe('image');
   });
 
   it('puts the items of a grid together, also one that comes after another grid', () => {
@@ -899,6 +930,24 @@ describe('convertPage on the giving site', () => {
     expect(items[1].photo).toBeUndefined();
     const [list] = withPeopleLists(result, '/team', new Set());
     expect(list).toMatchObject(['people-list', { style: 'beside', columns: '1' }]);
+  });
+
+  it('makes lists of events that look like one, with the calendar of the section below the last', () => {
+    const widgets = ['827', '771'].map((id) => `<div class="lwcw" data-options="id=${id}&amp;format=html"></div>`).join('');
+    const list = (id) => ({ eventsUrl: `https://events.scu.edu/live/widget/${id}`, style: 'list', showAll: true });
+    const { blocks: content } = convert(widgets, { url: 'https://www.scu.edu/cas/initiatives/' });
+    expect(content).toEqual([
+      ['events', list('827')],
+      [
+        'events',
+        {
+          ...list('771'),
+          linkLabel: 'All Arts and Sciences events',
+          linkUrl: 'https://events.scu.edu/arts-and-sciences/month/',
+        },
+      ],
+    ]);
+    expect(blocks(widgets)[1][1].linkUrl).toBe('https://events.scu.edu/');
   });
 
   it('keeps the boxes beside a page, with their buttons as links', () => {

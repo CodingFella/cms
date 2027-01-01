@@ -41,6 +41,7 @@ const BAND_BACKGROUNDS = {
 
 /** Longer than this, text that looks like a heading is a paragraph; so are whole sentences. */
 const MAX_HEADING = 160;
+const MAX_NAME = 80;
 const MAX_SENTENCE = 70;
 const isParagraph = (text) => text.length > (/[^.]\.$/.test(text) ? MAX_SENTENCE : MAX_HEADING);
 
@@ -73,8 +74,13 @@ const SQUARE = /-(\d+)x\1\.\w+$/;
 const BULLET = /^•\s*/;
 
 const EVENTS = 'https://events.scu.edu';
-/** The link below events; a page doesn't say which calendar its events are from. */
-const CALENDAR = { linkLabel: 'All events', linkUrl: `${EVENTS}/` };
+/** The link below events, by the section that they are on. A page doesn't say which calendar its events are from. */
+const CALENDARS = [
+  ['/cas/', { linkLabel: 'All Arts and Sciences events', linkUrl: `${EVENTS}/arts-and-sciences/month/` }],
+  ['/', { linkLabel: 'All events', linkUrl: `${EVENTS}/` }],
+];
+/** The widgets that show cards there. All others are lists, but only LiveWhale knows which are which. */
+const CARD_WIDGETS = ['612', '616', '623'];
 
 /** The names of social media, by their class in a "social-grid" */
 const SOCIAL = {
@@ -388,6 +394,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   const last = () => (blocks.length > bandStart ? blocks[blocks.length - 1] : undefined);
   const plain = new Map(); // cards without a border on the live site, and how many are in a row
   const boxed = new Map(); // cards with a border there, and how many are in a row
+  const rows = new Set(); // plain ones with their photo beside the text there
   const framed = new Set(); // plain ones whose photo has a white frame there
   const unframed = new Set(); // plain ones whose photo has none
   let continues = false; // whether more of the same text, cards or buttons may follow
@@ -421,6 +428,21 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
 
   const addBlock = (type, fields, background) =>
     blocks.push(background ? [type, fields, background] : [type, fields]);
+
+  /** Events of LiveWhale. Lists that follow each other look like one, so only the last has the link. */
+  function addEvents(widget) {
+    const isCards = CARD_WIDGETS.includes(widget);
+    const [type, before] = last() ?? [];
+    if (type === 'events' && before.style === 'list' && !isCards) {
+      delete before.linkLabel;
+      delete before.linkUrl;
+    }
+    addBlock('events', {
+      eventsUrl: `${EVENTS}/live/widget/${widget}`,
+      ...(isCards ? { style: 'cards', count: 3 } : { style: 'list', showAll: true }),
+      ...CALENDARS.find(([section]) => new URL(url).pathname.startsWith(section))[1],
+    });
+  }
 
   /** Adds to the block before if that is of the same kind, or starts one. */
   function addItem(type, item, settings, background) {
@@ -506,6 +528,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     }
     const isRow = hasClass(node, 'media'); // its photo is beside the text there
     plain.set(item, isRow ? '1' : gridColumns(node));
+    if (isRow) rows.add(item);
     if (!img || isRow) return;
     const hasFrame = first(node, (n) => hasClass(n, 'thumbnail') && !!first(n, (child) => child === img));
     (hasFrame ? framed : unframed).add(item);
@@ -584,6 +607,10 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       const columns = new Set(block.items.map((item) => plain.get(item)));
       if (columns.size !== 1 || columns.has(undefined)) continue;
       const photos = block.items.filter((item) => item.photo);
+      if (photos.length && block.items.every((item) => rows.has(item))) {
+        Object.assign(block, { style: 'beside', columns: '1' });
+        continue;
+      }
       if (![framed, unframed].some((set) => photos.every((item) => set.has(item)))) continue;
       // Photos without a frame show whole there, so square ones, such as portraits, stay square.
       const isSquare = photos.length > 0 && photos.every((item) => unframed.has(item) && SQUARE.test(item.photo.url));
@@ -750,6 +777,26 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
       style: row || isBeside ? 'beside' : 'boxed',
       // More than two next to each other would leave little room for the text.
       ...(isBeside && gridColumns(gridItemOf(node)) !== '1' && { columns: '2' }),
+    };
+  }
+
+  /** A row with a photo on the left, and text whose first line is a name in bold, such as the bio of an artist. */
+  function readNamed(node) {
+    const columns = getChildren(node).filter((n) => n.type === 'tag' && !isHidden(n));
+    if (!hasClass(node, 'row') || columns.length !== 2 || textOf(columns[0])) return null;
+    const [img, ...others] = every(columns[0], (n) => isTag(n, 'img'));
+    const file = !others.length && img && photo(img);
+    if (!file || first(columns[1], (n) => isHeading(n) || isTag(n, 'img', 'iframe', 'table') || hasClass(n, 'btn'))) return null;
+    const html = cardText(getChildren(columns[1]));
+    const [found, name, end] = html.match(/^<p><strong>((?:(?!<\/strong>).)+)<\/strong>(<br>|<\/p>)/) || [];
+    const text = found && (end === '<br>' ? `<p>${html.slice(found.length)}` : html.slice(found.length));
+    const words = textOf(parseDocument(name || ''));
+    if (!text || words.length > MAX_NAME) return null;
+    const link = name.match(/^<a href="([^"]+)">[^<]*<\/a>$/)?.[1];
+    const level = blocks.some(([, { body }]) => body?.includes('<h2>')) ? 'h3' : 'h2';
+    return {
+      item: { heading: { text: words, level }, ...(link && { url: link.replaceAll('&amp;', '&') }), photo: file, text },
+      size: hasClass(columns[0], 'col-md-4') ? 'large' : 'small',
     };
   }
 
@@ -1125,7 +1172,7 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     if (hasClass(node, 'large-stats')) return addNumbers(node);
     if (node === banner) return; // see readBanner
     const widget = hasClass(node, 'lwcw') && (attr(node, 'data-options') || '').match(/\bid=(\d+)/)?.[1];
-    if (widget) return void addBlock('events', { eventsUrl: `${EVENTS}/live/widget/${widget}`, count: 3, ...CALENDAR });
+    if (widget) return addEvents(widget);
     if (hasClass(node, 'social-grid')) return addSocialLinks(node);
     const spotlight = hasClass(node, 'person-spotlight-inv') && readSpotlight(node);
     if (spotlight) return addItem('split-display', spotlight, { style: 'panels' });
@@ -1181,6 +1228,8 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
         return addItem('cards', item, { columns: gridColumns(gridItemOf(node)), style: 'tile' });
       }
     }
+    const named = readNamed(node);
+    if (named) return addItem('cards', named.item, { columns: '1', style: 'beside', photoShape: 'square', photoSize: named.size });
     const beside = splitColumns(node);
     if (beside) return addItem('split-display', beside.item, { style: beside.style }, colorOf(node.parent));
     // A grid can have all its cards in one item.
