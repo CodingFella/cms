@@ -735,6 +735,14 @@ describe('convertPage', () => {
     expect((await toStory(read(''), '/news/new-book', pages)).fields.externalUrl).toBe('https://a.example/book');
     expect(addressElsewhere('Other', '/news/other', pages)).toBe('');
 
+    // One in the old news section there isn't on the news site, so its text comes here.
+    const old = 'https://www.scu.edu/news-and-events/new-book.html';
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, url: old, text: async () => html('<p>All of it</p>') })));
+    const moved = await toStory(read(''), '/news/new-book', [{ url: URL_, html: link(old) }]);
+    vi.unstubAllGlobals();
+    expect(moved.fields.externalUrl).toBe('');
+    expect(moved.blocks.map(([, { body }]) => body)).toEqual(['<p class="lead">Writer</p>', '<p>All of it</p>']);
+
     // Else the same story on the news site, if it has the same title too
     const inNews = async (title) => {
       const story = { link: 'https://news.scu.edu/new-book/', title: { rendered: title }, date: '2015-09-06T00:00:00' };

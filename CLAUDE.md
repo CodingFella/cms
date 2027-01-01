@@ -486,6 +486,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
 - **Every story and profile below a section becomes a story or person** (`isRecord` in `scu/convert.js`), with the department that it is in (`departmentAt`).
   A list of all stories becomes one `story-list` (`withStoryList`), and a list of profiles that T4 makes becomes a `people-list` (`readProfiles`).
   A story without text there gets the address that other pages have for its title as `externalUrl`, or else that of the same story on the news site (`addressInNews`).
+  If that address is in the old news section (`/news-and-events/`), its text, photo and author come here instead of a link (`oldNewsStory`), because it isn't on the news site.
 - **A list with numbered pages there gets all but the first from a JSON file** (`scu/storyFeeds.js`), so the HTML never has all of it.
   An archive of a section, as on `/cas/english/news-events/`, becomes a `story-list`, and its stories on other sites become stories with an `externalUrl`.
   Lists with fewer than five per page are teasers picked with a tag in T4, and stay cards.

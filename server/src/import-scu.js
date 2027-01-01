@@ -401,7 +401,7 @@ async function importSection(section, { depth, replace, ...parts }) {
   for (const { page, at, contact } of people) {
     if (!replace && getDraftByPath(at)) console.log(`  kept      ${at}`);
     else {
-      const record = page?.story ? await toStory(page, at, converted) : await toPerson(contact || page, at);
+      const record = page?.story ? await toStory(page, at, converted, linkTo) : await toPerson(contact || page, at);
       if (page?.nav.shown && !inheritsSide(at, page.nav)) {
         record.fields.sidebarType = 'menu';
         record.sidebar = await withPhotos(page.nav.side);

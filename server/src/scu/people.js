@@ -4,11 +4,11 @@
 
 import path from 'path';
 import slugify from 'slugify';
-import { escape } from './convert.js';
+import { convertPage, escape } from './convert.js';
 import { contactOf } from './phonebook.js';
 import { splitName } from '../import/names.js';
 import { fit, toDay } from './t4Map.js';
-import { importPhoto, LIVE, localPath, NEWS, normalize, withImages } from './site.js';
+import { importPhoto, linkerTo, LIVE, localPath, NEWS, normalize, withImages } from './site.js';
 import { storyAt } from '../wordpress.js';
 
 const MAX_SUMMARY = 300;
@@ -175,13 +175,31 @@ async function addressInNews(title, at) {
 }
 
 /**
+ * A story of the old news section there, which isn't on the news site and goes away
+ * with it. A department's page for such a story is empty, so that gets its content.
+ * @returns {Promise<Object|null>} The converted page
+ */
+async function oldNewsStory(url, linkTo) {
+  if (!url.startsWith(`${LIVE}/news-and-events/`)) return null;
+  const res = await fetch(url).catch(() => null);
+  const page = res?.ok && convertPage(await res.text(), url, linkTo, { withPeople: true, asRecord: true });
+  return page?.story && page.blocks.length ? page : null;
+}
+
+/**
  * A story as an ImportRecord (import/records.js), with its photo in the library.
  * @param {Object} page - A converted page with `story`
  * @param {string} at - Its path
  * @param {Object[]} pages - See addressElsewhere
+ * @param {(href: string) => string} [linkTo] - See linkerTo
  */
-export async function toStory({ title, story, blocks }, at, pages) {
-  const { photo, photoPosition, caption, author, date, summary, subhead } = story;
+export async function toStory({ title, story, blocks: ownBlocks }, at, pages, linkTo = linkerTo(new Set())) {
+  const { date, summary } = story;
+  const elsewhere = ownBlocks.length ? '' : await addressNow(addressElsewhere(title, at, pages));
+  const full = await oldNewsStory(elsewhere, linkTo);
+  const blocks = full?.blocks || ownBlocks;
+  const { author, subhead } = full?.story || story;
+  const { photo, photoPosition, caption } = full?.story.photo ? full.story : story;
   const image = photo && (await importPhoto(photo, { byName: false }));
   const publishDate = toDay(date);
   if (!publishDate) throw new Error(`${at} has no date`);
@@ -195,9 +213,7 @@ export async function toStory({ title, story, blocks }, at, pages) {
       title,
       publishDate,
       summary: fit(summary, MAX_SUMMARY),
-      externalUrl: blocks.length
-        ? ''
-        : (await addressNow(addressElsewhere(title, at, pages))) || (await addressInNews(title, at)),
+      externalUrl: blocks.length ? '' : elsewhere || (await addressInNews(title, at)),
       byline: author.replace(/^by:?\s+/i, ''),
       ...(image && { image, caption: fit(caption || '', MAX_CAPTION), photoPosition }),
     },
