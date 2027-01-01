@@ -31,12 +31,12 @@ const BACKGROUNDS = {
   'bg-light': 'light',
 };
 
-/** The same for bands, whose lighter colors are all "light" here */
+/** The same for bands, which have more light colors */
 const BAND_BACKGROUNDS = {
   ...BACKGROUNDS,
   'bg-slate-light-20': 'light',
   'bg-fog-light': 'light',
-  'bg-adobe-light': 'light',
+  'bg-adobe-light': 'adobe-light',
 };
 
 /** Longer than this, text that looks like a heading is a paragraph; so are whole sentences. */

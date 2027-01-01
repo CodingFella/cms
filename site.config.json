@@ -10,6 +10,7 @@
   "personPhoto": "/assets/images/scu/no-photo.webp",
   "backgrounds": [
     { "value": "light", "label": "Light gray", "color": "#f3f5f5" },
+    { "value": "adobe-light", "label": "Adobe light", "color": "#f8f3e5" },
     { "value": "dark", "label": "Dark slate", "color": "#2a373f" },
     { "value": "brand", "label": "Santa Clara red", "color": "#a32035" },
     { "value": "accent", "label": "Dark teal", "color": "#115d6f" }

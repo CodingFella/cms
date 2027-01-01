@@ -228,6 +228,7 @@
 
   :root,
   .bg-light,
+  .bg-adobe-light,
   .card {
     --text: var(--black);
     --heading: var(--slate-dark);
@@ -310,6 +311,10 @@
 @layer components {
   .bg-light {
     background: var(--slate-xlight);
+  }
+
+  .bg-adobe-light {
+    background: var(--adobe-light);
   }
 
   .bg-dark {
