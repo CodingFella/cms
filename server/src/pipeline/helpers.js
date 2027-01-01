@@ -65,6 +65,7 @@ export function registerHelpers() {
   const HEADING_LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
   // {{{renderHeading heading}}}, where `heading` is a heading field. Options:
   //   class
+  //   url    - makes the text a link; left out if it is empty
   //   italic - the part of the text to put in <i>, as the editor typed it
   //   mark   - a part to put in <span class="mark">
   // A part that isn't in the text changes nothing.
@@ -79,7 +80,8 @@ export function registerHelpers() {
       .map(({ text: part, tags: [open, close] = ['', ''] }) => open + Handlebars.escapeExpression(part) + close)
       .join('');
     const attribute = hash.class ? ` class="${Handlebars.escapeExpression(hash.class)}"` : '';
-    return new Handlebars.SafeString(`<${level}${attribute}>${esc}</${level}>`);
+    const words = hash.url ? `<a href="${Handlebars.escapeExpression(hash.url)}">${esc}</a>` : esc;
+    return new Handlebars.SafeString(`<${level}${attribute}>${words}</${level}>`);
   });
 
   // {{{renderImage photo}}}, where `photo` is an image field. Options:

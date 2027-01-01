@@ -1,0 +1,18 @@
+<div class="spotlight page-gutter">
+  {{! The photo comes first in the HTML, also where wide screens show it on the right:
+      nothing in it can have focus, and phones show it above the text. }}
+  <div class="{{boxClass}} grid grid-cols-1 lg:min-h-80 lg:grid-cols-2">
+    <div class="relative aspect-3/2 lg:aspect-auto{{#if isPhotoRight}} lg:col-start-2 lg:row-start-1{{/if}}">
+      {{{renderImage image class="absolute inset-0 size-full object-cover" sizes="(min-width: 62rem) 50vw, 100vw"}}}
+    </div>
+    <div class="flex flex-col items-start justify-center p-6{{#if isPhotoRight}} lg:col-start-1 lg:row-start-1{{/if}}">
+      {{{renderHeading heading url=headingUrl class="w-full border-b border-current/20 pb-3 text-2xl/tight text-heading wrap-anywhere lg:text-[2rem]/tight"}}}
+      {{#if text}}
+        <div class="rich-text rich-text-compact mt-4">{{{text}}}</div>
+      {{/if}}
+      {{#if hasButton}}
+        <p class="mt-6">{{> shared/button label=buttonLabel url=url style="secondary"}}</p>
+      {{/if}}
+    </div>
+  </div>
+</div>

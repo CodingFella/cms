@@ -356,7 +356,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **A silent video in the background needs `{{> shared/video-toggle}}` beside it**, which starts it, unless motion is turned off, and lets visitors pause it.
   Never use `autoplay` instead.
 - **A type's own class name comes first in its template** and is what the CSS for the space between blocks goes by.
-  Beside a sidebar, `carousel`, `video`, `split-display` and `stats` get their gap from the rule for `.page-content` there.
+  Beside a sidebar, `carousel`, `video`, `split-display`, `spotlight` and `stats` get their gap from the rule for `.page-content` there.
 - **The rest of the CSS is for what classes can't reach**: rich text (`rich-text` with `rich-text-compact`, `-card` or `-ruled`), backgrounds, and the space between blocks.
   Each template keeps one class with its own name (`cards`, `accordion`) for those rules.
 - **`site` is for a theme that must change a template's own classes.** Prefer a token.

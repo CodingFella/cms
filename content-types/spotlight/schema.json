@@ -1,0 +1,62 @@
+{
+  "name": "spotlight",
+  "label": "Spotlight",
+  "entryType": "block",
+  "description": "One story or person across the full width, with a photo beside the text. For several things, use Cards or Split Display.",
+  "display": {
+    "title": ["heading"],
+    "list": ["color"]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "required": true,
+      "maxLength": 120,
+      "levels": ["h2", "h3"]
+    },
+    "text": {
+      "type": "richText",
+      "label": "Text",
+      "allowedTags": ["p", "br", "strong", "em", "a", "ul", "ol", "li"]
+    },
+    "image": {
+      "type": "image",
+      "label": "Photo",
+      "required": true,
+      "description": "The text decides how tall it is, so its edges can be cut off."
+    },
+    "url": {
+      "type": "url",
+      "label": "Link",
+      "description": "Optional. The heading leads there, or the button if it has a text."
+    },
+    "buttonLabel": {
+      "type": "text",
+      "label": "Button text",
+      "maxLength": 60,
+      "description": "Optional. Only shows with a link."
+    },
+    "photoPosition": {
+      "type": "enum",
+      "label": "Photo position",
+      "description": "Small screens show it above the text.",
+      "values": ["left", "right"],
+      "labels": {
+        "left": "Left",
+        "right": "Right"
+      },
+      "default": "right"
+    },
+    "color": {
+      "type": "enum",
+      "label": "Color",
+      "values": ["white", "brand"],
+      "labels": {
+        "white": "White",
+        "brand": "Brand color"
+      },
+      "default": "white"
+    }
+  }
+}

@@ -781,8 +781,8 @@ details[open] > .accordion-heading::before {
 }
 
 /* Beside a sidebar only some blocks need a gap: text brings its own. */
-.page-content > .row:has(> * > :is(.carousel, .video, .split-display, .stats, .quote, .form-embed, .data-table, .events)) + .row,
-.page-content > .row:not(:has(.rich-text-section)) + .row:has(> * > :is(.carousel, .video, .split-display, .stats, .quote, .form-embed, .data-table, .events)) {
+.page-content > .row:has(> * > :is(.carousel, .video, .split-display, .spotlight, .stats, .quote, .form-embed, .data-table, .events)) + .row,
+.page-content > .row:not(:has(.rich-text-section)) + .row:has(> * > :is(.carousel, .video, .split-display, .spotlight, .stats, .quote, .form-embed, .data-table, .events)) {
   margin-top: 2rem;
 }
 
