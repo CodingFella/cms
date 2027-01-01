@@ -1,7 +1,8 @@
-<article class="story">
-  {{#if image}}
-    <figure class="story-photo mb-6">
-      {{{renderImage image class="block h-auto max-w-full" loading="eager"}}}
+{{! Text runs around a photo at the right. Anything else, such as cards, starts below it. }}
+<article class="story{{#if isPhotoRight}} @container flow-root [&>.row:has(.rich-text-section):not(.float-row)]:block [&>.row:not(:has(.rich-text-section))]:clear-both [&>.float-row]:clear-both{{/if}}">
+  {{#if showPhoto}}
+    <figure class="story-photo {{#if isPhotoRight}}float-photo [--float-share:0.5]{{else}}mb-6{{/if}}"{{#if isPhotoRight}} data-side="right"{{/if}}>
+      {{{renderImage image sizes=photoSizes class="block h-auto max-w-full" loading="eager"}}}
       {{#if caption}}
         <figcaption class="mt-2 text-sm">{{caption}}</figcaption>
       {{/if}}
@@ -9,9 +10,6 @@
   {{/if}}
   {{#if names}}
     <p class="mb-4 font-heading text-byline font-bold text-heading"><span class="sr-only">By </span>{{#each names}}{{before}}{{#if url}}<a href="{{url}}">{{name}}</a>{{else}}{{name}}{{/if}}{{/each}}</p>
-  {{/if}}
-  {{#if summary}}
-    <p class="story-summary mb-4 text-xl text-heading">{{summary}}</p>
   {{/if}}
   {{{renderComposition "body"}}}
   {{#if externalSite}}
@@ -22,7 +20,7 @@
   {{/if}}
   {{> shared/topics}}
   {{#if related}}
-    <div class="mt-8 border-t border-line pt-4">
+    <div class="clear-both mt-8 border-t border-line pt-4">
       <h2 class="text-xl" id="related-{{id}}">Related stories</h2>
       <ul class="mt-2 pl-5" aria-labelledby="related-{{id}}">
         {{#each related}}

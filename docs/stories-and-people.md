@@ -15,6 +15,32 @@ You find them under "Collections" in the sidebar, and visitors find them in list
 
 The story now shows by itself in each list that fits its topics, departments, tags or section.
 
+## The summary of a story
+
+Lists, search results and shared links show the summary, but the story's own page doesn't.
+So put everything that readers need in the text, such as a deadline.
+For an introduction in larger type, give the first paragraph the style "Lead".
+
+## The photo of a story
+
+Lists show the photo next to the title.
+"Photo on the page" says where the story's own page shows it:
+
+- **Right, with text around it:** half as wide as the text at most.
+  It suits most photos, above all portraits.
+- **Above the text:** as wide as the text at most, for wide photos.
+- **Only in lists:** the page doesn't show it, such as when the same photo is in the text already.
+
+On phones, the photo is always above the text.
+
+A photo never gets larger than its file, so that it doesn't look blurry.
+One that is 360 pixels wide stays small above the text, while one of 800 pixels fills the width.
+For "Above the text", upload a photo that is at least 1,600 pixels wide, so that it is also sharp on high-resolution screens.
+
+Write who or what it shows in "Photo caption", and not in the text.
+For more photos, type `/` in the text and choose "Image".
+Each has a caption of its own, and its "Position" can be left or right with text around it.
+
 ## Adding a story from the news site
 
 University news stays on news.scu.edu, but lists here can lead to it.

@@ -27,7 +27,8 @@ Only for what is no longer of use after a day, such as a call for applications.
 
 ### summary
 One or two sentences, under 200 characters, that don't repeat the title.
-It shows in lists and in large type above the text, so don't start the text with it again.
+It shows in lists, search results and shared links, but not on the story's own page.
+So the text must make sense without it.
 
 ### image
 The ID of an image in the media library.
@@ -36,6 +37,12 @@ Its text alternative is in the media library; don't describe the photo in the ca
 
 ### caption
 Who or what the photo shows, and the photographer.
+
+### photoPosition
+Where the story's own page shows the photo; lists always show it.
+- `right`: half the width, with the text around it. It fits most photos, above all portraits.
+- `top`: above the text and as wide as its file allows, for wide photos with details worth seeing.
+- `none`: when the text has the same photo already.
 
 ### authors
 IDs of people on this site.

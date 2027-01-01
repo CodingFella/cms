@@ -723,7 +723,9 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **A policy has one area and any number of categories**, in two taxonomies, because a category such as "Health and Safety" goes across areas.
   Its dates are only shown: unlike a story's publish date, they don't hide it.
 - **A `people-list` on a department's own pages leaves that department out** (`departmentOf` in its driver), by the path of the page (`context.pagePath`).
-- **A story's page leaves out a summary that its text opens with**; lists still show it.
+- **A story's own page never shows its summary**, which is for lists, search engines and shared links.
+- **`photoPosition` says where a story's page shows its photo** (`right`, `top` or `none`), and the file never decides.
+  It is never larger than its file: at the right it is a `float-photo`, whose `--float-share` is the most it takes of the width.
 - **A program is one subject, whether it is a major, a minor or both** (`offeredAs`).
   One without departments counts as interdisciplinary.
 - **A person's `title` is only their name**; `prefix`, `suffix` and `classYear` are fields.

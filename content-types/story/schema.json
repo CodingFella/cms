@@ -44,7 +44,7 @@
     "summary": {
       "type": "longText",
       "label": "Summary",
-      "description": "For lists, search engines and shared links. Also shown below the title.",
+      "description": "For lists, search engines and shared links. The story's own page doesn't show it.",
       "maxLength": 300
     },
     "image": {
@@ -55,6 +55,18 @@
       "type": "text",
       "label": "Photo caption",
       "maxLength": 300
+    },
+    "photoPosition": {
+      "type": "enum",
+      "label": "Photo on the page",
+      "description": "Lists always show the photo. On phones it is above the text.",
+      "values": ["right", "top", "none"],
+      "labels": {
+        "right": "Right, with text around it",
+        "top": "Above the text",
+        "none": "Only in lists"
+      },
+      "default": "right"
     },
     "authors": {
       "type": "list",

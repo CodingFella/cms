@@ -2,20 +2,13 @@
 import { expect, it } from 'vitest';
 import driver from '../../../../content-types/story/driver.js';
 
-const summaryOf = (summary, ...texts) => {
-  const context = {
-    meta: { id: 's' },
-    loadTerms: () => [],
-    loadEntry: (type, id) => ({ body: texts[id] }),
+it('shows the photo at the right, above the text or only in lists', () => {
+  const look = (fields) => {
+    const { showPhoto, isPhotoRight } = driver(fields, { meta: { id: 's' }, loadTerms: () => [] });
+    return [showPhoto, isPhotoRight];
   };
-  return driver({ summary, body: texts.map((_, blockId) => ({ row: [{ blockId }] })) }, context).summary;
-};
-
-it('shows the summary above the text, unless the text opens with it', () => {
-  const summary = 'Ann & Bo won a prize.';
-  expect(summaryOf(summary, '<p>It was a long day.</p>')).toBe(summary);
-  expect(summaryOf(summary)).toBe(summary);
-  expect(summaryOf(summary, '<p><strong>Ann &amp; Bo</strong> won a prize. More.</p>')).toBe('');
-  expect(summaryOf(summary, '<p>Writer</p>', '<p>Ann &amp; Bo won a prize.</p>')).toBe('');
-  expect(summaryOf('', '<p>Text</p>')).toBe('');
+  expect(look({ image: 'a' })).toEqual([true, true]);
+  expect(look({ image: 'a', photoPosition: 'top' })).toEqual([true, false]);
+  expect(look({ image: 'a', photoPosition: 'none' })).toEqual([false, false]);
+  expect(look({ photoPosition: 'right' })).toEqual([false, false]);
 });

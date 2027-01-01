@@ -784,6 +784,7 @@ details[open] > .accordion-heading::before {
 
 .float-photo {
   --float-gutter: 0px;
+  --float-share: 0.4; /* how much of the width it takes at most */
   margin: 0 var(--float-gutter) 1.5rem;
 }
 
@@ -802,7 +803,7 @@ details[open] > .accordion-heading::before {
 
 @container (min-width: 36rem) {
   .float-photo {
-    max-width: calc((100% - 2 * var(--float-gutter)) * 0.4);
+    max-width: calc((100% - 2 * var(--float-gutter)) * var(--float-share));
     margin-block: 0.375rem 0.75rem;
   }
 
