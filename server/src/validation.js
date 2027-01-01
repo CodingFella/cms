@@ -227,6 +227,17 @@ function validateField(fieldName, fieldDef, value, errors, malformed, schemaOf) 
       break;
     }
 
+    case 'choices': {
+      if (!Array.isArray(value)) {
+        refuse('Must be a list of options');
+      } else if (!value.every((v) => fieldDef.values.includes(v))) {
+        errors[fieldName] = `Must only have: ${fieldDef.values.join(', ')}`;
+      } else if (fieldDef.required && value.length === 0) {
+        errors[fieldName] = 'Required field is missing';
+      }
+      break;
+    }
+
     case 'reference': {
       if (typeof value !== 'string') {
         refuse('Must be a valid entry ID');

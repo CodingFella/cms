@@ -50,7 +50,10 @@ Each block also has some of its own:
   In a row the buttons line up at the bottom, however long the texts are.
   Tiles have no buttons, because the whole tile is a link.
 - **Story List: "Show topic and date".**
-- **People List: "Show summaries".** Contact details show by themselves, but only in the two styles with the photo beside the text.
+- **People List: "Show".** A switch each for titles and degrees, class year, job title, department, email, phone, office, and text or summary.
+  Only what someone has shows, so a list can have all of them on.
+  Contact details read best in the two styles with the photo beside the text.
+  "Titles or names only" shows nothing of what is below the name.
 
 "Policy List" has styles of its own, because visitors use it to look something up.
 So does "Program List", with a list from A to Z; its cards are the style "Boxed" from above.

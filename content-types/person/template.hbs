@@ -4,9 +4,12 @@
       <div class="max-w-60">{{{renderImage image class="block h-auto w-full" loading="eager" sizes="240px"}}}</div>
     {{/if}}
     <div>
-      <h1 class="page-title">{{title}}</h1>
+      <h1 class="page-title">{{name}}</h1>
       {{#if pronouns}}
         <p>{{pronouns}}</p>
+      {{/if}}
+      {{#if classYear}}
+        <p>Class of {{classYear}}</p>
       {{/if}}
       {{#if jobTitle}}
         <p class="font-semibold">{{jobTitle}}</p>

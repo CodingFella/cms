@@ -12,8 +12,20 @@ Use the pronouns in `pronouns`; without them, use the name or "they", and never 
 ## Field guidance
 
 ### title
-The name as they use it, without titles such as "Dr.": "Ana de la Cruz".
+The name as they use it, and nothing else: "Ana de la Cruz".
+Titles, degrees and the class year have fields of their own, so never write "Ana de la Cruz '28" or "Dr. Ana de la Cruz".
+"Jr." is part of the name.
+A couple with one entry keeps a year in it, because it belongs to one of them.
 It is the `h1`, so headings in the text start at `h2` and don't skip a level.
+
+### prefix, suffix
+What goes before the name, such as "Fr.", and after it, such as "Ph.D." or "M.D., Ph.D.", without a comma at the start.
+Only what they use themselves.
+
+### classYear
+The year they graduate, in full: `2028`.
+For students and alumni only.
+Lists show it as "’28", and the person's page as "Class of 2028".
 
 ### hasPage
 Off for someone about whom there are only a few lines, such as a student ambassador: they show in lists only.

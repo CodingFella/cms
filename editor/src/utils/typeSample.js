@@ -67,6 +67,8 @@ export function sampleValue(field) {
       return clamp(1, def.min, def.max);
     case 'enum':
       return def.required ? (def.values?.[0] ?? '') : '';
+    case 'choices':
+      return [];
     case 'date':
       return today();
     case 'image':

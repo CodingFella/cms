@@ -9,6 +9,7 @@ import { ContentField } from './ContentField';
 import { NumberField } from './NumberField';
 import { BooleanField } from './BooleanField';
 import { EnumField } from './EnumField';
+import { ChoicesField } from './ChoicesField';
 import { DateField } from './DateField';
 import { ImageField } from './ImageField';
 import { TableField } from './TableField';
@@ -57,6 +58,9 @@ export function FieldRenderer({ name, schema, value, onChange, error, itemErrors
 
     case 'enum':
       return <EnumField {...commonProps} />;
+
+    case 'choices':
+      return <ChoicesField {...commonProps} />;
 
     case 'date':
       return <DateField {...commonProps} />;

@@ -52,6 +52,14 @@
       "label": "Only from this section",
       "description": "People anywhere below that page."
     },
+    "classYear": {
+      "type": "number",
+      "label": "Class year",
+      "description": "Only people of this class.",
+      "min": 1851,
+      "max": 2100,
+      "sample": ""
+    },
     "chosen": {
       "type": "list",
       "label": "Or choose the people",
@@ -73,7 +81,6 @@
     "style": {
       "type": "enum",
       "label": "Style",
-      "description": "Contact details show only beside a photo.",
       "values": ["boxed", "framed", "beside", "round", "links"],
       "labels": {
         "boxed": "Boxed",
@@ -102,11 +109,22 @@
       },
       "default": "small"
     },
-    "showSummary": {
-      "type": "boolean",
-      "label": "Show summaries",
-      "description": "Each person's \"Text in lists\", or else their summary. Not for names only.",
-      "default": false
+    "show": {
+      "type": "choices",
+      "label": "Show",
+      "description": "Only what someone has shows. The style with names only shows nothing of what is below the name.",
+      "values": ["nameDetails", "classYear", "jobTitle", "department", "email", "phone", "office", "text"],
+      "labels": {
+        "nameDetails": "Titles and degrees",
+        "classYear": "Class year",
+        "jobTitle": "Job title",
+        "department": "Department",
+        "email": "Email",
+        "phone": "Phone",
+        "office": "Office",
+        "text": "Text or summary"
+      },
+      "default": ["nameDetails", "classYear", "jobTitle", "department"]
     },
     "count": {
       "type": "number",

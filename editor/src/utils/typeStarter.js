@@ -44,7 +44,7 @@ export function snippetFor({ key, def, items = [] }) {
 }
 
 /** Settings style the block, so they become data attributes on its element. */
-const isSetting = ({ def }) => def.type === 'enum' || def.type === 'boolean';
+const isSetting = ({ def }) => ['enum', 'choices', 'boolean'].includes(def.type);
 
 const attributes = (fields) =>
   fields

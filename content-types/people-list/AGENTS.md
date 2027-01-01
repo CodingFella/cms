@@ -26,6 +26,9 @@ Departments include those below them.
 ### section
 The ID of a page, for the people below it.
 
+### classYear
+A year such as `2028`, for the people of that class only.
+
 ### chosen
 IDs of people, only for a selection or an order that rank or role decides, such as a leadership team.
 It turns off the choices above.
@@ -33,8 +36,8 @@ It turns off the choices above.
 ### style
 `boxed` for a team with portraits.
 `framed` is the same without boxes.
-`beside` for a directory with contact details: the photo is beside the text.
-`round` for the contacts of an office: a round photo with the contact details beside it.
+`beside` for a directory: the photo is beside the text, which leaves room for contact details.
+`round` for the contacts of an office: the same with a small round photo.
 `links` for many names in little space.
 
 ### columns
@@ -46,13 +49,18 @@ For `links`, `4`.
 ### photoSize
 For `beside` only.
 `large` for a few people whom visitors should get to know, such as the students of a scholarship.
-Use it with `1` column, and turn on `showSummary`.
+Use it with `1` column, and add `text` to `show`.
 `small` for everyone else.
 
-### showSummary
-On for people whom visitors don't know yet, such as students with a scholarship.
-It shows each person's `listText`, such as a line for the major and one for the mentor, or else their summary.
-Off for a directory, where it gets in the way.
+### show
+What the list says about each person, if they have it.
+- `nameDetails`: titles and degrees around the name, such as "Fr." and "Ph.D."
+- `classYear`: "’28" after the name, for students and alumni.
+- `jobTitle` and `department`: for staff. The department is left out on its own pages.
+- `email`, `phone`, `office`: for a directory or the contacts of an office, best with the photo beside the text.
+- `text`: each person's `listText`, or else their summary. For people whom visitors don't know yet, such as students with a scholarship; in a directory it gets in the way.
+
+The style `links` only uses `nameDetails` and `classYear`.
 
 ### count
 As many as fit on one page of the list; 24 to 50 for a directory.

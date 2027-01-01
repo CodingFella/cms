@@ -164,11 +164,20 @@ describe('queryRecords', () => {
 
   it('sorts people by last name', () => {
     const team = page('Team');
-    for (const [title, sortName] of [['Jo Zed'], ['Ana de la Cruz', 'de la Cruz, Ana'], ['Bo Abel']]) {
+    for (const [title, sortName] of [['Jo Zed'], ['Ana de la Cruz', 'de la Cruz, Ana'], ['Bo Abel'], ['Cy Moe Jr.']]) {
       live(make('person', { title, sortName, parent: team.id }));
     }
     const { items } = queryRecords({ collection: 'person', live: true, sort: 'name' });
-    expect(items.map((p) => p.fields.title)).toEqual(['Bo Abel', 'Ana de la Cruz', 'Jo Zed']);
+    expect(items.map((p) => p.fields.title)).toEqual(['Bo Abel', 'Ana de la Cruz', 'Cy Moe Jr.', 'Jo Zed']);
+  });
+
+  it('finds the people of a class', () => {
+    const team = page('Students');
+    const ann = live(make('person', { title: 'Ann', classYear: 2028, parent: team.id }));
+    live(make('person', { title: 'Bo', classYear: 2027, parent: team.id }));
+    live(make('person', { title: 'Cy', parent: team.id }));
+    const { items } = queryRecords({ collection: 'person', live: true, classYear: 2028 });
+    expect(items.map(({ id }) => id)).toEqual([ann.id]);
   });
 });
 
@@ -293,7 +302,7 @@ describe('list blocks', () => {
   it('show people with round photos and their contact details', async () => {
     const team = page('Contacts');
     live(make('person', { title: 'Ann Example', parent: team.id, email: 'ann@example.com' }));
-    put(team, 'people-list', { section: team.id, style: 'round', columns: '1' });
+    put(team, 'people-list', { section: team.id, style: 'round', columns: '1', show: ['email'] });
     const html = await load('/contacts');
     expect(html).toContain('mailto:ann@example.com');
     expect(html).toContain('data-look="round" data-columns="1"');
@@ -307,7 +316,7 @@ describe('list blocks', () => {
     );
     live(make('person', { title: 'Ann Example', parent: team.id, summary: 'Ann studies.', image: 'med_ann' }));
     live(make('person', { title: 'Bo Example', parent: team.id }));
-    put(team, 'people-list', { section: team.id, style: 'beside', photoSize: 'large', showSummary: true });
+    put(team, 'people-list', { section: team.id, style: 'beside', photoSize: 'large', show: ['text'] });
     const html = await load('/recipients');
     expect(html).toContain('data-look="beside"');
     expect(html).toContain('data-photo-size="large"');

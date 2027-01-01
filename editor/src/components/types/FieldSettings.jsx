@@ -200,6 +200,13 @@ export default function FieldSettings({ field, onChange, locked, disabled, error
           />
         )}
 
+        {def.type === 'choices' && (
+          <Options
+            values={def.values || ['']}
+            onChange={(values) => set({ values, default: def.default?.filter((v) => values.includes(v)) })}
+          />
+        )}
+
         {['richText', 'content'].includes(def.type) && (
           <Field schema={{ label: 'Allowed formatting' }}>
             <div className="grid gap-2.5 pt-1 sm:grid-cols-3">

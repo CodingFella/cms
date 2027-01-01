@@ -10,6 +10,9 @@ import { indexTerms, termsFrom } from './terms.js';
 
 const day = (value) => (typeof value === 'string' ? value.slice(0, 10) : '');
 
+// Behind a last name, but not one: "Seymour Jr., Derik"
+const GENERATION = /^(Jr|Sr)\.?$|^(II|III|IV)$/;
+
 /**
  * What to sort by name: "Lin, Jacob" for "Jacob Lin", unless it is given. Only
  * types with the field `sortName` are names of people; others go by their title, or
@@ -19,7 +22,8 @@ function sortNameOf(collection, { title, sortName, listTitle }) {
   if (!getType(collection)?.schema.fields.sortName) return (listTitle || title || '').trim();
   if (sortName?.trim()) return sortName.trim();
   const words = (title || '').trim().split(/\s+/);
-  return words.length > 1 ? `${words.at(-1)}, ${words.slice(0, -1).join(' ')}` : words[0];
+  const last = words.splice(words.length > 2 && GENERATION.test(words.at(-1)) ? -2 : -1).join(' ');
+  return words.length ? `${last}, ${words.join(' ')}` : last;
 }
 
 /**
@@ -39,8 +43,8 @@ export function indexRecord(id) {
     const fields = JSON.parse(json);
     run(
       `INSERT OR REPLACE INTO record_index
-         (entry_id, live, collection, title, sort_name, publish_date, end_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         (entry_id, live, collection, title, sort_name, publish_date, end_date, class_year)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         live,
@@ -49,6 +53,7 @@ export function indexRecord(id) {
         sortNameOf(row.collection, fields),
         day(fields.publishDate),
         day(fields.endDate),
+        fields.classYear || null,
       ],
     );
   }
@@ -102,6 +107,7 @@ const STATUS = {
  * @param {string} [options.below] - Only what is below this page, at any depth
  * @param {string[]} [options.ids] - Only these, in this order unless `sort` is given
  * @param {string} [options.except] - Leaves out this one
+ * @param {number} [options.classYear] - Only people of this class
  * @param {string} [options.search] - Part of the title
  * @param {'published'|'modified'|'unpublished'} [options.status]
  * @param {'newest'|'name'|'edited'} [options.sort='newest']
@@ -116,6 +122,7 @@ export function queryRecords({
   below,
   ids,
   except,
+  classYear,
   search,
   status,
   sort,
@@ -153,6 +160,7 @@ export function queryRecords({
   }
   if (ids) add('e.id IN (SELECT value FROM json_each(?))', JSON.stringify(ids));
   if (except) add('e.id != ?', except);
+  if (classYear) add('r.class_year = ?', classYear);
   if (search?.trim()) add('instr(lower(r.title), lower(?))', search.trim());
   if (Object.hasOwn(STATUS, status || '')) add(STATUS[status]);
 

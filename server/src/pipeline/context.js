@@ -143,6 +143,7 @@ export function buildContext(entry, siteConfig, mode) {
               .filter((terms) => terms.length)
               .flatMap((terms) => (entry.match === 'all' ? terms.map((id) => [id]) : [terms])),
             below: entry.section || undefined,
+            classYear: entry.classYear || undefined,
             sort,
           };
       const load = (page) =>

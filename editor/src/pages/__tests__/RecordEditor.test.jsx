@@ -153,12 +153,12 @@ describe('a person', () => {
     const toggle = await screen.findByRole('switch', { name: 'Has a page of their own' });
     // Someone saved before there was a choice has one.
     expect(toggle.getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByLabelText('Office')).toBeDefined();
+    expect(screen.getByLabelText('Pronouns')).toBeDefined();
     expect(screen.getByText('Edit URL')).toBeDefined();
 
     fireEvent.click(toggle);
     expect(screen.getByText('Only in lists of people')).toBeDefined();
-    for (const label of ['Office', 'Pronouns']) expect(screen.queryByLabelText(label)).toBeNull();
+    expect(screen.queryByLabelText('Pronouns')).toBeNull();
     for (const text of ['Edit URL', 'Page settings', 'Preview', 'Add Block']) {
       expect(screen.queryByText(text)).toBeNull();
     }

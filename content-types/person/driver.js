@@ -1,8 +1,11 @@
+import { nameWithTitles } from './name.js';
+
 export default function driver(entry, context) {
   const [department, ...others] = context.loadTerms(entry.departments);
   return {
     ...entry,
     id: context.meta.id,
+    name: nameWithTitles(entry),
     department,
     positions: [
       ...(entry.positions || []),

@@ -29,6 +29,15 @@ It works like a story, with a name in place of a title.
 Lists of people go by last name.
 If that has several words, such as "de la Cruz", fill in "Name to sort by".
 
+Write only the name as the name, because the rest has fields of its own:
+
+- **Before the name:** such as "Fr." or "Dr."
+- **After the name:** such as "Ph.D." or "S.J."
+- **Class year:** the full year, such as 2028. Lists show it as "’28", and the person's page as "Class of 2028".
+- **Job title**, **departments** and contact details.
+
+Each list of people says which of these it shows.
+
 Not everyone needs a page, such as students with only a photo and a few lines.
 Turn off "Has a page of their own" for them, the first setting in their details.
 They then show in lists of people only, and their name is not a link.
@@ -97,6 +106,7 @@ On the page of a department, choose that department, and it shows only its major
 - **Choose topics, departments, groups or tags** to show what has them.
   If you choose several kinds, a story needs one of each.
 - **Choose a section** under "Only from this section" to show only what is below that page.
+- **Enter a class year** in a people list to show only that class.
 - **Or choose the stories or people yourself.**
   The list then shows only those, in your order.
 

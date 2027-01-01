@@ -1,3 +1,5 @@
+import { nameWithTitles, shortYear } from '../person/name.js';
+
 export default function driver(entry, context) {
   const list = context.queryList(entry, {
     collection: 'person',
@@ -8,8 +10,15 @@ export default function driver(entry, context) {
     name: 'People',
   });
   const look = entry.style || 'boxed';
-  // There is only room for them where the photo isn't above the text.
-  const showContact = look === 'beside' || look === 'round';
+  const show = new Set(entry.show || ['nameDetails', 'classYear', 'jobTitle', 'department']);
+
+  const nameOf = (person) =>
+    [
+      show.has('nameDetails') ? nameWithTitles(person) : person.title,
+      show.has('classYear') && shortYear(person.classYear),
+    ]
+      .filter(Boolean)
+      .join(' ');
 
   /** Someone's department, unless the list is on one of its own pages. */
   const departmentOf = (ids) => {
@@ -27,14 +36,20 @@ export default function driver(entry, context) {
     photoSize: entry.photoSize || 'small',
     // Everyone without a photo gets the same picture, if the site has one.
     noPhoto: context.siteConfig?.personPhoto,
-    items: list.items.map(({ title, url, image, jobTitle, departments, email, phone, listText, summary }) => ({
-      title,
+    items: list.items.map((person) => ({
+      title: nameOf(person),
       level: list.level,
-      url,
-      image,
-      lines: [jobTitle, departmentOf(departments)].filter(Boolean),
-      ...(showContact && { email, phone }),
-      ...(entry.showSummary && (listText ? { html: listText } : { text: summary })),
+      url: person.url,
+      image: person.image,
+      lines: [
+        show.has('jobTitle') && person.jobTitle,
+        show.has('department') && departmentOf(person.departments),
+      ].filter(Boolean),
+      email: show.has('email') && person.email,
+      phone: show.has('phone') && person.phone,
+      office: show.has('office') && person.office,
+      // Not both: the text is there to replace the summary.
+      ...(show.has('text') && (person.listText ? { html: person.listText } : { text: person.summary })),
     })),
   };
 }

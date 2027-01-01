@@ -11,18 +11,30 @@ it('gives people without a photo the picture of the site', () => {
   expect(show('round').noPhoto).toBeUndefined();
 });
 
-it('shows contact details where the photo is beside them', () => {
-  for (const style of ['beside', 'round']) {
-    expect(show(style).items[0]).toMatchObject({ email: 'ann@example.com', phone: '555-0100' });
-  }
-  expect(show('boxed').items[0]).not.toHaveProperty('email');
+it('shows only what was picked', () => {
+  const dat = {
+    title: 'Dat Lee', prefix: 'Fr.', suffix: 'S.J.', classYear: 1986, jobTitle: 'Dean',
+    departments: ['d'], email: 'dat@example.com', phone: '555-0100', office: 'Room 1', summary: 'Hi.',
+  };
+  const context = { loadTerms: () => [{ name: 'Law' }], queryList: () => ({ items: [dat] }) };
+  const itemWith = (...picked) => driver({ show: picked }, context).items[0];
+  expect(itemWith()).toMatchObject({ title: 'Dat Lee', lines: [], email: false, phone: false, office: false });
+  expect(itemWith('nameDetails').title).toBe('Fr. Dat Lee, S.J.');
+  expect(itemWith('classYear').title).toBe('Dat Lee ’86');
+  expect(itemWith('nameDetails', 'classYear').title).toBe('Fr. Dat Lee, S.J. ’86');
+  expect(itemWith('jobTitle', 'department').lines).toEqual(['Dean', 'Law']);
+  expect(itemWith('email', 'phone', 'office', 'text')).toMatchObject({
+    email: 'dat@example.com', phone: '555-0100', office: 'Room 1', text: 'Hi.',
+  });
+  // Without a choice
+  expect(driver({}, context).items[0]).toMatchObject({ title: 'Fr. Dat Lee, S.J. ’86', lines: ['Dean', 'Law'], email: false });
 });
 
 it('shows the text for lists of someone who has one, and else their summary', () => {
   const ann = { title: 'Ann', listText: '<p>Art</p>', summary: 'Ann paints.' };
   const bo = { title: 'Bo', listText: '', summary: 'Bo sings.' };
   const context = { loadTerms: () => [], queryList: () => ({ items: [ann, bo] }) };
-  const [first, second] = driver({ showSummary: true }, context).items;
+  const [first, second] = driver({ show: ['text'] }, context).items;
   expect(first.html).toBe('<p>Art</p>');
   expect(first).not.toHaveProperty('text');
   expect(second.text).toBe('Bo sings.');

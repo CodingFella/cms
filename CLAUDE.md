@@ -170,6 +170,7 @@ Draft preview is `http://localhost:3000/preview/page/:id`, for signed-in users o
   What counts as an address is in `toHref` (`utils/links.js`) and `URL_VALUE` (`server/src/validation.js`); if you change one, change both.
 - **A `url` field with `"headings": true` can also lead to a heading of its own page**, stored as `{ block, index, count, text }`.
   `server/src/headings.js` has every rule about that, and the editor imports it; see "Links to headings".
+- **A field for any number of fixed options has the type `choices`** (`ChoicesField`), a list of values; `enum` is for one of them.
 - **`"nameFrom": "url"` on a text field** lets it stay empty when that link leads to a heading or a page here, whose name shows instead.
 - **`findLinkedPage` (`models/links.js`) decides which page a URL leads to**, for the previews and for the card's "No page at this address".
   Don't look it up in the page tree, which has no stories or people.
@@ -327,8 +328,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **Give `renderImage` `loading="eager"` only for the photo at the top of a page**: it also gets `fetchpriority="high"`, which helps only if few images have it.
 - **`form-embed` only shows forms of the services in `formHosts` (`site.config.json`) in a frame**, because they look like part of this site.
   Any other address gets a link only.
-- **`people-list` prints each person's `summary` only with `showSummary`**, as for profiles of students and donors.
-  Contact details show only in its styles `beside` and `round`.
+- **`people-list` shows about each person what its field `show` lists**; the style only decides the looks.
   `beside` with the `photoSize` `large` is for profiles; the import of Santa Clara uses it for them.
 - **`people-list` shows one picture for everyone without a photo**, `personPhoto` in `site.config.json`; without that setting their space stays empty.
   It is decoration, so its `alt` is empty, and it is never stored on a person.
@@ -720,6 +720,9 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **A story's page leaves out a summary that its text opens with**; lists still show it.
 - **A program is one subject, whether it is a major, a minor or both** (`offeredAs`).
   One without departments counts as interdisciplinary.
+- **A person's `title` is only their name**; `prefix`, `suffix` and `classYear` are fields.
+  `content-types/person/name.js` puts them together, for the page and for lists.
+  Importers take a name apart with `splitName` (`import/names.js`), which leaves couples alone.
 - **`"listOnly": true` in a record type's schema means that none of them has a page**, as for programs (`hasOwnPage`).
   Lists and menus lead to a program's `link`, an ordinary page, because faculty, courses and news must be below it, and nothing can be below a record.
   So don't give programs a body, sidebar or `hasPage` again; `docs/stories-and-people.md` explains it to editors.

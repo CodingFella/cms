@@ -11,7 +11,7 @@
       date     below the title
       lines    a list of short texts below that, such as a job title
       tags     a list of short labels, each { name, isStrong? }
-      email, phone
+      email, phone, office
       html     longer text that was sanitized on save: that of a richText field
       text     the same as plain text, with its line breaks
       button, buttonStyle  the text and style of a button, which then has the link
@@ -71,6 +71,9 @@
         {{/if}}
         {{#if phone}}
           <p>{{phone}}</p>
+        {{/if}}
+        {{#if office}}
+          <p>{{office}}</p>
         {{/if}}
         {{#if html}}
           <div class="rich-text rich-text-card">{{{html}}}</div>

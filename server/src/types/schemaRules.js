@@ -17,6 +17,7 @@ const FIELD_TYPES = [
   'number',
   'boolean',
   'enum',
+  'choices',
   'date',
   'image',
   'reference',
@@ -85,6 +86,9 @@ const RECORD_FIELDS = [
   'hasPage',
   'breadcrumbs',
   'sortName',
+  'prefix',
+  'suffix',
+  'classYear',
   'publishDate',
   'endDate',
   'summary',
@@ -102,6 +106,7 @@ const RECORD_FIELDS = [
   'jobTitle',
   'email',
   'phone',
+  'office',
   'areas',
   'categories',
   'effectiveDate',
@@ -225,7 +230,8 @@ function settingsError(def, schemaOf) {
       return textError(def);
     case 'number':
       return rangeError(def, 'min', 'max', Number.isFinite, 'number');
-    case 'enum': {
+    case 'enum':
+    case 'choices': {
       const { values } = def;
       if (!Array.isArray(values) || values.length === 0) {
         return 'Add at least one option';
@@ -236,7 +242,8 @@ function settingsError(def, schemaOf) {
       if (new Set(values).size !== values.length) {
         return 'Two options are the same';
       }
-      if (def.default !== undefined && !values.includes(def.default)) {
+      const defaults = def.type === 'enum' ? [def.default] : def.default;
+      if (def.default !== undefined && !(Array.isArray(defaults) && defaults.every((v) => values.includes(v)))) {
         return `The default, "${def.default}", is not one of the options`;
       }
       return null;

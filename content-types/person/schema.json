@@ -17,13 +17,36 @@
     "title": {
       "type": "text",
       "label": "Name",
-      "required": true
+      "required": true,
+      "description": "Without titles, degrees or a class year: those have fields of their own."
     },
     "hasPage": {
       "type": "boolean",
       "label": "Has a page of their own",
       "description": "Without one, they show in lists of people only, and their name is not a link.",
       "default": true
+    },
+    "prefix": {
+      "type": "text",
+      "width": "half",
+      "label": "Before the name",
+      "description": "Such as \"Fr.\" or \"Dr.\"",
+      "maxLength": 30
+    },
+    "suffix": {
+      "type": "text",
+      "width": "half",
+      "label": "After the name",
+      "description": "Such as \"Ph.D.\" or \"S.J.\"",
+      "maxLength": 60
+    },
+    "classYear": {
+      "type": "number",
+      "width": "half",
+      "label": "Class year",
+      "description": "The year they graduate, for students and alumni.",
+      "min": 1851,
+      "max": 2100
     },
     "sortName": {
       "type": "text",
@@ -117,7 +140,6 @@
     },
     "office": {
       "type": "text",
-      "pageOnly": true,
       "width": "half",
       "label": "Office",
       "maxLength": 120
