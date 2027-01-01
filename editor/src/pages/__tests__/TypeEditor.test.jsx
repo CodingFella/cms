@@ -331,7 +331,7 @@ describe('the preview of a block', () => {
     fireEvent.click(form().getByRole('button', { name: 'Reset' }));
     expect(form().queryAllByRole('listitem')).toEqual([]);
     expect(await screen.findByText('Fill in the form to see the block.')).toBeTruthy();
-    expect(sent().fields).toEqual({ allowMultipleOpen: false });
+    expect(sent().fields).toEqual({ style: 'lines', allowMultipleOpen: false });
   });
 
   it('is only there for blocks', async () => {

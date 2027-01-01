@@ -646,6 +646,46 @@ details[open] > .accordion-heading::before {
   content: "−" / "";
 }
 
+/* A card for each item. Open, both kinds look the same. The items also have the
+   class card, which keeps them readable on any background. */
+.accordion:not([data-style="lines"]) {
+  @apply overflow-visible rounded-none border-0;
+}
+
+.accordion:not([data-style="lines"]) > .accordion-toggle {
+  @apply mb-4 w-auto border-0 p-0;
+}
+
+.accordion:not([data-style="lines"]) > .accordion-item {
+  @apply overflow-hidden border-0;
+}
+
+.accordion:not([data-style="lines"]) > .accordion-item + .accordion-item {
+  margin-top: 5px;
+}
+
+.accordion:not([data-style="lines"]) > .accordion-item > .accordion-heading {
+  @apply p-6 -outline-offset-4; /* the card cuts off an outline around it */
+}
+
+.accordion:not([data-style="lines"]) > .accordion-item > .accordion-body {
+  @apply bg-card px-6 pt-4 pb-6;
+}
+
+.accordion[data-style="white"] > .accordion-item:hover {
+  background: var(--surface-strongest);
+}
+
+.accordion[data-style="tinted"] > .accordion-item,
+.accordion:not([data-style="lines"]) > .accordion-item[open] {
+  @apply bg-panel;
+}
+
+/* An outline, because a border would move the text when an item opens */
+.accordion:not([data-style="lines"]) > .accordion-item[open] {
+  @apply outline outline-control -outline-offset-1;
+}
+
 /* The headings of a table's columns. On a background they are a shade of it, so that
    the text keeps its contrast. */
 .data-table-head {

@@ -336,6 +336,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
 - **A component with HTML of its own is a partial** in `templates/shared/partials/`, such as `{{> shared/accordion items=questions}}`.
   Its comment says what it takes.
   The accordion prints each `body` as HTML, so pass it a content or richText field only; map other field names in the driver.
+  Its `style` is `lines`, or `white` or `tinted` for cards; give cards an outline when open, never a border, or the text moves.
   A partial that needs a type's `component.js` asks for it with `{{useScript "accordion"}}`.
 - **Every link that looks like a button comes from `shared/button` or `shared/button-list`**, which leave out half-filled ones.
   Pass the style as `style`, and what it is without a choice as `fallback`.

@@ -31,6 +31,14 @@ Start with text that answers the heading directly in its first sentence, in 1-3 
 #### openByDefault
 Set to true for at most one item — the most important or most frequently asked. Leave the rest closed.
 
+### style
+What the items look like. Leave it at `lines` unless the accordion should stand out.
+- `lines`: lines between the items. It works on every background.
+- `white`: white cards. Only on a colored background: on a white page, closed cards can't be seen.
+- `tinted`: cards in a light shade. Only on a white background, for the same reason.
+
+Use the same style for all accordions of a page that are on the same background.
+
 ### allowMultipleOpen
 Default false. Set to true when items are independent (e.g., product specs). Keep false when items form a sequence or when only one answer is relevant at a time (e.g., FAQ).
 When true, visitors also get an "Expand all items" button, so never write one into the content.

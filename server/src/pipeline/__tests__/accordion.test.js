@@ -45,6 +45,17 @@ describe('accordion', () => {
     expect(offer({ items: items.slice(1), allowMultipleOpen: true })).toEqual([false, []]);
   });
 
+  it('has lines between its items, or a card for each', () => {
+    const look = (data) => {
+      const { html } = accordion({ items, ...data });
+      return [html.match(/data-style="([^"]*)"/)[1], html.match(/class="accordion-item card"/g)?.length ?? 0];
+    };
+    expect(look({})).toEqual(['lines', 0]); // those saved before there were styles
+    expect(look({ style: 'lines' })).toEqual(['lines', 0]);
+    expect(look({ style: 'white' })).toEqual(['white', 2]);
+    expect(look({ style: 'tinted' })).toEqual(['tinted', 2]);
+  });
+
   it('can be used by any type, more than once', () => {
     const { html, names } = render(
       '{{> shared/accordion items=dates group="dates"}}{{> shared/accordion items=costs group="costs"}}',
