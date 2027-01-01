@@ -28,12 +28,15 @@ function wrapPart(parts, part, tags) {
 export function registerHelpers() {
   // {{formatDate publishDate}}, where `publishDate` is a date field: "May 31, 2026"
   const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+  // {{formatDate publishDate short=true}}: "Dec 31, 2026"
+  const SHORT = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
   // {{formatDate effectiveDate monthOnly=true}}: "May 2026"
   const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   Handlebars.registerHelper('formatDate', (value, { hash = {} } = {}) => {
     if (!value) return '';
     const date = new Date(String(value).slice(0, 10)); // midnight UTC, so format it there
-    return Number.isNaN(date.getTime()) ? String(value) : (hash.monthOnly ? MONTH : DATE).format(date);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return (hash.monthOnly ? MONTH : hash.short ? SHORT : DATE).format(date);
   });
 
   // The address of the site's CSS, for the layout's <head>

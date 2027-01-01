@@ -4,7 +4,7 @@
     <figure class="story-photo {{#if isPhotoRight}}float-photo [--float-share:0.5]{{else}}mb-6{{/if}}"{{#if isPhotoRight}} data-side="right"{{/if}}>
       {{{renderImage image sizes=photoSizes class="block h-auto max-w-full" loading="eager"}}}
       {{#if caption}}
-        <figcaption class="mt-2 text-sm">{{caption}}</figcaption>
+        <figcaption class="mt-2 text-sm text-muted">{{caption}}</figcaption>
       {{/if}}
     </figure>
   {{/if}}
@@ -16,7 +16,7 @@
     <p class="my-4"><a href="{{externalUrl}}">Read the full story on {{externalSite}}</a></p>
   {{/if}}
   {{#if publishDate}}
-    <p class="story-date mt-4 text-heading"><time datetime="{{publishDate}}">{{formatDate publishDate}}</time></p>
+    <p class="story-date mt-4 text-heading"><time datetime="{{publishDate}}">{{formatDate publishDate short=true}}</time></p>
   {{/if}}
   {{> shared/topics}}
   {{#if related}}
