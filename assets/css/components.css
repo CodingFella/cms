@@ -67,7 +67,7 @@
    as many as data-columns says, and fewer where each would have less than --least. */
 .item-grid {
   --per-row: 3;
-  --least: 14rem;
+  --least: 13.5rem; /* three fit beside a sidebar */
   --share: calc((100% - (var(--per-row) - 1) * var(--spacing-gutter)) / var(--per-row));
 
   @apply grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--least),var(--share))),1fr))] gap-x-gutter gap-y-6 data-[columns=1]:[--per-row:1] data-[columns=2]:[--per-row:2] data-[columns=4]:[--per-row:4];
@@ -90,6 +90,15 @@
 /* The looks of the items */
 .item-grid[data-look="boxed"] .item-body {
   @apply p-5;
+}
+
+/* Buttons line up at the bottom of a row, however long the texts are. */
+.item-grid:not([data-look="beside"], [data-look="round"]) > li:has(.item-button) {
+  @apply flex flex-col;
+}
+
+li:has(.item-button) > .item-body {
+  @apply flex flex-1 flex-col;
 }
 
 /* Without boxes around them, items need more space to tell them apart. */
@@ -153,7 +162,7 @@
 }
 
 .cards[data-look="framed"]:has(.item-photo) {
-  @apply pt-4;
+  @apply pt-4 side:pt-0;
 }
 
 .buttons {
@@ -581,7 +590,7 @@
 /* The name of a list in the card */
 .rich-text-card > h3 {
   margin-top: 1.25rem;
-  font-size: 1.125rem;
+  font-size: var(--text-side-title);
 }
 
 /* Places or services below each other, with a line between them */

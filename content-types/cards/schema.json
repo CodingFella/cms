@@ -2,9 +2,9 @@
   "name": "cards",
   "label": "Cards",
   "entryType": "block",
-  "description": "A grid of cards, each linking to a page, with an optional photo.",
+  "description": "A grid of cards, each linking to a page, with an optional photo and button.",
   "display": {
-    "title": ["items.0.heading"],
+    "title": ["items.0.heading", "items.0.buttonLabel"],
     "list": ["columns"]
   },
   "fields": {
@@ -19,13 +19,14 @@
           "heading": {
             "type": "heading",
             "label": "Heading",
-            "required": true,
+            "description": "Only leave it empty if a photo and a button say it all.",
             "maxLength": 200,
             "levels": ["h2", "h3"]
           },
           "url": {
             "type": "url",
-            "label": "URL"
+            "label": "Link",
+            "description": "The heading leads there, or the button if it has a text."
           },
           "image": {
             "type": "image",
@@ -35,6 +36,24 @@
             "type": "richText",
             "label": "Text",
             "allowedTags": ["p", "br", "h3", "strong", "em", "a", "ul", "ol", "li"]
+          },
+          "buttonLabel": {
+            "type": "text",
+            "label": "Button text",
+            "maxLength": 60,
+            "description": "Optional. Only shows with a link, and not on tiles."
+          },
+          "buttonStyle": {
+            "type": "enum",
+            "label": "Button style",
+            "values": ["primary", "secondary", "tertiary"],
+            "labels": {
+              "primary": "Primary",
+              "secondary": "Secondary",
+              "tertiary": "Tertiary"
+            },
+            "default": "primary",
+            "setAll": true
           }
         }
       }

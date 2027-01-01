@@ -57,7 +57,7 @@
       "type": "composition",
       "label": "Page sidebar",
       "textType": "rich-text-section",
-      "allowedTypes": ["related-links", "side-card", "video", "rich-text-section", "image", "buttons", "accordion", "story-list"]
+      "allowedTypes": ["related-links", "side-card", "cards", "video", "rich-text-section", "image", "buttons", "accordion", "story-list"]
     },
     "showTitle": {
       "type": "boolean",

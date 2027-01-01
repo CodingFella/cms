@@ -48,3 +48,25 @@ it('shows only the heading of a tile, as the name of its link', () => {
   expect(html).not.toContain('<p>Text</p>');
   expect(html.match(/<a [^>]*>([\s\S]*)<\/a>/)[1].replace(/<[^>]*>/g, '').trim()).toBe('A');
 });
+
+it('gives a card one link: its button, or else its heading', () => {
+  const [item] = items;
+  const html = render({ items: [{ ...item, buttonLabel: 'Open A', buttonStyle: 'secondary' }] });
+  expect(html.match(/<a /g)).toHaveLength(1);
+  expect(html).toMatch(/<a class="btn btn-secondary[^>]* href="\/a">Open A<\/a>/);
+  expect(render({})).toMatch(/<h2[^>]*><a [^>]*href="\/a">A<\/a><\/h2>/);
+});
+
+it('has no button without a link, and none on tiles', () => {
+  const [{ url, ...item }] = items;
+  expect(render({ items: [{ ...item, buttonLabel: 'Open A' }] })).not.toContain('Open A');
+  const tile = render({ style: 'tile', items: [{ ...item, url, buttonLabel: 'Open A' }] });
+  expect(tile).not.toContain('Open A');
+  expect(tile).toMatch(/<a [^>]*href="\/a"/);
+});
+
+it('has no empty heading on a card with only a button', () => {
+  const html = render({ items: [{ url: '/a', buttonLabel: 'Open A' }] });
+  expect(html).toContain('>Open A</a>');
+  expect(html).not.toContain('<h2');
+});

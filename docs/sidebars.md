@@ -55,6 +55,8 @@ Press "Edit" next to a part to open the sidebar's own screen, where you write an
 What is locked at the top there comes from the page tree or from pages above.
 
 "Related Links" and "Text Box" are blocks made for sidebars.
+A Text Box can also have a photo and a button.
+"Cards" work there too, one below the other. Pick "No box, photos with a thin frame" for links to stories.
 You can also add text, images, videos, buttons and accordions.
 
 Pages below that use the same sidebar show your content too.

@@ -604,11 +604,11 @@
     margin-top: 32px;
   }
 
-  :is(.breadcrumbs, .section-menu, .related-links, .side-card) a {
+  :is(.breadcrumbs, .section-menu, .related-links, .side-card) a:not(.btn) {
     text-decoration: none;
   }
 
-  :is(.breadcrumbs, .section-menu, .related-links, .side-card) a:hover {
+  :is(.breadcrumbs, .section-menu, .related-links, .side-card) a:not(.btn):hover {
     text-decoration: underline;
   }
 
@@ -782,7 +782,6 @@
 
   .rich-text-card > h3 {
     margin-top: 24px;
-    font-size: 1.25rem;
   }
 
   .rich-text-ruled :is(h2, h3) {

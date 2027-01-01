@@ -1,9 +1,21 @@
-<section class="side-card card mb-4 side:mb-0">
+{{#unless isEmpty}}
+<section class="side-card card mb-4 overflow-hidden side:mb-0">
   {{#if title}}
     <h2 class="border-b border-card-line bg-card-cap px-5 py-3 text-side-title text-heading">{{title}}</h2>
   {{/if}}
-  <div class="rich-text rich-text-ruled p-5">{{{body}}}</div>
+  {{{renderImage image class="block h-auto w-full" sizes="(min-width: 48rem) 25vw, 100vw"}}}
+  {{#if hasContent}}
+    <div class="p-5">
+      {{#if body}}
+        <div class="rich-text rich-text-ruled">{{{body}}}</div>
+      {{/if}}
+      {{#if hasButton}}
+        <p{{#if body}} class="mt-4"{{/if}}>{{> shared/button label=buttonLabel url=url style=buttonStyle class="text-base wrap-anywhere"}}</p>
+      {{/if}}
+    </div>
+  {{/if}}
   {{#if footer}}
     <p class="border-t border-card-line bg-card-cap px-5 py-3">{{footer}}</p>
   {{/if}}
 </section>
+{{/unless}}

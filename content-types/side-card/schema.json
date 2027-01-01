@@ -2,9 +2,9 @@
   "name": "side-card",
   "label": "Text Box",
   "entryType": "block",
-  "description": "A box with short facts, such as opening hours.",
+  "description": "A box with short facts, such as opening hours, or a photo with a button.",
   "display": {
-    "title": ["title", "body"]
+    "title": ["title", "body", "buttonLabel"]
   },
   "fields": {
     "title": {
@@ -13,11 +13,35 @@
       "maxLength": 60,
       "description": "Shown in a bar at the top. Leave empty if the text starts with its own heading."
     },
+    "image": {
+      "type": "image",
+      "label": "Photo"
+    },
     "body": {
       "type": "richText",
       "label": "Text",
-      "required": true,
       "allowedTags": ["p", "br", "h3", "strong", "em", "a", "ul", "ol", "li"]
+    },
+    "url": {
+      "type": "url",
+      "label": "Button link"
+    },
+    "buttonLabel": {
+      "type": "text",
+      "label": "Button text",
+      "maxLength": 60,
+      "description": "The button only shows with a link."
+    },
+    "buttonStyle": {
+      "type": "enum",
+      "label": "Button style",
+      "values": ["primary", "secondary", "tertiary"],
+      "labels": {
+        "primary": "Primary",
+        "secondary": "Secondary",
+        "tertiary": "Tertiary"
+      },
+      "default": "primary"
     },
     "footer": {
       "type": "text",

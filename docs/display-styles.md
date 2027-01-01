@@ -46,6 +46,9 @@ Each block also has some of its own:
 
 - **Cards: "Photo shape".** Pick "Square, for faces" for photos of people, because a wide photo would cut off their heads.
   People lists always use square photos, and story lists wide ones.
+- **Cards: "Button text" and "Button style".** A card has one link: the button if it has a text, else the heading.
+  In a row the buttons line up at the bottom, however long the texts are.
+  Tiles have no buttons, because the whole tile is a link.
 - **Story List: "Show topic and date".**
 - **People List: "Show summaries".** Contact details show by themselves, but only in the two styles with the photo beside the text.
 
