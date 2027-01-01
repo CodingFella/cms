@@ -1,6 +1,7 @@
 // server/src/scu/phonebook.js
 // The live site fills its directories from the phonebook by script. Here they are links
 // to the departments in the phonebook, which has the people and their contact details.
+// The profiles of faculty get their phone and office from it, as visitors see them there.
 
 import { escape, tidy } from './convert.js';
 
@@ -14,6 +15,21 @@ async function nameOf(org) {
   const res = await fetch(`${PHONEBOOK}/ws/public/org/${org}`);
   if (!res.ok) throw new Error(`Phonebook ${res.status}: department ${org}`);
   return tidy((await res.json()).results.org.name);
+}
+
+/**
+ * What the phonebook shows everyone about a person; their email is only for those who log in.
+ * @param {string} id - Such as "KLeuner"
+ * @returns {Promise<{ phone?: string, office?: string }>} Empty for someone who isn't in it
+ */
+export async function contactOf(id, load = fetch) {
+  const res = await load(`${PHONEBOOK}/ws/public/search/?q==${encodeURIComponent(id)}`);
+  if (!res.ok) throw new Error(`Phonebook ${res.status}: ${id}`);
+  const [position] = (await res.json()).results.person?.positions || [];
+  return {
+    ...(position?.posphone && { phone: position.posphone }),
+    ...(position?.locstring && { office: tidy(position.locstring).replace(/^,\s*|,\s*$/g, '') }),
+  };
 }
 
 /**

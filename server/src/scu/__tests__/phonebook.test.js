@@ -1,6 +1,6 @@
 // server/src/scu/__tests__/phonebook.test.js
 import { describe, expect, it } from 'vitest';
-import { withPhonebookLinks } from '../phonebook.js';
+import { contactOf, withPhonebookLinks } from '../phonebook.js';
 
 const place = (id) => `<div class="pb_display${id}" data-id="${id}"></div>`;
 const script = (id, org) =>
@@ -20,5 +20,19 @@ describe('withPhonebookLinks', () => {
   it('leaves other pages alone', async () => {
     expect(await withPhonebookLinks('<p>Text</p>')).toBe('<p>Text</p>');
     expect(await withPhonebookLinks(null)).toBeNull();
+  });
+});
+
+describe('contactOf', () => {
+  const answer = (results) => async () => new Response(JSON.stringify({ results }));
+
+  it('reads the phone and office that everyone can see', async () => {
+    const positions = [{ posphone: '555-0100', locstring: "St. Joseph's Hall,  202" }, { posphone: '555-0101' }];
+    const person = { email: 'login_required', positions };
+    expect(await contactOf('AExample', answer({ person }))).toEqual({ phone: '555-0100', office: "St. Joseph's Hall, 202" });
+  });
+
+  it('has nothing for someone who is not in it', async () => {
+    expect(await contactOf('nobody', answer({ people: [] }))).toEqual({});
   });
 });

@@ -910,10 +910,6 @@
     margin-bottom: 23px;
   }
 
-  .story-photo img {
-    width: 100%;
-  }
-
   .story-summary {
     margin-bottom: 24px;
     font-size: clamp(1.25rem, 1rem + 1.2vw, 1.75rem);

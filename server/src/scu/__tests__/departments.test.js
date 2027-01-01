@@ -8,7 +8,7 @@ import { initDatabase } from '../../db/index.js';
 import { createEntry } from '../../models/entries.js';
 import { createTerm, getTerm, listTerms, updateTerm } from '../../models/terms.js';
 import { loadAllTypes } from '../../types/loader.js';
-import { addDepartments, linkDepartments } from '../departments.js';
+import { addDepartments, departmentAt, linkDepartments } from '../departments.js';
 import { sectionBanners } from '../sectionBanners.js';
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'cms-departments-'));
@@ -46,4 +46,10 @@ it('leaves out the "Department of" that shows by itself', () => {
   expect(kickerOf('Marketing')).toBeUndefined();
   expect(kickerOf('Unknown')).toBe('Department of');
   expect(kickerOf('Marketing', 'Center for')).toBe('Center for');
+});
+
+it('tells which department a page is in, the nearest one above it', () => {
+  expect(departmentAt('/business/marketing/faculty/ann')).toBe('Marketing');
+  expect(departmentAt('/business/news/a-story')).toBe('Leavey School of Business');
+  expect(departmentAt('/about')).toBeUndefined();
 });

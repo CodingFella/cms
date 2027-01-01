@@ -2,8 +2,8 @@
 // Made-up pages in the markup of the live site.
 
 import { describe, expect, it } from 'vitest';
-import { convertPage } from '../convert.js';
-import { withPeopleLists } from '../people.js';
+import { convertPage, isRecord } from '../convert.js';
+import { addressElsewhere, toStory, withPeopleLists, withStoryList } from '../people.js';
 import { sectionBanners } from '../sectionBanners.js';
 
 const URL_ = 'https://www.scu.edu/section/page/';
@@ -597,6 +597,71 @@ describe('convertPage', () => {
     expect(titleOf('<title>Blog - Office - University</title><h1></h1><main></main>')).toBe('Blog');
   });
 
+  it('reads the profile of faculty from the row above its text', () => {
+    const html = `<main><h1>Ann Example</h1><div class="row"><div class="col-sm-3"><img src="/media/ann.jpg" alt="Ann"></div>
+      <div class="col-sm-9"><h2 class="media-heading">Ann <!-- x -->Example</h2><div class="h4">Professor</div><p><a href="/cv.pdf">CV</a></p>
+      <ul id="personContactAExample" class="faculty contact list-inline"><li><a href="mailto:a@example.edu">Email</a></li></ul></div></div>
+      <div class="row"><div class="col-sm-12"><hr><p>About Ann.</p><div class="h5">Courses</div><p>Art</p></div></div></main>`;
+    expect(isRecord(html)).toBe(true);
+    expect(isRecord('<main><p>Page</p></main>')).toBe(false);
+    const { title, profile, blocks: content } = convertPage(html, URL_, (link) => link, { asRecord: true });
+    expect([title, content]).toEqual(['Ann Example', [['rich-text-section', { body: '<p>About Ann.</p><h2>Courses</h2><p>Art</p>' }]]]);
+    expect(profile).toEqual({
+      photo: { url: 'https://www.scu.edu/media/ann.jpg', alt: 'Ann' },
+      jobTitle: 'Professor',
+      email: 'a@example.edu',
+      phonebookId: 'AExample',
+      links: [{ label: 'CV', url: 'https://www.scu.edu/cv.pdf' }],
+    });
+  });
+
+  it('makes lists of people of the lists of profiles, in the look they have there', () => {
+    const mark = '<!--cid:1,sid:2,ct:248,ly:include/x-->';
+    const row = (name) => `${mark}<li class="media"><div class="media-left"><a href="/here/${name}/"><img src="/${name}.jpg"></a></div>
+      <div class="media-body"><div class="h4 media-heading"><a href="/here/${name}/">${name}</a></div><div class="h5">Job</div><p></p></div></li>`;
+    const list = (rows) => `<h2>Chair</h2><ul class="media-list pagedrows-1">${rows}</ul>`;
+    const names = `<ul class="pagedrows-2">${mark}<li><a href="/here/cy/">Cy</a></li></ul>`;
+    const read = (html) => convertPage(`<main>${html}</main>`, URL_, (url) => url.replace('https://www.scu.edu/here/', '/here/'), { withPeople: true }).blocks;
+    const found = withPeopleLists(read(list(row('ann') + row('bo')) + names), '/page', new Set());
+    expect(found.map(([type, { heading, style, columns }]) => [type, heading?.text, style, columns])).toEqual([
+      ['people-list', 'Chair', 'beside', '1'],
+      ['people-list', undefined, 'links', '1'],
+    ]);
+    // With a text about each they stay cards, which can show it.
+    expect(read(list(row('ann').replace('<p></p>', '<p>About</p>')))[1][0]).toBe('cards');
+  });
+
+  it('reads the date, summary and line below the title of a story, and finds one that is elsewhere', async () => {
+    const html = (body) => `<main><h1>Stories</h1><h2 class="media-heading">New Book</h2><div class="lead"><p>Writer</p></div>
+      <div class="story-summary hide d-none">In short.</div><div id="storyBody">${body}</div><div class="h6 story-date">Sep 7, 2015</div></main>`;
+    const read = (body) => convertPage(html(body), URL_, (link) => link, { asRecord: true });
+    const { fields, blocks: content, collection } = await toStory(read('<p>Text</p>'), '/news/new-book', []);
+    expect([collection, fields]).toEqual(['story', { title: 'New Book', publishDate: '2015-09-07', summary: 'In short.', externalUrl: '', byline: '' }]);
+    expect(content.map(([, { body }]) => body)).toEqual(['<p class="lead">Writer</p>', '<p>Text</p>']);
+    const link = (href) => `<a class="x" href="${href}">New Book</a>`;
+    const pages = [{ url: URL_, html: link('/news/new-book.html') + link('https://a.example/book') }];
+    expect((await toStory(read(''), '/news/new-book', pages)).fields.externalUrl).toBe('https://a.example/book');
+    expect(addressElsewhere('Other', '/news/other', pages)).toBe('');
+  });
+
+  it('makes one list of an archive of stories, but keeps a few that were chosen', () => {
+    const cards = (...names) => ['cards', { items: names.map((name) => ({ url: `/news/${name}` })) }];
+    const stories = new Set(['/news/a', '/news/b', '/news/c']);
+    expect(withStoryList([cards('a', 'b'), cards('c')], '/news', stories).map(([type]) => type)).toEqual(['story-list']);
+    expect(withStoryList([cards('a', 'b')], '/news', stories)).toEqual([cards('a', 'b')]);
+    expect(withStoryList([cards('a', 'x'), cards('c')], '/news', stories)).toEqual([cards('a', 'x'), cards('c')]);
+  });
+
+  it('keeps the stories and the text of links in the column beside a page', () => {
+    const aside = `<h2>More about Ann</h2><ul class="media-list"><li class="media"><div class="media-body">
+      <div class="h4"><a href="/here/">A story</a></div><p>In short.</p></div></li></ul>
+      <div class="related-links"><b class="related-links-header">See also</b><ul><li><a href="/here/">Here</a> (on paper)</li></ul></div>`;
+    expect(convert('', { aside }).nav.side).toEqual([
+      ['rich-text-section', { body: '<h2>More about Ann</h2><p><a href="/here/">A story</a><br>In short.</p>' }],
+      ['side-card', { title: 'See also', body: '<ul><li><p><a href="/here/">Here</a> (on paper)</p></li></ul>' }],
+    ]);
+  });
+
   it('makes a call to action of text on a photo, with the buttons that fit in it', () => {
     const button = (n) => `<a class="btn btn-primary" href="/${n}/">Go ${n}</a>`;
     const [band, ...rest] = blocks(`<div class="jumbotron"
@@ -1119,5 +1184,35 @@ describe('the banner of a section', () => {
     expect(JSON.stringify(page.blocks)).toContain('Our Program');
     expect(read(box('') + main).section).not.toHaveProperty('kicker');
     expect(read(box('').replace('id="departments"', '') + main).section).toBeNull();
+  });
+
+  it('reads all stories in a column, and the cards of a grid with photos beside or round', () => {
+    const grid = (name, items) => `<div class="row grid-group-${name}"></div>${items.map((item) => `<div class="grid-item ${name}">${item}</div>`).join('')}`;
+    const row = (title, image = '', text = '') =>
+      `<li class="media"><div class="media-left"><img src="/${title}.png" alt="" class="${image}"></div><div class="media-body"><div class="h4"><a href="/${title}">${title}</a></div>${text}</div></li>`;
+    const cards = (...args) => blocks(grid(...args)).filter(([type]) => type === 'cards').map(([, block]) => block);
+
+    const [list] = cards('grid-01', [`<ul class="media-list">${row('One')}${row('Two')}</ul>`]);
+    expect(list).toMatchObject({ style: 'beside', columns: '1', items: [{ heading: { text: 'One' } }, { heading: { text: 'Two' } }] });
+
+    const [pair] = cards('grid-02', [`<ul class="media-list">${row('One')}</ul>`, `<ul class="media-list">${row('Two')}</ul>`]);
+    expect(pair).toMatchObject({ style: 'beside', columns: '2' });
+
+    const person = (label, name) => `<div class="h3">${label}</div><ul>${row(name, 'img-circle', '<p>Professor</p>')}</ul>`;
+    const [people] = cards('grid-03', [person('Chair', 'Ann'), person('Professor', 'Bo')]);
+    expect(people).toMatchObject({ style: 'round', columns: '2' });
+    expect(people.items.map(({ text }) => text)).toEqual(['<p><strong>Chair</strong></p><p>Professor</p>', '<p>Professor</p>']);
+  });
+
+  it('leaves out bold that a style takes back', () => {
+    const text = '<p><strong><span style="font-weight: 400;">Plain</span></strong> and <strong>bold</strong></p>';
+    expect(blocks(text)[0][1].body).toBe('<p>Plain and <strong>bold</strong></p>');
+  });
+
+  it('shows more of upright photos, such as covers of books', () => {
+    const card = (src) => `<div class="card"><img src="${src}" alt=""><h3>Book</h3></div>`;
+    const shapeOf = (src) => blocks(`<div class="row">${card(src).repeat(2)}</div>`)[0][1].photoShape;
+    expect(shapeOf('/a-800x1200.png')).toBe('square');
+    expect(shapeOf('/a-800x600.png')).toBeUndefined();
   });
 });

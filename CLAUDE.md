@@ -68,6 +68,7 @@ node server/src/seed-scu.js --terms   # only the terms for policies, if there ar
 node server/src/import-scu.js /academics/   # then: the pages below one of its sections
 node server/src/import-scu.js /giving/contact-us/ --blocks   # only the content of one page
 node server/src/import-scu.js /cas/ --only faculty,academics --skip 'news/*'   # only parts of a section
+node server/src/import-scu.js /cas/english/ --depth 6   # a department with its people and stories
 node server/src/import-policies.js                 # the policies, with the pages that list them
 node server/src/import-programs.js                 # majors and minors, after the page that lists them is here
 node server/src/import-programs.js --departments   # only the departments of all schools
@@ -436,7 +437,7 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   Add one before importing another school, or its header shows the name.
 - **Each part of a section can have a menu of its own there** (`nav.root`); the import turns those pages into roots of a section navigation.
 - **`/cas/` is too large for one go** (over 2,000 pages), so import it in parts with `--only` and `--skip`.
-  Its stories are left out, because they should become records with their dates and authors.
+  Import its departments by their own addresses, as `/cas/english/` with `--depth 6`, or their older stories are left out.
 - **`normalize` (`scu/convert.js`) rewrites what needs scripts there**, such as answers in dialogs, before the blocks are read.
 - **Directories from the phonebook become links to it** (`scu/phonebook.js`), until there is a sync.
 - **The import and the seed make a `hero` only for a photo, or a headline that differs from the page's title.**
@@ -466,6 +467,12 @@ The `scu-site` branch rebuilds scu.edu on this CMS.
   Students with a line "Major: ..." and a class year, after their name or as "Graduation Year: ...", become people too (`readStudent`), without a page and with those lines as their `listText`.
   So do fellows with a class year after their name and a line "Faculty Mentor: ..."; the link on the mentor stays, because `listText` can have links.
   Each group gets its own list, with the heading above it as the list's own, so that the names are below it.
+- **Every story and profile below a section becomes a story or person** (`isRecord` in `scu/convert.js`), with the department that it is in (`departmentAt`).
+  A list of all stories becomes one `story-list` (`withStoryList`), and a list of profiles that T4 makes becomes a `people-list` (`readProfiles`).
+  A story without text there gets the address that other pages have for its title as `externalUrl`.
+- **Profiles get their phone and office from the public phonebook** (`contactOf` in `scu/phonebook.js`), as a script does there.
+  Emails that it only shows to those who log in are left out.
+- **Silent videos from Vimeo that play by themselves are left out**, because visitors couldn't pause them.
 - **A box beside a page there becomes a `side-card`**, with its buttons as links and its photo as an `image` above it (`sideCard`).
 - **The band with a title, social links and a box of links at the top there becomes a `section-banner`** (`findSectionBanner` in `scu/convert.js`).
   `scu/sectionBanners.js` keeps one for a whole section, on its top page, and points the links at our headings.
@@ -656,6 +663,7 @@ Nobody types it, so don't add a block for it.
 
 - **`sectionMenu` on a page makes it the root of a menu.**
   A page shows the menu of the nearest root, itself or above.
+- **`menuLabel` is also a page's name in the breadcrumbs of the pages below it.**
 - **Only the branch of the open page is open.**
   `hideFromMenu` leaves out a page and all below it; on such a page, the pages above it are still marked as its branch.
 - **These settings and `menuLabel` are page fields**, so they go live on approval.
@@ -663,7 +671,6 @@ Nobody types it, so don't add a block for it.
   `PUT /editor/tree/order` takes all children of one page and answers 409 when they aren't the current ones.
 - **Links to other places are entries of the type `link`** in the same tree, edited at `/links/:id`.
   They have no slug or path, and are approved on their own.
-- **`menuLabel` is also a page's name in the breadcrumbs of the pages below it.**
 - **Load the tree with `GET /editor/tree`** (`listTree`), not `listEntries`, which stops at 50.
 - **For visitors, use `childrenOf(id, 'live')`**: it goes by `live_parent_id`, so a page that waits to move is listed where it still is.
 - **Migrations run with foreign keys off**, because 0007 makes the `entries` table anew.
@@ -700,6 +707,8 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **Only a type with the field `sortName` is sorted by last name**; the others go by their title.
 - **A policy has one area and any number of categories**, in two taxonomies, because a category such as "Health and Safety" goes across areas.
   Its dates are only shown: unlike a story's publish date, they don't hide it.
+- **A `people-list` on a department's own pages leaves that department out** (`departmentOf` in its driver), by the path of the page (`context.pagePath`).
+- **A story's page leaves out a summary that its text opens with**; lists still show it.
 - **A program is one subject, whether it is a major, a minor or both** (`offeredAs`).
   One without departments counts as interdisciplinary.
 - **`"listOnly": true` in a record type's schema means that none of them has a page**, as for programs (`hasOwnPage`).
@@ -707,8 +716,6 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
   So don't give programs a body, sidebar or `hasPage` again; `docs/stories-and-people.md` explains it to editors.
 - **The filters of `program-list` only hide what is on the page already** (its `component.js`), so the list has no pages, and shows all without the script.
 - **`"ownColumns": true` in a record type's schema lets its template place everything**: it gets `breadcrumbs` and `side` as HTML, and prints the title itself.
-- **A `people-list` on a department's own pages leaves that department out** (`departmentOf` in its driver), by the path of the page (`context.pagePath`).
-- **A story's page leaves out a summary that its text opens with**; lists still show it.
   Policies use it, for the box beside their title.
 - **A policy's text has the heading sizes of any text beside a sidebar** (`.page-content`), and its card takes `text-side-title`.
   Don't give policies sizes of their own.

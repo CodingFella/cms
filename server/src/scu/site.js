@@ -110,6 +110,7 @@ export function normalize(href) {
   for (const [old, now] of Object.entries(FOLDER_FIXES)) {
     if (pathname.startsWith(old)) pathname = now + pathname.slice(old.length);
   }
+  pathname = pathname.replace(/\/{2,}/g, '/');
   if (!/[^/]\.\w+$|\/$/.test(pathname)) pathname += '/';
   return LIVE + pathname + url.search + url.hash;
 }

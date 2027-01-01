@@ -24,7 +24,8 @@
 // own, such as /giving/institutional/.
 //
 // Pages about one person become people, with their photo and a summary, and staff
-// with contact details become people below the page that lists them.
+// with contact details become people below the page that lists them. Stories become
+// stories, with their date.
 //
 // The text comes from the live site each time and isn't in git, like the
 // photos, because this repo is public.
@@ -42,9 +43,9 @@ import {
 import { childrenOf, reorderTree } from './models/tree.js';
 import { headingSlug } from './pipeline/headingIds.js';
 import { saveRecord } from './import/records.js';
-import { convertPage } from './scu/convert.js';
-import { groupsOf, peopleOf, toPerson, withPeopleLists } from './scu/people.js';
-import { linkDepartments } from './scu/departments.js';
+import { convertPage, isRecord } from './scu/convert.js';
+import { groupsOf, peopleOf, toPerson, toStory, withPeopleLists, withStoryList } from './scu/people.js';
+import { departmentAt, linkDepartments } from './scu/departments.js';
 import { departmentLayout } from './scu/layouts.js';
 import { fetchPage, orderStaff, relink, saveDepartment, savePage } from './scu/pages.js';
 import { withPhonebookLinks } from './scu/phonebook.js';
@@ -256,7 +257,7 @@ async function importSection(section, { depth, replace, ...parts }) {
     at: localPath(url),
     isRoot: url === root,
     html,
-    ...convertPage(html, url, linkTo, { asRecord: html.includes('full-profile'), withPeople: true }),
+    ...convertPage(html, url, linkTo, { asRecord: isRecord(html), withPeople: true }),
   }));
   const { department } = converted[0];
   // Departments inside of this one: pages with another header than the one above
@@ -277,16 +278,26 @@ async function importSection(section, { depth, replace, ...parts }) {
   }
   const menus = new Map();
   const sides = new Map();
+  const inheritsSide = (at, nav) => {
+    const above = sides.get(path.dirname(at));
+    return above ? above.shown && JSON.stringify(nav.side) === JSON.stringify(above.side) : !nav.side.length;
+  };
+  /** A page's name in menus, if it isn't its title. That of a department is in its banner. */
+  const labelOf = (at, title, item) => {
+    const label = item?.label || (at === top.at && isInside && sections.get(at)?.[1].title);
+    return label && label !== title ? label : '';
+  };
   const pages = [];
-  const people = converted.filter(({ profile }) => profile).map((page) => ({ page, at: page.at }));
-  const profiles = new Set(people.map(({ at }) => at));
+  const people = converted.filter(({ profile, story }) => profile || story).map((page) => ({ page, at: page.at }));
+  const profiles = new Set(people.filter(({ page }) => page.profile).map(({ at }) => at));
+  const stories = new Set(people.filter(({ page }) => page.story).map(({ at }) => at));
   const sections = sectionBanners(
-    converted.filter((page) => !page.profile && (replace || !getDraftByPath(page.at))),
+    converted.filter((page) => !page.profile && !page.story && (replace || !getDraftByPath(page.at))),
   );
   for (const { url, at, isRoot, title, banner, split, blocks: ownBlocks, nav, breadcrumbs, ...page } of converted) {
-    if (page.profile) continue;
+    if (page.profile || page.story) continue;
     people.push(...peopleOf(ownBlocks, at));
-    const blocks = withPeopleLists(ownBlocks, at, profiles);
+    const blocks = withStoryList(withPeopleLists(ownBlocks, at, profiles), at, stories);
     const isStart = departments.has(at) && !!departments.get(at);
     const itemsIn = ({ root: top, links }) => {
       const isWhole = top ? top === at : isRoot;
@@ -300,10 +311,7 @@ async function importSection(section, { depth, replace, ...parts }) {
     const dropdown = dropdowns.find((item) => item.url === at)?.links || parts;
     menus.set(at, menu.find((items) => items.length) || dropdown);
     sides.set(at, nav);
-    const above = sides.get(path.dirname(at));
-    const inherits = above
-      ? above.shown && JSON.stringify(nav.side) === JSON.stringify(above.side)
-      : !nav.side.length;
+    const inherits = inheritsSide(at, nav);
     if (department && !page.department) console.warn(`${at} has the header of the main site there`);
 
     if (getDraftByPath(at) && !replace) {
@@ -331,7 +339,7 @@ async function importSection(section, { depth, replace, ...parts }) {
       ...((breadcrumbs || isStart) && !nav.shown && { breadcrumbs }),
       // The menu of what is above isn't read here, so one inside of a department stays as it is.
       hideFromMenu: isRoot ? isInside && (getDraftByPath(at)?.fields.hideFromMenu ?? true) : !item,
-      menuLabel: item && item.label !== title ? item.label : '',
+      menuLabel: labelOf(at, title, item),
     });
   }
 
@@ -342,7 +350,16 @@ async function importSection(section, { depth, replace, ...parts }) {
   const records = [];
   for (const { page, at, contact } of people) {
     if (!replace && getDraftByPath(at)) console.log(`  kept      ${at}`);
-    else records.push(await toPerson(contact || page, at));
+    else {
+      const record = page?.story ? await toStory(page, at, converted) : await toPerson(contact || page, at);
+      if (page?.nav.shown && !inheritsSide(at, page.nav)) {
+        record.fields.sidebarType = 'menu';
+        record.sidebar = await withPhotos(page.nav.side);
+      }
+      const name = page && departmentAt(at);
+      if (name) record.terms = { departments: [name] };
+      records.push(record);
+    }
   }
 
   // All or nothing: a failed import leaves the site as it was.
@@ -352,7 +369,7 @@ async function importSection(section, { depth, replace, ...parts }) {
     for (const { at, ...page } of fixAnchors(pages, converted)) {
       savePage({ ...page, layout: at === localPath(root) ? rootLayout : '' });
     }
-    for (const record of records) {
+    for (const record of fixAnchors(records, converted)) {
       const { action, note } = saveRecord(record, { replace });
       console.log(`  ${action.padEnd(9)} ${record.path}${note ? `: ${note}` : ''}`);
       if (action === 'invalid') throw new Error(`${record.path} can't be saved`);
@@ -370,7 +387,7 @@ async function importSection(section, { depth, replace, ...parts }) {
   })();
   pages.forEach(({ url }) => console.log(`  imported  ${localPath(url)}`));
   console.log(
-    `${pages.length} pages and ${records.length} people imported, ` +
+    `${pages.length} pages and ${records.length} people and stories imported, ` +
       `${count} blocks elsewhere now link to them.`,
   );
 }
@@ -388,11 +405,12 @@ async function importBlocks(section, { replace }) {
   if (!html) throw new Error(`There is no page at ${url}`);
   const { title, banner, split, blocks, section: ownSection } = convertPage(html, url, linkerTo(new Set()), { withPeople: true });
   const staff = groupsOf(blocks, at);
+  const contacts = staff.flat().filter(({ contact }) => !contact.path);
   const content = await withPhotos(await withTitles(withPeopleLists(blocks, at, new Set())));
   const top = [...sectionBanners([{ at, section: ownSection }]).values()];
   const all = [...(await withPhotos(top, BANNER_PHOTOS)), ...(await heroBlocks(title, banner, split, page.fields.title)), ...content];
   const records = [];
-  for (const person of staff.flat()) records.push(await toPerson(person.contact, person.at));
+  for (const person of contacts) records.push(await toPerson(person.contact, person.at));
 
   transaction(() => {
     savePage({ url, blocks: all, keepSidebar: true });
