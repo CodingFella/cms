@@ -235,6 +235,10 @@ function findSectionBanner(doc, main) {
   return length <= MAX_BANNER_TEXT && !first(box, (n) => hasClass(n, 'btn')) ? box : null;
 }
 
+/** The slim banner of a department or program, with the menu of all others. */
+const findDepartmentBanner = (doc) =>
+  first(doc, (n) => hasClass(n, 'subheader') && !!first(n, (s) => attr(s, 'id') === 'departments'));
+
 /** Its title, which isn't always the heading that is meant for it. */
 const sectionTitle = (box) =>
   first(box, (n) => (isTag(n, 'h1') || hasClass(n, 'h1') || hasClass(n, 'block-title')) && !!textOf(n));
@@ -307,7 +311,8 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
     normalize(main);
   }
   // On the site of a department it is in the main content.
-  const sectionBox = findSectionBanner(doc, main);
+  const departmentBox = findDepartmentBanner(doc);
+  const sectionBox = departmentBox ? null : findSectionBanner(doc, main);
   const isHeadlineTag = (n) => isTag(n, 'h1') && !isBandTitle(n);
   const headline =
     first(doc, (n) => isHeadlineTag(n) && !(sectionBox && isIn(n, sectionBox))) || first(doc, isHeadlineTag);
@@ -1556,6 +1561,22 @@ export function convertPage(html, url, linkTo, { asRecord = false, withPeople = 
   }
 
   function readSectionBanner() {
+    if (departmentBox) {
+      const name = every(departmentBox, (n) => hasClass(n, 'h2') && !!textOf(n)).at(-1);
+      const kicker = first(departmentBox, (n) => hasClass(n, 'body-medium') && !!textOf(n));
+      const photo = backgroundOf(departmentBox);
+      return name
+        ? {
+            style: 'slim',
+            ...(kicker && { kicker: textOf(kicker) }),
+            title: textOf(name),
+            ...(photo && { photo: { url: photo, alt: '' } }),
+            departmentMenu: true,
+            showBelow: true, // all pages of a department have it
+            links: [],
+          }
+        : null;
+    }
     if (!sectionBox) return null;
     const title = sectionTitle(sectionBox);
     const links = every(sectionBox, (n) => isTag(n, 'a') && !!attr(n, 'href') && !isIn(n, title));

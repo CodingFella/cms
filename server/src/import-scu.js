@@ -44,6 +44,7 @@ import { headingSlug } from './pipeline/headingIds.js';
 import { saveRecord } from './import/records.js';
 import { convertPage } from './scu/convert.js';
 import { groupsOf, peopleOf, toPerson, withPeopleLists } from './scu/people.js';
+import { linkDepartments } from './scu/departments.js';
 import { departmentLayout } from './scu/layouts.js';
 import { fetchPage, orderStaff, relink, saveDepartment, savePage } from './scu/pages.js';
 import { withPhonebookLinks } from './scu/phonebook.js';
@@ -56,6 +57,8 @@ const PROJECT_ROOT = path.resolve(__dirname, '../..');
 
 const MAX_RELATED_LINKS = 20;
 const AT_ONCE = 5; // pages fetched at the same time
+// Those of departments have names such as music.jpg, which other photos have too.
+const BANNER_PHOTOS = { byName: false };
 
 /**
  * The pages of a section, by URL, the ones above always first.
@@ -127,9 +130,9 @@ async function videoTitle({ url, title }) {
 }
 
 /** Blocks with their photos in the library, without images that can't be fetched. */
-async function withPhotos(list) {
+async function withPhotos(list, options) {
   const blocks = [];
-  for (const block of list) blocks.push(await withImages(block));
+  for (const block of list) blocks.push(await withImages(block, options));
   return blocks.filter(Boolean);
 }
 
@@ -224,6 +227,15 @@ function fixAnchors(value, converted) {
   );
 }
 
+/** The name of the department that a page here is in because of those above it, or undefined. */
+function departmentHere(at) {
+  for (let up = path.dirname(at); up !== '/'; up = path.dirname(up)) {
+    const { departmentStart, departmentName, title } = getDraftByPath(up)?.fields ?? {};
+    if (departmentStart) return departmentName || title;
+  }
+  return undefined;
+}
+
 /** Whether a link leads to a page here, right below the one at `at`. */
 const isBelow = (url, at) => url.startsWith('/') && path.dirname(url) === at;
 
@@ -248,12 +260,15 @@ async function importSection(section, { depth, replace, ...parts }) {
   }));
   const { department } = converted[0];
   // Departments inside of this one: pages with another header than the one above
-  const departments = new Map([[converted[0].at, department]]);
+  const top = converted[0];
+  // One that is below the page with the same header, such as /cas/biology/, only follows it.
+  const isInside = !!department && departmentHere(top.at) === department.name;
+  const departments = new Map(isInside ? [] : [[top.at, department]]);
   const departmentAbove = (at) => {
     for (let up = path.dirname(at); up !== '/'; up = path.dirname(up)) {
       if (departments.has(up)) return departments.get(up);
     }
-    return null;
+    return isInside ? department : null;
   };
   for (const page of converted.slice(1)) {
     if (page.department && page.department.name !== departmentAbove(page.at)?.name) {
@@ -296,7 +311,7 @@ async function importSection(section, { depth, replace, ...parts }) {
       continue;
     }
     const pageTitle = isStart ? departments.get(at).name : title;
-    const top = sections.has(at) ? [sections.get(at)] : [];
+    const sectionBanner = sections.has(at) ? [sections.get(at)] : [];
     const content = await withPhotos(await withTitles(blocks));
     const item = menus.get(path.dirname(at))?.find((link) => link.url === at);
     pages.push({
@@ -304,7 +319,7 @@ async function importSection(section, { depth, replace, ...parts }) {
       at,
       title: pageTitle,
       blocks: [
-        ...(await withPhotos(top)),
+        ...(await withPhotos(sectionBanner, BANNER_PHOTOS)),
         ...(await heroBlocks(title, banner, split, getDraftByPath(at)?.fields.title ?? pageTitle)),
         ...content,
       ],
@@ -314,7 +329,8 @@ async function importSection(section, { depth, replace, ...parts }) {
       // Pages with a sidebar have them by themselves.
       // The main page of a department would too, as the start of a section.
       ...((breadcrumbs || isStart) && !nav.shown && { breadcrumbs }),
-      hideFromMenu: !isRoot && !item,
+      // The menu of what is above isn't read here, so one inside of a department stays as it is.
+      hideFromMenu: isRoot ? isInside && (getDraftByPath(at)?.fields.hideFromMenu ?? true) : !item,
       menuLabel: item && item.label !== title ? item.label : '',
     });
   }
@@ -332,7 +348,7 @@ async function importSection(section, { depth, replace, ...parts }) {
   // All or nothing: a failed import leaves the site as it was.
   const count = transaction(() => {
     // Pages below the first have none of their own, so that they follow it.
-    const rootLayout = department ? departmentLayout().id : mainLayout;
+    const rootLayout = isInside ? '' : department ? departmentLayout().id : mainLayout;
     for (const { at, ...page } of fixAnchors(pages, converted)) {
       savePage({ ...page, layout: at === localPath(root) ? rootLayout : '' });
     }
@@ -349,6 +365,7 @@ async function importSection(section, { depth, replace, ...parts }) {
     for (const [at, details] of departments) {
       if (details && pages.some((page) => page.at === at)) saveDepartment(at, fixAnchors(details, converted));
     }
+    linkDepartments();
     return relink(linkTo);
   })();
   pages.forEach(({ url }) => console.log(`  imported  ${localPath(url)}`));
@@ -373,12 +390,13 @@ async function importBlocks(section, { replace }) {
   const staff = groupsOf(blocks, at);
   const content = await withPhotos(await withTitles(withPeopleLists(blocks, at, new Set())));
   const top = [...sectionBanners([{ at, section: ownSection }]).values()];
-  const all = [...(await withPhotos(top)), ...(await heroBlocks(title, banner, split, page.fields.title)), ...content];
+  const all = [...(await withPhotos(top, BANNER_PHOTOS)), ...(await heroBlocks(title, banner, split, page.fields.title)), ...content];
   const records = [];
   for (const person of staff.flat()) records.push(await toPerson(person.contact, person.at));
 
   transaction(() => {
     savePage({ url, blocks: all, keepSidebar: true });
+    linkDepartments();
     for (const record of records) {
       const { action, note } = saveRecord(record, { replace });
       console.log(`  ${action.padEnd(9)} ${record.path}${note ? `: ${note}` : ''}`);

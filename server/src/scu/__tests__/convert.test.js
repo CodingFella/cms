@@ -1099,4 +1099,25 @@ describe('the banner of a section', () => {
       { links: [link] },
     ]);
   });
+
+  it('of a department has its name, photo and the menu of all others, for all its pages', () => {
+    const box = (kicker, style = '') =>
+      `<div class="subheader py-4 has-dim-2" style="${style}"><div class="h2 mb-0">${kicker}<div class="h2 mb-0">Music</div></div>
+       <label for="departments">Departments</label><select id="departments"><option value="/a/">A</option></select></div>`;
+    const main = '<h1 class="sr-only">Music</h1><main><h1 class="block-title">Our Program</h1><p>x</p></main>';
+    const page = read(box('<div class="body-medium mb-2">Department of </div>', 'background-image:url(/media/music.jpg);') + main);
+    expect(page.section).toEqual({
+      style: 'slim',
+      kicker: 'Department of',
+      title: 'Music',
+      photo: { url: 'https://www.scu.edu/media/music.jpg', alt: '' },
+      departmentMenu: true,
+      showBelow: true,
+      links: [],
+    });
+    expect(page.title).toBe('Music');
+    expect(JSON.stringify(page.blocks)).toContain('Our Program');
+    expect(read(box('') + main).section).not.toHaveProperty('kicker');
+    expect(read(box('').replace('id="departments"', '') + main).section).toBeNull();
+  });
 });

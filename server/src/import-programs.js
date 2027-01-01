@@ -3,6 +3,7 @@
 // into the local database, and shows them in a list on their page instead of in cards.
 //
 //   node server/src/import-programs.js [--replace]
+//   node server/src/import-programs.js --departments   # only the departments of all schools
 //   CMS_DB=copy.db node server/src/import-programs.js   # to try it on a copy
 //
 // Run it after import-scu.js has made that page. Running it again updates the programs
@@ -18,6 +19,7 @@ import { saveRecord } from './import/records.js';
 import { approveEntry, createEntry, getDraftByPath, getEntry, updateEntry } from './models/entries.js';
 import { createTerm, listTerms } from './models/terms.js';
 import { convertPage } from './scu/convert.js';
+import { addDepartments } from './scu/departments.js';
 import { fetchPage } from './scu/pages.js';
 import { isProgramCards, linksBelow, readPrograms } from './scu/programs.js';
 import { importPhoto, linkerTo, LIVE, localPath } from './scu/site.js';
@@ -39,14 +41,14 @@ async function load(url) {
 }
 
 /** Adds the departments that aren't there yet, below their college. Those that are stay as they are. */
-function addDepartments(departments) {
+function addOwnDepartments(departments) {
   const find = (name) => listTerms('departments').find((term) => term.name.toLowerCase() === name.toLowerCase());
   const college =
     find(COLLEGE.name) ||
     createTerm('departments', { name: COLLEGE.name, pageId: getDraftByPath(COLLEGE.path)?.id });
   for (const { name, url, description } of departments) {
     if (find(name)) continue;
-    // Economics is part of the business school.
+    // Economics is part of the business school, which addDepartments puts it below.
     const parentId = new URL(url, LIVE).pathname.startsWith('/business/') ? undefined : college.id;
     const page = url.startsWith('/') && getDraftByPath(url);
     createTerm('departments', { name, description, parentId, ...(page ? { pageId: page.id } : { url }) });
@@ -98,7 +100,8 @@ async function importPrograms({ replace }) {
 
   // All or nothing: a failed import leaves the site as it was.
   const { outcomes, hasList } = transaction(() => {
-    addDepartments(found.departments);
+    addOwnDepartments(found.departments);
+    addDepartments();
     const saved = records.map((record) => ({ record, ...saveRecord(record, { replace }) }));
     const invalid = saved.find(({ action }) => action === 'invalid');
     if (invalid) throw new Error(`${invalid.record.path} can't be saved: ${invalid.note}`);
@@ -114,6 +117,11 @@ async function importPrograms({ replace }) {
 async function main() {
   initDatabase(process.env.CMS_DB || path.join(PROJECT_ROOT, 'data', 'cms.db'));
   await loadAllTypes(path.join(PROJECT_ROOT, 'content-types'));
+  if (process.argv.includes('--departments')) {
+    const changed = transaction(addDepartments)();
+    console.log(changed.length ? `Added or moved: ${changed.join('; ')}` : 'All departments are here already.');
+    return;
+  }
   await importPrograms({ replace: process.argv.includes('--replace') });
 }
 

@@ -7,6 +7,7 @@ import { headingsOf, toHeadingLink } from '../headings.js';
 import { getDraftByPath } from '../models/entries.js';
 import { findSectionBanner } from '../pipeline/sectionBanner.js';
 import { getTypeById, schemaOf } from '../types/registry.js';
+import { isDepartment } from './departments.js';
 
 export const SECTION_BANNER = 'section-banner';
 const MAX_LINKS = 8;
@@ -20,8 +21,12 @@ function shownHere(at) {
   return block?.fields ?? null;
 }
 
-const limit = ({ links, ...section }) => ({
+/** "Department of" shows by itself above the name of a department that is in the list of those. */
+const isGiven = (kicker, title) => /^department of$/i.test(kicker) && isDepartment(title);
+
+const limit = ({ links, kicker, ...section }) => ({
   ...section,
+  ...(kicker && !isGiven(kicker, section.title) && { kicker }),
   links: links
     .slice(0, MAX_LINKS)
     .map(({ label, ...link }) => (label && label.length <= MAX_LABEL ? { label, ...link } : link)),
