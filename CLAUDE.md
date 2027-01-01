@@ -754,7 +754,7 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
   The summary is the line below the headline of its page (`readSummary`), because its API only has an automatic excerpt.
   `syncNews` writes those of stories that changed at each start and every hour, also into live and older revisions, so that nothing turns "Modified".
   The save route ignores changes to them (`keepNewsFields`).
-  Such a story (`from_news`) has a form of its own, with only a section and departments (`NEWS_FORM` in `RecordFields`), and no page (`hasOwnPage`).
+  Such a story (`from_news`) has a form of its own, with only a section, departments and tags (`NEWS_FORM` in `RecordFields`), and no page (`hasOwnPage`).
   Any story whose `externalUrl` is on the news site becomes one, unless it has a text of its own, which would be out of reach.
   One such story has all its departments, so give a list of news the field `departments`, not `section`.
 - **`"listOnly": true` in a record type's schema means that none of them has a page**, as for programs (`hasOwnPage`).

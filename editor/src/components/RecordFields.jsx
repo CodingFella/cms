@@ -13,7 +13,7 @@ import { inListsOnly } from '@/utils/records';
 const ELSEWHERE = ['title', 'layout', 'sidebarType', 'breadcrumbs'];
 
 // What there is to choose about a story of the news site.
-const NEWS_FORM = ['parent', 'departments'];
+const NEWS_FORM = ['parent', 'departments', 'tags'];
 
 /**
  * RecordFields - what a story or person has besides its text, such as dates and

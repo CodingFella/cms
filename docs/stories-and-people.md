@@ -56,6 +56,8 @@ University news stays on news.scu.edu, but lists here can lead to it.
 - Its department is the one that the section is in.
   If it concerns others too, add them under "Departments" instead of adding the story again.
   It then shows in every list that goes by one of them.
+- Some lists go by a tag instead, such as "Faculty News".
+  Add it under "Tags" to show the story there.
 - A story that says "Already here" was added before; follow that link to change it.
 - The title, summary, photo and date can't be changed here, because they come from the news site.
   When they change there, they change here within an hour, also in live lists.

@@ -743,6 +743,15 @@ details[open] > .accordion-heading::before {
   margin-top: 1.5rem;
 }
 
+/* In stories, people and policies these two come right below the cards. */
+:is(.story, .person, .policy) > .row:has(.cards) + .row:has(.rich-text-section) {
+  margin-top: 2rem;
+}
+
+:is(.story, .person, .policy) > .row:has(.cards) + .row:has(.image, .photo-grid) {
+  margin-top: 1rem;
+}
+
 /* Text reads on, with the margins of its own paragraphs and headings. */
 :is(main, .band) > .row:has(.rich-text-section) + .row:has(.rich-text-section) {
   margin-top: 0;

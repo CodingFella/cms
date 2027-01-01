@@ -133,6 +133,7 @@ function sectionAt(at, title, collection) {
     fields: {
       title: name,
       ...(above !== '/' && { parent: sectionAt(above) }),
+      ...(collection && { hideFromMenu: true }), // nobody put it in the menu
     },
   });
   // A page shows its title only through a block.
@@ -151,7 +152,7 @@ function sectionAt(at, title, collection) {
 }
 
 /** The ids of terms by name, wherever in the taxonomy they are. */
-const termIds = (taxonomy, names) =>
+export const termIds = (taxonomy, names) =>
   names.map((name) => {
     const tidy = name.replace(/\s+/g, ' ').trim();
     const known = get(

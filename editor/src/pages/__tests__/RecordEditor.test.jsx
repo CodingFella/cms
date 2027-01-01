@@ -268,7 +268,7 @@ describe('a story of the news site', () => {
     expect(api).toHaveBeenCalledWith('/editor/news', { method: 'POST', body: { url: found[0].url, parent: 'pg_news' } });
   });
 
-  it('has a form with only its section and departments', async () => {
+  it('has a form with only its section, departments and tags', async () => {
     const fields = { ...STORY.fields, summary: 'From there', externalUrl: found[0].url };
     const before = api.getMockImplementation();
     api.mockImplementation((url, options) =>
@@ -281,6 +281,7 @@ describe('a story of the news site', () => {
     expect(screen.getByLabelText('Title').readOnly).toBe(true);
     expect(screen.getByText('Section')).toBeDefined();
     expect(screen.getByText('Departments')).toBeDefined();
+    expect(screen.getByText('Tags')).toBeDefined();
     expect(screen.getByText('Only in lists of stories')).toBeDefined();
     for (const name of ['Summary', 'Photo', 'Topics', 'Full story on another site', 'Edit URL', 'Preview']) {
       expect(screen.queryByText(name)).toBeNull();
