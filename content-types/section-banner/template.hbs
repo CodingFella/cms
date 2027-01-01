@@ -25,20 +25,20 @@
   {{/if}}
 {{/inline}}
 <div class="section-banner">
-  {{#if isSlim}}
+  {{#if forDepartment}}
     {{! z-2: its menu lies over the page and the links below, but under the menus of the header. }}
-    <div class="relative isolate z-2 bg-section-slim text-white">
+    <div class="relative isolate z-2 bg-section-department text-white">
       {{#if image}}
         {{{renderImage image class="absolute inset-0 -z-2 size-full object-cover" loading="eager" decorative=true}}}
         {{! Darker behind the title. A line of text is longer, so then it is even. }}
-        <div class="absolute inset-0 -z-1 {{#if text}}bg-section-slim-tint/70{{else}}bg-section-slim-tint/65 md:bg-transparent md:bg-linear-to-r md:from-section-slim-tint/65 md:from-50% md:to-section-slim-tint/25 md:to-95%{{/if}}"></div>
+        <div class="absolute inset-0 -z-1 {{#if text}}bg-section-department-tint/70{{else}}bg-section-department-tint/65 md:bg-transparent md:bg-linear-to-r md:from-section-department-tint/65 md:from-50% md:to-section-department-tint/25 md:to-95%{{/if}}"></div>
       {{/if}}
       <div class="mx-auto flex max-w-285 flex-col gap-x-8 gap-y-4 px-[15px] pt-5 md:flex-row md:items-center md:justify-between md:pt-6 {{#if sectionLinks}}pb-13 md:pb-14{{else}}pb-5 md:pb-6{{/if}}">
         <div>
           {{#if kicker}}
             <p class="mb-0.5 text-lg leading-snug">{{kicker}}</p>
           {{/if}}
-          {{> title size="text-section-banner-slim"}}
+          {{> title size="text-section-banner-department"}}
           {{#if text}}
             <p class="mt-1 whitespace-pre-line">{{text}}</p>
           {{/if}}

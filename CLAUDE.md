@@ -613,7 +613,7 @@ The block `section-banner` names a section at the top of its pages, and links to
 - **With `showBelow` the pages below show it too**, each with its own links.
   Such a page adds a section banner without a title; the nearest page above with `showBelow` gives the rest.
 - **Its title is a `<p>`**, or the `h1` if it is the same as the title of the page, which then doesn't show again (`hasTitle`).
-- **The style `slim` is for departments and programs**.
+- **The style `department` is for departments and programs** ("Banner for" in the editor; `centered` is "Section" there).
   Above a title that is the name of the department whose term leads to that page it prints "Department of" (`kickerOf`); the field `kicker` is only for other words.
   A page below always gets the `style` and `departmentMenu` of the banner it shares (`LOOK`), because its own block has the defaults.
 - **Its menu of all departments comes from the data** (`pipeline/departmentMenu.js`): the terms below a school, and the programs without a department.

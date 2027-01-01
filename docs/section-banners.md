@@ -8,7 +8,7 @@ It always shows at the top of the page, wherever you put it.
 
 ## Departments and programs
 
-Choose the style "Slim" for the banner of a department or program: it is low, with the title at the left.
+Under "Banner for", choose "Department or program": that banner is low, with the title at the left.
 
 - **"Department of" shows by itself** above the name of a department.
   That works if the department's term leads to this page, and the title is exactly its name.

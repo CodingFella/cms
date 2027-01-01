@@ -208,7 +208,7 @@ describe('the menu of departments and programs', () => {
     school.catalog = makePage('Catalog', { parent: school.page });
     school.minor = makePage('Ecology', {
       parent: school.page,
-      banner: { title: 'Ecology', kicker: 'Minor in', style: 'slim', departmentMenu: true, showBelow: true },
+      banner: { title: 'Ecology', kicker: 'Minor in', style: 'department', departmentMenu: true, showBelow: true },
     });
     makePage('Goals', { parent: school.minor, banner: {}, links: ['How to apply'] });
     const arts = createTerm('departments', { name: 'School of Arts', pageId: school.page.id });
@@ -248,11 +248,11 @@ describe('the menu of departments and programs', () => {
 
   it('goes with "Department of" above the name of a department, but not of a program', () => {
     const arts = createTerm('departments', { name: 'School of Words' });
-    const slim = { style: 'slim', showBelow: true };
+    const style = { style: 'department', showBelow: true };
     for (const [title, name, banner] of [
-      ['English', 'English', slim],
-      ['Neuroscience', 'Neuroscience', { ...slim, title: 'Neuroscience Program' }],
-      ['History', 'History', { ...slim, kicker: 'Institute of' }],
+      ['English', 'English', style],
+      ['Neuroscience', 'Neuroscience', { ...style, title: 'Neuroscience Program' }],
+      ['History', 'History', { ...style, kicker: 'Institute of' }],
     ]) {
       const page = makePage(title, { banner });
       makePage('Below', { parent: page });
@@ -268,8 +268,8 @@ describe('the menu of departments and programs', () => {
     expect(live('/arts/ecology')).not.toContain('Department of');
   });
 
-  it('is left out without the switch, and in the centered style', () => {
-    for (const [title, banner] of [['Plain slim', { style: 'slim' }], ['In the middle', { departmentMenu: true }]]) {
+  it('is left out without the switch, and for an ordinary section', () => {
+    for (const [title, banner] of [['Without menu', { style: 'department' }], ['In the middle', { departmentMenu: true }]]) {
       makePage(title, { banner });
       expect(menuOf(live(`/${title.toLowerCase().replaceAll(' ', '-')}`))).toBe('');
     }

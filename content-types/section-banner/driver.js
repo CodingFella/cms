@@ -43,11 +43,11 @@ export default function driver(entry, context) {
     url: null,
     isHeadline: false,
   };
-  const isSlim = entry.style === 'slim';
-  const schools = isSlim ? context.loadDepartmentMenu() : [];
+  const forDepartment = entry.style === 'department';
+  const schools = forDepartment ? context.loadDepartmentMenu() : [];
   return {
     ...entry,
-    isSlim,
+    forDepartment,
     kicker: entry.kicker || kickerOf(schools, entry.title, context.section),
     schools: entry.departmentMenu ? menuOf(schools, context.section) : [],
     menuId: `departments-${context.meta.id}`,

@@ -13,7 +13,7 @@ It tells visitors where they are, so it doesn't sell anything.
 ## Field guidance
 
 ### style
-"slim" for the banner of a department or program; "centered" for any other section.
+"department" for the banner of a department or program; "centered" for any other section.
 
 ### kicker
 Leave it empty.
@@ -23,7 +23,7 @@ Fill it in only for other words that belong to the name.
 Never a slogan, and never a repetition of the title.
 
 ### departmentMenu
-On for a department or program, and only with the style "slim".
+On for a department or program, and only with the style "department".
 The menu is made from the departments and the list of programs, so never list them in `links`.
 
 ### title
