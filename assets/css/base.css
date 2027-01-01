@@ -95,7 +95,9 @@
    change with the background they are on. */
 :root,
 .bg-light,
-.card {
+.card,
+.filter-button,
+.filter-input {
   --text: #1a1a1a;
   --heading: #1a1a1a;
   --muted: #555;

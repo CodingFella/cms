@@ -1,6 +1,6 @@
-# Stories, people and policies
+# Stories, people, policies and programs
 
-Stories, people and policies are pages of their own, but they aren't in the page tree, because there can be thousands.
+Stories, people, policies and programs are pages of their own, but they aren't in the page tree, because there can be thousands.
 You find them under "Collections" in the sidebar, and visitors find them in lists.
 
 ## Writing a story
@@ -50,11 +50,24 @@ It works like a story, but has no publish date: visitors see it as soon as you p
 
 Lists of policies go by title.
 
+## Adding a program
+
+A program is a major or minor.
+It works like a story, without a publish date.
+
+- **Offered as:** major, minor or both. A subject that is both is one program.
+- **Departments:** those that offer it, the main one first. Leave it empty for an interdisciplinary program.
+- **Has a page of its own** is off at first, because most programs are explained on a page of their department.
+  Put the address of that page in **Link**, and the program's name leads there.
+- **Description:** lists can show all of it or only the first sentence, so let that one say the most.
+
 ## Showing them on a page
 
-Add a "Story List", "People List" or "Policy List" block to a page.
+Add a "Story List", "People List", "Policy List" or "Program List" block to a page.
 You can also put a story list in a sidebar.
 A policy list can group all policies by area or first letter, with filters for visitors beside it.
+A program list goes from A to Z, as a list or as cards, and can have filters above it.
+On the page of a department, choose that department, and it shows only its majors and minors.
 
 - **Choose topics, departments, groups or tags** to show what has them.
   If you choose several kinds, a story needs one of each.

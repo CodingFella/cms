@@ -341,6 +341,7 @@ That happens at boot, after a type is saved, and in `npm run dev` also when a te
   `sharedLooks.test.js` checks that, and `docs/display-styles.md` explains it to editors, so update both.
   Faces need `photo="square"`: people always have it, and cards have the field `photoShape` for it.
   `policy-list` stays apart on purpose, because it has another use.
+  `program-list` draws its cards with `item-grid` too, but its style `list` is its own.
 - **`item-grid` goes by the width of its place, not of the screen**: `columns` is the most it shows in a row, and `--least` how narrow an item can get.
 - **A partial also sees the fields of the block that uses it**, so pass every option whose name the block could use for something else.
 - **Some partials take HTML**, such as `{{#> shared/header-menu}}...{{/shared/header-menu}}` and `shared/record-list`, whose block is one item.
@@ -616,7 +617,7 @@ Nobody types it, so don't add a block for it.
 - **Migrations run with foreign keys off**, because 0007 makes the `entries` table anew.
   `initDatabase` checks all references after each one.
 
-## Stories, people and policies (records)
+## Stories, people, policies and programs (records)
 
 **The code calls them records.**
 They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing and restoring are those of pages.
@@ -647,6 +648,10 @@ They are pages (`entry_type: 'page'`), so URLs, sidebars, preview, publishing an
 - **Only a type with the field `sortName` is sorted by last name**; the others go by their title.
 - **A policy has one area and any number of categories**, in two taxonomies, because a category such as "Health and Safety" goes across areas.
   Its dates are only shown: unlike a story's publish date, they don't hide it.
+- **A program is one subject, whether it is a major, a minor or both** (`offeredAs`).
+  Most have `hasPage: false`, and lists then use their `link`; with a page of its own, that one wins.
+  One without departments counts as interdisciplinary.
+- **The filters of `program-list` only hide what is on the page already** (its `component.js`), so the list has no pages, and shows all without the script.
 - **`"ownColumns": true` in a record type's schema lets its template place everything**: it gets `breadcrumbs` and `side` as HTML, and prints the title itself.
   Policies use it, for the box beside their title.
 - **A policy's text has the heading sizes of any text beside a sidebar** (`.page-content`), and its card takes `text-side-title`.

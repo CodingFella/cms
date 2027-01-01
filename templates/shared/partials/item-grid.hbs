@@ -10,9 +10,11 @@
       label    a short line above the title, such as a topic
       date     below the title
       lines    a list of short texts below that, such as a job title
+      tags     a list of short labels, each { name, isStrong? }
       email, phone
       html     longer text that was sanitized on save: that of a richText field
       text     the same as plain text, with its line breaks
+      words, options  for a script that filters the list: what the item can be found by
     look: "boxed"
           "framed"  no box, and a thin frame around the photos
           "beside"  the same with each photo beside its text
@@ -30,7 +32,7 @@
     {{#if (eq ../look "links")}}
     <li>{{#if url}}<a href="{{url}}">{{title}}</a>{{else}}{{title}}{{/if}}</li>
     {{else}}
-    <li{{#if (eq ../look "boxed")}} class="card overflow-hidden"{{else if (eq ../look "tile")}} class="relative bg-brand"{{/if}}>
+    <li{{#if (eq ../look "boxed")}} class="card overflow-hidden"{{else if (eq ../look "tile")}} class="relative bg-brand"{{/if}}{{#if words}} data-words="{{words}}" data-options="{{options}}"{{/if}}>
       {{#if image}}
         {{{renderImage image class="item-photo" sizes=(photoSizes ../columns ../look ../photoSize)}}}
       {{else if ../noPhoto}}
@@ -59,6 +61,9 @@
         {{#each lines}}
           <p>{{this}}</p>
         {{/each}}
+        {{#if tags}}
+          <p class="flex flex-wrap gap-1 py-1">{{#each tags}}<span class="tag{{#if isStrong}} tag-strong{{/if}} hover:no-underline">{{name}}</span>{{#unless @last}} {{/unless}}{{/each}}</p>
+        {{/if}}
         {{#if email}}
           <p><a class="wrap-anywhere" href="mailto:{{email}}">{{email}}</a></p>
         {{/if}}

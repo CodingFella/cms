@@ -50,11 +50,12 @@ Each block also has some of its own:
 - **People List: "Show summaries".** Contact details show by themselves, but only in the two styles with the photo beside the text.
 
 "Policy List" has styles of its own, because visitors use it to look something up.
+So does "Program List", with a list from A to Z; its cards are the style "Boxed" from above.
 
 ## For developers
 
 - **One template draws them all:** `templates/shared/partials/item-grid.hbs`, with its CSS under `.item-grid` in `assets/css/components.css`.
-  A change there reaches all three blocks.
+  A change there reaches all three blocks, and the cards of "Program List".
 - **Each `driver.js` turns its own content into the same kind of item:** a title, link, photo, text and so on.
 - **Each `schema.json` says which styles the block offers,** in the `values` and `labels` of its `style` field.
 - **A test keeps them the same:** `sharedLooks.test.js` in `server/src/pipeline/__tests__/` has the names of the styles and the exceptions, with the reason for each.

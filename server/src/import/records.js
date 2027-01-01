@@ -1,5 +1,5 @@
 // server/src/import/records.js
-// Saves stories, people and policies from another system. Knows nothing about that system:
+// Saves stories, people, policies and programs from another system. Knows nothing about that system:
 // its reader turns each item into a neutral record first.
 
 import crypto from 'crypto';
@@ -21,7 +21,7 @@ import { ValidationError } from '../validation.js';
 /**
  * @typedef {Object} ImportRecord
  * @property {string} source - Its id in the other system, such as "t4:123"
- * @property {'story'|'person'|'policy'} collection
+ * @property {'story'|'person'|'policy'|'program'} collection
  * @property {string} path - Its URL here. The page above it is made if need be
  * @property {string} [sectionTitle] - For that page
  * @property {Object} fields - Without `parent`, `body` and terms
@@ -178,7 +178,7 @@ function mergePerson(fields, record, terms) {
 }
 
 /**
- * Create or update a story or person, and publish it.
+ * Create or update a story, person or other record, and publish it.
  * @param {ImportRecord} record
  * @param {{ replace?: boolean }} [options] - See planRecord
  * @param {ImportRecord} [original] - The record as it was read, to recognize it by

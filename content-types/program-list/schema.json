@@ -1,0 +1,123 @@
+{
+  "name": "program-list",
+  "label": "Program List",
+  "entryType": "block",
+  "description": "Majors and minors, of everyone or of some departments. New ones show up by themselves.",
+  "display": {
+    "title": [
+      "heading"
+    ],
+    "list": [
+      "style",
+      "offeredAs"
+    ]
+  },
+  "fields": {
+    "heading": {
+      "type": "heading",
+      "label": "Heading",
+      "levels": [
+        "h2",
+        "h3"
+      ],
+      "maxLength": 80
+    },
+    "departments": {
+      "type": "terms",
+      "taxonomy": "departments",
+      "label": "Departments",
+      "description": "Includes the departments below them. Empty: all."
+    },
+    "offeredAs": {
+      "type": "enum",
+      "label": "Show",
+      "values": [
+        "all",
+        "major",
+        "minor"
+      ],
+      "labels": {
+        "all": "Majors and minors",
+        "major": "Majors only",
+        "minor": "Minors only"
+      },
+      "default": "all"
+    },
+    "section": {
+      "type": "reference",
+      "to": "page",
+      "label": "Only from this section",
+      "description": "Programs anywhere below that page."
+    },
+    "chosen": {
+      "type": "list",
+      "label": "Or choose the programs",
+      "description": "Shows only these, in this order.",
+      "maxItems": 60,
+      "of": {
+        "type": "object",
+        "fields": {
+          "program": {
+            "type": "reference",
+            "to": "program",
+            "label": "Program",
+            "placeholder": "Search by name",
+            "required": true
+          }
+        }
+      }
+    },
+    "style": {
+      "type": "enum",
+      "label": "Style",
+      "values": [
+        "list",
+        "cards"
+      ],
+      "labels": {
+        "list": "List from A to Z",
+        "cards": "Cards"
+      },
+      "default": "list"
+    },
+    "columns": {
+      "type": "enum",
+      "label": "At most per row",
+      "description": "Only for cards. Narrow places, such as beside a sidebar, show fewer.",
+      "values": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "default": "2"
+    },
+    "showPhotos": {
+      "type": "boolean",
+      "label": "Show photos",
+      "description": "Only for cards. Those without a photo start with their name.",
+      "default": true
+    },
+    "descriptions": {
+      "type": "enum",
+      "label": "Descriptions",
+      "values": [
+        "none",
+        "first",
+        "full"
+      ],
+      "labels": {
+        "none": "None",
+        "first": "First sentence",
+        "full": "Full"
+      },
+      "default": "none"
+    },
+    "filters": {
+      "type": "boolean",
+      "label": "Filters above the list",
+      "description": "Visitors can search by name, and pick majors or minors and a department. Only one list of a page needs them.",
+      "default": false
+    }
+  }
+}

@@ -1,10 +1,10 @@
 # Taxonomies
 
-A taxonomy is a set of terms that stories, people and policies are tagged with, like categories and tags in WordPress.
+A taxonomy is a set of terms that stories, people, policies and programs are tagged with, like categories and tags in WordPress.
 You find them under "Taxonomies" in the sidebar.
 
 - **Topics:** what a story or person is about.
-- **Departments:** the school, department or office.
+- **Departments:** the school, department or office. Majors and minors have them too, but are programs, not terms.
 - **Groups:** what someone is here, such as faculty or staff.
 - **Policy areas:** the heading a policy is listed under. Each policy has one.
 - **Policy categories:** what a policy covers, or the handbook it is part of. A policy can have several.
@@ -20,7 +20,7 @@ Terms have no drafts, so **a change is live right away**, everywhere the term is
 
 - **Links to:** the page that a topic's name leads to on stories and people.
   Without one, stories don't show the topic, and people show it as plain text.
-- **Links to a page here, or to another address:** the same for a department, on people and policies.
+- **Links to a page here, or to another address:** the same for a department, on people, policies and the pages of programs.
   Use the address for a department whose page is on another site; it only counts without a page here.
 - **Contact details:** departments can also have a location, an email and a phone number.
   Policies show them for each office that is responsible.

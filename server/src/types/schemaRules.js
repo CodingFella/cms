@@ -79,7 +79,7 @@ const LOCKED_FIELDS = {
   layout: ['name', 'isDefault', 'sidebarType', 'composition'],
 };
 
-// The same for stories, people and policies (models/records.js, pipeline/page.js, and their
+// The same for stories, people, policies and programs (models/records.js, pipeline/page.js, and their
 // drivers and lists). Not every one of them has all.
 const RECORD_FIELDS = [
   'hasPage',
@@ -108,6 +108,8 @@ const RECORD_FIELDS = [
   'monthOnly',
   'listTitle',
   'keywords',
+  'offeredAs',
+  'link',
 ];
 
 const TYPE_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;

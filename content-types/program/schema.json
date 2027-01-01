@@ -1,0 +1,140 @@
+{
+  "name": "program",
+  "label": "Program",
+  "labelPlural": "Programs",
+  "entryType": "page",
+  "collection": true,
+  "description": "A major or minor. They show in lists of programs, not in the page tree.",
+  "slug": {
+    "source": "title",
+    "editable": true
+  },
+  "display": {
+    "title": "title",
+    "list": [
+      "title",
+      "path",
+      "status"
+    ]
+  },
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Name",
+      "required": true
+    },
+    "hasPage": {
+      "type": "boolean",
+      "label": "Has a page of its own",
+      "description": "Without one, it shows in lists of programs only, and its name leads to the link below.",
+      "default": false
+    },
+    "parent": {
+      "type": "reference",
+      "to": "page",
+      "label": "Section",
+      "description": "The page it is below. Its URL starts with the one of that page.",
+      "required": true
+    },
+    "offeredAs": {
+      "type": "enum",
+      "width": "half",
+      "label": "Offered as",
+      "values": [
+        "both",
+        "major",
+        "minor"
+      ],
+      "labels": {
+        "both": "Major and minor",
+        "major": "Major only",
+        "minor": "Minor only"
+      },
+      "required": true,
+      "default": "both"
+    },
+    "departments": {
+      "type": "terms",
+      "width": "half",
+      "taxonomy": "departments",
+      "ordered": true,
+      "label": "Departments",
+      "description": "Lists show the first one. Empty for an interdisciplinary program."
+    },
+    "link": {
+      "type": "url",
+      "label": "Link",
+      "description": "Where its name leads without a page of its own, such as the department's page about it."
+    },
+    "image": {
+      "type": "image",
+      "label": "Photo"
+    },
+    "summary": {
+      "type": "longText",
+      "label": "Description",
+      "description": "A few sentences, for lists and search engines. Lists can show only the first one.",
+      "maxLength": 600
+    },
+    "hideFromSearch": {
+      "type": "boolean",
+      "pageOnly": true,
+      "label": "Hide from search engines"
+    },
+    "layout": {
+      "type": "reference",
+      "to": "layout",
+      "label": "Layout"
+    },
+    "body": {
+      "type": "composition",
+      "label": "Program text",
+      "textType": "rich-text-section",
+      "allowedTypes": [
+        "rich-text-section",
+        "image",
+        "video",
+        "cards",
+        "buttons",
+        "accordion",
+        "data-table"
+      ]
+    },
+    "breadcrumbs": {
+      "type": "boolean",
+      "label": "Show breadcrumbs",
+      "description": "Links to the pages above this one. On without a choice."
+    },
+    "sidebarType": {
+      "type": "enum",
+      "label": "Sidebar",
+      "description": "Empty follows the program's layout.",
+      "values": [
+        "inherit",
+        "menu",
+        "content",
+        "none"
+      ],
+      "labels": {
+        "inherit": "Same as the page above",
+        "menu": "Section navigation",
+        "content": "Own content only",
+        "none": "No sidebar"
+      }
+    },
+    "sidebar": {
+      "type": "composition",
+      "label": "Program sidebar",
+      "textType": "rich-text-section",
+      "allowedTypes": [
+        "related-links",
+        "side-card",
+        "video",
+        "rich-text-section",
+        "image",
+        "buttons",
+        "accordion"
+      ]
+    }
+  }
+}

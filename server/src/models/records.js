@@ -1,5 +1,5 @@
 // server/src/models/records.js
-// Records: stories, people and policies. They are pages, but in lists instead of the page
+// Records: stories, people, policies and programs. They are pages, but in lists instead of the page
 // tree. Their content types have `"collection": true`.
 
 import { all, get, run } from '../db/index.js';
@@ -89,10 +89,10 @@ const STATUS = {
 };
 
 /**
- * Find stories, people or policies. The only query for them, on the site and in the editor.
+ * Find stories, people, policies or programs. The only query for them, on the site and in the editor.
  *
  * @param {Object} options
- * @param {string} options.collection - 'story', 'person' or 'policy'
+ * @param {string} options.collection - 'story', 'person', 'policy' or 'program'
  * @param {boolean} [options.live] - What visitors see: approved fields, and nothing
  *   before its publish date or after its end date. Otherwise drafts
  * @param {string[][]} [options.terms] - Groups of ids. A record needs at least one
